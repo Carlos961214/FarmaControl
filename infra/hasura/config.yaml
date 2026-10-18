@@ -1,0 +1,9 @@
+version: 3
+endpoint: http://localhost:8080
+# admin_secret se pasa por variable de entorno HASURA_GRAPHQL_ADMIN_SECRET, nunca en el repo
+metadata_directory: metadata
+migrations_directory: migrations
+seeds_directory: seeds
+actions:
+  kind: synchronous
+  handler_webhook_baseurl: http://localhost:3000
