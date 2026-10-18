@@ -1,0 +1,12 @@
+{
+  "name": "farmacontrol",
+  "private": true,
+  "description": "FarmaControl: inventario y ventas para droguería (proyecto SENA)",
+  "scripts": {
+    "install:all": "npm --prefix apps/core-service install && npm --prefix apps/web-app install",
+    "dev:core": "npm --prefix apps/core-service run start:dev",
+    "dev:web": "npm --prefix apps/web-app run dev",
+    "build": "npm --prefix apps/core-service run build && npm --prefix apps/web-app run build",
+    "test": "npm --prefix apps/core-service test"
+  }
+}
