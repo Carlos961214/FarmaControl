@@ -1,0 +1,86 @@
+# Solo el core-service consulta Hasura (con el admin secret), por eso no hay permisos por rol aquí.
+- table: { name: usuario, schema: public }
+- table: { name: configuracion, schema: public }
+- table: { name: principio_activo, schema: public }
+  array_relationships:
+    - name: productos
+      using: { foreign_key_constraint_on: { column: principio_activo_id, table: { name: producto_principio, schema: public } } }
+- table: { name: producto, schema: public }
+  object_relationships:
+    - name: stock
+      using:
+        manual_configuration:
+          remote_table: { name: v_stock_producto, schema: public }
+          column_mapping: { id: producto_id }
+  array_relationships:
+    - name: principios
+      using: { foreign_key_constraint_on: { column: producto_id, table: { name: producto_principio, schema: public } } }
+    - name: lotes
+      using: { foreign_key_constraint_on: { column: producto_id, table: { name: lote, schema: public } } }
+- table: { name: producto_principio, schema: public }
+  object_relationships:
+    - name: producto
+      using: { foreign_key_constraint_on: producto_id }
+    - name: principio_activo
+      using: { foreign_key_constraint_on: principio_activo_id }
+- table: { name: lote, schema: public }
+  object_relationships:
+    - name: producto
+      using: { foreign_key_constraint_on: producto_id }
+    - name: separador
+      using: { foreign_key_constraint_on: separado_por }
+  array_relationships:
+    - name: movimientos
+      using: { foreign_key_constraint_on: { column: lote_id, table: { name: movimiento, schema: public } } }
+    - name: faltantes
+      using: { foreign_key_constraint_on: { column: lote_id, table: { name: faltante, schema: public } } }
+- table: { name: venta, schema: public }
+  object_relationships:
+    - name: usuario
+      using: { foreign_key_constraint_on: usuario_id }
+  array_relationships:
+    - name: detalles
+      using: { foreign_key_constraint_on: { column: venta_id, table: { name: venta_detalle, schema: public } } }
+- table: { name: venta_detalle, schema: public }
+  object_relationships:
+    - name: venta
+      using: { foreign_key_constraint_on: venta_id }
+    - name: producto
+      using: { foreign_key_constraint_on: producto_id }
+    - name: lote
+      using: { foreign_key_constraint_on: lote_id }
+- table: { name: devolucion, schema: public }
+  object_relationships:
+    - name: lote
+      using: { foreign_key_constraint_on: lote_id }
+    - name: usuario
+      using: { foreign_key_constraint_on: usuario_id }
+- table: { name: faltante, schema: public }
+  object_relationships:
+    - name: lote
+      using: { foreign_key_constraint_on: lote_id }
+    - name: reportador
+      using: { foreign_key_constraint_on: reportado_por }
+- table: { name: incidente, schema: public }
+  object_relationships:
+    - name: lote
+      using: { foreign_key_constraint_on: lote_id }
+- table: { name: movimiento, schema: public }
+  object_relationships:
+    - name: lote
+      using: { foreign_key_constraint_on: lote_id }
+    - name: usuario
+      using: { foreign_key_constraint_on: usuario_id }
+    - name: venta
+      using: { foreign_key_constraint_on: venta_id }
+- table: { name: notificacion, schema: public }
+  object_relationships:
+    - name: producto
+      using: { foreign_key_constraint_on: producto_id }
+    - name: lote
+      using: { foreign_key_constraint_on: lote_id }
+  array_relationships:
+    - name: lecturas
+      using: { foreign_key_constraint_on: { column: notificacion_id, table: { name: notificacion_leida, schema: public } } }
+- table: { name: notificacion_leida, schema: public }
+- table: { name: v_stock_producto, schema: public }
