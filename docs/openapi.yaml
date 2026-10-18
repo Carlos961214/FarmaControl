@@ -1,0 +1,903 @@
+openapi: 3.1.0
+info:
+  title: FarmaControl core-service
+  version: 0.1.0
+  description: |
+    API REST del core-service (NestJS). Es la única puerta de entrada del frontend:
+    el core aplica autenticación, roles y reglas de negocio, y consulta Hasura con el admin secret.
+
+    Roles: `auxiliar`, `regente`, `administrador`. Cada operación indica en `x-roles` quién puede usarla.
+    Los errores siguen el esquema `Error`; las reglas de negocio responden 409 o 422 con un `codigo` estable.
+  contact:
+    name: Proyecto SENA FarmaControl
+servers:
+  - url: http://localhost:3000/api
+    description: Local
+  - url: https://farmacontrol-core.up.railway.app/api
+    description: Railway (producción)
+security:
+  - bearerAuth: []
+tags:
+  - name: Sistema
+  - name: Autenticación
+  - name: Inicio y avisos
+  - name: Catálogo
+  - name: Inventario
+  - name: Entradas
+  - name: Ventas
+  - name: Cuarentena
+  - name: Ajustes
+  - name: Administración
+
+paths:
+  /health:
+    get:
+      tags: [Sistema]
+      summary: Estado del servicio
+      security: []
+      operationId: health
+      responses:
+        '200':
+          description: Servicio activo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  service: { type: string, example: farmacontrol-core }
+                  time: { type: string, format: date-time }
+
+  # ───────────── Autenticación ─────────────
+  /auth/login:
+    post:
+      tags: [Autenticación]
+      summary: Ingresar con usuario y contraseña
+      security: []
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [usuario, password]
+              properties:
+                usuario: { type: string, example: apineda }
+                password: { type: string, format: password }
+      responses:
+        '200':
+          description: Sesión iniciada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken: { type: string, description: JWT válido por 8 horas }
+                  usuario: { $ref: '#/components/schemas/Usuario' }
+        '401':
+          description: Usuario o contraseña incorrectos, o usuario desactivado
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+  /auth/me:
+    get:
+      tags: [Autenticación]
+      summary: Usuario de la sesión actual
+      operationId: me
+      x-roles: [auxiliar, regente, administrador]
+      responses:
+        '200':
+          description: Usuario
+          content: { application/json: { schema: { $ref: '#/components/schemas/Usuario' } } }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+  /auth/cambiar-password:
+    post:
+      tags: [Autenticación]
+      summary: Cambiar la contraseña propia
+      operationId: cambiarPassword
+      x-roles: [auxiliar, regente, administrador]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [actual, nueva]
+              properties:
+                actual: { type: string, format: password }
+                nueva: { type: string, format: password, minLength: 8 }
+      responses:
+        '204': { description: Contraseña cambiada }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  # ───────────── Inicio y avisos ─────────────
+  /inicio:
+    get:
+      tags: [Inicio y avisos]
+      summary: Resumen del día según el rol
+      operationId: resumenInicio
+      x-roles: [auxiliar, regente, administrador]
+      responses:
+        '200':
+          description: Indicadores, tareas, próximos a vencer y actividad de hoy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cajasEnInventario: { type: integer, example: 91 }
+                  productos: { type: integer, example: 6 }
+                  lotesPorVencer: { type: array, items: { $ref: '#/components/schemas/LoteInventario' } }
+                  lotesEnCuarentena: { type: array, items: { $ref: '#/components/schemas/LoteInventario' } }
+                  salidasHoy: { type: integer, example: 14 }
+                  tareas:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        tipo: { type: string, enum: [separar_lote, devolver_lote, contar_faltante, cerrar_incidente] }
+                        titulo: { type: string, example: Separar Gastrol 20 · G077 }
+                        detalle: { type: string }
+                        loteId: { type: string, format: uuid }
+                        diasAtraso: { type: integer }
+                  actividad: { type: array, items: { $ref: '#/components/schemas/Movimiento' } }
+  /notificaciones:
+    get:
+      tags: [Inicio y avisos]
+      summary: Avisos de la campana para el rol del usuario
+      operationId: listarNotificaciones
+      x-roles: [auxiliar, regente, administrador]
+      responses:
+        '200':
+          description: Avisos abiertos, del más reciente al más antiguo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sinLeer: { type: integer, example: 4 }
+                  items: { type: array, items: { $ref: '#/components/schemas/Notificacion' } }
+  /notificaciones/{id}/leida:
+    post:
+      tags: [Inicio y avisos]
+      summary: Marcar un aviso como leído
+      operationId: marcarNotificacionLeida
+      x-roles: [auxiliar, regente, administrador]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { description: Marcado }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+  # ───────────── Catálogo ─────────────
+  /productos:
+    get:
+      tags: [Catálogo]
+      summary: Buscar productos por nombre, principio activo, EAN o lote
+      operationId: listarProductos
+      x-roles: [auxiliar, regente, administrador]
+      parameters:
+        - { name: q, in: query, schema: { type: string }, description: Texto libre }
+        - { name: ean, in: query, schema: { type: string, pattern: '^[0-9]{8,14}$' }, description: 'Código de barras exacto (lo usa Registrar entrada)' }
+        - name: filtro
+          in: query
+          schema: { type: string, enum: [activos, apagados, todos], default: activos }
+      responses:
+        '200':
+          description: Productos
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Producto' } }
+    post:
+      tags: [Catálogo]
+      summary: Crear producto (empieza con 0 cajas)
+      operationId: crearProducto
+      x-roles: [regente, administrador]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ProductoInput' } } }
+      responses:
+        '201':
+          description: Creado
+          content: { application/json: { schema: { $ref: '#/components/schemas/Producto' } } }
+        '409':
+          description: El EAN ya existe (`EAN_DUPLICADO`)
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '422': { $ref: '#/components/responses/Validacion' }
+  /productos/{id}:
+    get:
+      tags: [Catálogo]
+      summary: Detalle de producto con sus lotes
+      operationId: obtenerProducto
+      x-roles: [auxiliar, regente, administrador]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200':
+          description: Producto
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Producto'
+                  - type: object
+                    properties:
+                      lotes: { type: array, items: { $ref: '#/components/schemas/LoteInventario' } }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    patch:
+      tags: [Catálogo]
+      summary: Editar producto, precio o interruptores de venta
+      description: Apagar `aLaVenta` exige `motivoApagado`. Un producto con movimientos se desactiva con `activo=false`.
+      operationId: editarProducto
+      x-roles: [regente, administrador]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ProductoPatch' } } }
+      responses:
+        '200':
+          description: Actualizado
+          content: { application/json: { schema: { $ref: '#/components/schemas/Producto' } } }
+        '422': { $ref: '#/components/responses/Validacion' }
+  /principios-activos:
+    get:
+      tags: [Catálogo]
+      summary: Autocompletar principios activos
+      operationId: listarPrincipios
+      x-roles: [regente, administrador]
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Principios
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: object, properties: { id: { type: string, format: uuid }, nombre: { type: string } } }
+
+  # ───────────── Inventario ─────────────
+  /inventario:
+    get:
+      tags: [Inventario]
+      summary: Existencias por producto con lotes en orden FEFO
+      operationId: inventario
+      x-roles: [auxiliar, regente, administrador]
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - name: filtro
+          in: query
+          schema: { type: string, enum: [todos, con_aviso, en_cuarentena], default: todos }
+      responses:
+        '200':
+          description: Inventario
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  totalCajas: { type: integer, example: 91 }
+                  productos:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: '#/components/schemas/Producto'
+                        - type: object
+                          properties:
+                            lotes: { type: array, items: { $ref: '#/components/schemas/LoteInventario' } }
+  /productos/{id}/kardex:
+    get:
+      tags: [Inventario]
+      summary: Kardex de un producto (todos los lotes o uno)
+      operationId: kardex
+      x-roles: [auxiliar, regente, administrador]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - { name: desde, in: query, required: true, schema: { type: string, format: date } }
+        - { name: hasta, in: query, required: true, schema: { type: string, format: date } }
+        - { name: loteId, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Movimientos con saldo inicial y final del periodo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  saldoInicial: { type: integer }
+                  entradas: { type: integer }
+                  salidas: { type: integer, description: 'Salidas, ajustes negativos y devoluciones' }
+                  saldoFinal: { type: integer }
+                  movimientos: { type: array, items: { $ref: '#/components/schemas/Movimiento' } }
+  /movimientos:
+    get:
+      tags: [Inventario]
+      summary: Historial de movimientos con filtros
+      operationId: historial
+      x-roles: [auxiliar, regente, administrador]
+      parameters:
+        - { name: productoId, in: query, schema: { type: string, format: uuid } }
+        - { name: usuarioId, in: query, schema: { type: string, format: uuid } }
+        - { name: tipo, in: query, schema: { $ref: '#/components/schemas/TipoMovimiento' } }
+        - { name: desde, in: query, schema: { type: string, format: date } }
+        - { name: hasta, in: query, schema: { type: string, format: date } }
+        - { name: pagina, in: query, schema: { type: integer, default: 1, minimum: 1 } }
+      responses:
+        '200':
+          description: Movimientos y totales del filtro
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entradas: { type: integer }
+                  salidas: { type: integer }
+                  ajustes: { type: integer }
+                  total: { type: integer }
+                  items: { type: array, items: { $ref: '#/components/schemas/Movimiento' } }
+
+  # ───────────── Entradas ─────────────
+  /entradas:
+    post:
+      tags: [Entradas]
+      summary: Registrar entrada de mercancía por lote
+      description: |
+        Si el lote ya existe con la misma fecha, las cajas se suman. Si existe con otra fecha responde `LOTE_FECHA_DISTINTA`.
+        No se reciben lotes vencidos ni a 30 días o menos de vencer (`LOTE_POR_VENCER`).
+      operationId: registrarEntrada
+      x-roles: [auxiliar, regente, administrador]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [productoId, codigoLote, fechaVencimiento, cajas]
+              properties:
+                productoId: { type: string, format: uuid }
+                codigoLote: { type: string, example: L2301 }
+                fechaVencimiento: { type: string, format: date }
+                cajas: { type: integer, minimum: 1 }
+                documento: { type: string, example: Factura FV-8812 }
+      responses:
+        '201':
+          description: Entrada registrada
+          content: { application/json: { schema: { $ref: '#/components/schemas/Movimiento' } } }
+        '409':
+          description: Regla de negocio (`LOTE_FECHA_DISTINTA`, `LOTE_POR_VENCER`, `PRODUCTO_INACTIVO`)
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  # ───────────── Ventas ─────────────
+  /ventas/escanear:
+    post:
+      tags: [Ventas]
+      summary: Leer un código de barras y obtener el lote FEFO
+      description: |
+        No modifica inventario. Devuelve el producto, el precio y el lote que debe salir.
+        Bloquea con 409: `PRODUCTO_APAGADO`, `INVIMA_NO_VIGENTE`, `SIN_LOTES_DISPONIBLES` (p. ej. todo en cuarentena)
+        o 404 si el código no está en el catálogo.
+      operationId: escanear
+      x-roles: [auxiliar, regente, administrador]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ean]
+              properties:
+                ean: { type: string, example: '07701234567897' }
+                cantidadEnCarrito: { type: integer, minimum: 0, default: 0, description: Cajas de este producto ya escaneadas en la venta en curso }
+      responses:
+        '200':
+          description: Producto vendible
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  producto: { $ref: '#/components/schemas/Producto' }
+                  lote: { $ref: '#/components/schemas/LoteInventario' }
+                  ordenFefo: { type: array, items: { $ref: '#/components/schemas/LoteInventario' } }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409':
+          description: No se puede vender
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+  /ventas:
+    post:
+      tags: [Ventas]
+      summary: Cobrar la venta
+      description: |
+        El core vuelve a asignar los lotes por FEFO en una transacción, descuenta saldos, escribe el kardex
+        y devuelve el comprobante interno. El cliente solo envía productos y cantidades.
+      operationId: crearVenta
+      x-roles: [auxiliar, regente, administrador]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items, medioPago]
+              properties:
+                medioPago: { $ref: '#/components/schemas/MedioPago' }
+                items:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [productoId, cantidad]
+                    properties:
+                      productoId: { type: string, format: uuid }
+                      cantidad: { type: integer, minimum: 1 }
+      responses:
+        '201':
+          description: Venta registrada
+          content: { application/json: { schema: { $ref: '#/components/schemas/Venta' } } }
+        '409':
+          description: Algún producto quedó bloqueado o sin saldo (`STOCK_INSUFICIENTE`, `PRODUCTO_APAGADO`, ...)
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    get:
+      tags: [Ventas]
+      summary: Ventas del día o de un rango
+      operationId: listarVentas
+      x-roles: [regente, administrador]
+      parameters:
+        - { name: desde, in: query, schema: { type: string, format: date } }
+        - { name: hasta, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Ventas
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Venta' } } } }
+  /ventas/{id}:
+    get:
+      tags: [Ventas]
+      summary: Comprobante de una venta
+      operationId: obtenerVenta
+      x-roles: [auxiliar, regente, administrador]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200':
+          description: Venta
+          content: { application/json: { schema: { $ref: '#/components/schemas/Venta' } } }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+  /faltantes:
+    post:
+      tags: [Ventas]
+      summary: Reportar que no hay cajas del lote FEFO en el estante
+      description: El lote queda retenido (FEFO lo salta) y se avisa al regente para que lo cuente.
+      operationId: reportarFaltante
+      x-roles: [auxiliar, regente, administrador]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [loteId]
+              properties:
+                loteId: { type: string, format: uuid }
+      responses:
+        '201': { description: Faltante reportado }
+
+  # ───────────── Cuarentena ─────────────
+  /cuarentena:
+    get:
+      tags: [Cuarentena]
+      summary: Lotes en cuarentena o vencidos, con plazos
+      operationId: listarCuarentena
+      x-roles: [auxiliar, regente, administrador]
+      responses:
+        '200':
+          description: Lotes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  allOf:
+                    - $ref: '#/components/schemas/LoteInventario'
+                    - type: object
+                      properties:
+                        devolverAMasTardar: { type: string, format: date }
+                        incidenteId: { type: [string, 'null'], format: uuid }
+  /lotes/{id}/separacion:
+    post:
+      tags: [Cuarentena]
+      summary: Confirmar separación física de un lote en cuarentena
+      operationId: confirmarSeparacion
+      x-roles: [auxiliar, regente]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { description: Confirmada }
+        '409':
+          description: El lote no está en cuarentena (`LOTE_NO_EN_CUARENTENA`)
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+  /devoluciones:
+    get:
+      tags: [Cuarentena]
+      summary: Devoluciones recientes
+      operationId: listarDevoluciones
+      x-roles: [regente, administrador]
+      responses:
+        '200':
+          description: Devoluciones
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Devolucion' } } } }
+    post:
+      tags: [Cuarentena]
+      summary: Registrar devolución al proveedor o a la bodega
+      description: Solo lotes en cuarentena o vencidos. Si se devuelven todas las cajas el lote queda en estado `devuelto`.
+      operationId: registrarDevolucion
+      x-roles: [regente, administrador]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [loteId, destino, documentoSoporte, cajas]
+              properties:
+                loteId: { type: string, format: uuid }
+                destino: { type: string, enum: [proveedor, bodega] }
+                documentoSoporte: { type: string, example: Nota 0431 }
+                cajas: { type: integer, minimum: 1 }
+      responses:
+        '201':
+          description: Devolución registrada
+          content: { application/json: { schema: { $ref: '#/components/schemas/Devolucion' } } }
+        '409':
+          description: Regla de negocio (`LOTE_NO_DEVOLVIBLE`, `CAJAS_EXCEDEN_SALDO`)
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+  /incidentes/{id}/cierre:
+    post:
+      tags: [Cuarentena]
+      summary: Cerrar incidente de lote vencido con el acta
+      operationId: cerrarIncidente
+      x-roles: [administrador]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [acta]
+              properties:
+                acta: { type: string }
+      responses:
+        '204': { description: Cerrado }
+        '409':
+          description: Faltan cajas por devolver (`LOTE_CON_SALDO`)
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  # ───────────── Ajustes ─────────────
+  /conteo:
+    get:
+      tags: [Ajustes]
+      summary: Lotes disponibles con saldo del sistema para el conteo físico
+      operationId: hojaConteo
+      x-roles: [regente, administrador]
+      responses:
+        '200':
+          description: Hoja de conteo
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  allOf:
+                    - $ref: '#/components/schemas/LoteInventario'
+                    - type: object
+                      properties:
+                        faltanteAbierto: { type: boolean }
+  /ajustes:
+    get:
+      tags: [Ajustes]
+      summary: Ajustes recientes
+      operationId: listarAjustes
+      x-roles: [regente, administrador]
+      responses:
+        '200':
+          description: Ajustes
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Movimiento' } } } }
+    post:
+      tags: [Ajustes]
+      summary: Registrar ajuste de inventario
+      description: Queda en el kardex con el regente, el motivo y el soporte. Resuelve el faltante abierto del lote si lo hay.
+      operationId: registrarAjuste
+      x-roles: [regente, administrador]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [loteId, cantidad, motivo, soporte]
+              properties:
+                loteId: { type: string, format: uuid }
+                cantidad: { type: integer, description: 'Negativo = faltante, positivo = sobrante', not: { const: 0 } }
+                motivo: { type: string, enum: [faltante_conteo, caja_danada, error_registro, sobrante_conteo] }
+                soporte: { type: string, example: Acta AC-015 }
+      responses:
+        '201':
+          description: Ajuste registrado
+          content: { application/json: { schema: { $ref: '#/components/schemas/Movimiento' } } }
+        '409':
+          description: El ajuste dejaría saldo negativo (`SALDO_NEGATIVO`)
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  # ───────────── Administración ─────────────
+  /usuarios:
+    get:
+      tags: [Administración]
+      summary: Equipo
+      operationId: listarUsuarios
+      x-roles: [administrador]
+      responses:
+        '200':
+          description: Usuarios
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Usuario' } } } }
+    post:
+      tags: [Administración]
+      summary: Crear usuario con contraseña temporal
+      operationId: crearUsuario
+      x-roles: [administrador]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre, usuario, rol, passwordTemporal]
+              properties:
+                nombre: { type: string }
+                usuario: { type: string, pattern: '^[a-z0-9._]{3,30}$' }
+                rol: { type: string, enum: [auxiliar, regente] }
+                passwordTemporal: { type: string, format: password, minLength: 8 }
+      responses:
+        '201':
+          description: Creado
+          content: { application/json: { schema: { $ref: '#/components/schemas/Usuario' } } }
+        '409':
+          description: El usuario ya existe (`USUARIO_DUPLICADO`)
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+  /usuarios/{id}:
+    patch:
+      tags: [Administración]
+      summary: Activar, desactivar o restablecer contraseña
+      operationId: editarUsuario
+      x-roles: [administrador]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                activo: { type: boolean }
+                rol: { type: string, enum: [auxiliar, regente] }
+                passwordTemporal: { type: string, format: password, minLength: 8 }
+      responses:
+        '200':
+          description: Actualizado
+          content: { application/json: { schema: { $ref: '#/components/schemas/Usuario' } } }
+  /configuracion:
+    get:
+      tags: [Administración]
+      summary: Parámetros de vencimiento y avisos
+      operationId: obtenerConfiguracion
+      x-roles: [auxiliar, regente, administrador]
+      responses:
+        '200':
+          description: Configuración
+          content: { application/json: { schema: { $ref: '#/components/schemas/Configuracion' } } }
+    put:
+      tags: [Administración]
+      summary: Guardar parámetros (recalcula avisos)
+      operationId: guardarConfiguracion
+      x-roles: [administrador]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/Configuracion' } } }
+      responses:
+        '200':
+          description: Guardada
+          content: { application/json: { schema: { $ref: '#/components/schemas/Configuracion' } } }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    NoAutenticado:
+      description: Falta el token o venció
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    NoEncontrado:
+      description: No existe
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Validacion:
+      description: Datos inválidos
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+  schemas:
+    Error:
+      type: object
+      required: [statusCode, codigo, mensaje]
+      properties:
+        statusCode: { type: integer, example: 409 }
+        codigo: { type: string, example: PRODUCTO_APAGADO }
+        mensaje: { type: string, example: 'Producto apagado: no vender' }
+        detalles: { type: array, items: { type: string } }
+    Rol:
+      type: string
+      enum: [auxiliar, regente, administrador]
+    MedioPago:
+      type: string
+      enum: [efectivo, tarjeta, transferencia]
+    TipoMovimiento:
+      type: string
+      enum: [entrada, salida, ajuste, devolucion]
+    EstadoLote:
+      type: string
+      enum: [disponible, cuarentena, vencido, devuelto, agotado]
+    Usuario:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        nombre: { type: string, example: Andrés Felipe Pineda }
+        usuario: { type: string, example: apineda }
+        rol: { $ref: '#/components/schemas/Rol' }
+        activo: { type: boolean }
+        debeCambiarPassword: { type: boolean }
+        ultimoIngreso: { type: [string, 'null'], format: date-time }
+    PrincipioEnProducto:
+      type: object
+      required: [nombre, concentracion, unidad]
+      properties:
+        principioActivoId: { type: string, format: uuid }
+        nombre: { type: string, example: losartán }
+        concentracion: { type: number, example: 50 }
+        unidad: { type: string, enum: [mg, g, mcg, ml, mg/5 ml, UI, '%'] }
+    Producto:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        nombreComercial: { type: string, example: Presiocard Plus }
+        formaFarmaceutica: { type: string, enum: [tableta, capsula, jarabe, suspension, crema, inyectable, otra] }
+        presentacion: { type: string, example: caja x30 }
+        laboratorio: { type: string }
+        registroInvima: { type: string, example: 2020M-0045678 }
+        invimaVigente: { type: boolean }
+        ean: { type: string, example: '07702345678904' }
+        stockMinimo: { type: integer }
+        precioVenta: { type: number, example: 38900 }
+        aLaVenta: { type: boolean }
+        motivoApagado: { type: [string, 'null'], enum: [retiro_laboratorio, alerta_sanitaria, revision_calidad, otro, null] }
+        imagenUrl: { type: [string, 'null'] }
+        activo: { type: boolean }
+        principios: { type: array, items: { $ref: '#/components/schemas/PrincipioEnProducto' } }
+        stock:
+          type: object
+          properties:
+            disponibles: { type: integer }
+            enCuarentena: { type: integer }
+            total: { type: integer }
+    ProductoInput:
+      type: object
+      required: [nombreComercial, formaFarmaceutica, presentacion, laboratorio, registroInvima, ean, precioVenta, principios]
+      properties:
+        nombreComercial: { type: string }
+        formaFarmaceutica: { type: string, enum: [tableta, capsula, jarabe, suspension, crema, inyectable, otra] }
+        presentacion: { type: string }
+        laboratorio: { type: string }
+        registroInvima: { type: string }
+        invimaVigente: { type: boolean, default: true }
+        ean: { type: string, pattern: '^[0-9]{8,14}$' }
+        stockMinimo: { type: integer, minimum: 0 }
+        precioVenta: { type: number, exclusiveMinimum: 0 }
+        aLaVenta: { type: boolean, default: true }
+        motivoApagado: { type: string, enum: [retiro_laboratorio, alerta_sanitaria, revision_calidad, otro] }
+        imagenUrl: { type: string }
+        principios: { type: array, minItems: 1, items: { $ref: '#/components/schemas/PrincipioEnProducto' } }
+    ProductoPatch:
+      type: object
+      properties:
+        nombreComercial: { type: string }
+        presentacion: { type: string }
+        laboratorio: { type: string }
+        registroInvima: { type: string }
+        invimaVigente: { type: boolean }
+        stockMinimo: { type: integer, minimum: 0 }
+        precioVenta: { type: number, exclusiveMinimum: 0 }
+        aLaVenta: { type: boolean }
+        motivoApagado: { type: [string, 'null'], enum: [retiro_laboratorio, alerta_sanitaria, revision_calidad, otro, null] }
+        imagenUrl: { type: string }
+        activo: { type: boolean }
+        principios: { type: array, minItems: 1, items: { $ref: '#/components/schemas/PrincipioEnProducto' } }
+    LoteInventario:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        productoId: { type: string, format: uuid }
+        producto: { type: string, example: Analgesil 500 }
+        codigo: { type: string, example: L2301 }
+        fechaVencimiento: { type: string, format: date }
+        diasRestantes: { type: integer, example: 167 }
+        fechaCuarentena: { type: string, format: date, description: Vencimiento menos 30 días }
+        cantidad: { type: integer }
+        estado: { $ref: '#/components/schemas/EstadoLote' }
+        aviso: { type: boolean, description: Vence en 90 días o menos }
+        retenido: { type: boolean }
+        separadoEn: { type: [string, 'null'], format: date-time }
+    Movimiento:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        fecha: { type: string, format: date-time }
+        tipo: { $ref: '#/components/schemas/TipoMovimiento' }
+        producto: { type: string }
+        lote: { type: string }
+        cantidad: { type: integer, example: -2 }
+        saldoLote: { type: integer }
+        documento: { type: [string, 'null'] }
+        motivo: { type: [string, 'null'] }
+        responsable: { type: string }
+    Venta:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        numero: { type: integer, example: 1 }
+        fecha: { type: string, format: date-time }
+        vendedor: { type: string }
+        medioPago: { $ref: '#/components/schemas/MedioPago' }
+        total: { type: number, example: 13000 }
+        detalles:
+          type: array
+          items:
+            type: object
+            properties:
+              producto: { type: string }
+              lote: { type: string }
+              fechaVencimiento: { type: string, format: date }
+              cantidad: { type: integer }
+              precioUnitario: { type: number }
+              subtotal: { type: number }
+    Devolucion:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        fecha: { type: string, format: date-time }
+        producto: { type: string }
+        lote: { type: string }
+        cajas: { type: integer }
+        destino: { type: string, enum: [proveedor, bodega] }
+        documentoSoporte: { type: string }
+        responsable: { type: string }
+    Notificacion:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        tipo: { type: string, enum: [vence_pronto, cuarentena, sin_separar, devolucion_pendiente, vencido, stock_bajo, sin_stock, faltante] }
+        titulo: { type: string }
+        detalle: { type: string }
+        productoId: { type: [string, 'null'], format: uuid }
+        loteId: { type: [string, 'null'], format: uuid }
+        creadaEn: { type: string, format: date-time }
+        leida: { type: boolean }
+    Configuracion:
+      type: object
+      required: [diasAvisoVencimiento, diasPlazoSeparacion, diasEscalarAdmin, stockMinimoDefecto]
+      properties:
+        nombreDrogueria: { type: string }
+        diasAvisoVencimiento: { type: integer, minimum: 31, example: 90 }
+        diasCuarentena: { type: integer, const: 30, readOnly: true }
+        diasPlazoSeparacion: { type: integer, minimum: 1, example: 1 }
+        diasEscalarAdmin: { type: integer, minimum: 1, maximum: 30, example: 15 }
+        stockMinimoDefecto: { type: integer, minimum: 0, example: 10 }
