@@ -38,7 +38,8 @@ export function hayToken(): boolean {
 
 async function pedir<T>(metodo: 'GET' | 'POST' | 'PATCH' | 'PUT', path: string, cuerpo?: unknown): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' }
-  if (cuerpo !== undefined) headers['Content-Type'] = 'application/json'
+  const formData = typeof FormData !== 'undefined' && cuerpo instanceof FormData
+  if (cuerpo !== undefined && !formData) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
 
   let res: Response
@@ -46,7 +47,7 @@ async function pedir<T>(metodo: 'GET' | 'POST' | 'PATCH' | 'PUT', path: string, 
     res = await fetch(`${BASE_URL}${path}`, {
       method: metodo,
       headers,
-      body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+      body: cuerpo === undefined ? undefined : formData ? cuerpo : JSON.stringify(cuerpo),
     })
   } catch {
     throw new ApiError(0, 'SIN_CONEXION', 'No se pudo conectar con el servidor. Revisa tu conexión.')
@@ -79,6 +80,7 @@ async function pedir<T>(metodo: 'GET' | 'POST' | 'PATCH' | 'PUT', path: string, 
 export const http = {
   get: <T>(path: string) => pedir<T>('GET', path),
   post: <T>(path: string, cuerpo?: unknown) => pedir<T>('POST', path, cuerpo),
+  postForm: <T>(path: string, cuerpo: FormData) => pedir<T>('POST', path, cuerpo),
   patch: <T>(path: string, cuerpo?: unknown) => pedir<T>('PATCH', path, cuerpo),
   put: <T>(path: string, cuerpo?: unknown) => pedir<T>('PUT', path, cuerpo),
 }

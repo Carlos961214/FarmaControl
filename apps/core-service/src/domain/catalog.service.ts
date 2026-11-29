@@ -36,7 +36,7 @@ export interface ProductoInput {
   contenidoUnidad?: 'und' | 'ml' | 'g';
   laboratorio: string;
   registroInvima: string;
-  invimaVigente?: boolean;
+  invimaVigente: boolean;
   ean: string;
   stockMinimo?: number;
   precioVenta: number;
@@ -117,7 +117,7 @@ export class CatalogService {
       contenido_unidad: dto.contenidoUnidad ?? 'und',
       laboratorio: dto.laboratorio.trim(),
       registro_invima: dto.registroInvima.trim().toUpperCase(),
-      invima_vigente: dto.invimaVigente ?? true,
+      invima_vigente: dto.invimaVigente,
       ean: dto.ean,
       stock_minimo: Number(dto.stockMinimo ?? config.stock_minimo_defecto),
       precio_venta: Number(dto.precioVenta),
@@ -139,16 +139,35 @@ export class CatalogService {
     return this.obtener(res.insert_producto_one.id);
   }
 
-  async editar(
-    id: string,
-    dto: Partial<ProductoInput> & { activo?: boolean },
-  ) {
+  async editar(id: string, dto: Partial<ProductoInput> & { activo?: boolean }) {
     const actual = await this.datos.productoPorId(id);
     if (!actual) {
       throw new ApiError(
         404,
         'PRODUCTO_NO_ENCONTRADO',
         'El producto no existe.',
+      );
+    }
+    if (
+      dto.registroInvima !== undefined &&
+      typeof dto.registroInvima !== 'string'
+    ) {
+      throw new ApiError(
+        422,
+        'REGISTRO_INVALIDO',
+        'El registro INVIMA debe ser texto.',
+      );
+    }
+    if (
+      dto.registroInvima !== undefined &&
+      dto.registroInvima.trim().toUpperCase() !==
+        actual.registro_invima.trim().toUpperCase() &&
+      typeof dto.invimaVigente !== 'boolean'
+    ) {
+      throw new ApiError(
+        422,
+        'INVIMA_VIGENCIA_REQUERIDA',
+        'Al cambiar el registro INVIMA debes confirmar explícitamente su vigencia.',
       );
     }
     const merged: ProductoInput = {
@@ -261,14 +280,15 @@ export class CatalogService {
     return this.crearItem('presentacion', nombre, 'presentación');
   }
 
-  async editarPresentacion(id: string, dto: { nombre?: string; activo?: boolean }) {
+  async editarPresentacion(
+    id: string,
+    dto: { nombre?: string; activo?: boolean },
+  ) {
     return this.editarItem('presentacion', id, dto, 'presentación');
   }
 
   async listarPrincipios(q?: string) {
-    const where = q?.trim()
-      ? { nombre: { _ilike: `%${q.trim()}%` } }
-      : {};
+    const where = q?.trim() ? { nombre: { _ilike: `%${q.trim()}%` } } : {};
     const data = await this.hasura.query<{
       principio_activo: { id: string; nombre: string }[];
     }>(
@@ -280,12 +300,41 @@ export class CatalogService {
     return data.principio_activo;
   }
 
+  async catalogosParaAsistencia(timeoutMs?: number) {
+    const query = `query CatalogosAsistencia {
+        forma_farmaceutica(where: { activo: { _eq: true } }, order_by: { nombre: asc }) { id nombre activo }
+        presentacion(where: { activo: { _eq: true } }, order_by: { nombre: asc }) { id nombre activo }
+        principio_activo(order_by: { nombre: asc }) { id nombre }
+      }`;
+    const data = await this.hasura.query<{
+      forma_farmaceutica: ItemCatalogoRow[];
+      presentacion: ItemCatalogoRow[];
+      principio_activo: { id: string; nombre: string }[];
+    }>(query, ...(timeoutMs === undefined ? [] : [{ timeoutMs }]));
+    return {
+      formas: data.forma_farmaceutica.map(itemCatalogoDto),
+      presentaciones: data.presentacion.map(itemCatalogoDto),
+      principios: data.principio_activo,
+    };
+  }
+
   // ───────────── Apoyo ─────────────
 
   private async validar(dto: ProductoInput, excluirId?: string): Promise<void> {
     const detalles: string[] = [];
+    if (typeof dto.invimaVigente !== 'boolean') {
+      throw new ApiError(
+        422,
+        'INVIMA_VIGENCIA_REQUERIDA',
+        'Indica la vigencia del registro INVIMA; no se asumirá por omisión.',
+      );
+    }
     if (!dto.nombreComercial?.trim()) {
-      throw new ApiError(422, 'NOMBRE_REQUERIDO', 'Escribe el nombre comercial.');
+      throw new ApiError(
+        422,
+        'NOMBRE_REQUERIDO',
+        'Escribe el nombre comercial.',
+      );
     }
     if (!/^[0-9]{8,14}$/.test(dto.ean ?? '')) {
       throw new ApiError(
@@ -301,7 +350,10 @@ export class CatalogService {
         'El precio debe ser mayor que cero.',
       );
     }
-    if (!Number.isInteger(Number(dto.contenido)) || Number(dto.contenido) <= 0) {
+    if (
+      !Number.isInteger(Number(dto.contenido)) ||
+      Number(dto.contenido) <= 0
+    ) {
       throw new ApiError(
         422,
         'CONTENIDO_INVALIDO',
@@ -309,7 +361,7 @@ export class CatalogService {
       );
     }
     if (!dto.laboratorio?.trim()) detalles.push('Escribe el laboratorio.');
-    if (!dto.registroInvima?.trim()) {
+    if (typeof dto.registroInvima !== 'string' || !dto.registroInvima.trim()) {
       detalles.push('Escribe el registro sanitario INVIMA.');
     }
     if (!dto.formaFarmaceuticaId) {
@@ -483,11 +535,7 @@ export class CatalogService {
     );
     const row = actual[tabla]?.[0];
     if (!row) {
-      throw new ApiError(
-        404,
-        'ITEM_NO_ENCONTRADO',
-        `La ${que} no existe.`,
-      );
+      throw new ApiError(404, 'ITEM_NO_ENCONTRADO', `La ${que} no existe.`);
     }
     const set: Record<string, unknown> = {};
     if (dto.nombre !== undefined) {

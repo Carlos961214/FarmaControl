@@ -90,3 +90,4 @@
       using: { foreign_key_constraint_on: { column: notificacion_id, table: { name: notificacion_leida, schema: public } } }
 - table: { name: notificacion_leida, schema: public }
 - table: { name: v_stock_producto, schema: public }
+- table: { name: ocr_rate_limit, schema: public }

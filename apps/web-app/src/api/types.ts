@@ -32,6 +32,55 @@ export interface PrincipioEnProducto {
   unidad: string
 }
 
+export interface EvidenciaReconocimiento<T> {
+  valor: T | null
+  texto_original: string | null
+  fuente: 'ocr' | 'codigo_barras' | 'catalogo' | null
+  confianza: number | null
+  estado: 'leido' | 'pendiente_revision' | 'verificado' | 'no_reconocido'
+  bounding_box: { x?: number; y?: number }[] | null
+}
+
+export interface DatosProductoAnalizado {
+  nombre_comercial: string | null
+  forma_farmaceutica: string | null
+  presentacion: string | null
+  contenido: number | null
+  contenido_unidad: UnidadContenido | null
+  principios_activos: {
+    nombre: string | null
+    concentracion: number | null
+    unidad: string | null
+  }[]
+  laboratorio: string | null
+  registro_invima: string | null
+  ean: string | null
+  relaciones_catalogo: {
+    forma_farmaceutica: { coincidencias: ItemCatalogo[]; sugerencia: string | null }
+    presentacion: { coincidencias: ItemCatalogo[]; sugerencia: string | null }
+    principios_activos: { coincidencias: { id: string; nombre: string }[]; sugerencia: string | null }[]
+  }
+  evidencia_campos: {
+    nombre_comercial: EvidenciaReconocimiento<string>
+    forma_farmaceutica: EvidenciaReconocimiento<string>
+    presentacion: EvidenciaReconocimiento<string>
+    contenido: EvidenciaReconocimiento<number>
+    contenido_unidad: EvidenciaReconocimiento<UnidadContenido>
+    principios_activos: EvidenciaReconocimiento<{
+      nombre: string | null
+      concentracion: number | null
+      unidad: string | null
+    }>[]
+    laboratorio: EvidenciaReconocimiento<string>
+    registro_invima: EvidenciaReconocimiento<string>
+    ean: EvidenciaReconocimiento<string>
+  }
+  ocr: {
+    proveedor: 'gemini'
+    fotos: { texto: string; anotacion?: unknown }[]
+  }
+}
+
 export interface Producto {
   id: string
   nombreComercial: string

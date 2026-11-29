@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
 import { AdminService } from './admin.service';
+import { BoxVisionService } from './box-vision.service';
 import { CatalogService } from './catalog.service';
+import { GeminiOcrService } from './gemini-ocr.service';
+import { OcrRateLimitService } from './ocr-rate-limit.service';
 import { CuarentenaService } from './cuarentena.service';
 import { DatosService } from './datos.service';
 import { EntradasService } from './entradas.service';
@@ -12,6 +15,9 @@ import { VentasService } from './ventas.service';
   providers: [
     DatosService,
     CatalogService,
+    BoxVisionService,
+    GeminiOcrService,
+    OcrRateLimitService,
     InventoryService,
     EntradasService,
     VentasService,
@@ -22,6 +28,9 @@ import { VentasService } from './ventas.service';
   exports: [
     DatosService,
     CatalogService,
+    BoxVisionService,
+    GeminiOcrService,
+    OcrRateLimitService,
     InventoryService,
     EntradasService,
     VentasService,

@@ -1,0 +1,173 @@
+import { ConfigService } from '@nestjs/config';
+import { GeminiOcrService } from './gemini-ocr.service';
+
+function respuesta(body: unknown, status = 200): Response {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: jest.fn().mockResolvedValue(body),
+  } as unknown as Response;
+}
+
+function fotoJpeg(buffer = Buffer.from([0xff, 0xd8, 0xff, 0xd9])) {
+  return { buffer };
+}
+
+describe('GeminiOcrService', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('transcribe la respuesta de Gemini y envía varias fotos como bytes inline', async () => {
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+      respuesta({
+        candidates: [
+          {
+            content: {
+              parts: [
+                { text: 'internal model thought', thought: true },
+                { text: 'CAJA FARMACÉUTICA\n30 TABLETAS' },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const service = new GeminiOcrService(
+      new ConfigService({
+        GEMINI_API_KEY: 'test-secret-key',
+        GEMINI_MODEL: 'gemini-test',
+      }),
+    );
+
+    await expect(
+      service.reconocer([fotoJpeg(), { buffer: png }]),
+    ).resolves.toEqual([
+      { texto: 'CAJA FARMACÉUTICA\n30 TABLETAS', anotacion: null },
+    ]);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, options] = fetchMock.mock.calls[0];
+    expect(url).toBe(
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-test:generateContent',
+    );
+    expect(options?.headers).toMatchObject({
+      'x-goog-api-key': 'test-secret-key',
+    });
+    const requestBody = options?.body;
+    if (typeof requestBody !== 'string') {
+      throw new Error('Expected the Gemini request body to be JSON text.');
+    }
+    const body = JSON.parse(requestBody) as {
+      contents: Array<{ parts: Array<Record<string, unknown>> }>;
+    };
+    expect(body.contents[0].parts[0].text).toContain('Transcribe literalmente');
+    expect(body.contents[0].parts.slice(1)).toEqual([
+      {
+        inlineData: {
+          mimeType: 'image/jpeg',
+          data: Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString('base64'),
+        },
+      },
+      {
+        inlineData: {
+          mimeType: 'image/png',
+          data: png.toString('base64'),
+        },
+      },
+    ]);
+    expect(options?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('no usa un valor predeterminado para GEMINI_API_KEY', async () => {
+    const fetchMock = jest.spyOn(globalThis, 'fetch');
+    const service = new GeminiOcrService(new ConfigService({}));
+
+    await expect(service.reconocer([fotoJpeg()])).rejects.toMatchObject({
+      codigo: 'GEMINI_NO_CONFIGURADA',
+      statusCode: 503,
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('devuelve una transcripción vacía si Gemini no proporciona texto', async () => {
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(respuesta({ candidates: [] }));
+    const service = new GeminiOcrService(
+      new ConfigService({ GEMINI_API_KEY: 'test-secret-key' }),
+    );
+
+    await expect(service.reconocer([fotoJpeg()])).resolves.toEqual([
+      { texto: '', anotacion: null },
+    ]);
+  });
+
+  it('muestra el mensaje acordado y no registra contenido al recibir HTTP 429', async () => {
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(respuesta({}, 429));
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const service = new GeminiOcrService(
+      new ConfigService({ GEMINI_API_KEY: 'test-secret-key' }),
+    );
+
+    await expect(service.reconocer([fotoJpeg()])).rejects.toMatchObject({
+      statusCode: 429,
+      codigo: 'GEMINI_LIMITE',
+      response: {
+        mensaje: 'Se alcanzó el límite gratuito de análisis, intenta más tarde',
+      },
+    });
+    expect(log).toHaveBeenCalledWith('GeminiHttpError', 429);
+    expect(JSON.stringify(log.mock.calls)).not.toContain('test-secret-key');
+  });
+
+  it('registra solo nombre y status ante errores HTTP', async () => {
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(respuesta({}, 503));
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const service = new GeminiOcrService(
+      new ConfigService({ GEMINI_API_KEY: 'test-secret-key' }),
+    );
+
+    await expect(service.reconocer([fotoJpeg()])).rejects.toMatchObject({
+      statusCode: 502,
+      codigo: 'GEMINI_ERROR',
+    });
+    expect(log).toHaveBeenCalledWith('GeminiHttpError', 503);
+    expect(JSON.stringify(log.mock.calls)).not.toContain('test-secret-key');
+  });
+
+  it('no registra el mensaje sensible de un error de red y no reintenta', async () => {
+    const fetchMock = jest
+      .spyOn(globalThis, 'fetch')
+      .mockRejectedValue(new TypeError('private request details'));
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const service = new GeminiOcrService(
+      new ConfigService({ GEMINI_API_KEY: 'test-secret-key' }),
+    );
+
+    await expect(service.reconocer([fotoJpeg()])).rejects.toMatchObject({
+      statusCode: 502,
+      codigo: 'GEMINI_ERROR',
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(log).toHaveBeenCalledWith('TypeError', null);
+    expect(JSON.stringify(log.mock.calls)).not.toContain('private request');
+    expect(JSON.stringify(log.mock.calls)).not.toContain('test-secret-key');
+  });
+
+  it('rechaza una configuración de timeout fuera del rango permitido', async () => {
+    const fetchMock = jest.spyOn(globalThis, 'fetch');
+    const service = new GeminiOcrService(
+      new ConfigService({
+        GEMINI_API_KEY: 'test-secret-key',
+        GEMINI_TIMEOUT_MS: '999999',
+      }),
+    );
+
+    await expect(service.reconocer([fotoJpeg()])).rejects.toMatchObject({
+      codigo: 'GEMINI_TIMEOUT_INVALIDO',
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

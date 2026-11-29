@@ -6,7 +6,7 @@ import { borrarToken, guardarToken, hayToken, http } from './client'
 import {
   ApiError, type Configuracion, type Devolucion, type Faltante, type Incidente, type ItemCatalogo, type Lote,
   type MedioPago, type MotivoAjuste, type MotivoApagado, type Movimiento, type Notificacion, type Producto, type Rol,
-  type Stock, type TipoMovimiento, type UnidadContenido, type Usuario, type Venta,
+  type   Stock, type TipoMovimiento, type UnidadContenido, type Usuario, type Venta, type DatosProductoAnalizado,
 } from './types'
 import { diasRestantes, hoyISO, signo, sumarDias } from '../utils/formato'
 
@@ -323,6 +323,16 @@ export async function crearProducto(d: ProductoInput): Promise<Producto> {
   const p = await http.post<Producto>('/productos', aApi(d))
   await recargar()
   return p
+}
+
+export async function analizarFotosProducto(
+  fotos: File[],
+  codigoBarras?: string,
+): Promise<DatosProductoAnalizado> {
+  const datos = new FormData()
+  fotos.forEach((foto) => datos.append('fotos', foto))
+  if (codigoBarras) datos.append('codigoBarras', codigoBarras)
+  return http.postForm<DatosProductoAnalizado>('/productos/analizar-fotos', datos)
 }
 
 export async function editarProducto(pid: string, cambios: Partial<Producto>): Promise<Producto> {

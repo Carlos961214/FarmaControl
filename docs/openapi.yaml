@@ -202,6 +202,38 @@ paths:
           description: El EAN ya existe (`EAN_DUPLICADO`)
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
         '422': { $ref: '#/components/responses/Validacion' }
+  /productos/analizar-fotos:
+    post:
+      tags: [Catálogo]
+      summary: Analizar fotos de una caja farmacéutica
+      description: Solo lectura sobre el catálogo (registra únicamente el contador operativo del límite). Devuelve valores y evidencia para revisión manual; nunca crea ni guarda productos.
+      operationId: analizarFotosProducto
+      x-roles: [regente, administrador]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [fotos]
+              properties:
+                fotos:
+                  type: array
+                  minItems: 1
+                  maxItems: 2
+                  items: { type: string, format: binary }
+                codigoBarras: { type: string, pattern: '^[0-9]{8,14}$' }
+      responses:
+        '200':
+          description: Campos reconocidos y evidencia pendiente de revisión
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AnalisisProducto' }
+        '413': { description: Foto individual mayor de 2 MB o total mayor de 3 MB }
+        '415': { description: Solo se admiten JPEG o PNG }
+        '422': { description: Foto ilegible o sin texto reconocible }
+        '429': { description: Se alcanzó el límite de 20 análisis por usuario cada 15 minutos }
+        '503': { description: Proveedor OCR o límite compartido no configurado }
   /productos/{id}:
     get:
       tags: [Catálogo]
@@ -906,7 +938,7 @@ components:
             total: { type: integer }
     ProductoInput:
       type: object
-      required: [nombreComercial, formaFarmaceuticaId, presentacionId, contenido, laboratorio, registroInvima, ean, precioVenta, principios]
+      required: [nombreComercial, formaFarmaceuticaId, presentacionId, contenido, laboratorio, registroInvima, invimaVigente, ean, precioVenta, principios]
       properties:
         nombreComercial: { type: string }
         formaFarmaceuticaId: { type: string, format: uuid }
@@ -915,7 +947,7 @@ components:
         contenidoUnidad: { type: string, enum: [und, ml, g], default: und }
         laboratorio: { type: string }
         registroInvima: { type: string }
-        invimaVigente: { type: boolean, default: true }
+        invimaVigente: { type: boolean, description: Debe confirmarse explícitamente; el OCR no determina la vigencia }
         ean: { type: string, pattern: '^[0-9]{8,14}$' }
         stockMinimo: { type: integer, minimum: 0 }
         precioVenta: { type: number, exclusiveMinimum: 0 }
@@ -933,7 +965,7 @@ components:
         contenidoUnidad: { type: string, enum: [und, ml, g] }
         laboratorio: { type: string }
         registroInvima: { type: string }
-        invimaVigente: { type: boolean }
+        invimaVigente: { type: boolean, description: Debe indicarse al cambiar el registro sanitario }
         stockMinimo: { type: integer, minimum: 0 }
         precioVenta: { type: number, exclusiveMinimum: 0 }
         aLaVenta: { type: boolean }
@@ -941,6 +973,57 @@ components:
         imagenUrl: { type: string }
         activo: { type: boolean }
         principios: { type: array, minItems: 1, items: { $ref: '#/components/schemas/PrincipioEnProducto' } }
+    EvidenciaCampo:
+      type: object
+      required: [valor, texto_original, fuente, confianza, estado, bounding_box]
+      properties:
+        valor: { type: [string, number, object, 'null'] }
+        texto_original: { type: [string, 'null'] }
+        fuente: { type: [string, 'null'], enum: [ocr, codigo_barras, catalogo, null] }
+        confianza: { type: [number, 'null'], minimum: 0, maximum: 1 }
+        estado: { type: string, enum: [leido, pendiente_revision, verificado, no_reconocido] }
+        bounding_box:
+          type: [array, 'null']
+          items:
+            type: object
+            properties:
+              x: { type: number }
+              y: { type: number }
+    AnalisisProducto:
+      type: object
+      required: [nombre_comercial, forma_farmaceutica, presentacion, contenido, contenido_unidad, principios_activos, laboratorio, registro_invima, ean, relaciones_catalogo, evidencia_campos, ocr]
+      properties:
+        nombre_comercial: { type: [string, 'null'] }
+        forma_farmaceutica: { type: [string, 'null'] }
+        presentacion: { type: [string, 'null'] }
+        contenido: { type: [integer, 'null'] }
+        contenido_unidad: { type: [string, 'null'], enum: [und, ml, g, null] }
+        principios_activos:
+          type: array
+          items:
+            type: object
+            properties:
+              nombre: { type: [string, 'null'] }
+              concentracion: { type: [number, 'null'] }
+              unidad: { type: [string, 'null'], enum: [mg, g, mcg, ml, 'mg/5 ml', UI, '%', null] }
+        laboratorio: { type: [string, 'null'] }
+        registro_invima: { type: [string, 'null'] }
+        ean: { type: [string, 'null'] }
+        relaciones_catalogo: { type: object, description: Coincidencias exactas y sugerencias de texto sin modificar catálogos }
+        evidencia_campos:
+          type: object
+          additionalProperties: { $ref: '#/components/schemas/EvidenciaCampo' }
+        ocr:
+          type: object
+          properties:
+            proveedor: { type: string, enum: [gemini] }
+            fotos:
+              type: array
+              items:
+                type: object
+                properties:
+                  texto: { type: string }
+                  anotacion: { type: [object, 'null'], description: Jerarquía OCR si el proveedor la entrega; null para Gemini }
     LoteInventario:
       type: object
       properties:
