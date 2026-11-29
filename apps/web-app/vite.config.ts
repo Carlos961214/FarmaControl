@@ -35,11 +35,17 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
-        // El lector de códigos (wasm) pesa ~1 MB: se guarda para que el escáner abra rápido y sin conexión
-        globPatterns: ['**/*.{js,css,html,svg,png,wasm,woff2}'],
+        // El WASM del lector se descarga al abrir la cámara y luego queda disponible sin conexión.
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globIgnores: ['**/*.wasm'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: '/index.html',
         runtimeCaching: [
+          {
+            urlPattern: /\.wasm$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'lector-wasm', expiration: { maxEntries: 2, maxAgeSeconds: 60 * 60 * 24 * 365 } },
+          },
           {
             urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\//,
             handler: 'CacheFirst',

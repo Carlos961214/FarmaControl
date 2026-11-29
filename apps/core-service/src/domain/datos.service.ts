@@ -108,7 +108,32 @@ interface SyncData {
 
 @Injectable()
 export class DatosService {
+  private mantenimientoEnCurso: Promise<void> | null = null;
+  private readonly snapshotsEnCurso = new Map<string, Promise<SyncData>>();
+
   constructor(private readonly hasura: HasuraService) {}
+
+  /** Comparte tareas de mantenimiento y snapshots entre peticiones concurrentes. */
+  async prepararMantenimiento(): Promise<void> {
+    if (this.mantenimientoEnCurso) {
+      await this.mantenimientoEnCurso;
+      return;
+    }
+
+    const trabajo = (async () => {
+      await this.actualizarEstados();
+      await this.sincronizarAvisosStock();
+    })();
+    this.mantenimientoEnCurso = trabajo;
+
+    try {
+      await trabajo;
+    } finally {
+      if (this.mantenimientoEnCurso === trabajo) {
+        this.mantenimientoEnCurso = null;
+      }
+    }
+  }
 
   async configuracion(): Promise<ConfiguracionRow> {
     const data = await this.hasura.query<{ configuracion: ConfiguracionRow[] }>(
@@ -422,33 +447,43 @@ export class DatosService {
 
   /** Todo lo que la web-app necesita para pintar sus pantallas desde el servidor. */
   async snapshot(usuario: SesionJwt) {
-    await this.actualizarEstados();
-    await this.sincronizarAvisosStock();
+    await this.prepararMantenimiento();
 
-    const data = await this.hasura.query<SyncData>(
-      `query Sync($rol: String!) {
-        producto(order_by: { nombre_comercial: asc }) { ${PRODUCTO_FIELDS} }
-        lote(order_by: { fecha_vencimiento: asc }) {
-          id producto_id codigo fecha_vencimiento cantidad estado
-          cuarentena_desde separado_en separado_por retenido
-          producto { id nombre_comercial stock_minimo }
+    let dataPromise = this.snapshotsEnCurso.get(usuario.rol);
+    if (!dataPromise) {
+      dataPromise = this.hasura.query<SyncData>(
+        `query Sync($rol: String!) {
+          producto(order_by: { nombre_comercial: asc }) { ${PRODUCTO_FIELDS} }
+          lote(order_by: { fecha_vencimiento: asc }) {
+            id producto_id codigo fecha_vencimiento cantidad estado
+            cuarentena_desde separado_en separado_por retenido
+            producto { id nombre_comercial stock_minimo }
+          }
+          movimiento(order_by: { fecha: desc }, limit: 500) { ${MOVIMIENTO_FIELDS} }
+          venta(order_by: { numero: desc }, limit: 200) { ${VENTA_FIELDS} }
+          devolucion(order_by: { fecha: desc }, limit: 100) { ${DEVOLUCION_FIELDS} }
+          faltante(order_by: { reportado_en: desc }, limit: 100) { ${FALTANTE_FIELDS} }
+          incidente(order_by: { abierto_en: desc }, limit: 100) { ${INCIDENTE_FIELDS} }
+          notificacion(
+            where: { resuelta: { _eq: false }, rol_destino: { _eq: $rol } },
+            order_by: { creada_en: desc }
+          ) { ${NOTIFICACION_FIELDS} }
+          usuario(order_by: { nombre: asc }) { ${USUARIO_FIELDS} }
+          configuracion(where: { id: { _eq: 1 } }) { ${CONFIGURACION_FIELDS} }
+          forma_farmaceutica(order_by: { nombre: asc }) { id nombre activo }
+          presentacion(order_by: { nombre: asc }) { id nombre activo }
+        }`,
+        { rol: usuario.rol },
+      );
+      this.snapshotsEnCurso.set(usuario.rol, dataPromise);
+      const limpiar = () => {
+        if (this.snapshotsEnCurso.get(usuario.rol) === dataPromise) {
+          this.snapshotsEnCurso.delete(usuario.rol);
         }
-        movimiento(order_by: { fecha: desc }, limit: 500) { ${MOVIMIENTO_FIELDS} }
-        venta(order_by: { numero: desc }, limit: 200) { ${VENTA_FIELDS} }
-        devolucion(order_by: { fecha: desc }, limit: 100) { ${DEVOLUCION_FIELDS} }
-        faltante(order_by: { reportado_en: desc }, limit: 100) { ${FALTANTE_FIELDS} }
-        incidente(order_by: { abierto_en: desc }, limit: 100) { ${INCIDENTE_FIELDS} }
-        notificacion(
-          where: { resuelta: { _eq: false }, rol_destino: { _eq: $rol } },
-          order_by: { creada_en: desc }
-        ) { ${NOTIFICACION_FIELDS} }
-        usuario(order_by: { nombre: asc }) { ${USUARIO_FIELDS} }
-        configuracion(where: { id: { _eq: 1 } }) { ${CONFIGURACION_FIELDS} }
-        forma_farmaceutica(order_by: { nombre: asc }) { id nombre activo }
-        presentacion(order_by: { nombre: asc }) { id nombre activo }
-      }`,
-      { rol: usuario.rol },
-    );
+      };
+      void dataPromise.then(limpiar, limpiar);
+    }
+    const data = await dataPromise;
 
     const config = data.configuracion[0];
     if (!config) throw new Error('Falta la fila de configuración.');

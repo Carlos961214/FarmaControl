@@ -1,15 +1,22 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
 import { useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { ApiError, type Producto } from '../api/types'
 import { Panel, Tag, Tile } from '../components/ui'
-import { IcAlerta, IcChequeo } from '../components/iconos'
+import type { ResultadoLectura } from '../components/EscanerCamara'
+import { IcAlerta, IcChequeo, IcEscanear } from '../components/iconos'
 import { diasRestantes, fecha } from '../utils/formato'
+
+const EscanerCamara = lazy(() => import('../components/EscanerCamara'))
 
 export default function Entrada() {
   const usuario = useUsuario()
   const db = api.useDb()
+  const paso1Ref = useRef<HTMLDivElement>(null)
+  const paso2Ref = useRef<HTMLDivElement>(null)
+  const paso3Ref = useRef<HTMLDivElement>(null)
+  const pasoAnterior = useRef(1)
   const [buscar, setBuscar] = useState('')
   const [producto, setProducto] = useState<Producto | null>(null)
   const [lote, setLote] = useState('')
@@ -18,6 +25,8 @@ export default function Entrada() {
   const [documento, setDocumento] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [hecho, setHecho] = useState<string | null>(null)
+  const [camara, setCamara] = useState(false)
+  const [guardando, setGuardando] = useState(false)
 
   const activos = db.productos.filter((p) => p.activo)
   const texto = buscar.trim().toLowerCase()
@@ -32,9 +41,50 @@ export default function Entrada() {
   const fechaDistinta = !!loteExistente && !!vence && loteExistente.fechaVencimiento !== vence
   const porVencer = !!vence && diasRestantes(vence) <= db.configuracion.diasCuarentena
   const listo = !!(producto && lote.trim() && vence && cajasValidas && !fechaDistinta && !porVencer)
+  const paso = !producto ? 1 : !listo ? 2 : 3
+  const indicacion = !lote.trim()
+    ? 'Escribe el número de lote que aparece en la caja.'
+    : !vence
+      ? 'Indica la fecha de vencimiento impresa en el producto.'
+      : fechaDistinta
+        ? 'Verifica la fecha: este lote ya está registrado con otra fecha de vencimiento.'
+        : porVencer
+          ? `Este producto vence en ${db.configuracion.diasCuarentena} días o menos y no se puede recibir.`
+          : !cajasValidas
+            ? 'Indica cuántas cajas llegaron.'
+            : ''
+
+  const seleccionarProducto = (p: Producto) => {
+    if (producto?.id !== p.id) {
+      setLote('')
+      setVence('')
+      setCajas('')
+      setDocumento('')
+    }
+    setProducto(p)
+    setBuscar(p.nombreComercial)
+    setError(null)
+  }
+
+  const leerCodigo = (codigo: string): ResultadoLectura => {
+    const encontrado = activos.find((p) => api.mismoEan(p.ean, codigo))
+    if (!encontrado) {
+      setProducto(null)
+      setBuscar(codigo)
+      return {
+        ok: false,
+        titulo: 'Producto no encontrado',
+        detalle: 'No está en el catálogo. Verifica el código o solicita que lo registren.',
+      }
+    }
+    seleccionarProducto(encontrado)
+    setCamara(false)
+    return { ok: true, titulo: encontrado.nombreComercial, detalle: 'Producto seleccionado. Completa los datos del lote.' }
+  }
 
   const guardar = async () => {
-    if (!producto || !listo) return
+    if (!producto || !listo || guardando) return
+    setGuardando(true)
     setError(null)
     try {
       await api.registrarEntrada({ productoId: producto.id, codigoLote: lote, fechaVencimiento: vence, cajas: nCajas, documento })
@@ -42,15 +92,32 @@ export default function Entrada() {
       setLote(''); setVence(''); setCajas(''); setDocumento(''); setProducto(null); setBuscar('')
     } catch (e) {
       setError((e as ApiError).message)
+    } finally {
+      setGuardando(false)
     }
   }
 
   const limpiar = () => {
-    setProducto(null); setBuscar(''); setLote(''); setVence(''); setCajas(''); setDocumento(''); setError(null)
+    setProducto(null); setBuscar(''); setLote(''); setVence(''); setCajas(''); setDocumento(''); setError(null); setCamara(false)
   }
 
-  const paso = !producto ? 1 : !listo ? 2 : 3
-  const pasos = ['Producto', 'Lote y cajas', 'Guardar']
+  const pasos = ['Producto', 'Lote y cantidad', 'Revisión']
+
+  useEffect(() => {
+    if (pasoAnterior.current === paso) return
+    pasoAnterior.current = paso
+    if (!window.matchMedia('(max-width: 900px)').matches) return
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+    if (paso === 1 && hecho) {
+      window.scrollTo({ top: 0, behavior })
+      return
+    }
+    const destino = paso === 1 ? paso1Ref.current : paso === 2 ? paso2Ref.current : paso3Ref.current
+    destino?.scrollIntoView({
+      behavior,
+      block: 'center',
+    })
+  }, [paso, hecho])
 
   return (
     <>
@@ -59,10 +126,10 @@ export default function Entrada() {
           <h1>Registrar entrada</h1>
           <p>Solo se reciben productos que ya están en el catálogo.</p>
         </div>
-        <div className="wz">
+        <div className="wz" aria-label="Progreso del registro">
           {pasos.map((p, i) => (
             <span key={p} style={{ display: 'contents' }}>
-              <span className={i + 1 < paso ? 'dn' : i + 1 === paso ? 'cu' : ''}>
+              <span className={i + 1 < paso ? 'dn' : i + 1 === paso ? 'cu' : ''} aria-current={i + 1 === paso ? 'step' : undefined}>
                 <em>{i + 1 < paso ? '✓' : i + 1}</em>{p}
               </span>
               {i < pasos.length - 1 && <i />}
@@ -81,74 +148,98 @@ export default function Entrada() {
 
       <div className="col2" style={{ '--c1': '1.7fr' } as CSSProperties}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
-          <Panel titulo="1. Producto">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <label className="fl">
-                Lee el código de barras de la caja o escribe el nombre
-                <input
-                  className="mono"
-                  type="text"
-                  autoFocus
-                  value={producto ? producto.nombreComercial : buscar}
-                  onChange={(e) => { setProducto(null); setBuscar(e.target.value) }}
-                />
-              </label>
+          <Panel
+            titulo="1. Producto"
+            className={!producto ? (paso === 1 ? 'entrada-activo' : 'apagado') : 'entrada-completo'}
+            acciones={producto && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Tag tono="ok">Confirmado</Tag>
+                <button type="button" className="b g sm" aria-label="Cancelar ingreso" title="Cancelar ingreso" disabled={guardando} onClick={limpiar}>Cancelar</button>
+              </div>
+            )}
+          >
+            {!producto ? (
+              <div ref={paso1Ref} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <div>
+                  <label className="fl">
+                    Escanea el código de barras o escribe el nombre
+                    <input
+                      className="mono"
+                      type="text"
+                      autoFocus={!window.matchMedia('(pointer: coarse)').matches}
+                      value={buscar}
+                      onChange={(e) => { setProducto(null); setBuscar(e.target.value) }}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="b s"
+                    style={{ width: '100%', minHeight: 46, justifyContent: 'center', marginTop: 10 }}
+                    onClick={() => { setError(null); setCamara(true) }}
+                  >
+                    <IcEscanear size={18} />
+                    Escanear con la cámara
+                  </button>
+                </div>
 
-              {sugerencias.length > 0 && (
-                <div style={{ border: '1px solid var(--bd2)', borderRadius: 8, overflow: 'hidden' }}>
-                  {sugerencias.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => { setProducto(p); setBuscar(p.nombreComercial) }}
-                      style={{ display: 'flex', gap: 10, alignItems: 'center', width: '100%', padding: '10px 14px', border: 0, borderBottom: '1px solid var(--bd2)', background: '#fff', textAlign: 'left', cursor: 'pointer' }}
-                    >
-                      <Tile texto={p.nombreComercial} />
-                      <div>
-                        <b style={{ fontWeight: 500 }}>{p.nombreComercial}</b>
-                        <div className="mu" style={{ fontSize: 12.5 }}>
-                          {p.principios.map((x) => `${x.nombre} ${x.concentracion}${x.unidad}`).join(' · ')} · {p.ean}
+                {sugerencias.length > 0 && (
+                  <div style={{ border: '1px solid var(--bd2)', borderRadius: 8, overflow: 'hidden' }}>
+                    {sugerencias.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => seleccionarProducto(p)}
+                        style={{ display: 'flex', gap: 10, alignItems: 'center', width: '100%', padding: '10px 14px', border: 0, borderBottom: '1px solid var(--bd2)', background: '#fff', textAlign: 'left', cursor: 'pointer' }}
+                      >
+                        <Tile texto={p.nombreComercial} />
+                        <div>
+                          <b style={{ fontWeight: 500 }}>{p.nombreComercial}</b>
+                          <div className="mu" style={{ fontSize: 12.5 }}>
+                            {p.principios.map((x) => `${x.nombre} ${x.concentracion}${x.unidad}`).join(' · ')} · {p.ean}
+                          </div>
                         </div>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
+                      </button>
+                    ))}
+                  </div>
+                )}
 
-              {producto && (
-                <div style={{ border: '1px solid var(--bd2)', borderRadius: 8, padding: 14, display: 'flex', flexDirection: 'column', gap: 14, background: '#FCFCFA' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <Tile texto={producto.nombreComercial} />
+                {noEncontrado && (
+                  <div role="alert" className="msg ba">
+                    <IcAlerta size={18} />
                     <div style={{ flex: 1 }}>
-                      <b style={{ fontWeight: 500 }}>{producto.nombreComercial}</b>
-                      <div className="mu" style={{ fontSize: 12.5 }}>{producto.laboratorio}</div>
+                      <b>Este producto no está en el catálogo</b><br />
+                      El regente debe crearlo primero; luego podrás registrar su entrada.
                     </div>
-                    <Tag tono="ok">En el catálogo</Tag>
+                    {usuario.rol !== 'auxiliar' && <RouterLink className="b s sm" to="/catalogo/nuevo">Ir al catálogo</RouterLink>}
                   </div>
-                  <div className="dl">
-                    <Dato etiqueta="Principio activo" valor={producto.principios.map((x) => `${x.nombre} ${x.concentracion}${x.unidad}`).join(' · ')} />
-                    <Dato etiqueta="Presentación" valor={`${api.nombreForma(producto)} · ${api.textoPresentacion(producto)}`} />
-                    <Dato etiqueta="Registro INVIMA" valor={<span className="mono" style={{ color: 'var(--tx)', fontSize: 13 }}>{producto.registroInvima}</span>} />
-                    <Dato etiqueta="Código de barras" valor={<span className="mono" style={{ color: 'var(--tx)', fontSize: 13 }}>{producto.ean}</span>} />
-                  </div>
-                </div>
-              )}
-
-              {noEncontrado && (
-                <div role="alert" className="msg ba">
-                  <IcAlerta size={18} />
+                )}
+              </div>
+            ) : (
+              <div ref={paso1Ref} style={{ border: '1px solid var(--bd2)', borderRadius: 8, padding: 14, display: 'flex', flexDirection: 'column', gap: 14, background: '#FCFCFA' }} role="status">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <Tile texto={producto.nombreComercial} />
                   <div style={{ flex: 1 }}>
-                    <b>Este producto no está en el catálogo</b><br />
-                    El regente debe crearlo primero; luego podrás registrar su entrada.
+                    <b style={{ fontWeight: 500 }}>{producto.nombreComercial}</b>
+                    <div className="mu" style={{ fontSize: 12.5 }}>{producto.laboratorio}</div>
                   </div>
-                  {usuario.rol !== 'auxiliar' && <RouterLink className="b s sm" to="/catalogo/nuevo">Ir al catálogo</RouterLink>}
                 </div>
-              )}
-            </div>
+                <div className="dl">
+                  <Dato etiqueta="Principio activo" valor={producto.principios.map((x) => `${x.nombre} ${x.concentracion}${x.unidad}`).join(' · ')} />
+                  <Dato etiqueta="Presentación" valor={`${api.nombreForma(producto)} · ${api.textoPresentacion(producto)}`} />
+                  <Dato etiqueta="Registro INVIMA" valor={<span className="mono" style={{ color: 'var(--tx)', fontSize: 13 }}>{producto.registroInvima}</span>} />
+                  <Dato etiqueta="Código de barras" valor={<span className="mono" style={{ color: 'var(--tx)', fontSize: 13 }}>{producto.ean}</span>} />
+                </div>
+                <div className="mu" style={{ fontSize: 12.5 }}>Producto confirmado. Ahora completa los datos del lote.</div>
+              </div>
+            )}
           </Panel>
 
-          <Panel titulo="2. Lote, vencimiento y cantidad" className={producto ? undefined : 'apagado'}>
-            <div className="g2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
+          <Panel
+            titulo="2. Lote, vencimiento y cantidad"
+            className={!producto ? 'apagado' : paso === 2 ? 'entrada-activo' : 'entrada-completo'}
+            subtitulo={producto ? 'Usa la información impresa en las cajas recibidas.' : undefined}
+          >
+            <div ref={paso2Ref} className="g2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
               <label className="fl">
                 Lote
                 <input className="mono" type="text" value={lote} onChange={(e) => setLote(e.target.value.toUpperCase())} />
@@ -175,24 +266,49 @@ export default function Entrada() {
           </Panel>
         </div>
 
-        <Panel titulo="Resumen">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <Panel titulo="3. Revisión y guardar" className={paso === 3 ? 'entrada-activo' : 'apagado'}>
+          <div ref={paso3Ref} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {!producto ? (
-              <p className="mu" style={{ fontSize: 13.5 }}>Elige un producto para empezar.</p>
+              <div className="msg">
+                <b>Paso 1 de 3</b>
+                <span>Escanea o busca un producto para comenzar.</span>
+              </div>
+            ) : !listo ? (
+              <>
+                <div className="msg">
+                  <b>Paso 2 de 3 · Siguiente</b>
+                  <span>{indicacion}</span>
+                </div>
+                <p className="mu" style={{ fontSize: 13 }}>La revisión y el registro se habilitan cuando completes estos datos.</p>
+              </>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13.5 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                  <span className="mu">Producto</span>
+                  <b style={{ textAlign: 'right', fontWeight: 500 }}>{producto.nombreComercial}</b>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                  <span className="mu">Lote · vencimiento</span>
+                  <span className="num" style={{ textAlign: 'right' }}>{lote.trim().toUpperCase()} · {fecha(vence)}</span>
+                </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span className="mu">Saldo actual de {lote.trim() || 'el lote'}</span>
+                  <span className="mu">Saldo actual del lote</span>
                   <span className="num">{loteExistente?.cantidad ?? 0} cajas</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span className="mu">Esta entrada</span>
+                  <span className="mu">Cantidad recibida</span>
                   <span className="num pos">{cajasValidas ? `+${nCajas} cajas` : '—'}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--bd2)', paddingTop: 8 }}>
                   <span>Quedará en</span>
                   <b className="num" style={{ fontSize: 18, fontWeight: 600 }}>{cajasValidas ? (loteExistente?.cantidad ?? 0) + nCajas : '—'}</b>
                 </div>
+                {documento.trim() && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                    <span className="mu">Documento</span>
+                    <span style={{ textAlign: 'right' }}>{documento.trim()}</span>
+                  </div>
+                )}
                 {loteExistente && !fechaDistinta && vence && (
                   <p className="mu" style={{ fontSize: 12.5 }}>El lote ya existe con la misma fecha: las cajas se suman a ese lote.</p>
                 )}
@@ -207,11 +323,23 @@ export default function Entrada() {
             )}
             {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
 
-            <button type="button" className={`b lg ${listo ? 'p' : 'off'}`} style={{ width: '100%' }} onClick={() => void guardar()}>Guardar entrada</button>
-            <button type="button" className="b s lg" style={{ width: '100%' }} onClick={limpiar}>Cancelar</button>
+            <button
+              type="button"
+              className={`b lg ${listo && !guardando ? 'p' : 'off'}`}
+              style={{ width: '100%' }}
+              onClick={() => void guardar()}
+              disabled={!listo || guardando}
+            >
+              {guardando ? 'Guardando…' : listo ? 'Confirmar y registrar entrada' : !producto ? 'Selecciona un producto' : 'Completa el paso 2'}
+            </button>
           </div>
         </Panel>
       </div>
+      {camara && (
+        <Suspense fallback={<div role="status" className="msg">Preparando la cámara…</div>}>
+          <EscanerCamara alLeer={leerCodigo} cerrar={() => setCamara(false)} resumen="Volver a la entrada" />
+        </Suspense>
+      )}
     </>
   )
 }
