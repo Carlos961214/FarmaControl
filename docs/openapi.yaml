@@ -206,7 +206,7 @@ paths:
     post:
       tags: [Catálogo]
       summary: Analizar fotos de una caja farmacéutica
-      description: Solo lectura sobre el catálogo (registra únicamente el contador operativo del límite). Devuelve valores y evidencia para revisión manual; nunca crea ni guarda productos.
+      description: Acepta de 1 a 4 fotos de la misma caja (máximo 2 MB cada una y 3 MB total). Solo lectura sobre el catálogo (registra únicamente el contador operativo del límite). Devuelve transcripción y campos estructurados con evidencia para revisión manual; nunca crea ni guarda productos.
       operationId: analizarFotosProducto
       x-roles: [regente, administrador]
       requestBody:
@@ -220,7 +220,7 @@ paths:
                 fotos:
                   type: array
                   minItems: 1
-                  maxItems: 2
+                  maxItems: 4
                   items: { type: string, format: binary }
                 codigoBarras: { type: string, pattern: '^[0-9]{8,14}$' }
       responses:

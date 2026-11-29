@@ -4,24 +4,14 @@ import type {
   PrincipioExtraido,
   RelacionCatalogo,
 } from './box-vision.service';
-import type { OcrResultadoFoto } from './ocr-result.types';
-
-export type FuenteEvidencia = 'ocr' | 'codigo_barras' | 'catalogo';
-export type EstadoEvidencia =
-  'leido' | 'pendiente_revision' | 'verificado' | 'no_reconocido';
-
-export interface PuntoOcr {
-  x?: number | null;
-  y?: number | null;
-}
 
 export interface EvidenciaCampo<T> {
   valor: T | null;
   texto_original: string | null;
-  fuente: FuenteEvidencia | null;
+  fuente: 'ocr' | 'codigo_barras' | 'catalogo' | null;
   confianza: number | null;
-  estado: EstadoEvidencia;
-  bounding_box: PuntoOcr[] | null;
+  estado: 'leido' | 'pendiente_revision' | 'verificado' | 'no_reconocido';
+  bounding_box: { x?: number | null; y?: number | null }[] | null;
 }
 
 export interface EvidenciaProducto {
@@ -52,30 +42,6 @@ export interface ResultadoInterpretacion {
   };
 }
 
-interface LineaOcr {
-  texto: string;
-  confianza: number | null;
-  boundingBox: PuntoOcr[] | null;
-  imagen: number;
-  altura: number;
-}
-
-interface HallazgoCatalogo {
-  valor: string | null;
-  linea?: LineaOcr;
-  fuente?: FuenteEvidencia;
-}
-
-const UNIDADES_CONCENTRACION = [
-  'mg/5 ml',
-  'mcg',
-  'mg',
-  'g',
-  'ml',
-  'UI',
-  '%',
-] as const;
-
 function normalizar(texto: string): string {
   return texto
     .normalize('NFD')
@@ -85,359 +51,129 @@ function normalizar(texto: string): string {
     .trim();
 }
 
-function textoPalabra(palabra: {
-  symbols?: Array<{ text?: string | null } | null> | null;
-}): string {
-  return (palabra.symbols ?? []).map((simbolo) => simbolo?.text ?? '').join('');
-}
-
-function puntos(
-  vertices:
-    Array<{ x?: number | null; y?: number | null } | null> | null | undefined,
-): PuntoOcr[] | null {
-  if (!vertices) return null;
-  return vertices.map((vertice) => ({
-    ...(typeof vertice?.x === 'number' ? { x: vertice.x } : {}),
-    ...(typeof vertice?.y === 'number' ? { y: vertice.y } : {}),
-  }));
-}
-
-function altura(vertices: PuntoOcr[] | null): number {
-  const ys = vertices
-    ?.map((vertex) => vertex.y)
-    .filter((y): y is number => typeof y === 'number');
-  return ys?.length ? Math.max(...ys) - Math.min(...ys) : 0;
-}
-
-function extraerLineas(fotos: OcrResultadoFoto[]): LineaOcr[] {
-  const lineas: LineaOcr[] = [];
-  fotos.forEach((foto, imagen) => {
-    const paginas = foto.anotacion?.pages ?? [];
-    for (const pagina of paginas) {
-      for (const bloque of pagina?.blocks ?? []) {
-        for (const parrafo of bloque?.paragraphs ?? []) {
-          const palabras = (parrafo?.words ?? []).filter(
-            (palabra): palabra is NonNullable<typeof palabra> => !!palabra,
-          );
-          const texto = palabras.map(textoPalabra).filter(Boolean).join(' ');
-          if (!texto) continue;
-          const confianzas = palabras
-            .map((palabra) => palabra.confidence)
-            .filter((valor): valor is number => typeof valor === 'number');
-          const boundingBox = puntos(parrafo?.boundingBox?.vertices);
-          lineas.push({
-            texto,
-            confianza: confianzas.length
-              ? confianzas.reduce((suma, valor) => suma + valor, 0) /
-                confianzas.length
-              : null,
-            boundingBox,
-            imagen,
-            altura: altura(boundingBox),
-          });
-        }
-      }
-    }
-    if (!paginas.length && foto.texto.trim()) {
-      for (const texto of foto.texto.split(/\r?\n/).filter(Boolean)) {
-        lineas.push({
-          texto,
-          confianza: null,
-          boundingBox: null,
-          imagen,
-          altura: 0,
-        });
-      }
-    }
-  });
-  return lineas;
-}
-
 function evidencia<T>(
   valor: T | null,
-  linea?: LineaOcr,
-  fuente: FuenteEvidencia = 'ocr',
-  estado?: EstadoEvidencia,
+  textoOriginal: string | null = null,
+  fuente: 'ocr' | 'codigo_barras' = 'ocr',
 ): EvidenciaCampo<T> {
   return {
     valor,
-    texto_original: linea?.texto ?? null,
+    texto_original: valor === null ? null : textoOriginal,
     fuente: valor === null ? null : fuente,
-    confianza: linea?.confianza ?? null,
-    estado: estado ?? (valor === null ? 'no_reconocido' : 'pendiente_revision'),
-    bounding_box: linea?.boundingBox ?? null,
+    confianza: null,
+    estado: valor === null ? 'no_reconocido' : 'pendiente_revision',
+    bounding_box: null,
   };
 }
 
-function etiqueta(texto: string, patron: RegExp): string | null {
-  const match = texto.match(patron);
-  return match?.[1]?.trim() || null;
+function coincideEnTexto(valor: string | null, texto: string): valor is string {
+  return !!valor && normalizar(texto).includes(normalizar(valor));
 }
 
-function nombreComercial(lineas: LineaOcr[], catalogos: CatalogosParser) {
-  const terminosCatalogo = [
-    ...catalogos.principios,
-    ...catalogos.formas,
-    ...catalogos.presentaciones,
-  ].map((item) => normalizar(item.nombre));
-  const candidata = [...lineas]
-    .filter((linea) => {
-      const texto = linea.texto.trim();
-      const normalizada = normalizar(texto);
-      return (
-        /[a-záéíóúñ]{3}/i.test(texto) &&
-        texto.length <= 80 &&
-        !/\b(?:mg|mcg|g|ml|ui|tabletas?|capsulas?|comprimidos?)\b/i.test(
-          texto,
-        ) &&
-        !/^\d/.test(texto) &&
-        !terminosCatalogo.some((termino) => normalizada.includes(termino)) &&
-        !/\b(?:registro|invima|laboratorio|composici[oó]n|principios?\s+activos?)\b/i.test(
-          texto,
-        )
-      );
-    })
-    .sort((a, b) => b.altura - a.altura)[0];
-  return evidencia(candidata?.texto.trim() ?? null, candidata);
-}
-
-function coincidenciaCatalogo(
-  lineas: LineaOcr[],
-  catalogos: CatalogoItem[],
-): HallazgoCatalogo {
-  const lineasDeCatalogo = lineas.filter(
-    (linea) =>
-      !/\b(?:composici[oó]n|principios?\s+activos?|contiene|cada .* contiene)\b/i.test(
-        linea.texto,
-      ),
+function lineaConTexto(texto: string, valor: string): string {
+  return (
+    texto
+      .split(/\r?\n/)
+      .find((linea) => coincideEnTexto(valor, linea))
+      ?.trim() ?? valor
   );
-  const encontrados = lineasDeCatalogo.flatMap((linea) =>
-    catalogos
-      .filter((item) => {
-        const nombre = normalizar(item.nombre);
-        const texto = normalizar(linea.texto);
-        return (
-          nombre.length > 1 &&
-          new RegExp(`(^|[^a-z0-9])${escaparRegex(nombre)}([^a-z0-9]|$)`).test(
-            texto,
-          )
-        );
-      })
-      .map((item) => ({ item, linea })),
-  );
-  const distintos = [...new Set(encontrados.map(({ item }) => item.id))];
-  if (distintos.length !== 1) return { valor: null };
-  const match = encontrados.find(({ item }) => item.id === distintos[0]);
-  return {
-    valor: match?.item.nombre ?? null,
-    linea: match?.linea,
-    fuente: 'catalogo',
-  };
 }
 
-function sugerirTermino(lineas: LineaOcr[], patron: RegExp): HallazgoCatalogo {
-  for (const linea of lineas) {
-    if (
-      /\b(?:composici[oó]n|principios?\s+activos?|contiene|cada .* contiene)\b/i.test(
-        linea.texto,
-      )
-    ) {
-      continue;
-    }
-    const termino = linea.texto.match(patron)?.[0]?.trim();
-    if (termino) return { valor: termino, linea, fuente: 'ocr' };
+function nombreComercialValido(
+  valor: string | null,
+  transcripcion: string,
+): string | null {
+  if (!coincideEnTexto(valor, transcripcion)) return null;
+  if (/^(?:via\s+)?oral$/.test(normalizar(valor))) return null;
+  return valor;
+}
+
+function registroInvimaValido(
+  valor: string | null,
+  transcripcion: string,
+): string | null {
+  if (
+    !valor ||
+    !/^(?:INVIMA\s+)?(?:19|20)\d{2}[A-Z]{1,3}-\d{4,8}(?:-R\d{1,2})?$/i.test(
+      valor,
+    ) ||
+    !coincideEnTexto(valor, transcripcion)
+  ) {
+    return null;
   }
-  return { valor: null };
+  return valor;
 }
 
 function escaparRegex(texto: string): string {
   return texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function cantidadPresentacion(lineas: LineaOcr[]) {
-  for (const linea of lineas) {
-    const match = linea.texto.match(
-      /\b(\d{1,5})\s*(?:tabletas?|capsulas?|cápsulas?|comprimidos?|unidades?|und|sobres?|ampollas?|ml|mL|g)\b/i,
+function laboratorioValido(
+  valor: string | null,
+  transcripcion: string,
+): string | null {
+  if (!coincideEnTexto(valor, transcripcion)) return null;
+  const textoNormalizado = normalizar(transcripcion);
+  if (/\b(?:importador|importado por)\b/.test(textoNormalizado)) {
+    const fabricante = new RegExp(
+      `\\b(?:fabricado por|fabricante|titular(?: del registro)?|elaborado por|laboratorio)\\s*[:\\-]?\\s*${escaparRegex(normalizar(valor))}(?=$|[^a-z0-9])`,
     );
-    if (!match) continue;
-    const unidad = /(?:\bml\b|\bmL\b)/i.test(match[0])
-      ? 'ml'
-      : /\bg\b/i.test(match[0])
-        ? 'g'
-        : 'und';
-    return {
-      cantidad: evidencia<number>(Number(match[1]), linea),
-      unidad: evidencia<'und' | 'ml' | 'g'>(unidad, linea),
-    };
+    if (!fabricante.test(textoNormalizado)) return null;
   }
-  return {
-    cantidad: evidencia<number>(null),
-    unidad: evidencia<'und' | 'ml' | 'g'>(null),
-  };
+  return valor;
 }
 
-function parsearConcentracion(texto: string): {
-  concentracion: number;
-  unidad: (typeof UNIDADES_CONCENTRACION)[number];
-} | null {
-  const match = texto.match(
-    /\b(\d+(?:[.,]\d{1,3})?)\s*(mg\s*\/\s*5\s*ml|mcg|µg|ug|mg|g|ml|mL|ui|%)(?=$|[^a-z])/i,
+function coincidenciaCantidad(
+  cantidad: number | null,
+  unidad: DatosExtraidos['contenido_unidad'],
+  transcripcion: string,
+): string | null {
+  if (cantidad === null || unidad === null) return null;
+  const unidades: Record<
+    NonNullable<DatosExtraidos['contenido_unidad']>,
+    string
+  > = {
+    und: '(?:tabletas?|comprimidos?|capsulas?|unidades?|und)',
+    ml: 'ml',
+    g: 'g',
+  };
+  const patron = new RegExp(
+    `(?:^|[^0-9])${cantidad}\\s*${unidades[unidad]}(?=$|[^a-z])`,
+    'i',
   );
-  if (!match) return null;
-  const unidadNormalizada = normalizar(match[2]).replace(/\s*\/\s*/g, '/');
-  const unidad: string =
-    unidadNormalizada === 'ug' || unidadNormalizada === 'µg'
-      ? 'mcg'
-      : unidadNormalizada === 'ui'
-        ? 'UI'
-        : unidadNormalizada === 'ml'
-          ? 'ml'
-          : unidadNormalizada === 'mg/5ml'
-            ? 'mg/5 ml'
-            : unidadNormalizada;
-  if (!esUnidadConcentracion(unidad)) return null;
-  return {
-    concentracion: Number(match[1].replace(',', '.')),
-    unidad,
-  };
-}
-
-function esUnidadConcentracion(
-  unidad: string,
-): unidad is (typeof UNIDADES_CONCENTRACION)[number] {
-  return UNIDADES_CONCENTRACION.some((permitida) => permitida === unidad);
-}
-
-interface ConcentracionEncontrada {
-  indice: number;
-  final: number;
-  concentracion: number;
-  unidad: (typeof UNIDADES_CONCENTRACION)[number];
-}
-
-function concentracionesEn(texto: string): ConcentracionEncontrada[] {
-  const patron =
-    /\b(\d+(?:[.,]\d{1,3})?)\s*(mg\s*\/\s*5\s*ml|mcg|µg|ug|mg|g|ml|mL|ui|%)(?=$|[^a-z])/gi;
-  const encontrados: ConcentracionEncontrada[] = [];
-  for (const match of texto.matchAll(patron)) {
-    const unidad = parsearConcentracion(match[0]);
-    if (!unidad || match.index === undefined) continue;
-    encontrados.push({
-      indice: match.index,
-      final: match.index + match[0].length,
-      concentracion: unidad.concentracion,
-      unidad: unidad.unidad,
-    });
+  for (const linea of transcripcion.split(/\r?\n/)) {
+    if (patron.test(normalizar(linea))) return linea.trim();
   }
-  return encontrados;
+  return null;
 }
 
-function componenteAntesDeConcentracion(
-  segmento: string,
-  catalogos: CatalogoItem[],
-  esPrimero: boolean,
-): { nombre: string; fuente: FuenteEvidencia } | null {
-  let texto = segmento.trim();
-  if (!esPrimero) {
-    texto = texto.replace(/^(?:(?:y|and)\b|\+)\s*/i, '');
-  }
-  texto = texto
-    .replace(/^(?:composici[oó]n|principios?\s+activos?)\s*[:#-]?\s*/i, '')
-    .replace(/^(?:cada\s+[^,;]+?\s+)?contiene\b\s*[:#-]?\s*/i, '')
-    .replace(/^[\s,:;+]+|[\s,:;+]+$/g, '')
-    .trim();
-  if (!texto || /\b(?:y|and)\b|[,;+]/i.test(texto)) return null;
+function normalizarUnidadConcentracion(unidad: string): string {
+  return normalizar(unidad)
+    .replace(/[µμ]g|ug/g, 'mcg')
+    .replace(/\s*\/\s*/g, '/');
+}
 
-  const normalizado = normalizar(texto);
-  const coincidencias = catalogos.filter((item) => {
-    const nombre = normalizar(item.nombre);
-    return (
-      nombre.length > 1 &&
-      new RegExp(`(^|[^a-z0-9])${escaparRegex(nombre)}([^a-z0-9]|$)`).test(
-        normalizado,
-      )
+function fragmentoConcentracion(
+  nombre: string,
+  concentracion: number | null,
+  unidad: PrincipioExtraido['unidad'],
+  transcripcion: string,
+): string | null {
+  if (concentracion === null || unidad === null) return null;
+  const cantidad = String(concentracion).replace('.', '[.,]');
+  const unidadNormalizada = escaparRegex(normalizarUnidadConcentracion(unidad));
+  const patron = new RegExp(
+    `(?:^|[^0-9])${cantidad}\\s*${unidadNormalizada}(?=$|[^a-z])`,
+    'i',
+  );
+  const coincidencia = transcripcion
+    .split(/\r?\n/)
+    .find(
+      (linea) =>
+        coincideEnTexto(nombre, linea) &&
+        patron.test(normalizarUnidadConcentracion(linea)),
     );
-  });
-  if (coincidencias.length > 1) return null;
-  if (coincidencias.length === 1) {
-    const nombre = normalizar(coincidencias[0].nombre);
-    const restante = normalizado
-      .replace(
-        new RegExp(`(^|[^a-z0-9])${escaparRegex(nombre)}([^a-z0-9]|$)`),
-        ' ',
-      )
-      .replace(/[^a-z0-9]+/g, ' ')
-      .trim();
-    return restante
-      ? null
-      : { nombre: coincidencias[0].nombre, fuente: 'catalogo' };
-  }
-
-  if (
-    texto.length > 120 ||
-    texto.length < 3 ||
-    /\d/.test(texto) ||
-    /^(?:cada|contiene|tableta|comprimido|capsula|excipientes?)$/i.test(texto)
-  ) {
-    return null;
-  }
-  return { nombre: texto, fuente: 'ocr' };
-}
-
-function principiosActivos(
-  lineas: LineaOcr[],
-  catalogos: CatalogoItem[],
-): EvidenciaCampo<PrincipioExtraido>[] {
-  const encontrados = new Map<string, EvidenciaCampo<PrincipioExtraido>>();
-  const ambiguos = new Set<string>();
-  for (let i = 0; i < lineas.length; i++) {
-    const linea = lineas[i];
-    const anterior = lineas[i - 1];
-    const tieneContexto =
-      /\b(?:composici[oó]n|principios?\s+activos?|cada .* contiene|contiene)\b/i.test(
-        linea.texto,
-      ) ||
-      (!!anterior &&
-        anterior.imagen === linea.imagen &&
-        /\b(?:composici[oó]n|principios?\s+activos?|cada .* contiene|contiene)\b/i.test(
-          anterior.texto,
-        ));
-    if (!tieneContexto) continue;
-
-    const concentraciones = concentracionesEn(linea.texto);
-    let inicioSegmento = 0;
-    for (const concentracion of concentraciones) {
-      const componente = componenteAntesDeConcentracion(
-        linea.texto.slice(inicioSegmento, concentracion.indice),
-        catalogos,
-        inicioSegmento === 0,
-      );
-      inicioSegmento = concentracion.final;
-      if (!componente) continue;
-
-      const valor: PrincipioExtraido = {
-        nombre: componente.nombre,
-        concentracion: concentracion.concentracion,
-        unidad: concentracion.unidad,
-      };
-      const llave = normalizar(componente.nombre);
-      if (ambiguos.has(llave)) continue;
-      const previa = encontrados.get(llave);
-      if (
-        previa?.valor &&
-        (previa.valor.concentracion !== valor.concentracion ||
-          previa.valor.unidad !== valor.unidad)
-      ) {
-        encontrados.delete(llave);
-        ambiguos.add(llave);
-        continue;
-      }
-      if (!previa) {
-        encontrados.set(llave, evidencia(valor, linea, componente.fuente));
-      }
-    }
-  }
-  return [...encontrados.values()];
+  return coincidencia?.trim() ?? null;
 }
 
 function codigoValido(codigo: string): boolean {
@@ -453,183 +189,205 @@ function codigoValido(codigo: string): boolean {
   return control !== undefined && (10 - (suma % 10)) % 10 === control;
 }
 
-function registroInvima(lineas: LineaOcr[]) {
-  for (const linea of lineas) {
-    const valor = etiqueta(
-      linea.texto,
-      /\b(?:INVIMA|REG(?:ISTRO)?\.?\s*SANITARIO)\b\s*(?:N[°º.]?\s*)?[:#-]?\s*((?:19|20)\d{2}[A-Z]{1,3}-\d{4,8}(?:-R\d{1,2})?)\b/i,
-    );
-    if (valor) return evidencia(valor.toUpperCase(), linea);
-  }
-  return evidencia<string>(null);
-}
-
-function laboratorio(lineas: LineaOcr[]) {
-  for (const linea of lineas) {
-    const valor = etiqueta(
-      linea.texto,
-      /\b(?:laboratorio|fabricado por|fabricante)\b\s*[:-]?\s*(.{2,80})$/i,
-    );
-    if (valor) return evidencia(valor, linea);
-  }
-  return evidencia<string>(null);
+function eanValido(valor: string | null, transcripcion: string): string | null {
+  if (!valor || !codigoValido(valor)) return null;
+  const textoSinEspacios = normalizar(transcripcion).replace(/\s/g, '');
+  return textoSinEspacios.includes(valor) ? valor : null;
 }
 
 function relacionar(
-  campo: EvidenciaCampo<string>,
+  valor: string | null,
   catalogos: CatalogoItem[],
 ): RelacionCatalogo {
-  if (!campo.valor) return { coincidencias: [], sugerencia: null };
-  const valor = normalizar(campo.valor);
+  if (!valor) return { coincidencias: [], sugerencia: null };
+  const normalizarCatalogo = (texto: string) => {
+    const normalizado = normalizar(texto);
+    const plurales: Record<string, string> = {
+      tabletas: 'tableta',
+      capsulas: 'capsula',
+      comprimidos: 'comprimido',
+      jarabes: 'jarabe',
+      suspensiones: 'suspension',
+      soluciones: 'solucion',
+      cremas: 'crema',
+      geles: 'gel',
+      pomadas: 'pomada',
+      inyectables: 'inyectable',
+      polvos: 'polvo',
+      parches: 'parche',
+    };
+    return plurales[normalizado] ?? normalizado;
+  };
   const coincidencias = catalogos
-    .filter((item) => normalizar(item.nombre) === valor)
+    .filter(
+      (item) => normalizarCatalogo(item.nombre) === normalizarCatalogo(valor),
+    )
     .map(({ id, nombre }) => ({ id, nombre }));
   return {
     coincidencias,
-    sugerencia: coincidencias.length ? null : campo.valor,
-  };
-}
-
-export function evidenciaDesdeDatos(
-  datos: DatosExtraidos,
-  codigoBarras?: string,
-): EvidenciaProducto {
-  return {
-    nombre_comercial: evidencia(datos.nombre_comercial),
-    forma_farmaceutica: evidencia(datos.forma_farmaceutica),
-    presentacion: evidencia(datos.presentacion),
-    contenido: evidencia(datos.contenido),
-    contenido_unidad: evidencia(datos.contenido_unidad),
-    principios_activos: datos.principios_activos.map((principio) =>
-      evidencia(principio),
-    ),
-    laboratorio: evidencia(datos.laboratorio),
-    registro_invima: evidencia(datos.registro_invima),
-    ean: codigoBarras
-      ? {
-          valor: datos.ean,
-          texto_original: codigoBarras,
-          fuente: 'codigo_barras',
-          confianza: null,
-          estado: 'pendiente_revision',
-          bounding_box: null,
-        }
-      : evidencia(datos.ean),
+    sugerencia: coincidencias.length ? null : valor,
   };
 }
 
 export function interpretarProducto(
-  fotos: OcrResultadoFoto[],
+  transcripcion: string,
+  respuesta: DatosExtraidos,
   catalogos: CatalogosParser,
   codigoBarras?: string,
 ): ResultadoInterpretacion {
-  const lineas = extraerLineas(fotos);
-  const nombre = nombreComercial(lineas, catalogos);
-  const formaExacta = coincidenciaCatalogo(lineas, catalogos.formas);
-  const forma =
-    formaExacta.valor === null
-      ? (() => {
-          const sugerencia = sugerirTermino(
-            lineas,
-            /\b(?:tabletas?|c[aá]psulas?|comprimidos?|jarabes?|suspensi[oó]n(?:es)?|soluci[oó]n(?:es)?|gotas?|cremas?|geles?|pomadas?|ung[uü]entos?|[oó]vulos?|supositorios?|inyectables?|polvos?|sprays?|aerosoles?|parches?)\b/i,
-          );
-          return sugerencia.valor ? sugerencia : formaExacta;
-        })()
-      : formaExacta;
-  const presentacionExacta = coincidenciaCatalogo(
-    lineas,
-    catalogos.presentaciones,
+  const nombre = nombreComercialValido(
+    respuesta.nombre_comercial,
+    transcripcion,
   );
-  const presentacion =
-    presentacionExacta.valor === null
-      ? (() => {
-          const sugerencia = sugerirTermino(
-            lineas,
-            /\b(?:cajas?|estuches?|bl[ií]ster(?:es)?|frascos?|potes?|bolsas?|tubos?|sobres?|ampollas?|envases?|packs?)\b/i,
-          );
-          return sugerencia.valor ? sugerencia : presentacionExacta;
-        })()
-      : presentacionExacta;
-  const contenido = cantidadPresentacion(lineas);
-  const principios = principiosActivos(lineas, catalogos.principios);
-  const laboratorioCampo = laboratorio(lineas);
-  const registro = registroInvima(lineas);
-  const codigoOcr = lineas
-    .map((linea) => {
-      const texto = linea.texto.trim();
-      const etiquetado = texto.match(
-        /\b(?:EAN|GTIN)(?:-?(?:8|12|13|14))?\b\s*[:#]?\s*([\d\s]{8,20})/i,
-      )?.[1];
-      const soloDigitos = /^[\d\s]+$/.test(texto) ? texto : null;
-      const codigo = (etiquetado ?? soloDigitos)?.replace(/\D/g, '');
-      return codigo ? { codigo, linea } : null;
-    })
-    .filter(
-      (candidato): candidato is { codigo: string; linea: LineaOcr } =>
-        !!candidato && codigoValido(candidato.codigo),
+  const forma = coincideEnTexto(respuesta.forma_farmaceutica, transcripcion)
+    ? respuesta.forma_farmaceutica
+    : null;
+  const presentacion = coincideEnTexto(respuesta.presentacion, transcripcion)
+    ? respuesta.presentacion
+    : null;
+  const coincidenciaContenido = coincidenciaCantidad(
+    respuesta.contenido,
+    respuesta.contenido_unidad,
+    transcripcion,
+  );
+  const contenido = coincidenciaContenido ? respuesta.contenido : null;
+  const contenidoUnidad = coincidenciaContenido
+    ? respuesta.contenido_unidad
+    : null;
+  const laboratorio = laboratorioValido(respuesta.laboratorio, transcripcion);
+  const registroInvima = registroInvimaValido(
+    respuesta.registro_invima,
+    transcripcion,
+  );
+  const ean = codigoBarras ?? eanValido(respuesta.ean, transcripcion);
+
+  const principiosReconocidos = new Map<
+    string,
+    {
+      valor: PrincipioExtraido;
+      evidencia: EvidenciaProducto['principios_activos'][number];
+      indice: number;
+    }
+  >();
+  const principiosNoReconocidos: {
+    evidencia: EvidenciaProducto['principios_activos'][number];
+    indice: number;
+  }[] = [];
+  const ambiguos = new Set<string>();
+
+  for (const [indice, principio] of respuesta.principios_activos.entries()) {
+    const nombrePrincipio = coincideEnTexto(principio.nombre, transcripcion)
+      ? principio.nombre
+      : null;
+    if (!nombrePrincipio) {
+      principiosNoReconocidos.push({
+        evidencia: evidencia<PrincipioExtraido>(null),
+        indice,
+      });
+      continue;
+    }
+
+    const textoConcentracion = fragmentoConcentracion(
+      nombrePrincipio,
+      principio.concentracion,
+      principio.unidad,
+      transcripcion,
     );
-  const codigosDistintos = [...new Set(codigoOcr.map(({ codigo }) => codigo))];
-  const codigoDetectado =
-    codigoBarras && /^\d{8,14}$/.test(codigoBarras)
-      ? { codigo: codigoBarras, linea: undefined }
-      : codigosDistintos.length === 1
-        ? codigoOcr.find(({ codigo }) => codigo === codigosDistintos[0])
-        : undefined;
-  const ean = evidencia(
-    codigoDetectado?.codigo ?? null,
-    codigoDetectado?.linea,
-    codigoBarras && codigoDetectado ? 'codigo_barras' : 'ocr',
-  );
-  const principiosValores = principios
-    .map((item) => item.valor)
-    .filter((item): item is PrincipioExtraido => item !== null);
+    const valor: PrincipioExtraido = {
+      nombre: nombrePrincipio,
+      concentracion: textoConcentracion ? principio.concentracion : null,
+      unidad: textoConcentracion ? principio.unidad : null,
+    };
+    const clave = normalizar(nombrePrincipio);
+    const previo = principiosReconocidos.get(clave);
+    if (
+      previo &&
+      (previo.valor.concentracion !== valor.concentracion ||
+        previo.valor.unidad !== valor.unidad)
+    ) {
+      principiosReconocidos.delete(clave);
+      ambiguos.add(clave);
+      principiosNoReconocidos.push({
+        evidencia: evidencia<PrincipioExtraido>(null),
+        indice,
+      });
+      continue;
+    }
+    if (ambiguos.has(clave) || previo) continue;
+
+    principiosReconocidos.set(clave, {
+      valor,
+      evidencia: evidencia(
+        valor,
+        textoConcentracion ?? lineaConTexto(transcripcion, nombrePrincipio),
+      ),
+      indice,
+    });
+  }
+
+  const principios = [...principiosReconocidos.values()]
+    .sort((a, b) => a.indice - b.indice)
+    .map(({ valor }) => valor);
+  const evidenciaPrincipios = [
+    ...principiosReconocidos.values(),
+    ...principiosNoReconocidos,
+  ]
+    .sort((a, b) => a.indice - b.indice)
+    .map(({ evidencia: evidenciaPrincipio }) => evidenciaPrincipio);
+
   const datos: DatosExtraidos = {
-    nombre_comercial: nombre.valor,
-    forma_farmaceutica: forma.valor,
-    presentacion: presentacion.valor,
-    contenido: contenido.cantidad.valor,
-    contenido_unidad: contenido.unidad.valor,
-    principios_activos: principiosValores,
-    laboratorio: laboratorioCampo.valor,
-    registro_invima: registro.valor,
-    ean: ean.valor,
+    nombre_comercial: nombre,
+    forma_farmaceutica: forma,
+    presentacion,
+    contenido,
+    contenido_unidad: contenidoUnidad,
+    principios_activos: principios,
+    laboratorio,
+    registro_invima: registroInvima,
+    ean,
   };
+
   return {
     datos,
     evidencia: {
-      nombre_comercial: nombre,
+      nombre_comercial: evidencia(
+        nombre,
+        nombre ? lineaConTexto(transcripcion, nombre) : null,
+      ),
       forma_farmaceutica: evidencia(
-        forma.valor,
-        forma.linea,
-        forma.fuente ?? 'ocr',
+        forma,
+        forma ? lineaConTexto(transcripcion, forma) : null,
       ),
       presentacion: evidencia(
-        presentacion.valor,
-        presentacion.linea,
-        presentacion.fuente ?? 'ocr',
+        presentacion,
+        presentacion ? lineaConTexto(transcripcion, presentacion) : null,
       ),
-      contenido: contenido.cantidad,
-      contenido_unidad: contenido.unidad,
-      principios_activos: principios,
-      laboratorio: laboratorioCampo,
-      registro_invima: registro,
-      ean,
+      contenido: evidencia(contenido, coincidenciaContenido),
+      contenido_unidad: evidencia(contenidoUnidad, coincidenciaContenido),
+      principios_activos: evidenciaPrincipios,
+      laboratorio: evidencia(
+        laboratorio,
+        laboratorio ? lineaConTexto(transcripcion, laboratorio) : null,
+      ),
+      registro_invima: evidencia(
+        registroInvima,
+        registroInvima ? lineaConTexto(transcripcion, registroInvima) : null,
+      ),
+      ean: ean
+        ? {
+            ...evidencia(
+              ean,
+              codigoBarras ?? lineaConTexto(transcripcion, ean),
+            ),
+            fuente: codigoBarras ? 'codigo_barras' : 'ocr',
+          }
+        : evidencia<string>(null),
     },
     relaciones_catalogo: {
-      forma_farmaceutica: relacionar(
-        evidencia(forma.valor, forma.linea, forma.fuente ?? 'ocr'),
-        catalogos.formas,
-      ),
-      presentacion: relacionar(
-        evidencia(
-          presentacion.valor,
-          presentacion.linea,
-          presentacion.fuente ?? 'ocr',
-        ),
-        catalogos.presentaciones,
-      ),
-      principios_activos: principiosValores.map((principio) =>
-        relacionar(evidencia(principio.nombre), catalogos.principios),
+      forma_farmaceutica: relacionar(forma, catalogos.formas),
+      presentacion: relacionar(presentacion, catalogos.presentaciones),
+      principios_activos: principios.map((principio) =>
+        relacionar(principio.nombre, catalogos.principios),
       ),
     },
   };

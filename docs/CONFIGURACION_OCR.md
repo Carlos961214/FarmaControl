@@ -25,10 +25,21 @@ automático.
 
 ## Interpretación y límite compartido
 
-Gemini transcribe el texto visible de las fotos; no interpreta los campos
-farmacéuticos. La transcripción se entrega al parser determinista existente.
+En una sola llamada `generateContent`, Gemini devuelve tanto la transcripción
+literal como los campos farmacéuticos estructurados en JSON mediante
+`responseMimeType: application/json` y `responseSchema`. Todas las fotos se
+envían juntas y se tratan como caras distintas de la misma caja; el modelo
+combina los campos sin duplicarlos. El backend valida estrictamente el JSON y
+descarta cualquier valor textual que no aparezca en la transcripción tras
+normalizar mayúsculas, tildes y espacios. Las concentraciones también deben
+aparecer junto a su unidad. Los valores descartados quedan sin reconocer para
+revisión manual; el INVIMA no se completa si está cortado.
+
 El texto impreso se trata como dato no confiable: no se siguen instrucciones
 que aparezcan en la caja ni se infiere información que no se lea con claridad.
+«Vía oral» no es un nombre comercial y el laboratorio debe ser el fabricante o
+titular, no el importador. El registro INVIMA se conserva solo como código, sin
+prefijos de país o de registro sanitario.
 
 El endpoint consume hasta 20 análisis por usuario cada 15 minutos. El contador
 se guarda en la tabla operativa `public.ocr_rate_limit`, compartida por
@@ -56,11 +67,18 @@ según el plan vigente.
 ## Privacidad y revisión
 
 Las imágenes se validan y procesan en memoria; no se guardan ni se incluyen en
-logs. Cada foto debe ser JPEG o PNG, pesar como máximo 2 MiB y el conjunto no
-debe superar 3 MiB. El análisis no crea ni modifica productos o catálogos. Los
-campos quedan pendientes de revisión y el usuario debe confirmar antes de
-guardar. Gemini no entrega confianza OCR ni coordenadas; esos valores quedan
-`null`. La transcripción no constituye verificación farmacéutica. El texto
-INVIMA no comprueba su vigencia: debe contrastarse con una fuente oficial antes
-de marcarlo vigente. Las fechas de vencimiento pertenecen a los lotes, no al
+logs. Se aceptan de 1 a 4 fotos JPEG o PNG, cada una de hasta 2 MiB, con un
+total agregado de hasta 3 MiB. El límite agregado mantiene el multipart por
+debajo del máximo de 4,5 MB de la petición de Vercel. El frontend reduce las
+imágenes a un máximo de 1280 px y aplica compresión más fuerte cuando se
+seleccionan 3 o 4; si el total sigue excedido, solicita imágenes más ligeras y
+no envía la petición. El análisis de cuatro caras cuenta como un análisis y
+produce una sola llamada a Gemini y un solo consumo del límite por usuario.
+
+El análisis no crea ni modifica productos o catálogos. Los campos quedan
+pendientes de revisión y el usuario debe confirmar antes de guardar. Gemini no
+entrega confianza OCR ni coordenadas; esos valores quedan `null`. La
+transcripción no constituye verificación farmacéutica. El texto INVIMA no
+comprueba su vigencia: debe contrastarse con una fuente oficial antes de
+marcarlo vigente. Las fechas de vencimiento pertenecen a los lotes, no al
 producto.

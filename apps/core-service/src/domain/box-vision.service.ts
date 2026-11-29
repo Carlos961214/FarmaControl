@@ -11,7 +11,7 @@ import { OcrRateLimitService } from './ocr-rate-limit.service';
 
 export const MAX_FOTO_BYTES = 2 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 3 * 1024 * 1024;
-const MAX_FOTOS = 2;
+export const MAX_FOTOS = 4;
 const OCR_DB_TIMEOUT_DEFAULT_MS = 10_000;
 const OCR_DB_TIMEOUT_MIN_MS = 1_000;
 const OCR_DB_TIMEOUT_MAX_MS = 30_000;
@@ -121,11 +121,14 @@ export class BoxVisionService {
     const timeoutDbMs = this.obtenerTimeoutDbMs();
     await this.rateLimit.consumir(usuarioId, timeoutDbMs);
     const catalogos = await this.catalog.catalogosParaAsistencia(timeoutDbMs);
-    const resultados = await this.gemini.reconocer(fotos);
-    if (
-      !resultados.some((resultado) => resultado.texto.trim()) &&
-      !codigoBarras
-    ) {
+    const resultado = await this.gemini.reconocer(fotos);
+    const interpretacion = interpretarProducto(
+      resultado.transcripcion,
+      resultado.datos,
+      catalogos,
+      codigoBarras,
+    );
+    if (!resultado.transcripcion.trim() && !codigoBarras) {
       throw new ApiError(
         HttpStatus.UNPROCESSABLE_ENTITY,
         'FOTO_ILEGIBLE',
@@ -133,18 +136,13 @@ export class BoxVisionService {
       );
     }
 
-    const interpretacion = interpretarProducto(
-      resultados,
-      catalogos,
-      codigoBarras,
-    );
     return {
       ...interpretacion.datos,
       relaciones_catalogo: interpretacion.relaciones_catalogo,
       evidencia_campos: interpretacion.evidencia,
       ocr: {
         proveedor: 'gemini',
-        fotos: resultados.map(({ texto, anotacion }) => ({ texto, anotacion })),
+        fotos: [{ texto: resultado.transcripcion, anotacion: null }],
       },
     };
   }
@@ -154,7 +152,7 @@ export class BoxVisionService {
       throw new ApiError(
         HttpStatus.BAD_REQUEST,
         'FOTOS_INVALIDAS',
-        'Envía una o dos fotos de la caja.',
+        'Envía entre una y cuatro fotos de la caja.',
       );
     }
     let total = 0;
