@@ -1,9 +1,9 @@
-import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  Alert, AlertTitle, AppBar, Avatar as MuiAvatar, Box, Button, Chip, Collapse, Fade, Grow,
+  Alert, AlertTitle, AppBar, Avatar as MuiAvatar, Box, Button, Chip, Collapse, Fade,
   Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControl, FormControlLabel, FormLabel, IconButton, Paper,
-  Radio, RadioGroup, Stack, Step, StepLabel, Stepper, TextField, Toolbar, Tooltip, Typography,
+  Radio, RadioGroup, Stack, TextField, Toolbar, Tooltip, Typography,
 } from '@mui/material'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import AddIcon from '@mui/icons-material/Add'
@@ -27,31 +27,20 @@ type Aviso =
 type ProductoPendiente = {
   productoId: string
   ean: string
-  cantidad: number
   nombre: string
   detalle: string
-  precio: number
-  lote: string
-  vence: string
 }
 
 const nombrePago: Record<MedioPago, string> = { efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia' }
-
-function esAplicacionInstalada() {
-  const navegador = navigator as Navigator & { standalone?: boolean }
-  return window.matchMedia('(display-mode: standalone)').matches || navegador.standalone === true
-}
 
 export default function Vender() {
   const usuario = useUsuario()
   const db = api.useDb()
   const nav = useNavigate()
-  const [esPwa] = useState(esAplicacionInstalada)
-  const cantidadEntrada = useRef<HTMLInputElement>(null)
-  const entrada = useRef<HTMLInputElement>(null)
-  const [paso, setPaso] = useState<0 | 1 | 2>(0)
-  const [fasePwa, setFasePwa] = useState<'escanear' | 'cantidades'>('escanear')
+  const [faseVenta, setFaseVenta] = useState<'escanear' | 'cantidad'>('escanear')
+  const [ingresoManual, setIngresoManual] = useState(false)
   const [codigo, setCodigo] = useState('')
+  const [ultimoCodigoValidado, setUltimoCodigoValidado] = useState('')
   const [cantidadAgregar, setCantidadAgregar] = useState('1')
   const [productoPendiente, setProductoPendiente] = useState<ProductoPendiente | null>(null)
   const [carrito, setCarrito] = useState<Record<string, number>>({})
@@ -59,124 +48,86 @@ export default function Vender() {
   const [lotesAbiertos, setLotesAbiertos] = useState<string | null>(null)
   const [medio, setMedio] = useState<MedioPago>('efectivo')
   const [comprobante, setComprobante] = useState<Venta | null>(null)
-  const [camara, setCamara] = useState(false)
+  const [camara, setCamara] = useState(true)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [procesandoCobro, setProcesandoCobro] = useState(false)
   const cantidadSolicitada = Number(cantidadAgregar)
   const cantidadValida = Number.isSafeInteger(cantidadSolicitada) && cantidadSolicitada > 0
 
-  const enfocar = () => {
-    if (esPwa || window.matchMedia('(pointer: coarse)').matches) return
-    setTimeout(() => (paso === 0 ? cantidadEntrada.current : entrada.current)?.focus(), 0)
-  }
-  useEffect(() => {
-    if (window.matchMedia('(pointer: coarse)').matches) return
-    const timer = window.setTimeout(() => {
-      if (paso === 0) cantidadEntrada.current?.focus()
-      if (paso === 1) entrada.current?.focus()
-    }, 0)
-    return () => window.clearTimeout(timer)
-  }, [paso])
-
   const mostrarErrorEscaneo = (error: unknown, ean: string): ResultadoLectura => {
     const err = error as ApiError
     const titulos: Record<string, string> = {
-      PRODUCTO_APAGADO: 'No vender: producto apagado',
-      INVIMA_NO_VIGENTE: 'No vender: INVIMA no vigente',
-      SIN_LOTES_DISPONIBLES: 'No vender: sin cajas disponibles',
-      PRODUCTO_NO_ENCONTRADO: 'Código desconocido',
+      PRODUCTO_APAGADO: 'Producto no disponible',
+      INVIMA_NO_VIGENTE: 'Producto no disponible',
+      SIN_LOTES_DISPONIBLES: 'Sin existencias disponibles',
+      PRODUCTO_NO_ENCONTRADO: 'Código no encontrado',
+    }
+    const detalles: Record<string, string> = {
+      PRODUCTO_APAGADO: 'Producto desactivado.',
+      INVIMA_NO_VIGENTE: 'Registro INVIMA no vigente.',
+      SIN_LOTES_DISPONIBLES: 'No quedan cajas vendibles.',
+      PRODUCTO_NO_ENCONTRADO: 'No aparece en el catálogo.',
     }
     const pr = db.productos.find((x) => api.mismoEan(x.ean, ean))
     const fefo = pr ? api.lotesFefo(pr.id)[0] : undefined
-    const titulo = titulos[err.codigo] ?? 'No se pudo leer'
-    setAviso({ tipo: 'bad', titulo, texto: err.message, lote: fefo?.codigo, loteId: fefo?.id })
-    return { ok: false, titulo, detalle: `${err.message} (${ean.trim()})` }
+    const titulo = titulos[err.codigo] ?? 'No se pudo validar'
+    const detalle = detalles[err.codigo] ?? 'Intenta de nuevo o ingresa el código.'
+    setAviso({ tipo: 'bad', titulo, texto: detalle, lote: fefo?.codigo, loteId: fefo?.id })
+    return { ok: false, titulo, detalle }
   }
 
   const leer = (ean: string): ResultadoLectura => {
     if (!ean.trim()) {
-      setAviso({ tipo: 'bad', titulo: 'Código vacío', texto: 'Escanea o escribe el código de barras del producto.' })
-      return { ok: false, titulo: 'Código vacío' }
+      setAviso({ tipo: 'bad', titulo: 'Código vacío', texto: 'Escribe el código de barras del producto.' })
+      return { ok: false, titulo: 'Código vacío', detalle: 'Ingresa un código de barras.' }
     }
-    if (esPwa) {
-      try {
-        const r = api.escanear(ean, 0)
-        const yaAgregado = carrito[r.producto.id] !== undefined
-        if (yaAgregado) {
-          setAviso({
-            tipo: 'info',
-            titulo: 'Producto ya escaneado',
-            texto: `${r.producto.nombreComercial} ya está en la lista. Podrás ajustar la cantidad al terminar.`,
-          })
-          setCodigo('')
-          return { ok: true, titulo: 'Ya está en la lista', detalle: 'Ajusta la cantidad al terminar el escaneo.' }
-        }
-        setCarrito((actual) => ({ ...actual, [r.producto.id]: 1 }))
-        setAviso({
-          tipo: 'info',
-          titulo: 'Producto agregado a la lista',
-          texto: `${r.producto.nombreComercial} quedó con 1 caja. Podrás ajustar la cantidad al terminar.`,
-        })
-        setCodigo('')
-        return { ok: true, titulo: `${r.producto.nombreComercial} agregado`, detalle: 'Cantidad inicial: 1 caja.' }
-      } catch (e) {
-        const resultado = mostrarErrorEscaneo(e, ean)
-        setCodigo('')
-        return resultado
-      }
-    }
-    if (!cantidadValida) {
-      setAviso({ tipo: 'bad', titulo: 'Cantidad inválida', texto: 'Regresa al paso anterior e ingresa una cantidad válida.' })
-      return { ok: false, titulo: 'Cantidad inválida', detalle: 'Ingresa un entero mayor que cero.' }
-    }
-    let resultado: ResultadoLectura
     try {
-      const p = db.productos.find((x) => api.mismoEan(x.ean, ean))
-      const enCarrito = p ? carrito[p.id] ?? 0 : 0
-      const r = api.escanear(ean, enCarrito + cantidadSolicitada - 1)
+      const productoEnCarrito = db.productos.find((p) => api.mismoEan(p.ean, ean))
+      const cantidadEnCarrito = productoEnCarrito ? carrito[productoEnCarrito.id] ?? 0 : 0
+      const r = api.escanear(ean, cantidadEnCarrito)
       setProductoPendiente({
         productoId: r.producto.id,
         ean,
-        cantidad: cantidadSolicitada,
         nombre: r.producto.nombreComercial,
         detalle: `${r.producto.principios.map((x) => `${x.nombre} ${x.concentracion}`).join(' · ')} · ${api.textoPresentacion(r.producto)}`,
-        precio: r.producto.precioVenta,
-        lote: r.lote.codigo,
-        vence: r.lote.fechaVencimiento,
       })
-      setPaso(2)
+      setUltimoCodigoValidado(ean.trim())
+      setCantidadAgregar('1')
+      setFaseVenta('cantidad')
       setAviso(null)
       setCamara(false)
-      const unidad = cantidadSolicitada === 1 ? 'caja' : 'cajas'
-      resultado = {
-        ok: true,
-        titulo: `${r.producto.nombreComercial} · revisa ${cantidadSolicitada} ${unidad}`,
-        detalle: `Lote ${r.lote.codigo} por FEFO`,
-      }
+      setCodigo('')
+      return { ok: true, titulo: `${r.producto.nombreComercial} identificado`, detalle: 'Indica la cantidad para agregarlo.' }
     } catch (e) {
-      resultado = mostrarErrorEscaneo(e, ean)
+      return mostrarErrorEscaneo(e, ean)
     }
-    setCodigo('')
-    return resultado
   }
 
   const enviar = (e: FormEvent) => {
     e.preventDefault()
-    leer(codigo)
+    if (leer(codigo).ok) setIngresoManual(false)
   }
 
-  const confirmarProducto = () => {
+  const agregarProducto = () => {
     if (!productoPendiente) return
+    if (!cantidadValida || cantidadSolicitada > disponiblePendiente) {
+      setAviso({
+        tipo: 'bad',
+        titulo: 'Cantidad no disponible',
+        texto: `Ingresa una cantidad entre 1 y ${disponiblePendiente} cajas.`,
+      })
+      return
+    }
     try {
       const enCarrito = carrito[productoPendiente.productoId] ?? 0
-      const r = api.escanear(productoPendiente.ean, enCarrito + productoPendiente.cantidad - 1)
+      const r = api.escanear(productoPendiente.ean, enCarrito + cantidadSolicitada - 1)
       setCarrito((actual) => ({
         ...actual,
-        [r.producto.id]: (actual[r.producto.id] ?? 0) + productoPendiente.cantidad,
+        [r.producto.id]: (actual[r.producto.id] ?? 0) + cantidadSolicitada,
       }))
       setAviso({
         tipo: 'ok',
-        cantidad: productoPendiente.cantidad,
+        cantidad: cantidadSolicitada,
         titulo: r.producto.nombreComercial,
         texto: `${r.producto.principios.map((x) => `${x.nombre} ${x.concentracion}`).join(' · ')} · ${api.textoPresentacion(r.producto)}`,
         precio: r.producto.precioVenta,
@@ -186,11 +137,9 @@ export default function Vender() {
       })
       setProductoPendiente(null)
       setCantidadAgregar('1')
-      setPaso(0)
+      setFaseVenta('escanear')
+      setCamara(true)
     } catch (e) {
-      setProductoPendiente(null)
-      setCodigo(productoPendiente.ean)
-      setPaso(1)
       mostrarErrorEscaneo(e, productoPendiente.ean)
     }
   }
@@ -231,9 +180,12 @@ export default function Vender() {
   })
   const total = lineas.reduce((s, l) => s + l.n * l.precio, 0)
   const nCajas = Object.values(carrito).reduce((s, n) => s + n, 0)
+  const disponiblePendiente = productoPendiente
+    ? api.lotesFefo(productoPendiente.productoId).reduce((total, lote) => total + lote.cantidad, 0)
+      - (carrito[productoPendiente.productoId] ?? 0)
+    : 0
   const cerrarCamara = () => {
     setCamara(false)
-    if (esPwa) setFasePwa(nCajas > 0 ? 'cantidades' : 'escanear')
   }
 
   const cobrar = async () => {
@@ -247,6 +199,8 @@ export default function Vender() {
       setCarrito({})
       setLotesAbiertos(null)
       setCheckoutOpen(false)
+      setProductoPendiente(null)
+      setFaseVenta('escanear')
       setAviso({ tipo: 'paid', venta })
       setComprobante(venta)
     } catch (e) {
@@ -264,14 +218,13 @@ export default function Vender() {
     } catch (e) {
       setAviso({ tipo: 'bad', titulo: 'No se pudo reportar el faltante', texto: (e as ApiError).message })
     }
-    enfocar()
   }
 
 
 
   const inicial = usuario.nombre.trim().charAt(0).toUpperCase()
-  const pasosVenta = esPwa ? ['Escanear', 'Cantidades', 'Cobrar'] : ['Cantidad', 'Escanear', 'Revisar']
-  const pasoActivo = esPwa ? (checkoutOpen ? 2 : fasePwa === 'cantidades' ? 1 : 0) : paso
+  const nProductos = Object.keys(carrito).length
+  const resumenCarrito = `${nProductos} ${nProductos === 1 ? 'producto' : 'productos'} · ${cop(total)}`
 
   return (
     <Box sx={{ minHeight: { xs: '100dvh', sm: '100vh' }, display: 'flex', flexDirection: 'column', bgcolor: 'background.default' }}>
@@ -325,196 +278,111 @@ export default function Vender() {
             <Stack spacing={{ xs: 1.75, sm: 2.5 }}>
               <Stack direction="row" sx={{ gap: 1.5, justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <Box>
-                  <Typography variant="h5" sx={{ fontSize: { xs: 21, sm: 24 }, fontWeight: 700, color: '#14323A' }}>Agregar productos</Typography>
+                  <Typography variant="h5" sx={{ fontSize: { xs: 21, sm: 24 }, fontWeight: 700, color: '#14323A' }}>
+                    {faseVenta === 'escanear' ? 'Escanea productos' : 'Confirma la cantidad'}
+                  </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    {esPwa ? 'Escanea los productos y define sus cantidades antes de cobrar.' : 'Sigue cada paso para preparar la venta con seguridad.'}
+                    {faseVenta === 'escanear' ? 'La cámara está lista para leer el siguiente producto.' : 'Revisa la cantidad antes de añadir al carrito.'}
                   </Typography>
                 </Box>
                 <Chip size="small" color="primary" variant="outlined" label="Venta activa" />
               </Stack>
 
-              <Stepper
-                activeStep={pasoActivo}
-                alternativeLabel
-                sx={{
-                  px: { xs: 0, sm: 2 },
-                  '& .MuiStepLabel-label': { fontSize: { xs: 10.5, sm: 13 }, mt: 0.5 },
-                  '& .MuiStepIcon-root': { transition: 'color .25s ease, transform .25s ease' },
-                  '& .MuiStepIcon-root.Mui-active': { transform: 'scale(1.12)' },
-                  '& .MuiStepConnector-line': { transition: 'border-color .25s ease' },
-                }}
-              >
-                {pasosVenta.map((titulo) => (
-                  <Step key={titulo}>
-                    <StepLabel>{titulo}</StepLabel>
-                  </Step>
-                ))}
-              </Stepper>
-
-              {esPwa ? (
-                <Fade key={fasePwa} in timeout={260}>
-                  <Box>
-                    {fasePwa === 'escanear' ? (
-                      <Stack spacing={{ xs: 1.5, sm: 2 }}>
-                        <Alert severity="info" icon={<IcEscanear size={20} />} sx={{ borderRadius: 2 }}>
-                          <AlertTitle>Escanea cada producto una vez</AlertTitle>
-                          Al terminar, podrás elegir cuántas cajas llevarás de cada producto.
-                        </Alert>
-                        <Button
-                          variant="contained"
-                          size="large"
-                          fullWidth
-                          endIcon={<IcEscanear size={18} />}
-                          onClick={() => { setAviso(null); setCamara(true) }}
-                        >
-                          Continuar con el escaneo
-                        </Button>
-                      </Stack>
-                    ) : (
-                      <Stack spacing={{ xs: 1.5, sm: 2 }}>
-                        <Alert severity="success" icon={<IcChequeo size={20} />} sx={{ borderRadius: 2 }}>
-                          <AlertTitle>Productos escaneados: {Object.keys(carrito).length}</AlertTitle>
-                          Ajusta las cantidades en cada producto de la venta actual. Cada producto inicia con 1 caja.
-                        </Alert>
-                        <Button
-                          variant="outlined"
-                          size="large"
-                          startIcon={<IcEscanear size={18} />}
-                          onClick={() => { setAviso(null); setCamara(true) }}
-                        >
-                          Agregar más productos
-                        </Button>
-                      </Stack>
-                    )}
-                  </Box>
-                </Fade>
-              ) : (
-                <Fade key={paso} in timeout={260}>
-                  <Box>
-                    {paso === 0 && (
-                    <Stack spacing={{ xs: 1.5, sm: 2 }}>
-                      <Box>
-                        <Typography variant="h6" sx={{ fontWeight: 700 }}>¿Cuántas cajas vas a agregar?</Typography>
-                        <Typography variant="body2" color="text.secondary">
-                          Puedes agregar varias cajas con una sola lectura.
-                        </Typography>
-                      </Box>
-                      <TextField
-                        inputRef={cantidadEntrada}
-                        label="Cantidad de cajas"
-                        type="number"
-                        value={cantidadAgregar}
-                        onChange={(e) => setCantidadAgregar(e.target.value)}
-                        slotProps={{ htmlInput: { min: 1, step: 1, inputMode: 'numeric' } }}
-                        error={!cantidadValida}
-                        helperText={cantidadValida ? 'Elige cuántas unidades llevará el cliente.' : 'Ingresa un entero mayor que cero.'}
-                        fullWidth
-                        sx={{ maxWidth: 260 }}
-                      />
-                      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1.5, alignItems: { xs: 'stretch', sm: 'center' } }}>
-                        <Button
-                          variant="contained"
-                          size="large"
-                          endIcon={<IcEscanear size={18} />}
-                          disabled={!cantidadValida}
-                          onClick={() => { setAviso(null); setPaso(1) }}
-                        >
-                          Continuar al escaneo
-                        </Button>
-                        <Typography variant="caption" color="text.secondary">
-                          Cantidad seleccionada: {cantidadAgregar || 0}
-                        </Typography>
-                      </Stack>
-                    </Stack>
-                    )}
-
-                    {paso === 1 && (
+              <Fade key={faseVenta} in timeout={260}>
+                <Box>
+                  {faseVenta === 'escanear' ? (
                     <Stack spacing={{ xs: 1.5, sm: 2 }}>
                       <Alert severity="info" icon={<IcEscanear size={20} />} sx={{ borderRadius: 2 }}>
-                        <AlertTitle>Ahora escanea el producto</AlertTitle>
-                        Se revisarán {cantidadSolicitada} {cantidadSolicitada === 1 ? 'caja' : 'cajas'} antes de agregarlas a la venta.
+                        <AlertTitle>Escanea el siguiente producto</AlertTitle>
+                        También puedes ingresar el código manualmente desde la cámara.
                       </Alert>
-                      <Box component="form" onSubmit={enviar} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                        <TextField
-                          inputRef={entrada}
-                          value={codigo}
-                          onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ''))}
-                          slotProps={{ htmlInput: { inputMode: 'numeric' } }}
-                          autoComplete="off"
-                          label="Código de barras"
-                          placeholder="Escanea o escribe el código"
-                          helperText="Al validar, podrás revisar el producto antes de agregarlo."
-                          fullWidth
-                        />
-                        <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1, alignItems: { xs: 'stretch', sm: 'center' } }}>
-                          <Button type="submit" variant="contained" size="large" startIcon={<IcChequeo size={18} />}>
-                            Validar producto
-                          </Button>
-                          <Button
-                            variant="outlined"
-                            size="large"
-                            startIcon={<IcEscanear size={18} />}
-                            onClick={() => setCamara(true)}
-                          >
-                            Escanear con cámara
-                          </Button>
-                          <Button color="inherit" onClick={() => setPaso(0)}>Cambiar cantidad</Button>
-                        </Stack>
-                      </Box>
-                    </Stack>
-                    )}
-
-                    {paso === 2 && productoPendiente && (
-                    <Stack spacing={{ xs: 1.5, sm: 2 }}>
-                      <Grow in timeout={320}>
-                        <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 2, bgcolor: 'action.hover' }}>
-                          <Stack spacing={1.5}>
-                            <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}>
-                              <Chip color="success" icon={<IcChequeo size={16} />} label="Producto identificado" />
-                              <Typography variant="caption" color="text.secondary">Paso final: revisa antes de agregar</Typography>
-                            </Stack>
-                            <Box>
-                              <Typography variant="h6" sx={{ fontWeight: 700 }}>{productoPendiente.nombre}</Typography>
-                              <Typography variant="body2" color="text.secondary">{productoPendiente.detalle}</Typography>
-                            </Box>
-                            <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
-                              <Chip
-                                color="primary"
-                                label={`${productoPendiente.cantidad} ${productoPendiente.cantidad === 1 ? 'caja' : 'cajas'}`}
-                              />
-                              <Chip
-                                variant="outlined"
-                                label={`${cop(productoPendiente.precio)} c/u · ${cop(productoPendiente.precio * productoPendiente.cantidad)} total`}
-                              />
-                              <Chip
-                                variant="outlined"
-                                label={`Lote ${productoPendiente.lote} · vence ${fecha(productoPendiente.vence)}`}
-                              />
-                            </Stack>
-                          </Stack>
-                        </Paper>
-                      </Grow>
-                      <Alert severity="info" sx={{ borderRadius: 2 }}>
-                        El producto todavía no se ha agregado. Confirma para incluirlo en la venta.
-                      </Alert>
-                      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1, justifyContent: 'space-between' }}>
-                        <Button color="inherit" onClick={() => { setProductoPendiente(null); setPaso(0) }}>
-                          Cambiar cantidad
-                        </Button>
+                      {!camara && (
                         <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1 }}>
-                          <Button variant="outlined" onClick={() => { setProductoPendiente(null); setAviso(null); setPaso(1) }}>
-                            Volver al escaneo
+                          <Button
+                            variant="contained"
+                            size="large"
+                            fullWidth
+                            endIcon={<IcEscanear size={18} />}
+                            onClick={() => { setAviso(null); setCamara(true) }}
+                          >
+                            Abrir escáner
                           </Button>
-                          <Button variant="contained" size="large" startIcon={<IcChequeo size={18} />} onClick={confirmarProducto}>
-                            Agregar a la venta
-                          </Button>
+                          {nCajas > 0 && (
+                            <Button variant="outlined" size="large" onClick={() => setCheckoutOpen(true)}>
+                              Revisar venta
+                            </Button>
+                          )}
                         </Stack>
-                      </Stack>
+                      )}
                     </Stack>
-                    )}
-                  </Box>
-                </Fade>
-              )}
+                  ) : productoPendiente ? (
+                    <Stack spacing={{ xs: 1.5, sm: 2 }}>
+                      <Alert severity="info" icon={<IcChequeo size={20} />} sx={{ borderRadius: 2 }}>
+                        <AlertTitle>{productoPendiente.nombre}</AlertTitle>
+                        {productoPendiente.detalle}
+                        <Typography component="span" variant="body2" sx={{ display: 'block', mt: 0.5 }}>
+                          Disponibles para agregar: {disponiblePendiente} {disponiblePendiente === 1 ? 'caja' : 'cajas'}.
+                        </Typography>
+                      </Alert>
+                      <Stack direction="row" sx={{ gap: 1, alignItems: 'center', justifyContent: 'center' }}>
+                        <IconButton
+                          aria-label="Disminuir cantidad"
+                          size="large"
+                          disabled={cantidadSolicitada <= 1}
+                          onClick={() => setCantidadAgregar(String(Math.max(1, cantidadSolicitada - 1)))}
+                        >
+                          <RemoveIcon />
+                        </IconButton>
+                        <TextField
+                          label="Cantidad de cajas"
+                          type="number"
+                          value={cantidadAgregar}
+                          onChange={(e) => setCantidadAgregar(e.target.value)}
+                          slotProps={{ htmlInput: { min: 1, max: disponiblePendiente, step: 1, inputMode: 'numeric' } }}
+                          error={!cantidadValida || cantidadSolicitada > disponiblePendiente}
+                          helperText={
+                            !cantidadValida
+                              ? 'Ingresa un entero mayor que cero.'
+                              : cantidadSolicitada > disponiblePendiente
+                                ? `Máximo disponible: ${disponiblePendiente}.`
+                                : `Máximo disponible: ${disponiblePendiente}.`
+                          }
+                          sx={{ width: { xs: 180, sm: 220 } }}
+                        />
+                        <IconButton
+                          aria-label="Aumentar cantidad"
+                          size="large"
+                          disabled={cantidadSolicitada >= disponiblePendiente}
+                          onClick={() => setCantidadAgregar(String(Math.min(disponiblePendiente, cantidadSolicitada + 1)))}
+                        >
+                          <AddIcon />
+                        </IconButton>
+                      </Stack>
+                      <Button
+                        variant="contained"
+                        size="large"
+                        fullWidth
+                        startIcon={<IcChequeo size={18} />}
+                        disabled={!cantidadValida || cantidadSolicitada > disponiblePendiente}
+                        onClick={agregarProducto}
+                      >
+                        Añadir al carrito
+                      </Button>
+                      <Button
+                        color="inherit"
+                        onClick={() => {
+                          setProductoPendiente(null)
+                          setCantidadAgregar('1')
+                          setFaseVenta('escanear')
+                          setCamara(true)
+                        }}
+                      >
+                        Cancelar y escanear otro
+                      </Button>
+                    </Stack>
+                  ) : null}
+                </Box>
+              </Fade>
             </Stack>
           </Paper>
 
@@ -593,7 +461,7 @@ export default function Vender() {
             <Box>
               <Typography variant="h6" sx={{ fontWeight: 700, color: '#14323A' }}>Venta actual</Typography>
               <Typography variant="body2" color="text.secondary">
-                {esPwa ? 'Ajusta las cantidades escaneadas' : 'Revisa productos y cantidades'}
+                Productos agregados a la venta
               </Typography>
             </Box>
             <Chip
@@ -737,6 +605,51 @@ export default function Vender() {
       </Box>
 
       <Dialog
+        open={ingresoManual}
+        onClose={() => {
+          setIngresoManual(false)
+          setCamara(true)
+        }}
+        fullWidth
+        maxWidth="xs"
+      >
+        <Box component="form" onSubmit={enviar}>
+          <DialogTitle>Ingresar código</DialogTitle>
+          <DialogContent>
+            <TextField
+              autoFocus
+              fullWidth
+              label="Código de barras"
+              value={codigo}
+              onChange={(e) => {
+                setCodigo(e.target.value.replace(/\D/g, ''))
+                setAviso(null)
+              }}
+              slotProps={{ htmlInput: { inputMode: 'numeric' } }}
+              autoComplete="off"
+              helperText={aviso?.tipo === 'bad' ? aviso.texto : 'Escribe los números del código de barras.'}
+              error={aviso?.tipo === 'bad'}
+              sx={{ mt: 1 }}
+            />
+          </DialogContent>
+          <DialogActions sx={{ p: 2, pt: 0 }}>
+            <Button
+              color="inherit"
+              onClick={() => {
+                setIngresoManual(false)
+                setCamara(true)
+              }}
+            >
+              Volver al escáner
+            </Button>
+            <Button type="submit" variant="contained" disabled={!codigo.trim()}>
+              Validar código
+            </Button>
+          </DialogActions>
+        </Box>
+      </Dialog>
+
+      <Dialog
         open={checkoutOpen}
         onClose={() => { if (!procesandoCobro) setCheckoutOpen(false) }}
         maxWidth="sm"
@@ -813,7 +726,7 @@ export default function Vender() {
         </DialogActions>
       </Dialog>
 
-      <Comprobante venta={comprobante} cerrar={() => { setComprobante(null); enfocar() }} />
+      <Comprobante venta={comprobante} cerrar={() => setComprobante(null)} />
       {camara && (
         <Suspense
           fallback={
@@ -825,7 +738,16 @@ export default function Vender() {
           <EscanerCamara
             alLeer={leer}
             cerrar={cerrarCamara}
-            resumen={esPwa ? 'Terminar y elegir cantidades' : 'Cerrar escaneo'}
+            resumen="Cerrar escáner"
+            codigoInicial={ultimoCodigoValidado}
+            carritoResumen={resumenCarrito}
+            verCarrito={cerrarCamara}
+            ingresarCodigo={() => {
+              setCodigo('')
+              setAviso(null)
+              setCamara(false)
+              setIngresoManual(true)
+            }}
           />
         </Suspense>
       )}

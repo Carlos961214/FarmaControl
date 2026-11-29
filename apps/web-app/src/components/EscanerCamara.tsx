@@ -63,15 +63,20 @@ export interface ResultadoLectura {
   detalle?: string
 }
 
-export default function EscanerCamara({ alLeer, cerrar, resumen }: {
+export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial = '', carritoResumen, verCarrito, ingresarCodigo }: {
   /** Recibe el código leído y devuelve qué pasó, para mostrarlo sobre la cámara. */
   alLeer: (codigo: string) => ResultadoLectura
   cerrar: () => void
   resumen: string
+  codigoInicial?: string
+  carritoResumen?: string
+  verCarrito?: () => void
+  ingresarCodigo?: () => void
 }) {
   const video = useRef<HTMLVideoElement>(null)
   const pista = useRef<MediaStreamTrack | null>(null)
   const alLeerRef = useRef(alLeer)
+  const codigoInicialRef = useRef(codigoInicial)
   alLeerRef.current = alLeer
   const [estado, setEstado] = useState<'iniciando' | 'listo' | 'error'>('iniciando')
   const [error, setError] = useState('')
@@ -82,8 +87,8 @@ export default function EscanerCamara({ alLeer, cerrar, resumen }: {
   useEffect(() => {
     let vivo = true
     let stream: MediaStream | null = null
-    let ultimoCodigo = ''
-    let ultimoMomento = 0
+    let ultimoCodigo = codigoInicialRef.current
+    let ultimoMomento = ultimoCodigo ? Date.now() : 0
     let ocupado = false
     let temporizador = 0
 
@@ -211,6 +216,14 @@ export default function EscanerCamara({ alLeer, cerrar, resumen }: {
           </div>
         )}
         {estado === 'listo' && !ultimo && <div className="cam-msg">Listo. Escanea un código de barras para continuar.</div>}
+        {carritoResumen && verCarrito && (
+          <button type="button" className="cam-carrito" onClick={verCarrito}>
+            Carrito <b>{carritoResumen}</b>
+          </button>
+        )}
+        {ingresarCodigo && (
+          <button type="button" className="cam-manual" onClick={ingresarCodigo}>Ingresar código</button>
+        )}
         <button type="button" className="b p lg cam-listo" onClick={cerrar}>{resumen}</button>
       </div>
     </div>,
