@@ -1,17 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { ApiError } from '../common/api-error';
-import {
-  configuracionDto,
-  itemCatalogoDto,
-  productoDto,
-} from '../common/mappers';
-import type {
-  ItemCatalogoRow,
-  MotivoApagado,
-  ProductoRow,
-} from '../common/types';
+import { itemCatalogoDto, productoDto } from '../common/mappers';
+import type { ItemCatalogoRow, MotivoApagado } from '../common/types';
 import { HasuraService } from '../hasura/hasura.service';
-import { DatosService, PRODUCTO_FIELDS } from './datos.service';
+import { DatosService } from './datos.service';
 
 const UNIDADES = ['mg', 'g', 'mcg', 'ml', 'mg/5 ml', 'UI', '%'];
 const MOTIVOS: MotivoApagado[] = [
@@ -310,7 +302,7 @@ export class CatalogService {
       forma_farmaceutica: ItemCatalogoRow[];
       presentacion: ItemCatalogoRow[];
       principio_activo: { id: string; nombre: string }[];
-    }>(query, ...(timeoutMs === undefined ? [] : [{ timeoutMs }]));
+    }>(query, {}, timeoutMs === undefined ? undefined : { timeoutMs });
     return {
       formas: data.forma_farmaceutica.map(itemCatalogoDto),
       presentaciones: data.presentacion.map(itemCatalogoDto),

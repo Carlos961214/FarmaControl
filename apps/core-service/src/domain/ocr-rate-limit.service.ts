@@ -22,13 +22,10 @@ export class OcrRateLimitService {
       limite: MAX_ANALISIS,
       ventanaSegundos: VENTANA_SEGUNDOS,
     };
+    const options = timeoutMs === undefined ? undefined : { timeoutMs };
     const response = await this.hasura.mutate<{
       consume_ocr_request: { allowed: boolean }[];
-    }>(
-      mutation,
-      variables,
-      ...(timeoutMs === undefined ? [] : [{ timeoutMs }]),
-    );
+    }>(mutation, variables, options);
     const permitido = response.consume_ocr_request?.[0]?.allowed;
     if (typeof permitido !== 'boolean') {
       throw new ApiError(
