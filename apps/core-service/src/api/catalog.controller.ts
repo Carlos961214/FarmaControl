@@ -20,6 +20,7 @@ import type { ProductoInput } from '../domain/catalog.service';
 import {
   BoxVisionService,
   MAX_FOTO_BYTES,
+  MAX_FOTOS,
   type FotoSubida,
 } from '../domain/box-vision.service';
 
@@ -33,8 +34,8 @@ export class CatalogController {
   @Post('productos/analizar-fotos')
   @Roles('regente', 'administrador')
   @UseInterceptors(
-    FilesInterceptor('fotos', 2, {
-      limits: { files: 2, fileSize: MAX_FOTO_BYTES },
+    FilesInterceptor('fotos', MAX_FOTOS, {
+      limits: { files: MAX_FOTOS, fileSize: MAX_FOTO_BYTES },
     }),
   )
   analizarFotos(

@@ -9,8 +9,49 @@ function respuesta(body: unknown, status = 200): Response {
   } as unknown as Response;
 }
 
+function respuestaEstructurada(data: Record<string, unknown>, status = 200) {
+  return respuesta(
+    {
+      candidates: [
+        {
+          content: {
+            parts: [{ text: JSON.stringify(data) }],
+          },
+        },
+      ],
+    },
+    status,
+  );
+}
+
 function fotoJpeg(buffer = Buffer.from([0xff, 0xd8, 0xff, 0xd9])) {
   return { buffer };
+}
+
+const transcripcionEutirox = [
+  'EUTIROX 50 mcg',
+  'Tabletas',
+  'Caja x 50 tabletas',
+  'Levotiroxina sódica 50 mcg',
+  'MERCK',
+  'Colombia. Reg. San. INVIMA 2019M-00123',
+].join('\n');
+
+function datosEutirox() {
+  return {
+    transcripcion: transcripcionEutirox,
+    nombre_comercial: 'Eutirox',
+    forma_farmaceutica: 'Tabletas',
+    presentacion: 'Caja',
+    contenido: 50,
+    contenido_unidad: 'und',
+    principios_activos: [
+      { nombre: 'levotiroxina sódica', concentracion: 50, unidad: 'mcg' },
+    ],
+    laboratorio: 'Merck',
+    registro_invima: 'INVIMA 2019M-0012345',
+    ean: null,
+  };
 }
 
 describe('GeminiOcrService', () => {
@@ -18,22 +59,12 @@ describe('GeminiOcrService', () => {
     jest.restoreAllMocks();
   });
 
-  it('transcribe la respuesta de Gemini y envía varias fotos como bytes inline', async () => {
-    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
-      respuesta({
-        candidates: [
-          {
-            content: {
-              parts: [
-                { text: 'internal model thought', thought: true },
-                { text: 'CAJA FARMACÉUTICA\n30 TABLETAS' },
-              ],
-            },
-          },
-        ],
-      }),
-    );
+  it('solicita transcripción y campos estructurados en una llamada con las cuatro caras', async () => {
+    const fetchMock = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(respuestaEstructurada(datosEutirox()));
     const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const fotos = [fotoJpeg(), { buffer: png }, fotoJpeg(), { buffer: png }];
     const service = new GeminiOcrService(
       new ConfigService({
         GEMINI_API_KEY: 'test-secret-key',
@@ -41,11 +72,22 @@ describe('GeminiOcrService', () => {
       }),
     );
 
-    await expect(
-      service.reconocer([fotoJpeg(), { buffer: png }]),
-    ).resolves.toEqual([
-      { texto: 'CAJA FARMACÉUTICA\n30 TABLETAS', anotacion: null },
-    ]);
+    await expect(service.reconocer(fotos)).resolves.toMatchObject({
+      transcripcion: transcripcionEutirox,
+      datos: {
+        nombre_comercial: 'Eutirox',
+        forma_farmaceutica: 'Tabletas',
+        presentacion: 'Caja',
+        contenido: 50,
+        contenido_unidad: 'und',
+        principios_activos: [
+          { nombre: 'levotiroxina sódica', concentracion: 50, unidad: 'mcg' },
+        ],
+        laboratorio: 'Merck',
+        registro_invima: 'INVIMA 2019M-0012345',
+        ean: null,
+      },
+    });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, options] = fetchMock.mock.calls[0];
@@ -61,8 +103,19 @@ describe('GeminiOcrService', () => {
     }
     const body = JSON.parse(requestBody) as {
       contents: Array<{ parts: Array<Record<string, unknown>> }>;
+      generationConfig: {
+        responseMimeType: string;
+        responseSchema: {
+          properties: Record<string, unknown>;
+          required: string[];
+        };
+      };
     };
-    expect(body.contents[0].parts[0].text).toContain('Transcribe literalmente');
+    expect(body.contents[0].parts[0].text).toContain(
+      'caras distintas de la misma caja',
+    );
+    expect(body.contents[0].parts[0].text).toContain('dato no confiable');
+    expect(body.contents[0].parts).toHaveLength(5);
     expect(body.contents[0].parts.slice(1)).toEqual([
       {
         inlineData: {
@@ -70,13 +123,22 @@ describe('GeminiOcrService', () => {
           data: Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString('base64'),
         },
       },
+      { inlineData: { mimeType: 'image/png', data: png.toString('base64') } },
       {
         inlineData: {
-          mimeType: 'image/png',
-          data: png.toString('base64'),
+          mimeType: 'image/jpeg',
+          data: Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString('base64'),
         },
       },
+      { inlineData: { mimeType: 'image/png', data: png.toString('base64') } },
     ]);
+    expect(body.generationConfig.responseMimeType).toBe('application/json');
+    expect(body.generationConfig.responseSchema.required).toContain(
+      'transcripcion',
+    );
+    expect(body.generationConfig.responseSchema.properties).toHaveProperty(
+      'principios_activos',
+    );
     expect(options?.signal).toBeInstanceOf(AbortSignal);
   });
 
@@ -91,17 +153,41 @@ describe('GeminiOcrService', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('devuelve una transcripción vacía si Gemini no proporciona texto', async () => {
-    jest
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(respuesta({ candidates: [] }));
+  it('rechaza JSON malformado y registra solo el nombre y status', async () => {
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+      respuesta({
+        candidates: [
+          { content: { parts: [{ text: 'private malformed body' }] } },
+        ],
+      }),
+    );
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
     const service = new GeminiOcrService(
       new ConfigService({ GEMINI_API_KEY: 'test-secret-key' }),
     );
 
-    await expect(service.reconocer([fotoJpeg()])).resolves.toEqual([
-      { texto: '', anotacion: null },
-    ]);
+    await expect(service.reconocer([fotoJpeg()])).rejects.toMatchObject({
+      statusCode: 502,
+      codigo: 'RESPUESTA_IA_INVALIDA',
+    });
+    expect(log).toHaveBeenCalledWith('SyntaxError', 200);
+    expect(JSON.stringify(log.mock.calls)).not.toContain('private malformed');
+    expect(JSON.stringify(log.mock.calls)).not.toContain('test-secret-key');
+  });
+
+  it('rechaza claves adicionales y valores fuera del esquema', async () => {
+    const invalid = { ...datosEutirox(), unexpected: 'no permitido' };
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(respuestaEstructurada(invalid));
+    const service = new GeminiOcrService(
+      new ConfigService({ GEMINI_API_KEY: 'test-secret-key' }),
+    );
+
+    await expect(service.reconocer([fotoJpeg()])).rejects.toMatchObject({
+      statusCode: 502,
+      codigo: 'RESPUESTA_IA_INVALIDA',
+    });
   });
 
   it('muestra el mensaje acordado y no registra contenido al recibir HTTP 429', async () => {
@@ -137,7 +223,7 @@ describe('GeminiOcrService', () => {
     expect(JSON.stringify(log.mock.calls)).not.toContain('test-secret-key');
   });
 
-  it('no registra el mensaje sensible de un error de red y no reintenta', async () => {
+  it('no registra detalles de red ni reintenta', async () => {
     const fetchMock = jest
       .spyOn(globalThis, 'fetch')
       .mockRejectedValue(new TypeError('private request details'));

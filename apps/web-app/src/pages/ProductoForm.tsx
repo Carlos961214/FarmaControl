@@ -16,6 +16,7 @@ import {
 const unidades = ['mg', 'g', 'mcg', 'ml', 'mg/5 ml', 'UI', '%']
 const MAX_FOTO_OCR = 2 * 1024 * 1024
 const MAX_TOTAL_OCR = 3 * 1024 * 1024
+const MAX_FOTOS_OCR = 4
 const LADO_OCR = 1280
 
 function comprimirFotoOCR(archivo: File, calidad = 0.8, lado = LADO_OCR): Promise<File> {
@@ -60,14 +61,16 @@ async function prepararFotosOCR(archivos: File[]): Promise<File[]> {
       throw new Error('Formato no compatible. Toma la foto en JPEG o elige una imagen JPEG/PNG.')
     }
   }
-  let fotos = await Promise.all(archivos.map((archivo) => comprimirFotoOCR(archivo)))
-  if (fotos.some((foto) => foto.size > MAX_FOTO_OCR) || fotos.reduce((total, foto) => total + foto.size, 0) > MAX_TOTAL_OCR) {
-    fotos = await Promise.all(archivos.map((archivo) => comprimirFotoOCR(archivo, 0.65, 1120)))
+  const perfiles = archivos.length > 2
+    ? [{ calidad: 0.66, lado: 1280 }, { calidad: 0.48, lado: 1280 }, { calidad: 0.4, lado: 1120 }]
+    : [{ calidad: 0.8, lado: 1280 }, { calidad: 0.65, lado: 1120 }]
+  for (const perfil of perfiles) {
+    const fotos = await Promise.all(archivos.map((archivo) => comprimirFotoOCR(archivo, perfil.calidad, perfil.lado)))
+    if (fotos.every((foto) => foto.size <= MAX_FOTO_OCR) && fotos.reduce((total, foto) => total + foto.size, 0) <= MAX_TOTAL_OCR) {
+      return fotos
+    }
   }
-  if (fotos.some((foto) => foto.size > MAX_FOTO_OCR) || fotos.reduce((total, foto) => total + foto.size, 0) > MAX_TOTAL_OCR) {
-    throw new Error('Las fotos siguen pesando demasiado. Toma imágenes más claras y con menos fondo.')
-  }
-  return fotos
+  throw new Error('No se pudo reducir el conjunto de fotos al máximo de 3 MB. Elige imágenes JPEG más ligeras o toma las fotos con menos fondo.')
 }
 
 function NotaEvidencia({ etiqueta, dato, revisado }: {
@@ -188,8 +191,8 @@ export default function ProductoForm() {
     const seleccionadas = Array.from(evento.currentTarget.files ?? [])
     evento.currentTarget.value = ''
     if (!seleccionadas.length) return
-    if (seleccionadas.length + fotosOCR.length > 2) {
-      setErrorOCR('Puedes analizar una o dos fotos.')
+    if (seleccionadas.length + fotosOCR.length > MAX_FOTOS_OCR) {
+      setErrorOCR('Puedes analizar de 1 a 4 fotos.')
       return
     }
     setErrorOCR(null)
@@ -258,7 +261,7 @@ export default function ProductoForm() {
                 <input ref={camaraOCR} type="file" accept="image/jpeg,image/png" capture="environment" hidden onChange={(e) => void seleccionarFotosOCR(e)} />
                 <input ref={archivosOCR} type="file" accept="image/jpeg,image/png" multiple hidden onChange={(e) => void seleccionarFotosOCR(e)} />
               </div>
-              <div className="mu" style={{ fontSize: 12.5 }}>1 o 2 fotos JPEG/PNG. Se reducen a un máximo de 1280 px y 3 MB en total antes de enviarlas.</div>
+              <div className="mu" style={{ fontSize: 12.5 }}>1 a 4 fotos JPEG/PNG. Se reducen a un máximo de 1280 px y 3 MB en total antes de enviarlas.</div>
               {fotosOCR.length > 0 && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {fotosOCR.map((foto, i) => (
