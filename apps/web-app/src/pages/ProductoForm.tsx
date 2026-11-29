@@ -73,15 +73,28 @@ async function prepararFotosOCR(archivos: File[]): Promise<File[]> {
   throw new Error('No se pudo reducir el conjunto de fotos al máximo de 3 MB. Elige imágenes JPEG más ligeras o toma las fotos con menos fondo.')
 }
 
+function presentarValorEvidencia(valor: unknown): string {
+  if (typeof valor === 'object' && valor !== null && !Array.isArray(valor)) {
+    return Object.values(valor)
+      .filter((parte): parte is string | number => typeof parte === 'string' || typeof parte === 'number')
+      .join(' ')
+  }
+  return String(valor)
+}
+
 function NotaEvidencia({ etiqueta, dato, revisado }: {
   etiqueta: string
   dato: EvidenciaReconocimiento<unknown>
   revisado: boolean
 }) {
+  const valorLeido = dato.valor === null ? null : presentarValorEvidencia(dato.valor)
+  const textoOriginal = dato.texto_original?.replace(/\s+/g, ' ').slice(0, 80)
+
   return (
     <div className={`ocr-evidencia ${dato.valor === null ? 'sin-dato' : ''}`}>
       <b>{etiqueta}</b>
-      <span>{dato.valor === null ? 'No reconocido' : `Leído: ${dato.texto_original || String(dato.valor)}`}</span>
+      <span>{valorLeido === null ? 'No reconocido' : `Leído: ${valorLeido}`}</span>
+      {textoOriginal && textoOriginal !== valorLeido && <small>Texto OCR: {textoOriginal}</small>}
       <small>
         {dato.valor === null
           ? 'Completa este campo manualmente.'

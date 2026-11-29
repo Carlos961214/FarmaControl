@@ -104,6 +104,17 @@ function esObjeto(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+class ErrorValidacionGemini extends Error {
+  constructor(readonly regla: string) {
+    super('La respuesta de Gemini no cumple el esquema esperado.');
+    this.name = 'GeminiValidationError';
+  }
+}
+
+function fallarValidacion(regla: string): never {
+  throw new ErrorValidacionGemini(regla);
+}
+
 function nombreError(error: unknown): string {
   return error instanceof Error ? error.name : 'UnknownError';
 }
@@ -143,9 +154,13 @@ function clavesExactas(
   return Object.keys(value).sort().join('|') === [...claves].sort().join('|');
 }
 
-function textoNullable(value: unknown, max: number): string | null {
+function textoNullable(
+  value: unknown,
+  max: number,
+  regla: string,
+): string | null {
   if (value === null) return null;
-  if (typeof value !== 'string') throw errorRespuesta();
+  if (typeof value !== 'string') fallarValidacion(regla);
   const limpio = value
     .split('')
     .map((caracter) => {
@@ -156,17 +171,18 @@ function textoNullable(value: unknown, max: number): string | null {
     .trim()
     .replace(/\s+/g, ' ');
   if (!limpio) return null;
-  if (limpio.length > max) throw errorRespuesta();
+  if (limpio.length > max) fallarValidacion(regla);
   return limpio;
 }
 
 function enumNullable<T extends string>(
   value: unknown,
   permitidos: readonly T[],
+  regla: string,
 ): T | null {
   if (value === null) return null;
   if (typeof value !== 'string' || !permitidos.includes(value as T)) {
-    throw errorRespuesta();
+    fallarValidacion(regla);
   }
   return value as T;
 }
@@ -185,13 +201,13 @@ function validarRespuesta(value: unknown): RespuestaEstructuradaGemini {
     'ean',
   ] as const;
   if (!esObjeto(value) || !clavesExactas(value, campos)) {
-    throw errorRespuesta();
+    fallarValidacion('claves_raiz');
   }
   if (
     typeof value.transcripcion !== 'string' ||
     value.transcripcion.length > MAX_TRANSCRIPCION_CHARS
   ) {
-    throw errorRespuesta();
+    fallarValidacion('transcripcion_tipo_o_limite');
   }
 
   const contenido = value.contenido;
@@ -202,21 +218,23 @@ function validarRespuesta(value: unknown): RespuestaEstructuradaGemini {
       contenido < 1 ||
       contenido > 2_147_483_647)
   ) {
-    throw errorRespuesta();
+    fallarValidacion('contenido_rango');
   }
 
-  const ean = textoNullable(value.ean, 14);
-  if (ean !== null && !/^[0-9]{8,14}$/.test(ean)) throw errorRespuesta();
+  const ean = textoNullable(value.ean, 14, 'ean_tipo_o_longitud');
+  if (ean !== null && !/^[0-9]{8,14}$/.test(ean)) {
+    fallarValidacion('ean_formato');
+  }
   if (
     !Array.isArray(value.principios_activos) ||
     value.principios_activos.length > 20
   ) {
-    throw errorRespuesta();
+    fallarValidacion('principios_formato_o_limite');
   }
   const principios = value.principios_activos.map((item): PrincipioExtraido => {
     const claves = ['nombre', 'concentracion', 'unidad'] as const;
     if (!esObjeto(item) || !clavesExactas(item, claves)) {
-      throw errorRespuesta();
+      fallarValidacion('principio_claves');
     }
     const concentracion = item.concentracion;
     if (
@@ -228,12 +246,16 @@ function validarRespuesta(value: unknown): RespuestaEstructuradaGemini {
         Math.abs(concentracion * 1000 - Math.round(concentracion * 1000)) >
           1e-8)
     ) {
-      throw errorRespuesta();
+      fallarValidacion('principio_concentracion_rango');
     }
     return {
-      nombre: textoNullable(item.nombre, 120),
+      nombre: textoNullable(item.nombre, 120, 'principio_nombre'),
       concentracion,
-      unidad: enumNullable(item.unidad, UNIDADES_CONCENTRACION),
+      unidad: enumNullable(
+        item.unidad,
+        UNIDADES_CONCENTRACION,
+        'principio_unidad',
+      ),
     };
   });
 
@@ -244,17 +266,30 @@ function validarRespuesta(value: unknown): RespuestaEstructuradaGemini {
       .join('')
       .trim(),
     datos: {
-      nombre_comercial: textoNullable(value.nombre_comercial, 200),
-      forma_farmaceutica: textoNullable(value.forma_farmaceutica, 80),
-      presentacion: textoNullable(value.presentacion, 100),
+      nombre_comercial: textoNullable(
+        value.nombre_comercial,
+        200,
+        'nombre_comercial',
+      ),
+      forma_farmaceutica: textoNullable(
+        value.forma_farmaceutica,
+        80,
+        'forma_farmaceutica',
+      ),
+      presentacion: textoNullable(value.presentacion, 100, 'presentacion'),
       contenido,
       contenido_unidad: enumNullable(
         value.contenido_unidad,
         UNIDADES_CONTENIDO,
+        'contenido_unidad',
       ),
       principios_activos: principios,
-      laboratorio: textoNullable(value.laboratorio, 200),
-      registro_invima: textoNullable(value.registro_invima, 100),
+      laboratorio: textoNullable(value.laboratorio, 200, 'laboratorio'),
+      registro_invima: textoNullable(
+        value.registro_invima,
+        100,
+        'registro_invima',
+      ),
       ean,
     },
   };
@@ -363,7 +398,7 @@ export class GeminiOcrService {
 
     const textoRespuesta = extraerTexto(respuesta);
     if (!textoRespuesta) {
-      console.error('GeminiResponseError', response.status);
+      console.error('GeminiResponseError', response.status, 'sin_texto');
       throw errorRespuesta();
     }
     try {
@@ -371,8 +406,13 @@ export class GeminiOcrService {
         JSON.parse(quitarFenceMarkdown(textoRespuesta)) as unknown,
       );
     } catch (error) {
-      console.error(nombreError(error), response.status);
-      if (error instanceof ApiError) throw error;
+      const regla =
+        error instanceof ErrorValidacionGemini
+          ? error.regla
+          : error instanceof SyntaxError
+            ? 'json_sintaxis'
+            : 'respuesta_invalida';
+      console.error('GeminiValidationError', response.status, regla);
       throw errorRespuesta();
     }
   }

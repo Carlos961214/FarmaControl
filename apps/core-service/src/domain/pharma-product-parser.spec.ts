@@ -97,6 +97,23 @@ describe('interpretarProducto', () => {
     });
   });
 
+  it('acepta EAN con espacios en la transcripción solo si pasa su dígito de control', () => {
+    const respuesta = datosEutirox();
+    respuesta.ean = '4006381333931';
+    const resultado = interpretarProducto(
+      `${transcripcionEutirox}\nEAN 4 006381 333931`,
+      respuesta,
+      catalogos,
+    );
+
+    expect(resultado.datos.ean).toBe('4006381333931');
+    expect(resultado.evidencia.ean).toMatchObject({
+      valor: '4006381333931',
+      estado: 'pendiente_revision',
+      fuente: 'ocr',
+    });
+  });
+
   it('no asocia una concentración si el número y la unidad no aparecen juntos', () => {
     const respuesta = datosEutirox();
     respuesta.principios_activos = [

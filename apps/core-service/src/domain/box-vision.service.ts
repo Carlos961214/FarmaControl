@@ -4,6 +4,7 @@ import { ApiError } from '../common/api-error';
 import { CatalogService } from './catalog.service';
 import { GeminiOcrService } from './gemini-ocr.service';
 import {
+  codigoValido,
   interpretarProducto,
   type EvidenciaProducto,
 } from './pharma-product-parser';
@@ -102,11 +103,11 @@ export class BoxVisionService {
     codigoBarras?: string,
   ): Promise<DatosAnalizados> {
     this.validarFotos(fotos);
-    if (codigoBarras !== undefined && !/^[0-9]{8,14}$/.test(codigoBarras)) {
+    if (codigoBarras !== undefined && !codigoValido(codigoBarras)) {
       throw new ApiError(
         HttpStatus.BAD_REQUEST,
         'EAN_INVALIDO',
-        'El código de barras debe tener entre 8 y 14 dígitos.',
+        'El código de barras debe tener entre 8 y 14 dígitos y un dígito de control válido.',
       );
     }
 

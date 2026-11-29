@@ -196,6 +196,95 @@ describe('BoxVisionService', () => {
     expect(body.contents[0].parts).toHaveLength(5);
   });
 
+  it('interpreta Escitalopram Genfar con EAN separado y evidencia breve', async () => {
+    const transcripcion =
+      'Genfar Escitalopram 10 mg Vía oral 28 Comprimidos recubiertos USO INSTITUCIONAL 2315 7 705599 501482 ... Fórmula: Cada comprimido recubierto contiene Escitalopram oxalato equivalente a Escitalopram base 10 mg ... Reg. San: Colombia INVIMA 2020M-0010984-R1 Fabricado por: Genfar Desarrollo y Manufactura S.A. Cali, Colombia. Para Genfar S.A. Bogotá, Colombia. Lot: 992468 Manuf: 06/25 Exp: 06/27';
+    const data = {
+      transcripcion,
+      nombre_comercial: 'Genfar Escitalopram',
+      forma_farmaceutica: 'Comprimidos recubiertos',
+      presentacion: null,
+      contenido: 28,
+      contenido_unidad: 'und',
+      principios_activos: [
+        { nombre: 'Escitalopram', concentracion: 10, unidad: 'mg' },
+      ],
+      laboratorio: 'Genfar',
+      registro_invima: 'INVIMA 2020M-0010984-R1',
+      ean: null,
+    };
+    const fetch = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(respuestaGemini(data));
+    const catalogos = {
+      formas: [{ id: 'forma-recubierta', nombre: 'Comprimido recubierto' }],
+      presentaciones: [],
+      principios: [{ id: 'principio-escitalopram', nombre: 'Escitalopram' }],
+    };
+    const catalog = {
+      catalogosParaAsistencia: jest.fn().mockResolvedValue(catalogos),
+    } as unknown as CatalogService;
+    const rateLimit = { consumir: jest.fn().mockResolvedValue(undefined) };
+    const gemini = new GeminiOcrService(
+      new ConfigService({ GEMINI_API_KEY: 'test-gemini-key' }),
+    );
+    const service = new BoxVisionService(
+      new ConfigService({ GEMINI_API_KEY: 'test-gemini-key' }),
+      catalog,
+      gemini,
+      rateLimit as never,
+    );
+
+    const result = await service.analizar('usuario-1', [
+      fotoJpeg(),
+      fotoJpeg(),
+      fotoJpeg(),
+    ]);
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(result).toMatchObject({
+      nombre_comercial: 'Genfar Escitalopram',
+      forma_farmaceutica: 'Comprimidos recubiertos',
+      presentacion: null,
+      contenido: 28,
+      contenido_unidad: 'und',
+      principios_activos: [
+        { nombre: 'Escitalopram', concentracion: 10, unidad: 'mg' },
+      ],
+      laboratorio: 'Genfar',
+      registro_invima: 'INVIMA 2020M-0010984-R1',
+      ean: null,
+    });
+    expect(result.relaciones_catalogo.forma_farmaceutica.coincidencias).toEqual(
+      [{ id: 'forma-recubierta', nombre: 'Comprimido recubierto' }],
+    );
+    const evidencias = [
+      result.evidencia_campos.nombre_comercial,
+      result.evidencia_campos.forma_farmaceutica,
+      result.evidencia_campos.presentacion,
+      result.evidencia_campos.contenido,
+      result.evidencia_campos.contenido_unidad,
+      ...result.evidencia_campos.principios_activos,
+      result.evidencia_campos.laboratorio,
+      result.evidencia_campos.registro_invima,
+      result.evidencia_campos.ean,
+    ];
+    expect(
+      evidencias.every(
+        ({ texto_original }) =>
+          texto_original === null || texto_original.length <= 120,
+      ),
+    ).toBe(true);
+    expect(
+      evidencias.some(({ texto_original }) => texto_original === transcripcion),
+    ).toBe(false);
+    expect(result.evidencia_campos.ean).toMatchObject({
+      valor: null,
+      texto_original: null,
+      estado: 'no_reconocido',
+    });
+  });
+
   it('falla claro si falta GEMINI_API_KEY antes de consumir el cupo', async () => {
     const { service, gemini, rateLimit } = servicio(
       transcripcionBase,
@@ -326,9 +415,22 @@ describe('BoxVisionService', () => {
     const result = await service.analizar(
       'usuario-1',
       [fotoJpeg()],
-      '77012345',
+      '77012340',
     );
 
-    expect(result.ean).toBe('77012345');
+    expect(result.ean).toBe('77012340');
+  });
+
+  it('rechaza un EAN escaneado con dígito de control inválido', async () => {
+    const { service, gemini, rateLimit } = servicio();
+
+    await expect(
+      service.analizar('usuario-1', [fotoJpeg()], '7705599501482'),
+    ).rejects.toMatchObject({
+      statusCode: HttpStatus.BAD_REQUEST,
+      codigo: 'EAN_INVALIDO',
+    });
+    expect(gemini.reconocer).not.toHaveBeenCalled();
+    expect(rateLimit.consumir).not.toHaveBeenCalled();
   });
 });

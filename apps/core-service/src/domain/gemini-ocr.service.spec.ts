@@ -153,7 +153,7 @@ describe('GeminiOcrService', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('rechaza JSON malformado y registra solo el nombre y status', async () => {
+  it('rechaza JSON malformado y registra su regla sin el contenido', async () => {
     jest.spyOn(globalThis, 'fetch').mockResolvedValue(
       respuesta({
         candidates: [
@@ -170,7 +170,11 @@ describe('GeminiOcrService', () => {
       statusCode: 502,
       codigo: 'RESPUESTA_IA_INVALIDA',
     });
-    expect(log).toHaveBeenCalledWith('SyntaxError', 200);
+    expect(log).toHaveBeenCalledWith(
+      'GeminiValidationError',
+      200,
+      'json_sintaxis',
+    );
     expect(JSON.stringify(log.mock.calls)).not.toContain('private malformed');
     expect(JSON.stringify(log.mock.calls)).not.toContain('test-secret-key');
   });
@@ -180,6 +184,7 @@ describe('GeminiOcrService', () => {
     jest
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(respuestaEstructurada(invalid));
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
     const service = new GeminiOcrService(
       new ConfigService({ GEMINI_API_KEY: 'test-secret-key' }),
     );
@@ -188,6 +193,13 @@ describe('GeminiOcrService', () => {
       statusCode: 502,
       codigo: 'RESPUESTA_IA_INVALIDA',
     });
+    expect(log).toHaveBeenCalledWith(
+      'GeminiValidationError',
+      200,
+      'claves_raiz',
+    );
+    expect(JSON.stringify(log.mock.calls)).not.toContain('no permitido');
+    expect(JSON.stringify(log.mock.calls)).not.toContain('test-secret-key');
   });
 
   it('muestra el mensaje acordado y no registra contenido al recibir HTTP 429', async () => {
