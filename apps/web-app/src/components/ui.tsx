@@ -1,5 +1,5 @@
 // Piezas visuales compartidas. Las clases vienen de design.css (CSS de los mockups).
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import type { Lote } from '../api/types'
 import { diasRestantes, fecha, iniciales } from '../utils/formato'
 import { conAviso, fechaCuarentena } from '../api/store'
@@ -127,6 +127,7 @@ function posicionVence(d: number): number {
 
 /** Barra de vencimiento con los tres tramos y el detalle al pasar el cursor. */
 export function Vence({ lote }: { lote: Lote }) {
+  const tipId = useId()
   const d = diasRestantes(lote.fechaVencimiento)
   const vencido = lote.estado === 'vencido' || d < 0
   const encuarentena = lote.estado === 'cuarentena'
@@ -138,22 +139,34 @@ export function Vence({ lote }: { lote: Lote }) {
   const titulo = vencido ? 'Vencido en la farmacia' : encuarentena ? 'En cuarentena' : d <= 90 ? 'Aviso: vence pronto' : 'Disponible'
 
   return (
-    <span className={`vb s-${tono}`} tabIndex={0}>
-      <span className="trk">
-        <i className="z z1" />
-        <i className="z z2" />
-        <i className="z z3" />
-        <b className="fl" style={{ width: `${pos.toFixed(1)}%` }} />
-        {!vencido && <em className="dt" style={{ left: `${pos.toFixed(1)}%` }} />}
-      </span>
-      <span className="dn">
+    <span
+      className={`vb s-${tono}`}
+      tabIndex={0}
+      aria-describedby={tipId}
+      aria-label={`${vencido ? `Vencido hace ${Math.abs(d)} días` : `${d} días restantes`}. ${titulo}.`}
+    >
+      <span className="dn" aria-hidden="true">
         {vencido ? 'vencido' : d}
         <small>{vencido ? `hace ${Math.abs(d)} d` : 'días'}</small>
       </span>
-      <span className="tip">
+      <span className="tip" id={tipId} role="tooltip">
         <b>{titulo}</b>
+        <span className="tip-tiempo">
+          <span>Tiempo restante</span>
+          <span className="dn">
+            {vencido ? 'vencido' : d}
+            <small>{vencido ? `hace ${Math.abs(d)} d` : 'días'}</small>
+          </span>
+        </span>
+        <span className="trk" aria-hidden="true">
+          <i className="z z1" />
+          <i className="z z2" />
+          <i className="z z3" />
+          <b className="fl" style={{ width: `${pos.toFixed(1)}%` }} />
+          {!vencido && <em className="dt" style={{ left: `${pos.toFixed(1)}%` }} />}
+        </span>
         <span className="rw"><span>Vence</span>{fecha(lote.fechaVencimiento)}</span>
-        <span className="rw"><span>Días restantes</span>{Math.max(0, d)}</span>
+        <span className="rw"><span>{vencido ? 'Venció hace' : 'Días restantes'}</span>{vencido ? `${Math.abs(d)} días` : d}</span>
         {vencido ? (
           <span className="rw"><span>Estado</span>Vencido · incidente</span>
         ) : encuarentena && lote.cuarentenaDesde ? (

@@ -1,7 +1,7 @@
 // Escáner de códigos de barras con la cámara trasera del celular.
 // Usa el BarcodeDetector nativo del navegador cuando existe (Chrome en Android) y, si no,
-// el mismo detector compilado a WebAssembly (iPhone y otros). Escanea de forma continua:
-// cada código válido se envía a la venta y la cámara sigue abierta para la siguiente caja.
+// el mismo detector compilado a WebAssembly (iPhone y otros). Escanea de forma continua
+// y entrega cada código al flujo de venta para su validación.
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { BarcodeDetector as Ponyfill, prepareZXingModule } from 'barcode-detector/ponyfill'
@@ -210,7 +210,7 @@ export default function EscanerCamara({ alLeer, cerrar, resumen }: {
             {ultimo.detalle && <span>{ultimo.detalle}</span>}
           </div>
         )}
-        {estado === 'listo' && !ultimo && <div className="cam-msg">Listo. Cada caja que leas se agrega a la venta.</div>}
+        {estado === 'listo' && !ultimo && <div className="cam-msg">Listo. Escanea un código de barras para continuar.</div>}
         <button type="button" className="b p lg cam-listo" onClick={cerrar}>{resumen}</button>
       </div>
     </div>,

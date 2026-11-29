@@ -52,7 +52,7 @@
   /* Botón de editar (Catálogo) arriba a la derecha de la tarjeta */
   table.tarj tr { position: relative }
   table.tarj td.edit { position: absolute; top: 10px; right: 10px }
-  table.tarj td.edit + td, table.tarj td:first-child { padding-right: 40px }
+  table.tarj td.edit + td, table.tarj tr:has(td.edit) td:first-child { padding-right: 40px }
   /* Usuarios: el botón de activar ocupa todo el ancho */
   table.tarj td.r:last-child:not(.edit) { grid-column: 1 / -1 }
   table.tarj td.r:last-child:not(.edit) .b { width: 100% }
@@ -81,27 +81,18 @@
 /* Vender en celular */
 @media (max-width: 900px) {
   .pt { height: 56px; gap: 8px; padding: 0 10px }
-  .pt .lc { display: none }
   .pt .md { padding: 0 10px; font-size: 12.5px }
   .pt .sw { font-size: 0; gap: 0; padding: 0 9px }
   .pt .av + span { display: none }
   .stage { padding: 18px 14px 20px; gap: 14px; justify-content: flex-start; min-height: 0 }
-  .stage .frm { transform: scale(.72); margin: -14px 0 }
   .hint { font-size: 21px }
   .hint small { font-size: 13.5px }
-  .sims { position: static; margin-top: 4px }
+  .scan-controls { grid-template-columns: minmax(0, 1fr) 112px }
+  .scan-form { width: 100%; max-width: none }
   .res { padding: 18px; gap: 14px; flex-wrap: wrap }
   .res .bdg { width: 48px; height: 48px }
   .res h2 { font-size: 18px }
   .res p { font-size: 14px }
-  /* Sin lector físico: el código se puede escribir */
-  .stage form { width: 100% }
-  .stage form input::placeholder { font-family: 'Geist', sans-serif; font-size: 14px }
-  .stage form input {
-    position: static !important; opacity: 1 !important; width: 100% !important; height: 44px !important;
-    pointer-events: auto !important; border: 1px solid var(--bd); border-radius: 8px; padding: 0 12px;
-    font: 500 16px 'Geist Mono', monospace; background: #fff; letter-spacing: -.02em;
-  }
   .side { border-left: 0; border-top: 1px solid var(--bd) }
   .items { overflow: visible }
   .tot b { font-size: 28px }
@@ -126,8 +117,7 @@
   .ks > div { padding: 12px 14px }
 }
 
-/* Escáner con cámara (Vender en celular). El botón solo aparece en pantallas táctiles angostas. */
-.cam-abrir { display: none }
+/* La cámara está disponible como alternativa al lector o al código manual. */
 @media (max-width: 900px) {
   .cam-abrir { display: inline-flex; width: 100%; height: 52px; font-size: 16px; gap: 10px }
 }
@@ -141,7 +131,7 @@
 }
 .cam-marco.ok { border-color: #3BC99A; box-shadow: 0 0 0 9999px rgba(30, 122, 98, .45) }
 .cam-marco.mal { border-color: #FF6B6B; box-shadow: 0 0 0 9999px rgba(179, 38, 30, .45) }
-.cam-linea { position: absolute; left: 12px; right: 12px; top: 50%; height: 2px; background: #3BC99A; box-shadow: 0 0 12px 2px rgba(59, 201, 154, .7); animation: fcScan2 2s ease-in-out infinite }
+.cam-linea { position: absolute; left: 12px; right: 12px; top: 50%; height: 2px; background: #3BC99A; box-shadow: 0 0 12px 2px rgba(59, 201, 154, .7); animation: fcScan 2s ease-in-out infinite }
 .cam-top { position: relative; display: flex; align-items: center; gap: 10px; padding: 14px; padding-top: max(14px, env(safe-area-inset-top)); background: linear-gradient(rgba(0,0,0,.6), transparent) }
 .cam-top span { flex: 1; text-align: center; font-size: 14px; font-weight: 500 }
 .cam-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .16); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer }
@@ -181,4 +171,90 @@
 .foto-cerrar {
   position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px; border-radius: 50%;
   border: 0; background: rgba(255, 255, 255, .16); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+
+/* Ajustes compactos para PWA: conservan el contenido y el espacio táctil. */
+@media (max-width: 900px) {
+  .app { min-height: 100dvh }
+  .main { min-width: 0 }
+  .top {
+    height: calc(52px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) 8px 0 10px;
+    gap: 4px;
+  }
+  .top .crumb { min-width: 0; gap: 5px; font-size: 12px; overflow: hidden }
+  .top .crumb b { overflow: hidden; text-overflow: ellipsis }
+  .top .who { min-width: 40px; min-height: 40px; justify-content: center; padding-left: 0; margin-left: 0; border-left: 0 }
+  .top > .ib, .top .nt summary { width: 40px; min-width: 40px; height: 40px }
+  .np {
+    position: fixed;
+    top: calc(58px + env(safe-area-inset-top));
+    right: 8px;
+    width: min(380px, calc(100vw - 16px));
+    max-height: calc(100dvh - 82px - env(safe-area-inset-top));
+    overflow-y: auto;
+  }
+  main { gap: 14px; padding: 14px 12px calc(78px + env(safe-area-inset-bottom)) }
+  .hd { gap: 10px }
+  .hd h1 { font-size: 20px; line-height: 1.2 }
+  .hd p { margin-top: 3px; font-size: 12.5px; line-height: 1.4 }
+  .col2 { gap: 14px }
+  .pn { border-radius: 9px }
+  .ph { min-height: 44px; padding: 10px 12px; gap: 8px }
+  .ph h2 { font-size: 13.5px }
+  .ph p { font-size: 11.5px; line-height: 1.35 }
+  .pb { min-width: 0; padding: 14px }
+  .ks > div { padding: 10px 12px }
+  .ks span { font-size: 11.5px; line-height: 1.35 }
+  .ks b { margin-top: 3px; font-size: 22px }
+  .ks small { display: block; overflow-wrap: anywhere; font-size: 11.5px; line-height: 1.35 }
+  .meta { flex-wrap: wrap; font-size: 11.5px; line-height: 1.4 }
+  .tabs { gap: 4px }
+  .tabs button { min-height: 40px; padding: 6px 9px; white-space: nowrap }
+  .tabs .sch { min-height: 40px }
+  .wz { gap: 6px; font-size: 12px }
+  .wz i { width: 12px }
+  .bnav { height: calc(58px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom) }
+  .bnav .bn { height: 58px; font-size: 10.5px }
+  .b:not(.sm) { min-height: 40px; height: auto; padding-top: 7px; padding-bottom: 7px }
+  .b.sm { min-height: 36px; height: auto; padding-top: 5px; padding-bottom: 5px }
+  .fl input, .fl select { height: 40px }
+  .msg { gap: 8px; padding: 9px 10px; font-size: 13px; line-height: 1.4 }
+
+  table.tarj tr { min-width: 0; padding: 11px 12px; gap: 8px 10px }
+  table.tarj td { overflow-wrap: anywhere }
+  table.tarj td:first-child { padding-right: 0 }
+  table.tarj tr:has(td.edit) td:first-child { padding-right: 40px }
+  table.tarj td[data-label]::before { margin-bottom: 1px; font-size: 10.5px }
+  table.tarj td .pc { min-width: 0; gap: 8px }
+  table.tarj td .pc > div { min-width: 0 }
+  table.tarj td .pc b { overflow-wrap: anywhere; font-size: 13px }
+  table.tarj td .pc small { overflow-wrap: anywhere; font-size: 11.5px; line-height: 1.35 }
+  table.tarj .t { height: auto; min-height: 20px; padding: 3px 6px; line-height: 1.25; white-space: normal }
+  table.tarj td.edit .ib { width: 40px; height: 40px }
+  table.tarj td.acc .b { min-height: 40px }
+}
+
+@media (max-width: 480px) {
+  main { gap: 12px; padding: 12px 10px calc(76px + env(safe-area-inset-bottom)) }
+  .top { gap: 2px }
+  .top .crumb { font-size: 11.5px }
+  .ph { padding-right: 10px; padding-left: 10px }
+  .pb { padding: 12px }
+  .ks > div { padding: 9px 10px }
+  .ks b { font-size: 20px }
+  .wz { gap: 4px; font-size: 11px }
+  .wz em { width: 18px; height: 18px }
+  table.tarj tr { padding: 10px }
+  .ing-page { align-content: flex-start; min-height: 100dvh !important }
+  .ing-hero { flex: 0 0 100% !important; min-height: 190px; padding: 16px 18px !important; gap: 12px !important }
+  .ing-hero h1 { font-size: 24px !important }
+  .ing-form { padding: 18px 16px 28px !important }
+  .ing-form form { gap: 14px !important }
+  .ing-form form > div:first-child { margin-bottom: 0 !important }
+  .mc { padding: 18px 14px; gap: 14px }
+  .mc h1 { font-size: 22px }
+  .mode { padding: 16px; gap: 12px }
+  .receipt { padding: 16px }
+  .receipt-meta { gap: 8px }
 }

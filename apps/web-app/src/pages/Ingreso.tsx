@@ -44,7 +44,7 @@ export default function Ingreso() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexWrap: 'wrap', background: '#fff' }}>
+    <div className="ing-page" style={{ minHeight: '100vh', display: 'flex', flexWrap: 'wrap', background: '#fff' }}>
       <section className="ing-hero" style={{ flex: '1 1 420px', background: '#14323A', color: '#DCE7E8', padding: '44px 56px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 40, position: 'relative', overflow: 'hidden' }}>
         <div style={{ position: 'absolute', right: -40, bottom: -30, opacity: 0.07, pointerEvents: 'none' }}>
           <svg width="420" height="260" viewBox="0 0 420 260" aria-hidden="true" fill="#BFE8DA" shapeRendering="crispEdges">

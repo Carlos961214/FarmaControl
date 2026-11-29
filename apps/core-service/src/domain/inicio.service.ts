@@ -37,8 +37,7 @@ export class InicioService {
   ) {}
 
   async resumen(usuario: SesionJwt) {
-    await this.datos.actualizarEstados();
-    await this.datos.sincronizarAvisosStock();
+    await this.datos.prepararMantenimiento();
 
     const hoy = hoyISO();
     const data = await this.hasura.query<{
