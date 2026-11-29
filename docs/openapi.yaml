@@ -236,6 +236,112 @@ paths:
           description: Actualizado
           content: { application/json: { schema: { $ref: '#/components/schemas/Producto' } } }
         '422': { $ref: '#/components/responses/Validacion' }
+  /formas-farmaceuticas:
+    get:
+      tags: [Catálogo]
+      summary: Listar Formas farmacéuticas
+      operationId: listarFormasFarmaceuticas
+      x-roles: [auxiliar, regente, administrador]
+      parameters:
+        - { name: incluirInactivas, in: query, schema: { type: boolean, default: false } }
+      responses:
+        '200':
+          description: Formas farmacéuticas
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ItemCatalogo' } } } }
+    post:
+      tags: [Catálogo]
+      summary: Crear una forma farmacéutica (p. ej. Gotas orales)
+      operationId: crearFormasFarmaceuticas
+      x-roles: [regente, administrador]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre]
+              properties:
+                nombre: { type: string, minLength: 1 }
+      responses:
+        '201':
+          description: Creada
+          content: { application/json: { schema: { $ref: '#/components/schemas/ItemCatalogo' } } }
+        '409':
+          description: Ya existe con ese nombre (`YA_EXISTE`)
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+  /formas-farmaceuticas/{id}:
+    patch:
+      tags: [Catálogo]
+      summary: Renombrar o desactivar
+      operationId: editarFormasFarmaceuticas
+      x-roles: [regente, administrador]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre: { type: string, minLength: 1 }
+                activo: { type: boolean }
+      responses:
+        '200':
+          description: Actualizada
+          content: { application/json: { schema: { $ref: '#/components/schemas/ItemCatalogo' } } }
+  /presentaciones:
+    get:
+      tags: [Catálogo]
+      summary: Listar Presentaciones (empaques)
+      operationId: listarPresentaciones
+      x-roles: [auxiliar, regente, administrador]
+      parameters:
+        - { name: incluirInactivas, in: query, schema: { type: boolean, default: false } }
+      responses:
+        '200':
+          description: Presentaciones (empaques)
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ItemCatalogo' } } } }
+    post:
+      tags: [Catálogo]
+      summary: Crear una presentación (p. ej. Blíster)
+      operationId: crearPresentaciones
+      x-roles: [regente, administrador]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre]
+              properties:
+                nombre: { type: string, minLength: 1 }
+      responses:
+        '201':
+          description: Creada
+          content: { application/json: { schema: { $ref: '#/components/schemas/ItemCatalogo' } } }
+        '409':
+          description: Ya existe con ese nombre (`YA_EXISTE`)
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+  /presentaciones/{id}:
+    patch:
+      tags: [Catálogo]
+      summary: Renombrar o desactivar
+      operationId: editarPresentaciones
+      x-roles: [regente, administrador]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre: { type: string, minLength: 1 }
+                activo: { type: boolean }
+      responses:
+        '200':
+          description: Actualizada
+          content: { application/json: { schema: { $ref: '#/components/schemas/ItemCatalogo' } } }
   /principios-activos:
     get:
       tags: [Catálogo]
@@ -765,17 +871,26 @@ components:
         nombre: { type: string, example: losartán }
         concentracion: { type: number, example: 50 }
         unidad: { type: string, enum: [mg, g, mcg, ml, mg/5 ml, UI, '%'] }
+    ItemCatalogo:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        nombre: { type: string, example: Blíster }
+        activo: { type: boolean }
     Producto:
       type: object
       properties:
         id: { type: string, format: uuid }
         nombreComercial: { type: string, example: Presiocard Plus }
-        formaFarmaceutica: { type: string, enum: [tableta, capsula, jarabe, suspension, crema, inyectable, otra] }
-        presentacion: { type: string, example: caja x30 }
+        formaFarmaceutica: { $ref: '#/components/schemas/ItemCatalogo' }
+        presentacion: { $ref: '#/components/schemas/ItemCatalogo' }
+        contenido: { type: integer, example: 30 }
+        contenidoUnidad: { type: string, enum: [und, ml, g] }
+        presentacionTexto: { type: string, example: Caja x30, readOnly: true }
         laboratorio: { type: string }
         registroInvima: { type: string, example: 2020M-0045678 }
         invimaVigente: { type: boolean }
-        ean: { type: string, example: '07702345678904' }
+        ean: { type: string, example: '07702345678908' }
         stockMinimo: { type: integer }
         precioVenta: { type: number, example: 38900 }
         aLaVenta: { type: boolean }
@@ -791,11 +906,13 @@ components:
             total: { type: integer }
     ProductoInput:
       type: object
-      required: [nombreComercial, formaFarmaceutica, presentacion, laboratorio, registroInvima, ean, precioVenta, principios]
+      required: [nombreComercial, formaFarmaceuticaId, presentacionId, contenido, laboratorio, registroInvima, ean, precioVenta, principios]
       properties:
         nombreComercial: { type: string }
-        formaFarmaceutica: { type: string, enum: [tableta, capsula, jarabe, suspension, crema, inyectable, otra] }
-        presentacion: { type: string }
+        formaFarmaceuticaId: { type: string, format: uuid }
+        presentacionId: { type: string, format: uuid }
+        contenido: { type: integer, minimum: 1 }
+        contenidoUnidad: { type: string, enum: [und, ml, g], default: und }
         laboratorio: { type: string }
         registroInvima: { type: string }
         invimaVigente: { type: boolean, default: true }
@@ -810,7 +927,10 @@ components:
       type: object
       properties:
         nombreComercial: { type: string }
-        presentacion: { type: string }
+        formaFarmaceuticaId: { type: string, format: uuid }
+        presentacionId: { type: string, format: uuid }
+        contenido: { type: integer, minimum: 1 }
+        contenidoUnidad: { type: string, enum: [und, ml, g] }
         laboratorio: { type: string }
         registroInvima: { type: string }
         invimaVigente: { type: boolean }

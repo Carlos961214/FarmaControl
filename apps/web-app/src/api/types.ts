@@ -4,7 +4,6 @@ export type Rol = 'auxiliar' | 'regente' | 'administrador'
 export type MedioPago = 'efectivo' | 'tarjeta' | 'transferencia'
 export type TipoMovimiento = 'entrada' | 'salida' | 'ajuste' | 'devolucion'
 export type EstadoLote = 'disponible' | 'cuarentena' | 'vencido' | 'devuelto' | 'agotado'
-export type FormaFarmaceutica = 'tableta' | 'capsula' | 'jarabe' | 'suspension' | 'crema' | 'inyectable' | 'otra'
 export type MotivoApagado = 'retiro_laboratorio' | 'alerta_sanitaria' | 'revision_calidad' | 'otro'
 export type MotivoAjuste = 'faltante_conteo' | 'caja_danada' | 'error_registro' | 'sobrante_conteo'
 
@@ -18,6 +17,15 @@ export interface Usuario {
   ultimoIngreso: string | null
 }
 
+export type UnidadContenido = 'und' | 'ml' | 'g'
+
+/** Forma farmacéutica o presentación (empaque) que el regente puede crear. */
+export interface ItemCatalogo {
+  id: string
+  nombre: string
+  activo: boolean
+}
+
 export interface PrincipioEnProducto {
   nombre: string
   concentracion: number
@@ -27,8 +35,10 @@ export interface PrincipioEnProducto {
 export interface Producto {
   id: string
   nombreComercial: string
-  formaFarmaceutica: FormaFarmaceutica
-  presentacion: string
+  formaId: string
+  presentacionId: string
+  contenido: number // unidades, ml o g que trae el empaque
+  contenidoUnidad: UnidadContenido
   laboratorio: string
   registroInvima: string
   invimaVigente: boolean

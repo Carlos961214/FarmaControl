@@ -1,15 +1,70 @@
-// Backend simulado en memoria con las mismas reglas que tendrá el core-service.
-// Cada función corresponde a un endpoint de docs/openapi.yaml; cuando el core esté listo
-// se reemplazan por llamadas HTTP sin cambiar las pantallas.
+// Caché local hidratada desde el core-service. Las pantallas leen de aquí de
+// forma síncrona y las mutaciones van al API; después de cada cambio se vuelve
+// a pedir la foto completa para mantener todo cuadrado.
 import { useSyncExternalStore } from 'react'
-import { crearDemo, type DemoDb } from '../data/demo'
-import { diasRestantes, hoyISO, signo, sumarDias } from '../utils/formato'
+import { borrarToken, guardarToken, hayToken, http } from './client'
 import {
-  ApiError, type Lote, type MedioPago, type MotivoAjuste, type MotivoApagado, type Movimiento, type Producto, type Rol, type Stock,
-  type TipoMovimiento, type Usuario,
+  ApiError, type Configuracion, type Devolucion, type Faltante, type Incidente, type ItemCatalogo, type Lote,
+  type MedioPago, type MotivoAjuste, type MotivoApagado, type Movimiento, type Notificacion, type Producto, type Rol,
+  type Stock, type TipoMovimiento, type UnidadContenido, type Usuario, type Venta,
 } from './types'
+import { diasRestantes, hoyISO, signo, sumarDias } from '../utils/formato'
 
-let db: DemoDb = crearDemo()
+export interface Db {
+  usuarios: Usuario[]
+  formas: ItemCatalogo[]
+  presentaciones: ItemCatalogo[]
+  productos: Producto[]
+  lotes: Lote[]
+  movimientos: Movimiento[]
+  ventas: Venta[]
+  devoluciones: Devolucion[]
+  faltantes: Faltante[]
+  incidentes: Incidente[]
+  notificaciones: Notificacion[]
+  configuracion: Configuracion
+}
+
+interface Snapshot {
+  usuarios: Usuario[]
+  formas: ItemCatalogo[]
+  presentaciones: ItemCatalogo[]
+  productos: (Producto & { formaFarmaceuticaId?: string })[]
+  lotes: Lote[]
+  movimientos: Movimiento[]
+  ventas: Venta[]
+  devoluciones: Devolucion[]
+  faltantes: Faltante[]
+  incidentes: Incidente[]
+  notificaciones: Notificacion[]
+  configuracion: Configuracion
+}
+
+const CONFIG_BASE: Configuracion = {
+  nombreDrogueria: '',
+  diasAvisoVencimiento: 90,
+  diasCuarentena: 30,
+  diasPlazoSeparacion: 1,
+  diasEscalarAdmin: 15,
+  stockMinimoDefecto: 10,
+}
+
+const vacio = (): Db => ({
+  usuarios: [],
+  formas: [],
+  presentaciones: [],
+  productos: [],
+  lotes: [],
+  movimientos: [],
+  ventas: [],
+  devoluciones: [],
+  faltantes: [],
+  incidentes: [],
+  notificaciones: [],
+  configuracion: { ...CONFIG_BASE },
+})
+
+let db: Db = vacio()
 let version = 0
 const listeners = new Set<() => void>()
 
@@ -18,7 +73,7 @@ function cambio() {
   listeners.forEach((l) => l())
 }
 
-export function useDb(): DemoDb {
+export function useDb(): Db {
   useSyncExternalStore(
     (l) => {
       listeners.add(l)
@@ -29,9 +84,41 @@ export function useDb(): DemoDb {
   return db
 }
 
-export function reiniciarDemo() {
-  db = crearDemo()
+function aplicar(s: Snapshot) {
+  db = {
+    usuarios: s.usuarios ?? [],
+    formas: s.formas ?? [],
+    presentaciones: s.presentaciones ?? [],
+    productos: (s.productos ?? []).map((p) => ({
+      ...p,
+      formaId: p.formaId ?? p.formaFarmaceuticaId ?? '',
+    })),
+    lotes: s.lotes ?? [],
+    movimientos: s.movimientos ?? [],
+    ventas: s.ventas ?? [],
+    devoluciones: s.devoluciones ?? [],
+    faltantes: s.faltantes ?? [],
+    incidentes: s.incidentes ?? [],
+    notificaciones: s.notificaciones ?? [],
+    configuracion: s.configuracion ?? { ...CONFIG_BASE },
+  }
   cambio()
+}
+
+let recargaEnCurso: Promise<void> | null = null
+
+/** Vuelve a pedir la foto completa al core-service. */
+export function recargar(): Promise<void> {
+  if (!hayToken()) return Promise.resolve()
+  if (!recargaEnCurso) {
+    recargaEnCurso = http
+      .get<Snapshot>('/sync')
+      .then(aplicar)
+      .finally(() => {
+        recargaEnCurso = null
+      })
+  }
+  return recargaEnCurso
 }
 
 const id = () => Math.random().toString(36).slice(2, 10)
@@ -85,6 +172,11 @@ export function devolverAMasTardar(l: Lote): string {
   return sumarDias(l.fechaVencimiento, -db.configuracion.diasEscalarAdmin)
 }
 
+/** Mismo código aunque uno venga con ceros a la izquierda (EAN-13 leído como GTIN-14 o al revés). */
+export function mismoEan(a: string, b: string): boolean {
+  return a.trim().replace(/^0+/, '') === b.trim().replace(/^0+/, '')
+}
+
 export function buscarProductos(q: string): Producto[] {
   const t = q.trim().toLowerCase()
   if (!t) return db.productos
@@ -103,16 +195,38 @@ export function notificacionesDe(rol: Rol) {
 
 // ───────────── Autenticación ─────────────
 
-export function login(nombreUsuario: string, password: string): Usuario {
-  const u = db.usuarios.find((x) => x.usuario === nombreUsuario.trim().toLowerCase())
-  if (!u || u.password !== password || !u.activo) {
-    throw new ApiError(401, 'CREDENCIALES_INVALIDAS', 'Usuario o contraseña incorrectos.')
+export async function login(nombreUsuario: string, password: string): Promise<Usuario> {
+  const r = await http.post<{ accessToken: string; usuario: Usuario }>('/auth/login', {
+    usuario: nombreUsuario.trim().toLowerCase(),
+    password,
+  })
+  guardarToken(r.accessToken)
+  try {
+    await recargar()
+  } catch (e) {
+    borrarToken()
+    throw e
   }
-  u.ultimoIngreso = ahora()
+  return r.usuario
+}
+
+/** Recupera la sesión guardada en la pestaña (token + foto del servidor). */
+export async function restaurarSesion(): Promise<Usuario | null> {
+  if (!hayToken()) return null
+  try {
+    const u = await http.get<Usuario>('/auth/me')
+    await recargar()
+    return u
+  } catch {
+    cerrarSesion()
+    return null
+  }
+}
+
+export function cerrarSesion() {
+  borrarToken()
+  db = vacio()
   cambio()
-  const { password: _omit, ...publico } = u
-  void _omit
-  return publico
 }
 
 // ───────────── Ventas ─────────────
@@ -123,9 +237,9 @@ export interface Escaneo {
   ordenFefo: Lote[]
 }
 
-/** POST /ventas/escanear: no toca inventario, solo dice qué lote sale o por qué no se puede vender. */
+/** Espejo local de POST /ventas/escanear: la validación final la hace el core al cobrar. */
 export function escanear(ean: string, cantidadEnCarrito: number): Escaneo {
-  const p = db.productos.find((x) => x.ean === ean.trim() && x.activo)
+  const p = db.productos.find((x) => mismoEan(x.ean, ean) && x.activo)
   if (!p) throw new ApiError(404, 'PRODUCTO_NO_ENCONTRADO', 'Este código no está en el catálogo. Aparta la caja y avísale al regente.')
   if (!p.aLaVenta) throw new ApiError(409, 'PRODUCTO_APAGADO', 'Producto apagado: no vender.')
   if (!p.invimaVigente) throw new ApiError(409, 'INVIMA_NO_VIGENTE', 'Registro INVIMA no vigente: no vender.')
@@ -143,109 +257,77 @@ export function escanear(ean: string, cantidadEnCarrito: number): Escaneo {
   )
 }
 
-/** POST /ventas: reasigna lotes por FEFO, descuenta saldos y escribe el kardex. */
-export function crearVenta(items: { productoId: string; cantidad: number }[], medioPago: MedioPago, uid: string) {
-  if (!items.length) throw new ApiError(422, 'VENTA_VACIA', 'La venta no tiene productos.')
-  const numero = Math.max(0, ...db.ventas.map((v) => v.numero)) + 1
-  const ventaId = id()
-  const detalles: { productoId: string; loteId: string; cantidad: number; precioUnitario: number; subtotal: number }[] = []
-  // Validar todo antes de mover saldos
-  for (const it of items) {
-    const p = producto(it.productoId)
-    if (!p.aLaVenta) throw new ApiError(409, 'PRODUCTO_APAGADO', `${p.nombreComercial}: producto apagado.`)
-    if (!p.invimaVigente) throw new ApiError(409, 'INVIMA_NO_VIGENTE', `${p.nombreComercial}: INVIMA no vigente.`)
-    if (stock(p.id).disponibles < it.cantidad) throw new ApiError(409, 'STOCK_INSUFICIENTE', `${p.nombreComercial}: no hay cajas suficientes.`)
-  }
-  for (const it of items) {
-    const p = producto(it.productoId)
-    let falta = it.cantidad
-    for (const l of lotesFefo(p.id)) {
-      if (!falta) break
-      const toma = Math.min(falta, l.cantidad)
-      l.cantidad -= toma
-      if (l.cantidad === 0) l.estado = 'agotado'
-      falta -= toma
-      detalles.push({ productoId: p.id, loteId: l.id, cantidad: toma, precioUnitario: p.precioVenta, subtotal: toma * p.precioVenta })
-      db.movimientos.push({ id: id(), fecha: ahora(), tipo: 'salida', loteId: l.id, cantidad: -toma, saldoLote: l.cantidad, documento: `Comprobante ${numero}`, motivo: 'Dispensación', usuarioId: uid, ventaId })
-    }
-  }
-  const venta = { id: ventaId, numero, fecha: ahora(), usuarioId: uid, medioPago, total: detalles.reduce((s, d) => s + d.subtotal, 0), detalles }
-  db.ventas.push(venta)
-  revisarStock()
-  cambio()
+/** POST /ventas: el core reasigna lotes por FEFO y escribe el kardex. */
+export async function crearVenta(items: { productoId: string; cantidad: number }[], medioPago: MedioPago): Promise<Venta> {
+  const venta = await http.post<Venta>('/ventas', { items, medioPago })
+  await recargar()
   return venta
 }
 
 /** POST /faltantes */
-export function reportarFaltante(loteId: string, uid: string) {
-  const l = lote(loteId)
-  l.retenido = true
-  db.faltantes.push({ id: id(), loteId, reportadoPor: uid, reportadoEn: ahora(), estado: 'abierto' })
-  const p = producto(l.productoId)
-  const quien = usuario(uid)?.nombre ?? 'Un auxiliar'
-  db.notificaciones.push({ id: id(), tipo: 'faltante', rolDestino: 'regente', titulo: `Faltante reportado · ${p.nombreComercial} · ${l.codigo}`, detalle: `${quien} no encontró cajas en el estante. Cuéntalo y registra el ajuste.`, creadaEn: ahora(), leidaPor: [] })
-  cambio()
+export async function reportarFaltante(loteId: string): Promise<void> {
+  await http.post('/faltantes', { loteId })
+  await recargar()
 }
 
 // ───────────── Entradas ─────────────
 
 /** POST /entradas */
-export function registrarEntrada(d: { productoId: string; codigoLote: string; fechaVencimiento: string; cajas: number; documento?: string }, uid: string) {
-  const p = producto(d.productoId)
-  if (!p.activo) throw new ApiError(409, 'PRODUCTO_INACTIVO', 'El producto está desactivado.')
-  if (!Number.isInteger(d.cajas) || d.cajas <= 0) throw new ApiError(422, 'CAJAS_INVALIDAS', 'Número entero mayor que cero.')
-  const codigo = d.codigoLote.trim().toUpperCase()
-  if (!codigo) throw new ApiError(422, 'LOTE_REQUERIDO', 'Escribe el lote.')
-  if (diasRestantes(d.fechaVencimiento) <= db.configuracion.diasCuarentena) {
-    throw new ApiError(409, 'LOTE_POR_VENCER', `No se reciben lotes a ${db.configuracion.diasCuarentena} días o menos de vencer.`)
-  }
-  let l = db.lotes.find((x) => x.productoId === p.id && x.codigo === codigo)
-  if (l && l.fechaVencimiento !== d.fechaVencimiento) {
-    throw new ApiError(409, 'LOTE_FECHA_DISTINTA', `El lote ${codigo} ya existe con otro vencimiento. Revisa la caja.`)
-  }
-  if (!l) {
-    l = { id: id(), productoId: p.id, codigo, fechaVencimiento: d.fechaVencimiento, cantidad: 0, estado: 'disponible', cuarentenaDesde: null, separadoEn: null, separadoPor: null, retenido: false }
-    db.lotes.push(l)
-  }
-  l.cantidad += d.cajas
-  if (l.estado === 'agotado') l.estado = 'disponible'
-  const m: Movimiento = { id: id(), fecha: ahora(), tipo: 'entrada', loteId: l.id, cantidad: d.cajas, saldoLote: l.cantidad, documento: d.documento?.trim() || null, motivo: 'Recepción', usuarioId: uid }
-  db.movimientos.push(m)
-  revisarStock()
-  cambio()
-  return m
+export async function registrarEntrada(
+  d: { productoId: string; codigoLote: string; fechaVencimiento: string; cajas: number; documento?: string },
+): Promise<Movimiento> {
+  const mov = await http.post<Movimiento>('/entradas', d)
+  await recargar()
+  return mov
 }
 
 // ───────────── Catálogo ─────────────
 
 export type ProductoInput = Omit<Producto, 'id' | 'activo'>
 
-function validarProducto(d: ProductoInput, excluirId?: string) {
-  if (!d.nombreComercial.trim()) throw new ApiError(422, 'NOMBRE_REQUERIDO', 'Escribe el nombre comercial.')
-  if (!/^[0-9]{8,14}$/.test(d.ean)) throw new ApiError(422, 'EAN_INVALIDO', 'El código de barras debe tener entre 8 y 14 dígitos.')
-  if (db.productos.some((p) => p.ean === d.ean && p.id !== excluirId)) throw new ApiError(409, 'EAN_DUPLICADO', 'Ya existe un producto con ese código de barras.')
-  if (!(d.precioVenta > 0)) throw new ApiError(422, 'PRECIO_INVALIDO', 'El precio debe ser mayor que cero.')
-  if (!d.principios.length || d.principios.some((x) => !x.nombre.trim() || !(x.concentracion > 0))) {
-    throw new ApiError(422, 'PRINCIPIOS_REQUERIDOS', 'Agrega al menos un principio activo con su concentración.')
-  }
-  if (!d.aLaVenta && !d.motivoApagado) throw new ApiError(422, 'MOTIVO_REQUERIDO', 'Indica el motivo del apagado.')
+export function nombreForma(p: Producto): string {
+  return db.formas.find((x) => x.id === p.formaId)?.nombre ?? '—'
 }
 
-export function crearProducto(d: ProductoInput): Producto {
-  validarProducto(d)
-  const p: Producto = { ...d, id: id(), activo: true, motivoApagado: d.aLaVenta ? null : d.motivoApagado }
-  db.productos.push(p)
-  cambio()
+/** "Caja x10", "Frasco x120 ml" */
+export function textoPresentacion(p: Producto): string {
+  const e = db.presentaciones.find((x) => x.id === p.presentacionId)?.nombre ?? '—'
+  const UNIDADES_CONTENIDO: Record<UnidadContenido, string> = { und: '', ml: ' ml', g: ' g' }
+  return `${e} x${p.contenido}${UNIDADES_CONTENIDO[p.contenidoUnidad]}`
+}
+
+const aApi = (d: Partial<ProductoInput>) => {
+  const { formaId, ...resto } = d
+  return {
+    ...resto,
+    ...(formaId !== undefined ? { formaFarmaceuticaId: formaId } : {}),
+    ...(resto.principios
+      ? { principios: resto.principios.map((p) => ({ nombre: p.nombre, concentracion: p.concentracion, unidad: p.unidad })) }
+      : {}),
+  }
+}
+
+export async function crearForma(nombre: string): Promise<ItemCatalogo> {
+  const item = await http.post<ItemCatalogo>('/formas-farmaceuticas', { nombre })
+  await recargar()
+  return item
+}
+
+export async function crearPresentacion(nombre: string): Promise<ItemCatalogo> {
+  const item = await http.post<ItemCatalogo>('/presentaciones', { nombre })
+  await recargar()
+  return item
+}
+
+export async function crearProducto(d: ProductoInput): Promise<Producto> {
+  const p = await http.post<Producto>('/productos', aApi(d))
+  await recargar()
   return p
 }
 
-export function editarProducto(pid: string, cambios: Partial<Producto>): Producto {
-  const p = producto(pid)
-  const nuevo = { ...p, ...cambios }
-  if (nuevo.aLaVenta) nuevo.motivoApagado = null
-  validarProducto(nuevo, pid)
-  Object.assign(p, nuevo)
-  cambio()
+export async function editarProducto(pid: string, cambios: Partial<Producto>): Promise<Producto> {
+  const p = await http.patch<Producto>(`/productos/${pid}`, aApi(cambios as Partial<ProductoInput>))
+  await recargar()
   return p
 }
 
@@ -258,42 +340,22 @@ export const MOTIVOS_APAGADO: Record<MotivoApagado, string> = {
 
 // ───────────── Cuarentena ─────────────
 
-export function confirmarSeparacion(loteId: string, uid: string) {
-  const l = lote(loteId)
-  if (l.estado !== 'cuarentena' && l.estado !== 'vencido') throw new ApiError(409, 'LOTE_NO_EN_CUARENTENA', 'El lote no está en cuarentena.')
-  l.separadoEn = ahora()
-  l.separadoPor = uid
-  const p = producto(l.productoId)
-  db.notificaciones = db.notificaciones.filter((n) => !(n.tipo === 'sin_separar' && n.titulo.includes(l.codigo)))
-  void p
-  cambio()
+export async function confirmarSeparacion(loteId: string): Promise<void> {
+  await http.post(`/lotes/${loteId}/separacion`)
+  await recargar()
 }
 
-export function registrarDevolucion(d: { loteId: string; destino: 'proveedor' | 'bodega'; documentoSoporte: string; cajas: number }, uid: string) {
-  const l = lote(d.loteId)
-  if (l.estado !== 'cuarentena' && l.estado !== 'vencido') throw new ApiError(409, 'LOTE_NO_DEVOLVIBLE', 'Solo se devuelven lotes en cuarentena o vencidos.')
-  if (!d.documentoSoporte.trim()) throw new ApiError(422, 'SOPORTE_REQUERIDO', 'Escribe el documento de soporte.')
-  if (!Number.isInteger(d.cajas) || d.cajas <= 0 || d.cajas > l.cantidad) throw new ApiError(409, 'CAJAS_EXCEDEN_SALDO', `Puedes devolver entre 1 y ${l.cantidad} cajas.`)
-  const dev = { id: id(), fecha: ahora(), loteId: l.id, destino: d.destino, documentoSoporte: d.documentoSoporte.trim(), cantidad: d.cajas, usuarioId: uid }
-  db.devoluciones.push(dev)
-  l.cantidad -= d.cajas
-  if (l.cantidad === 0) l.estado = 'devuelto'
-  db.movimientos.push({ id: id(), fecha: ahora(), tipo: 'devolucion', loteId: l.id, cantidad: -d.cajas, saldoLote: l.cantidad, documento: dev.documentoSoporte, motivo: `Devolución a ${d.destino}`, usuarioId: uid })
-  if (l.cantidad === 0) {
-    db.notificaciones = db.notificaciones.filter((n) => !n.titulo.includes(l.codigo))
-  }
-  cambio()
+export async function registrarDevolucion(
+  d: { loteId: string; destino: 'proveedor' | 'bodega'; documentoSoporte: string; cajas: number },
+): Promise<Devolucion> {
+  const dev = await http.post<Devolucion>('/devoluciones', d)
+  await recargar()
   return dev
 }
 
-export function cerrarIncidente(incidenteId: string, acta: string) {
-  const inc = db.incidentes.find((i) => i.id === incidenteId)
-  if (!inc) throw new ApiError(404, 'INCIDENTE_NO_ENCONTRADO', 'El incidente no existe')
-  if (lote(inc.loteId).cantidad > 0) throw new ApiError(409, 'LOTE_CON_SALDO', 'Primero registra la devolución de las cajas.')
-  if (!acta.trim()) throw new ApiError(422, 'ACTA_REQUERIDA', 'Escribe el número del acta.')
-  inc.estado = 'cerrado'
-  inc.acta = acta.trim()
-  cambio()
+export async function cerrarIncidente(incidenteId: string, acta: string): Promise<void> {
+  await http.post(`/incidentes/${incidenteId}/cierre`, { acta })
+  await recargar()
 }
 
 // ───────────── Ajustes ─────────────
@@ -305,54 +367,33 @@ export const MOTIVOS_AJUSTE: Record<MotivoAjuste, string> = {
   sobrante_conteo: 'Sobrante en conteo físico',
 }
 
-export function registrarAjuste(d: { loteId: string; cantidad: number; motivo: MotivoAjuste; soporte: string }, uid: string) {
-  const l = lote(d.loteId)
-  if (!Number.isInteger(d.cantidad) || d.cantidad === 0) throw new ApiError(422, 'CANTIDAD_INVALIDA', 'La diferencia no puede ser cero.')
-  if (l.cantidad + d.cantidad < 0) throw new ApiError(409, 'SALDO_NEGATIVO', 'El ajuste dejaría el lote en negativo.')
-  if (!d.soporte.trim()) throw new ApiError(422, 'SOPORTE_REQUERIDO', 'Escribe el soporte (acta o foto).')
-  l.cantidad += d.cantidad
-  l.retenido = false
-  if (l.cantidad === 0 && l.estado === 'disponible') l.estado = 'agotado'
-  if (l.cantidad > 0 && l.estado === 'agotado') l.estado = 'disponible'
-  db.faltantes.filter((f) => f.loteId === l.id && f.estado === 'abierto').forEach((f) => (f.estado = 'resuelto'))
-  db.notificaciones = db.notificaciones.filter((n) => !(n.tipo === 'faltante' && n.titulo.includes(l.codigo)))
-  const m: Movimiento = { id: id(), fecha: ahora(), tipo: 'ajuste', loteId: l.id, cantidad: d.cantidad, saldoLote: l.cantidad, documento: d.soporte.trim(), motivo: MOTIVOS_AJUSTE[d.motivo], usuarioId: uid }
-  db.movimientos.push(m)
-  revisarStock()
-  cambio()
-  return m
+export async function registrarAjuste(
+  d: { loteId: string; cantidad: number; motivo: MotivoAjuste; soporte: string },
+): Promise<Movimiento> {
+  const mov = await http.post<Movimiento>('/ajustes', d)
+  await recargar()
+  return mov
 }
 
 // ───────────── Administración ─────────────
 
-export function crearUsuario(d: { nombre: string; usuario: string; rol: Rol; passwordTemporal: string }) {
-  const u = d.usuario.trim().toLowerCase()
-  if (!d.nombre.trim()) throw new ApiError(422, 'NOMBRE_REQUERIDO', 'Escribe el nombre completo.')
-  if (!/^[a-z0-9._]{3,30}$/.test(u)) throw new ApiError(422, 'USUARIO_INVALIDO', 'Usa de 3 a 30 letras minúsculas, números, punto o guion bajo.')
-  if (db.usuarios.some((x) => x.usuario === u)) throw new ApiError(409, 'USUARIO_DUPLICADO', 'Ese usuario ya existe.')
-  if (d.rol === 'administrador') throw new ApiError(409, 'UN_ADMINISTRADOR', 'Hay un solo administrador.')
-  if (d.passwordTemporal.length < 8) throw new ApiError(422, 'PASSWORD_CORTA', 'La contraseña temporal debe tener al menos 8 caracteres.')
-  db.usuarios.push({ id: id(), nombre: d.nombre.trim(), usuario: u, rol: d.rol, activo: true, debeCambiarPassword: true, ultimoIngreso: null, password: d.passwordTemporal })
-  cambio()
+export async function crearUsuario(d: { nombre: string; usuario: string; rol: Rol; passwordTemporal: string }): Promise<void> {
+  await http.post('/usuarios', d)
+  await recargar()
 }
 
-export function cambiarActivo(uid: string, activo: boolean) {
-  const u = db.usuarios.find((x) => x.id === uid)
-  if (!u) return
-  if (u.rol === 'administrador' && !activo) throw new ApiError(409, 'UN_ADMINISTRADOR', 'No puedes desactivar al único administrador.')
-  u.activo = activo
-  cambio()
+export async function cambiarActivo(uid: string, activo: boolean): Promise<void> {
+  await http.patch(`/usuarios/${uid}`, { activo })
+  await recargar()
 }
 
-export function guardarConfiguracion(c: Partial<DemoDb['configuracion']>) {
-  const n = { ...db.configuracion, ...c, diasCuarentena: 30 }
-  if (n.diasAvisoVencimiento <= n.diasCuarentena) throw new ApiError(422, 'AVISO_INVALIDO', 'El aviso debe ser mayor que los 30 días de cuarentena.')
-  if (n.diasPlazoSeparacion < 1) throw new ApiError(422, 'PLAZO_INVALIDO', 'El plazo mínimo es 1 día.')
-  db.configuracion = n
-  cambio()
+export async function guardarConfiguracion(c: Partial<Configuracion>): Promise<void> {
+  await http.put('/configuracion', c)
+  await recargar()
 }
 
-export function marcarLeida(nid: string, uid: string) {
+export async function marcarLeida(nid: string, uid: string): Promise<void> {
+  await http.post(`/notificaciones/${nid}/leida`)
   const n = db.notificaciones.find((x) => x.id === nid)
   if (n && !n.leidaPor.includes(uid)) {
     n.leidaPor.push(uid)
@@ -360,21 +401,10 @@ export function marcarLeida(nid: string, uid: string) {
   }
 }
 
-export function marcarTodasLeidas(rol: Rol, uid: string) {
+export async function marcarTodasLeidas(rol: Rol, uid: string): Promise<void> {
+  await http.post('/notificaciones/leidas')
   notificacionesDe(rol).forEach((n) => !n.leidaPor.includes(uid) && n.leidaPor.push(uid))
   cambio()
-}
-
-// ───────────── Reglas internas ─────────────
-
-/** Genera o retira avisos de stock bajo según las existencias disponibles. */
-function revisarStock() {
-  for (const p of db.productos.filter((x) => x.activo)) {
-    const s = stock(p.id)
-    if (s.disponibles >= p.stockMinimo) {
-      db.notificaciones = db.notificaciones.filter((n) => !((n.tipo === 'stock_bajo' || n.tipo === 'sin_stock') && n.titulo.includes(p.nombreComercial)))
-    }
-  }
 }
 
 export const etiquetaMovimiento: Record<TipoMovimiento, string> = {
@@ -391,3 +421,7 @@ export function textoCantidad(n: number) {
 export function hoy() {
   return hoyISO()
 }
+
+// Compatibilidad con utilidades que generaban ids locales.
+void id
+void ahora

@@ -18,6 +18,8 @@ erDiagram
     USUARIO ||--o{ NOTIFICACION_LEIDA : lee
 
     PRODUCTO ||--|{ PRODUCTO_PRINCIPIO : contiene
+    FORMA_FARMACEUTICA ||--o{ PRODUCTO : "es de"
+    PRESENTACION ||--o{ PRODUCTO : "viene en"
     PRINCIPIO_ACTIVO ||--o{ PRODUCTO_PRINCIPIO : "está en"
     PRODUCTO ||--o{ LOTE : tiene
     PRODUCTO ||--o{ VENTA_DETALLE : "se vende en"
@@ -53,6 +55,16 @@ erDiagram
         int dias_escalar_admin "15"
         int stock_minimo_defecto "10"
     }
+    FORMA_FARMACEUTICA {
+        uuid id PK
+        text nombre UK
+        boolean activo
+    }
+    PRESENTACION {
+        uuid id PK
+        text nombre UK "Caja, Blíster, Frasco…"
+        boolean activo
+    }
     PRINCIPIO_ACTIVO {
         uuid id PK
         text nombre UK
@@ -60,8 +72,10 @@ erDiagram
     PRODUCTO {
         uuid id PK
         text nombre_comercial
-        text forma_farmaceutica
-        text presentacion
+        uuid forma_farmaceutica_id FK
+        uuid presentacion_id FK
+        int contenido
+        text contenido_unidad "und | ml | g"
         text laboratorio
         text registro_invima
         boolean invima_vigente
@@ -166,4 +180,5 @@ erDiagram
 6. **Cuarentena automática.** Una tarea diaria del core pasa a `cuarentena` los lotes a 30 días o menos de vencer y a `vencido` los que llegan a su fecha, abriendo un `incidente`. Los avisos escalan según `configuracion`.
 7. **Usuarios.** Se desactivan, nunca se borran. Solo puede haber un administrador activo (índice único parcial).
 8. **Sin Prisma.** El esquema se versiona con migraciones de Hasura; el core consulta Hasura por GraphQL con el admin secret, que nunca llega al navegador.
-9. **Próximamente.** GS1 DataMatrix y factura electrónica DIAN no tienen tablas todavía; el comprobante interno es `venta.numero`.
+9. **Formas y presentaciones editables.** `forma_farmaceutica` y `presentacion` son listas que el regente amplía desde el formulario de producto. La presentación se arma con el empaque más el contenido: «Caja x30», «Frasco x120 ml».
+10. **Próximamente.** GS1 DataMatrix y factura electrónica DIAN no tienen tablas todavía; el comprobante interno es `venta.numero`.

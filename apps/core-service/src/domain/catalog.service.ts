@@ -1,0 +1,530 @@
+import { Injectable } from '@nestjs/common';
+import { ApiError } from '../common/api-error';
+import {
+  configuracionDto,
+  itemCatalogoDto,
+  productoDto,
+} from '../common/mappers';
+import type {
+  ItemCatalogoRow,
+  MotivoApagado,
+  ProductoRow,
+} from '../common/types';
+import { HasuraService } from '../hasura/hasura.service';
+import { DatosService, PRODUCTO_FIELDS } from './datos.service';
+
+const UNIDADES = ['mg', 'g', 'mcg', 'ml', 'mg/5 ml', 'UI', '%'];
+const MOTIVOS: MotivoApagado[] = [
+  'retiro_laboratorio',
+  'alerta_sanitaria',
+  'revision_calidad',
+  'otro',
+];
+
+export interface PrincipioInput {
+  principioActivoId?: string;
+  nombre: string;
+  concentracion: number;
+  unidad: string;
+}
+
+export interface ProductoInput {
+  nombreComercial: string;
+  formaFarmaceuticaId: string;
+  presentacionId: string;
+  contenido: number;
+  contenidoUnidad?: 'und' | 'ml' | 'g';
+  laboratorio: string;
+  registroInvima: string;
+  invimaVigente?: boolean;
+  ean: string;
+  stockMinimo?: number;
+  precioVenta: number;
+  aLaVenta?: boolean;
+  motivoApagado?: MotivoApagado | null;
+  imagenUrl?: string | null;
+  principios: PrincipioInput[];
+}
+
+@Injectable()
+export class CatalogService {
+  constructor(
+    private readonly hasura: HasuraService,
+    private readonly datos: DatosService,
+  ) {}
+
+  async listar(
+    q?: string,
+    ean?: string,
+    filtro: 'activos' | 'apagados' | 'todos' = 'activos',
+  ) {
+    const where: Record<string, unknown> = {};
+    if (filtro === 'activos' || filtro === 'apagados') {
+      where.activo = { _eq: true };
+    }
+    if (filtro === 'apagados') {
+      where._or = [
+        { a_la_venta: { _eq: false } },
+        { invima_vigente: { _eq: false } },
+      ];
+    }
+    if (ean?.trim()) {
+      where.ean = { _eq: ean.trim() };
+    }
+    if (q?.trim()) {
+      const texto = `%${q.trim()}%`;
+      const busqueda = [
+        { nombre_comercial: { _ilike: texto } },
+        { ean: { _ilike: texto } },
+        { principios: { principio_activo: { nombre: { _ilike: texto } } } },
+        { lotes: { codigo: { _ilike: texto } } },
+      ];
+      where._and = [{ _or: busqueda }];
+    }
+
+    const [productos, config] = await Promise.all([
+      this.datos.productos(where),
+      this.datos.configuracion(),
+    ]);
+    return productos.map((p) => productoDto(p, config));
+  }
+
+  async obtener(id: string) {
+    const [p, config] = await Promise.all([
+      this.datos.productoPorId(id),
+      this.datos.configuracion(),
+    ]);
+    if (!p) {
+      throw new ApiError(
+        404,
+        'PRODUCTO_NO_ENCONTRADO',
+        'El producto no existe.',
+      );
+    }
+    return productoDto(p, config);
+  }
+
+  async crear(dto: ProductoInput) {
+    await this.validar(dto);
+    const principios = await this.resolverPrincipios(dto.principios);
+    const config = await this.datos.configuracion();
+
+    const object = {
+      nombre_comercial: dto.nombreComercial.trim(),
+      forma_farmaceutica_id: dto.formaFarmaceuticaId,
+      presentacion_id: dto.presentacionId,
+      contenido: Number(dto.contenido),
+      contenido_unidad: dto.contenidoUnidad ?? 'und',
+      laboratorio: dto.laboratorio.trim(),
+      registro_invima: dto.registroInvima.trim().toUpperCase(),
+      invima_vigente: dto.invimaVigente ?? true,
+      ean: dto.ean,
+      stock_minimo: Number(dto.stockMinimo ?? config.stock_minimo_defecto),
+      precio_venta: Number(dto.precioVenta),
+      a_la_venta: dto.aLaVenta ?? true,
+      motivo_apagado: (dto.aLaVenta ?? true) ? null : dto.motivoApagado,
+      motivo_apagado_detalle: null,
+      imagen_url: dto.imagenUrl ?? null,
+      principios: { data: principios },
+    };
+
+    const res = await this.hasura.mutate<{
+      insert_producto_one: { id: string };
+    }>(
+      `mutation CrearProducto($object: producto_insert_input!) {
+        insert_producto_one(object: $object) { id }
+      }`,
+      { object },
+    );
+    return this.obtener(res.insert_producto_one.id);
+  }
+
+  async editar(
+    id: string,
+    dto: Partial<ProductoInput> & { activo?: boolean },
+  ) {
+    const actual = await this.datos.productoPorId(id);
+    if (!actual) {
+      throw new ApiError(
+        404,
+        'PRODUCTO_NO_ENCONTRADO',
+        'El producto no existe.',
+      );
+    }
+    const merged: ProductoInput = {
+      nombreComercial: dto.nombreComercial ?? actual.nombre_comercial,
+      formaFarmaceuticaId:
+        dto.formaFarmaceuticaId ?? actual.forma_farmaceutica.id,
+      presentacionId: dto.presentacionId ?? actual.presentacion.id,
+      contenido: dto.contenido ?? actual.contenido,
+      contenidoUnidad: dto.contenidoUnidad ?? actual.contenido_unidad,
+      laboratorio: dto.laboratorio ?? actual.laboratorio,
+      registroInvima: dto.registroInvima ?? actual.registro_invima,
+      invimaVigente: dto.invimaVigente ?? actual.invima_vigente,
+      ean: dto.ean ?? actual.ean,
+      stockMinimo: dto.stockMinimo ?? actual.stock_minimo,
+      precioVenta: dto.precioVenta ?? Number(actual.precio_venta),
+      aLaVenta: dto.aLaVenta ?? actual.a_la_venta,
+      motivoApagado:
+        dto.motivoApagado !== undefined
+          ? dto.motivoApagado
+          : actual.motivo_apagado,
+      imagenUrl:
+        dto.imagenUrl !== undefined ? dto.imagenUrl : actual.imagen_url,
+      principios:
+        dto.principios ??
+        actual.principios.map((p) => ({
+          principioActivoId: p.principio_activo.id,
+          nombre: p.principio_activo.nombre,
+          concentracion: Number(p.concentracion),
+          unidad: p.unidad,
+        })),
+    };
+    await this.validar(merged, id);
+
+    const set: Record<string, unknown> = {
+      nombre_comercial: merged.nombreComercial.trim(),
+      forma_farmaceutica_id: merged.formaFarmaceuticaId,
+      presentacion_id: merged.presentacionId,
+      contenido: Number(merged.contenido),
+      contenido_unidad: merged.contenidoUnidad,
+      laboratorio: merged.laboratorio.trim(),
+      registro_invima: merged.registroInvima.trim().toUpperCase(),
+      invima_vigente: merged.invimaVigente,
+      ean: merged.ean,
+      stock_minimo: Number(merged.stockMinimo ?? 0),
+      precio_venta: Number(merged.precioVenta),
+      a_la_venta: merged.aLaVenta,
+      motivo_apagado: merged.aLaVenta ? null : merged.motivoApagado,
+      imagen_url: merged.imagenUrl ?? null,
+    };
+    if (dto.activo !== undefined) set.activo = dto.activo;
+
+    if (dto.principios) {
+      const principios = await this.resolverPrincipios(dto.principios);
+      await this.hasura.mutate(
+        `mutation EditarProducto($id: uuid!, $set: producto_set_input!, $principios: [producto_principio_insert_input!]!) {
+          update_producto_by_pk(pk_columns: { id: $id }, _set: $set) { id }
+          delete_producto_principio(where: { producto_id: { _eq: $id } }) { affected_rows }
+          insert_producto_principio(objects: $principios) { affected_rows }
+        }`,
+        {
+          id,
+          set,
+          principios: principios.map((p) => ({ ...p, producto_id: id })),
+        },
+      );
+    } else {
+      await this.hasura.mutate(
+        `mutation EditarProducto($id: uuid!, $set: producto_set_input!) {
+          update_producto_by_pk(pk_columns: { id: $id }, _set: $set) { id }
+        }`,
+        { id, set },
+      );
+    }
+    return this.obtener(id);
+  }
+
+  async listarFormas(incluirInactivas = false) {
+    const data = await this.hasura.query<{
+      forma_farmaceutica: ItemCatalogoRow[];
+    }>(
+      `query Formas($where: forma_farmaceutica_bool_exp!) {
+        forma_farmaceutica(where: $where, order_by: { nombre: asc }) { id nombre activo }
+      }`,
+      { where: incluirInactivas ? {} : { activo: { _eq: true } } },
+    );
+    return data.forma_farmaceutica.map(itemCatalogoDto);
+  }
+
+  async crearForma(nombre: string) {
+    return this.crearItem('forma_farmaceutica', nombre, 'forma farmacéutica');
+  }
+
+  async editarForma(id: string, dto: { nombre?: string; activo?: boolean }) {
+    return this.editarItem('forma_farmaceutica', id, dto, 'forma farmacéutica');
+  }
+
+  async listarPresentaciones(incluirInactivas = false) {
+    const data = await this.hasura.query<{
+      presentacion: ItemCatalogoRow[];
+    }>(
+      `query Presentaciones($where: presentacion_bool_exp!) {
+        presentacion(where: $where, order_by: { nombre: asc }) { id nombre activo }
+      }`,
+      { where: incluirInactivas ? {} : { activo: { _eq: true } } },
+    );
+    return data.presentacion.map(itemCatalogoDto);
+  }
+
+  async crearPresentacion(nombre: string) {
+    return this.crearItem('presentacion', nombre, 'presentación');
+  }
+
+  async editarPresentacion(id: string, dto: { nombre?: string; activo?: boolean }) {
+    return this.editarItem('presentacion', id, dto, 'presentación');
+  }
+
+  async listarPrincipios(q?: string) {
+    const where = q?.trim()
+      ? { nombre: { _ilike: `%${q.trim()}%` } }
+      : {};
+    const data = await this.hasura.query<{
+      principio_activo: { id: string; nombre: string }[];
+    }>(
+      `query Principios($where: principio_activo_bool_exp!) {
+        principio_activo(where: $where, order_by: { nombre: asc }, limit: 30) { id nombre }
+      }`,
+      { where },
+    );
+    return data.principio_activo;
+  }
+
+  // ───────────── Apoyo ─────────────
+
+  private async validar(dto: ProductoInput, excluirId?: string): Promise<void> {
+    const detalles: string[] = [];
+    if (!dto.nombreComercial?.trim()) {
+      throw new ApiError(422, 'NOMBRE_REQUERIDO', 'Escribe el nombre comercial.');
+    }
+    if (!/^[0-9]{8,14}$/.test(dto.ean ?? '')) {
+      throw new ApiError(
+        422,
+        'EAN_INVALIDO',
+        'El código de barras debe tener entre 8 y 14 dígitos.',
+      );
+    }
+    if (!(Number(dto.precioVenta) > 0)) {
+      throw new ApiError(
+        422,
+        'PRECIO_INVALIDO',
+        'El precio debe ser mayor que cero.',
+      );
+    }
+    if (!Number.isInteger(Number(dto.contenido)) || Number(dto.contenido) <= 0) {
+      throw new ApiError(
+        422,
+        'CONTENIDO_INVALIDO',
+        'Indica cuántas unidades trae la presentación.',
+      );
+    }
+    if (!dto.laboratorio?.trim()) detalles.push('Escribe el laboratorio.');
+    if (!dto.registroInvima?.trim()) {
+      detalles.push('Escribe el registro sanitario INVIMA.');
+    }
+    if (!dto.formaFarmaceuticaId) {
+      detalles.push('Elige la forma farmacéutica.');
+    }
+    if (!dto.presentacionId) detalles.push('Elige la presentación.');
+    if (!Array.isArray(dto.principios) || dto.principios.length === 0) {
+      detalles.push('Agrega al menos un principio activo.');
+    } else {
+      for (const p of dto.principios) {
+        if (!p.nombre?.trim() || !(Number(p.concentracion) > 0)) {
+          detalles.push(
+            'Cada principio activo necesita nombre y concentración mayor que cero.',
+          );
+          break;
+        }
+        if (!UNIDADES.includes(p.unidad)) {
+          detalles.push(`Unidad inválida: ${p.unidad}.`);
+          break;
+        }
+      }
+    }
+    if (dto.aLaVenta === false && !dto.motivoApagado) {
+      throw new ApiError(
+        422,
+        'MOTIVO_REQUERIDO',
+        'Indica el motivo del apagado.',
+      );
+    }
+    if (dto.motivoApagado && !MOTIVOS.includes(dto.motivoApagado)) {
+      throw new ApiError(422, 'MOTIVO_INVALIDO', 'El motivo no es válido.');
+    }
+    if (detalles.length) {
+      throw new ApiError(
+        422,
+        'DATOS_INVALIDOS',
+        'Revisa los datos del producto.',
+        detalles,
+      );
+    }
+
+    const existentes = await this.hasura.query<{
+      producto: { id: string; nombre_comercial: string }[];
+      forma_farmaceutica: { id: string }[];
+      presentacion: { id: string }[];
+    }>(
+      `query ValidarProducto($ean: String!, $forma: uuid!, $presentacion: uuid!) {
+        producto(where: { ean: { _eq: $ean } }) { id nombre_comercial }
+        forma_farmaceutica(where: { id: { _eq: $forma } }) { id }
+        presentacion(where: { id: { _eq: $presentacion } }) { id }
+      }`,
+      {
+        ean: dto.ean,
+        forma: dto.formaFarmaceuticaId,
+        presentacion: dto.presentacionId,
+      },
+    );
+    const duplicado = existentes.producto.find((p) => p.id !== excluirId);
+    if (duplicado) {
+      throw new ApiError(
+        409,
+        'EAN_DUPLICADO',
+        `Ya existe el producto «${duplicado.nombre_comercial}» con ese código de barras.`,
+      );
+    }
+    if (!existentes.forma_farmaceutica.length) {
+      throw new ApiError(
+        422,
+        'FORMA_REQUERIDA',
+        'La forma farmacéutica no existe.',
+      );
+    }
+    if (!existentes.presentacion.length) {
+      throw new ApiError(
+        422,
+        'PRESENTACION_REQUERIDA',
+        'La presentación no existe.',
+      );
+    }
+  }
+
+  private async resolverPrincipios(principios: PrincipioInput[]) {
+    const res: {
+      principio_activo_id: string;
+      concentracion: number;
+      unidad: string;
+    }[] = [];
+    for (const p of principios) {
+      let id = p.principioActivoId;
+      const nombre = p.nombre.trim().toLowerCase().replace(/\s+/g, ' ');
+      if (!id) {
+        const data = await this.hasura.query<{
+          principio_activo: { id: string }[];
+        }>(
+          `query Principio($nombre: String!) {
+            principio_activo(where: { nombre: { _ilike: $nombre } }, limit: 1) { id }
+          }`,
+          { nombre },
+        );
+        id = data.principio_activo[0]?.id;
+        if (!id) {
+          const nuevo = await this.hasura.mutate<{
+            insert_principio_activo_one: { id: string };
+          }>(
+            `mutation NuevoPrincipio($nombre: String!) {
+              insert_principio_activo_one(object: { nombre: $nombre }) { id }
+            }`,
+            { nombre },
+          );
+          id = nuevo.insert_principio_activo_one.id;
+        }
+      }
+      res.push({
+        principio_activo_id: id,
+        concentracion: Number(p.concentracion),
+        unidad: p.unidad,
+      });
+    }
+    return res;
+  }
+
+  private async crearItem(
+    tabla: 'forma_farmaceutica' | 'presentacion',
+    nombre: string,
+    que: string,
+  ) {
+    const limpio = nombre?.trim().replace(/\s+/g, ' ');
+    if (!limpio) {
+      throw new ApiError(
+        422,
+        'NOMBRE_REQUERIDO',
+        `Escribe el nombre de la ${que}.`,
+      );
+    }
+    const nuevo =
+      limpio.charAt(0).toUpperCase() + limpio.slice(1).toLowerCase();
+    const data = await this.hasura.query<Record<string, ItemCatalogoRow[]>>(
+      `query Existe($nombre: String!) {
+        ${tabla}(where: { nombre: { _ilike: $nombre } }, limit: 1) { id nombre activo }
+      }`,
+      { nombre: nuevo },
+    );
+    const igual = data[tabla]?.[0];
+    if (igual) {
+      throw new ApiError(
+        409,
+        'YA_EXISTE',
+        `Ya existe la ${que} «${igual.nombre}».`,
+      );
+    }
+    const res = await this.hasura.mutate<Record<string, ItemCatalogoRow>>(
+      `mutation Crear($nombre: String!) {
+        insert_${tabla}_one(object: { nombre: $nombre }) { id nombre activo }
+      }`,
+      { nombre: nuevo },
+    );
+    return itemCatalogoDto(res[`insert_${tabla}_one`]);
+  }
+
+  private async editarItem(
+    tabla: 'forma_farmaceutica' | 'presentacion',
+    id: string,
+    dto: { nombre?: string; activo?: boolean },
+    que: string,
+  ) {
+    const actual = await this.hasura.query<Record<string, ItemCatalogoRow[]>>(
+      `query Item($id: uuid!) {
+        ${tabla}(where: { id: { _eq: $id } }, limit: 1) { id nombre activo }
+      }`,
+      { id },
+    );
+    const row = actual[tabla]?.[0];
+    if (!row) {
+      throw new ApiError(
+        404,
+        'ITEM_NO_ENCONTRADO',
+        `La ${que} no existe.`,
+      );
+    }
+    const set: Record<string, unknown> = {};
+    if (dto.nombre !== undefined) {
+      const limpio = dto.nombre.trim().replace(/\s+/g, ' ');
+      if (!limpio) {
+        throw new ApiError(
+          422,
+          'NOMBRE_REQUERIDO',
+          `Escribe el nombre de la ${que}.`,
+        );
+      }
+      const nuevo =
+        limpio.charAt(0).toUpperCase() + limpio.slice(1).toLowerCase();
+      const dup = await this.hasura.query<Record<string, ItemCatalogoRow[]>>(
+        `query Dup($nombre: String!, $id: uuid!) {
+          ${tabla}(where: { nombre: { _ilike: $nombre }, id: { _neq: $id } }, limit: 1) { id nombre }
+        }`,
+        { nombre: nuevo, id },
+      );
+      if (dup[tabla]?.[0]) {
+        throw new ApiError(
+          409,
+          'YA_EXISTE',
+          `Ya existe la ${que} «${dup[tabla][0].nombre}».`,
+        );
+      }
+      set.nombre = nuevo;
+    }
+    if (dto.activo !== undefined) set.activo = dto.activo;
+    if (!Object.keys(set).length) return itemCatalogoDto(row);
+
+    const res = await this.hasura.mutate<Record<string, ItemCatalogoRow>>(
+      `mutation Editar($id: uuid!, $set: ${tabla}_set_input!) {
+        update_${tabla}_by_pk(pk_columns: { id: $id }, _set: $set) { id nombre activo }
+      }`,
+      { id, set },
+    );
+    return itemCatalogoDto(res[`update_${tabla}_by_pk`]);
+  }
+}

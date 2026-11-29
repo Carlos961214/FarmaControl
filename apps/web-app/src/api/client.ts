@@ -1,8 +1,84 @@
 // El frontend solo habla con el core-service (NestJS), nunca con Hasura.
-const BASE_URL = import.meta.env.VITE_CORE_API_URL ?? 'http://localhost:3000/api'
+import { ApiError } from './types'
 
-export async function apiGet<T>(path: string): Promise<T> {
-  const res = await fetch(`${BASE_URL}${path}`)
-  if (!res.ok) throw new Error(`Error ${res.status} en ${path}`)
-  return res.json() as Promise<T>
+const BASE_URL = import.meta.env.VITE_CORE_API_URL ?? 'http://localhost:3000/api'
+const TOKEN_KEY = 'farmacontrol.token'
+
+let token = leerTokenGuardado()
+
+function leerTokenGuardado(): string {
+  try {
+    return sessionStorage.getItem(TOKEN_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+export function guardarToken(nuevo: string) {
+  token = nuevo
+  try {
+    sessionStorage.setItem(TOKEN_KEY, nuevo)
+  } catch {
+    // sin almacenamiento: la sesión dura mientras la pestaña esté abierta
+  }
+}
+
+export function borrarToken() {
+  token = ''
+  try {
+    sessionStorage.removeItem(TOKEN_KEY)
+  } catch {
+    // nada que borrar
+  }
+}
+
+export function hayToken(): boolean {
+  return !!token
+}
+
+async function pedir<T>(metodo: 'GET' | 'POST' | 'PATCH' | 'PUT', path: string, cuerpo?: unknown): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json' }
+  if (cuerpo !== undefined) headers['Content-Type'] = 'application/json'
+  if (token) headers.Authorization = `Bearer ${token}`
+
+  let res: Response
+  try {
+    res = await fetch(`${BASE_URL}${path}`, {
+      method: metodo,
+      headers,
+      body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+    })
+  } catch {
+    throw new ApiError(0, 'SIN_CONEXION', 'No se pudo conectar con el servidor. Revisa tu conexión.')
+  }
+
+  if (res.status === 204) return undefined as T
+
+  let datos: unknown = null
+  try {
+    datos = await res.json()
+  } catch {
+    // respuesta sin cuerpo
+  }
+
+  if (!res.ok) {
+    const error = datos as { codigo?: string; mensaje?: string; message?: string; detalles?: string[] } | null
+    if (res.status === 401 && path !== '/auth/login') {
+      borrarToken()
+      window.dispatchEvent(new Event('farmacontrol:sesion-expirada'))
+    }
+    throw new ApiError(
+      res.status,
+      error?.codigo ?? 'ERROR_SERVIDOR',
+      error?.mensaje ?? error?.message ?? `El servidor respondió ${res.status}.`,
+    )
+  }
+  return datos as T
+}
+
+export const http = {
+  get: <T>(path: string) => pedir<T>('GET', path),
+  post: <T>(path: string, cuerpo?: unknown) => pedir<T>('POST', path, cuerpo),
+  patch: <T>(path: string, cuerpo?: unknown) => pedir<T>('PATCH', path, cuerpo),
+  put: <T>(path: string, cuerpo?: unknown) => pedir<T>('PUT', path, cuerpo),
 }

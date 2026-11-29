@@ -1,0 +1,184 @@
+/* Ajustes solo para celular y tablet angosta (mismo corte de 900 px que usa el layout).
+   Nada de este archivo aplica en PC. */
+
+@media (max-width: 900px) {
+  /* Las tablas que no pasan a tarjetas se desplazan dentro de su panel, no la página */
+  .tbl { overflow-x: auto; -webkit-overflow-scrolling: touch }
+  .pb { overflow-x: auto }
+  .hd { align-items: flex-start }
+  .hd h1 { font-size: 20px }
+  .tabs { overflow-x: auto; flex-wrap: wrap; scrollbar-width: none }
+  .tabs::-webkit-scrollbar { display: none }
+  .tabs .sch { width: 100%; flex: 1 1 100%; margin: 6px 0 8px !important }
+  .meta { gap: 6px 12px }
+
+  /* Tablas marcadas como .tarj: cada fila es una tarjeta */
+  table.tarj thead { display: none }
+  table.tarj, table.tarj tbody { display: block; width: 100% }
+  table.tarj tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px 14px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--bd2);
+  }
+  table.tarj tbody tr:last-child { border-bottom: 0 }
+  table.tarj td {
+    display: block;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    text-align: left;
+    min-width: 0;
+    background: transparent !important;
+  }
+  table.tarj td:first-child,
+  table.tarj td.full,
+  table.tarj td.acc { grid-column: 1 / -1 }
+  table.tarj td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--mu);
+    margin-bottom: 2px;
+  }
+  table.tarj td:empty { display: none }
+  table.tarj td.nofull { grid-column: auto }
+  table.tarj td.saldo { grid-column: auto !important }
+  table.tarj td.saldo .b { width: auto }
+  table.tarj td.acc .b { width: 100% }
+  table.tarj td.r:not(.acc):not(.edit) { font-size: 15px }
+  /* Botón de editar (Catálogo) arriba a la derecha de la tarjeta */
+  table.tarj tr { position: relative }
+  table.tarj td.edit { position: absolute; top: 10px; right: 10px }
+  table.tarj td.edit + td, table.tarj td:first-child { padding-right: 40px }
+  /* Usuarios: el botón de activar ocupa todo el ancho */
+  table.tarj td.r:last-child:not(.edit) { grid-column: 1 / -1 }
+  table.tarj td.r:last-child:not(.edit) .b { width: 100% }
+  /* Historial: fecha y tipo en la misma línea */
+  table.tarj td.tipo { justify-self: end }
+
+  /* Modal de lotes y kardex a pantalla completa */
+  .scrim { padding: 0 !important; align-items: stretch !important }
+  .dlg { overflow: visible !important; max-width: none !important; max-height: none !important; min-height: 100vh; border-radius: 0 !important; border: 0 !important }
+  .dlg .dh { padding: 12px 14px; gap: 10px }
+  .dlg .dh > div { flex: 1 1 100% !important; order: 2 }
+  .dlg .dh > .pimg, .dlg .dh > .tile { order: 1 }
+  .dlg .dh > .b { order: 3; flex: 1 }
+  .dlg .dh > .ib { order: 1; margin-left: auto }
+  .dlg .db { padding: 14px 12px 24px }
+  .dlg .ph { flex-wrap: wrap }
+  .dlg .ph .fl input { width: 140px !important }
+
+  /* Formularios: campos a una columna y presentación en dos líneas */
+  .g2 { grid-template-columns: minmax(0, 1fr) !important }
+  .fl input, .fl select { font-size: 16px }
+  .fl .por { display: none }
+  .fl div:has(> .por) > div:first-child { flex-basis: 100% !important; max-width: none !important } /* evita el zoom automático de iOS */
+}
+
+/* Vender en celular */
+@media (max-width: 900px) {
+  .pt { height: 56px; gap: 8px; padding: 0 10px }
+  .pt .lc { display: none }
+  .pt .md { padding: 0 10px; font-size: 12.5px }
+  .pt .sw { font-size: 0; gap: 0; padding: 0 9px }
+  .pt .av + span { display: none }
+  .stage { padding: 18px 14px 20px; gap: 14px; justify-content: flex-start; min-height: 0 }
+  .stage .frm { transform: scale(.72); margin: -14px 0 }
+  .hint { font-size: 21px }
+  .hint small { font-size: 13.5px }
+  .sims { position: static; margin-top: 4px }
+  .res { padding: 18px; gap: 14px; flex-wrap: wrap }
+  .res .bdg { width: 48px; height: 48px }
+  .res h2 { font-size: 18px }
+  .res p { font-size: 14px }
+  /* Sin lector físico: el código se puede escribir */
+  .stage form { width: 100% }
+  .stage form input::placeholder { font-family: 'Geist', sans-serif; font-size: 14px }
+  .stage form input {
+    position: static !important; opacity: 1 !important; width: 100% !important; height: 44px !important;
+    pointer-events: auto !important; border: 1px solid var(--bd); border-radius: 8px; padding: 0 12px;
+    font: 500 16px 'Geist Mono', monospace; background: #fff; letter-spacing: -.02em;
+  }
+  .side { border-left: 0; border-top: 1px solid var(--bd) }
+  .items { overflow: visible }
+  .tot b { font-size: 28px }
+}
+
+/* Ingreso y Modo en celular */
+@media (max-width: 900px) {
+  .ing-hero { padding: 22px 20px 26px !important; gap: 16px !important; flex-basis: 100% !important }
+  .ing-hero h1 { font-size: 26px !important }
+  .ing-txt, .ing-pts { display: none !important }
+  .ing-form { padding: 28px 20px 40px !important; align-items: flex-start !important }
+  .mt { padding: 0 14px; height: 56px }
+  .mt .sede, .mt .nom { display: none }
+  .mc { padding: 24px 16px; gap: 20px; justify-content: flex-start }
+  .mc h1 { font-size: 24px }
+  .mode { padding: 20px; gap: 14px }
+}
+
+/* Celulares pequeños */
+@media (max-width: 480px) {
+  .ks b { font-size: 22px }
+  .ks > div { padding: 12px 14px }
+}
+
+/* Escáner con cámara (Vender en celular). El botón solo aparece en pantallas táctiles angostas. */
+.cam-abrir { display: none }
+@media (max-width: 900px) {
+  .cam-abrir { display: inline-flex; width: 100%; height: 52px; font-size: 16px; gap: 10px }
+}
+.cam { position: fixed; inset: 0; z-index: 2000; background: #000; color: #fff; display: flex; flex-direction: column }
+.cam-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.cam-marco {
+  position: absolute; left: 50%; top: 42%; width: min(82vw, 380px); height: min(46vw, 210px);
+  transform: translate(-50%, -50%); border-radius: 16px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, .45); border: 3px solid rgba(255, 255, 255, .85);
+  transition: border-color .15s, box-shadow .15s;
+}
+.cam-marco.ok { border-color: #3BC99A; box-shadow: 0 0 0 9999px rgba(30, 122, 98, .45) }
+.cam-marco.mal { border-color: #FF6B6B; box-shadow: 0 0 0 9999px rgba(179, 38, 30, .45) }
+.cam-linea { position: absolute; left: 12px; right: 12px; top: 50%; height: 2px; background: #3BC99A; box-shadow: 0 0 12px 2px rgba(59, 201, 154, .7); animation: fcScan2 2s ease-in-out infinite }
+.cam-top { position: relative; display: flex; align-items: center; gap: 10px; padding: 14px; padding-top: max(14px, env(safe-area-inset-top)); background: linear-gradient(rgba(0,0,0,.6), transparent) }
+.cam-top span { flex: 1; text-align: center; font-size: 14px; font-weight: 500 }
+.cam-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .16); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer }
+.cam-btn.on { background: #F5C451; color: #14323A }
+.cam-abajo { position: relative; margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; padding-bottom: max(16px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(0,0,0,.7)) }
+.cam-msg { background: rgba(255, 255, 255, .95); color: var(--tx); border-radius: 12px; padding: 12px 14px; font-size: 14px; display: flex; flex-direction: column; gap: 2px }
+.cam-msg b { font-size: 15.5px; font-weight: 600 }
+.cam-msg span { font-size: 13px; color: var(--mu) }
+.cam-msg.ok { border-left: 5px solid #1E7A62 }
+.cam-msg.mal { border-left: 5px solid #D9483B }
+.cam-msg.mal b { color: #B3261E }
+.cam-listo { width: 100%; height: 52px; font-size: 16px }
+
+/* En celular se escanea con la cámara: los botones de prueba no se muestran */
+@media (max-width: 900px) {
+  .sims { display: none }
+}
+
+/* Foto de producto ampliable (PC y celular) */
+.foto-mini { padding: 0; border: 0; background: transparent; cursor: zoom-in; border-radius: 8px; flex: none; display: inline-flex }
+.foto-mini:focus-visible { outline: 2px solid var(--pr); outline-offset: 2px }
+.foto-mini .pimg { object-fit: contain; background: #fff }
+.foto-flota {
+  position: fixed; z-index: 3000; pointer-events: none; background: #fff; border: 1px solid var(--bd); border-radius: 12px;
+  padding: 10px; box-shadow: 0 24px 60px -18px rgba(20, 50, 58, .45); display: flex; flex-direction: column; gap: 8px;
+  animation: fcIn .14s cubic-bezier(.2,.8,.2,1) both;
+}
+.foto-flota img { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 8px; background: #F7F9F8 }
+.foto-flota span { font-size: 13px; font-weight: 500; color: var(--tx); text-align: center }
+.foto-completa {
+  position: fixed; inset: 0; z-index: 3000; background: rgba(12, 20, 18, .92); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 14px; padding: 56px 16px 24px; cursor: zoom-out;
+  animation: fcIn .16s ease-out both;
+}
+.foto-completa img { max-width: min(92vw, 720px); max-height: calc(100vh - 140px); object-fit: contain; border-radius: 12px; background: #fff; cursor: default; touch-action: pinch-zoom }
+.foto-completa span { color: #fff; font-size: 15px; font-weight: 500; text-align: center }
+.foto-cerrar {
+  position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px; border-radius: 50%;
+  border: 0; background: rgba(255, 255, 255, .16); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}

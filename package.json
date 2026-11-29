@@ -7,6 +7,7 @@
     "dev:core": "npm --prefix apps/core-service run start:dev",
     "dev:web": "npm --prefix apps/web-app run dev",
     "build": "npm --prefix apps/core-service run build && npm --prefix apps/web-app run build",
-    "test": "npm --prefix apps/core-service test"
+    "test": "npm --prefix apps/core-service test",
+    "dev:movil": "npm --prefix apps/web-app run dev:movil"
   }
 }

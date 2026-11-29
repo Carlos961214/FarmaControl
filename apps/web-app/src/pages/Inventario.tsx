@@ -1,20 +1,16 @@
-import { Fragment, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import {
-  Box, Button, Chip, Dialog, DialogContent, DialogTitle, IconButton, InputAdornment, Tab, Table, TableBody, TableCell, TableHead,
-  TableRow, Tabs, TextField, Typography,
-} from '@mui/material'
-import CloseRounded from '@mui/icons-material/CloseRounded'
-import SearchOutlined from '@mui/icons-material/SearchOutlined'
-import PrintOutlined from '@mui/icons-material/PrintOutlined'
-import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined'
-import { c } from '../theme'
+import FotoProducto from '../components/FotoProducto'
 import * as api from '../api/store'
 import type { Lote, Producto } from '../api/types'
-import { Encabezado, EstadoLoteTag, Mono, Panel, Tag, Vacio, Vence } from '../components/ui'
-import { fecha, fechaHora, hoyISO, sumarDias, toISODate } from '../utils/formato'
+import { EstadoLoteTag, Panel, Tag, Tile, Vacio, Vence } from '../components/ui'
+import { IcBuscar, IcCerrar, IcDescargar, IcDocumento, IcImprimir } from '../components/iconos'
+import { cop, fecha, fechaHora, hoyISO, iniciales, sumarDias, toISODate } from '../utils/formato'
 
 type Filtro = 'todos' | 'con_aviso' | 'en_cuarentena'
+
+const principiosTexto = (p: Producto) =>
+  p.principios.map((x) => `${x.nombre} ${String(x.concentracion).replace('.', ',')} ${x.unidad}`).join(' · ')
 
 export default function Inventario() {
   const db = api.useDb()
@@ -38,114 +34,169 @@ export default function Inventario() {
   const productos = base.filter((p) => (filtro === 'con_aviso' ? tieneAviso(p) : filtro === 'en_cuarentena' ? tieneCuarentena(p) : true))
   const totalCajas = base.reduce((s, p) => s + api.stock(p.id).total, 0)
 
+  const pestanas: [Filtro, string, number][] = [
+    ['todos', 'Todos', base.length],
+    ['con_aviso', 'Con aviso', base.filter(tieneAviso).length],
+    ['en_cuarentena', 'En cuarentena', base.filter(tieneCuarentena).length],
+  ]
+
   return (
     <>
-      <Encabezado
-        titulo="Inventario"
-        descripcion={`${totalCajas} cajas en ${base.length} productos. Los lotes aparecen en el orden en que deben salir (FEFO).`}
-      />
-      <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center', fontSize: 12.5, color: c.mu }}>
-        <Leyenda color="#3BA57A" texto={`Disponible más de ${db.configuracion.diasAvisoVencimiento} días`} />
-        <Leyenda color="#E2A336" texto={`Aviso ${db.configuracion.diasAvisoVencimiento} o menos`} />
-        <Leyenda color="#E5484D" texto={`Cuarentena ${db.configuracion.diasCuarentena} o menos`} />
-      </Box>
-      <Panel sinPadding>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, px: 1, borderBottom: `1px solid ${c.bd2}`, flexWrap: 'wrap' }}>
-          <Tabs value={filtro} onChange={(_, v) => setParam('filtro', v === 'todos' ? '' : v)} sx={{ minHeight: 44, '& .MuiTab-root': { minHeight: 44, fontSize: 13.5 } }}>
-            <Tab value="todos" label={`Todos ${base.length}`} />
-            <Tab value="con_aviso" label={`Con aviso ${base.filter(tieneAviso).length}`} />
-            <Tab value="en_cuarentena" label={`En cuarentena ${base.filter(tieneCuarentena).length}`} />
-          </Tabs>
-          <Box sx={{ flex: 1 }} />
-          <TextField
-            size="small" placeholder="Filtrar por producto, principio o lote" value={q} onChange={(e) => setParam('q', e.target.value)}
-            slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchOutlined sx={{ fontSize: 18 }} /></InputAdornment> } }}
-            sx={{ width: { xs: '100%', sm: 300 }, my: 1, mr: 1 }}
+      <div className="hd">
+        <div>
+          <h1>Inventario</h1>
+          <p>{totalCajas} cajas en {base.length} productos. Abre un producto para ver sus lotes en orden FEFO y su kardex.</p>
+        </div>
+        <div className="meta" style={{ gap: 14 }}>
+          <span><span className="t ok">Disponible</span> más de {db.configuracion.diasAvisoVencimiento} días</span>
+          <span><span className="t wa">Aviso</span> {db.configuracion.diasAvisoVencimiento} o menos</span>
+          <span><span className="t ba">Cuarentena</span> {db.configuracion.diasCuarentena} o menos</span>
+        </div>
+      </div>
+
+      <div className="tabs">
+        {pestanas.map(([v, etiqueta, n]) => (
+          <button key={v} type="button" className={filtro === v ? 'on' : ''} onClick={() => setParam('filtro', v === 'todos' ? '' : v)}>
+            {etiqueta} <span className="mu num">{n}</span>
+          </button>
+        ))}
+        <span style={{ flex: 1 }} />
+        <div className="sch" style={{ margin: '4px 0' }}>
+          <IcBuscar size={16} />
+          <input
+            type="text"
+            value={q}
+            placeholder="Filtrar por producto, principio o lote"
+            onChange={(e) => setParam('q', e.target.value)}
+            style={{ flex: 1, border: 0, background: 'transparent', outline: 'none', font: 'inherit', color: 'var(--tx)', minWidth: 0 }}
           />
-        </Box>
-        <Box sx={{ overflowX: 'auto' }}>
-          <Table>
-            <TableHead>
-              <TableRow><TableCell>Producto · lote</TableCell><TableCell>Vence</TableCell><TableCell>Tiempo restante</TableCell><TableCell align="right">Cajas</TableCell><TableCell>Estado</TableCell></TableRow>
-            </TableHead>
-            <TableBody>
+        </div>
+      </div>
+
+      <Panel sinPadding>
+        <div className="tbl">
+          <table className="tarj">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Próximo a salir (FEFO)</th>
+                <th>Tiempo restante</th>
+                <th className="r">Disponibles</th>
+                <th className="r">Cuarentena</th>
+                <th className="r">Total</th>
+                <th className="r" aria-label="Acciones" />
+              </tr>
+            </thead>
+            <tbody>
               {productos.map((p) => {
                 const s = api.stock(p.id)
                 const lotes = lotesVisibles(p)
+                const siguiente = api.lotesFefo(p.id)[0] ?? lotes[0]
                 const notas: { t: string; tono: 'ba' | 'wa' }[] = []
                 if (!p.aLaVenta) notas.push({ t: 'Apagado · no vender', tono: 'ba' })
                 if (!p.invimaVigente) notas.push({ t: 'INVIMA no vigente', tono: 'ba' })
                 if (s.disponibles === 0) notas.push({ t: '0 disponibles', tono: 'ba' })
                 else if (s.disponibles < p.stockMinimo) notas.push({ t: `Stock bajo · mín. ${p.stockMinimo}`, tono: 'wa' })
                 return (
-                  <Fragment key={p.id}>
-                    <TableRow sx={{ '& td': { bgcolor: '#FBFCFB' } }}>
-                      <TableCell colSpan={3}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexWrap: 'wrap' }}>
-                          <Typography sx={{ fontWeight: 600 }}>{p.nombreComercial}</Typography>
-                          <Typography sx={{ fontSize: 12.5, color: c.mu }}>{p.principios.map((x) => `${x.nombre} ${String(x.concentracion).replace('.', ',')} ${x.unidad}`).join(' · ')}</Typography>
-                          {notas.map((n) => <Tag key={n.t} tono={n.tono}>{n.t}</Tag>)}
-                        </Box>
-                      </TableCell>
-                      <TableCell align="right"><b>{s.total}</b></TableCell>
-                      <TableCell><Button size="small" variant="outlined" onClick={() => setKardex(p)}>Kardex</Button></TableCell>
-                    </TableRow>
-                    {lotes.map((l) => (
-                      <TableRow key={l.id}>
-                        <TableCell sx={{ pl: 5 }}><Mono>{l.codigo}</Mono></TableCell>
-                        <TableCell>{fecha(l.fechaVencimiento)}</TableCell>
-                        <TableCell><Vence lote={l} /></TableCell>
-                        <TableCell align="right">{l.cantidad}</TableCell>
-                        <TableCell><EstadoLoteTag lote={l} /></TableCell>
-                      </TableRow>
-                    ))}
-                    {lotes.length === 0 && <TableRow><TableCell colSpan={5} sx={{ pl: 5, color: c.mu }}>Sin lotes con existencias.</TableCell></TableRow>}
-                  </Fragment>
+                  <tr key={p.id} onClick={() => setKardex(p)} style={{ cursor: 'pointer' }}>
+                    <td>
+                      <div className="pc">
+                        {p.imagenUrl
+                          ? <FotoProducto src={p.imagenUrl} nombre={p.nombreComercial} />
+                          : <Tile texto={p.nombreComercial} />}
+                        <div>
+                          <b>{p.nombreComercial}</b>
+                          <small>{principiosTexto(p)}</small>
+                          {notas.length > 0 && (
+                            <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 4 }}>
+                              {notas.map((n) => <Tag key={n.t} tono={n.tono}>{n.t}</Tag>)}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    <td data-label="Próximo a salir (FEFO)">
+                      {siguiente ? (
+                        <div className="pc">
+                          <div>
+                            <b className="mono">{siguiente.codigo}</b>
+                            <small>Vence {fecha(siguiente.fechaVencimiento)} · {lotes.length} {lotes.length === 1 ? 'lote' : 'lotes'}</small>
+                          </div>
+                        </div>
+                      ) : <span className="mu">Sin lotes</span>}
+                    </td>
+                    <td className="full" data-label="Tiempo restante">{siguiente && <Vence lote={siguiente} />}</td>
+                    <td className="r num" data-label="Disponibles" style={{ fontWeight: 600, fontSize: 15 }}>{s.disponibles}</td>
+                    <td className="r num" data-label="Cuarentena">{s.enCuarentena > 0 ? <span className="neg">{s.enCuarentena}</span> : <span className="zero">0</span>}</td>
+                    <td className="r num" data-label="Total">{s.total}</td>
+                    <td className="r acc">
+                      <button className="b s sm" type="button" onClick={(e) => { e.stopPropagation(); setKardex(p) }}>
+                        <IcDocumento size={15} />Lotes y kardex
+                      </button>
+                    </td>
+                  </tr>
                 )
               })}
-            </TableBody>
-          </Table>
+            </tbody>
+          </table>
           {productos.length === 0 && <Vacio>No hay productos con ese filtro.</Vacio>}
-        </Box>
+        </div>
       </Panel>
-      {kardex && <KardexDialog key={kardex.id} producto={kardex} cerrar={() => setKardex(null)} />}
+
+      {kardex && <Kardex key={kardex.id} producto={kardex} cerrar={() => setKardex(null)} />}
     </>
   )
 }
 
-function Leyenda({ color, texto }: { color: string; texto: string }) {
-  return <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}><Box sx={{ width: 10, height: 10, borderRadius: '3px', bgcolor: color }} />{texto}</Box>
+const coloresResponsable = ['#1E7A62', '#2C6DB0', '#8F5B00', '#6B4FA0', '#14323A']
+function colorDe(nombre: string) {
+  return coloresResponsable[[...nombre].reduce((s, ch) => s + ch.charCodeAt(0), 0) % coloresResponsable.length]
 }
 
-function KardexDialog({ producto, cerrar }: { producto: Producto | null; cerrar: () => void }) {
+const chipMovimiento: Record<string, string> = { entrada: 'ok', salida: 'in', ajuste: 'wa', devolucion: 'mu' }
+
+function Kardex({ producto, cerrar }: { producto: Producto; cerrar: () => void }) {
   const db = api.useDb()
   const [desde, setDesde] = useState(() => sumarDias(hoyISO(), -45))
   const [hasta, setHasta] = useState(() => hoyISO())
   const [loteId, setLoteId] = useState<string | null>(null)
-  if (!producto) return null
 
-  const lotes: Lote[] = db.lotes.filter((l) => l.productoId === producto.id).sort((a, b) => a.fechaVencimiento.localeCompare(b.fechaVencimiento))
-  const idsLotes = loteId ? [loteId] : lotes.map((l) => l.id)
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => e.key === 'Escape' && cerrar()
+    document.addEventListener('keydown', h)
+    return () => document.removeEventListener('keydown', h)
+  }, [cerrar])
+
+  const s = api.stock(producto.id)
+  // Lotes con existencias en orden de vencimiento; los agotados o devueltos van al final
+  const todosLotes: Lote[] = db.lotes.filter((l) => l.productoId === producto.id).sort((a, b) => a.fechaVencimiento.localeCompare(b.fechaVencimiento))
+  const activos = todosLotes.filter((l) => l.cantidad > 0 || l.estado === 'vencido')
+  const cerrados = todosLotes.filter((l) => !activos.includes(l))
+  const ordenFefo = api.lotesFefo(producto.id).map((l) => l.id)
+  const elegido = todosLotes.find((l) => l.id === loteId)
+
+  const idsLotes = loteId ? [loteId] : todosLotes.map((l) => l.id)
   const todos = db.movimientos.filter((m) => idsLotes.includes(m.loteId)).sort((a, b) => a.fecha.localeCompare(b.fecha))
   const dia = (iso: string) => toISODate(new Date(iso))
   const antes = todos.filter((m) => dia(m.fecha) < desde)
   const periodo = todos.filter((m) => dia(m.fecha) >= desde && dia(m.fecha) <= hasta)
-  const kIni = antes.reduce((s, m) => s + m.cantidad, 0)
-  const kIn = periodo.filter((m) => m.cantidad > 0).reduce((s, m) => s + m.cantidad, 0)
-  const kOut = periodo.filter((m) => m.cantidad < 0).reduce((s, m) => s - m.cantidad, 0)
+  const kIni = antes.reduce((sum, m) => sum + m.cantidad, 0)
+  const kIn = periodo.filter((m) => m.cantidad > 0).reduce((sum, m) => sum + m.cantidad, 0)
+  const kOut = periodo.filter((m) => m.cantidad < 0).reduce((sum, m) => sum - m.cantidad, 0)
   const kFin = kIni + kIn - kOut
   let saldo = kIni
-  const filas = periodo.map((m) => {
+  const cronologico = periodo.map((m) => {
     saldo += m.cantidad
     return { m, saldo: loteId ? m.saldoLote : saldo }
   })
-  const etiquetaAlcance = loteId ? `lote ${lotes.find((l) => l.id === loteId)?.codigo}` : 'todos los lotes'
+  const filas = [...cronologico].reverse()
+  const alcance = elegido ? `lote ${elegido.codigo}` : 'todos los lotes'
 
   const exportar = () => {
-    const cab = ['Fecha y hora', 'Movimiento', 'Documento o motivo', 'Lote', 'Responsable', 'Entrada', 'Salida', 'Saldo']
-    const rows = filas.map(({ m, saldo: s }) => [
-      fechaHora(m.fecha), api.etiquetaMovimiento[m.tipo], [m.documento, m.motivo].filter(Boolean).join(' · '), api.lote(m.loteId).codigo,
-      api.usuario(m.usuarioId)?.nombre ?? '', m.cantidad > 0 ? m.cantidad : '', m.cantidad < 0 ? -m.cantidad : '', s,
+    const cab = ['Fecha y hora', 'Movimiento', 'Lote', 'Documento o motivo', 'Responsable', 'Entrada', 'Salida', 'Saldo']
+    const rows = cronologico.map(({ m, saldo: sl }) => [
+      fechaHora(m.fecha), api.etiquetaMovimiento[m.tipo], api.lote(m.loteId).codigo, [m.documento, m.motivo].filter(Boolean).join(' · '),
+      api.usuario(m.usuarioId)?.nombre ?? '', m.cantidad > 0 ? m.cantidad : '', m.cantidad < 0 ? -m.cantidad : '', sl,
     ])
     const csv = [cab, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n')
     const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }))
@@ -156,70 +207,156 @@ function KardexDialog({ producto, cerrar }: { producto: Producto | null; cerrar:
     URL.revokeObjectURL(url)
   }
 
+  const filaLote = (l: Lote, cerrado = false) => {
+    const pos = ordenFefo.indexOf(l.id)
+    const on = loteId === l.id
+    return (
+      <tr
+        key={l.id}
+        onClick={() => setLoteId(on ? null : l.id)}
+        aria-selected={on}
+        style={{ cursor: 'pointer', background: on ? 'var(--prs)' : undefined, opacity: cerrado ? 0.6 : 1 }}
+      >
+        <td className="nofull" data-label="Orden" style={{ width: 56 }}>
+          {pos >= 0 ? (
+            <span className="t" style={{ background: pos === 0 ? '#1E7A62' : 'var(--mub)', color: pos === 0 ? '#fff' : 'var(--mu)', borderColor: 'transparent', minWidth: 22, justifyContent: 'center' }}>
+              {pos + 1}
+            </span>
+          ) : <span className="mu">—</span>}
+        </td>
+        <td data-label="Lote"><b className="mono" style={{ fontWeight: 600 }}>{l.codigo}</b></td>
+        <td data-label="Vence">{fecha(l.fechaVencimiento)}</td>
+        <td className="full" data-label="Tiempo restante">{l.cantidad > 0 || l.estado === 'vencido' ? <Vence lote={l} /> : <span className="mu">—</span>}</td>
+        <td className="r num" data-label="Cajas" style={{ fontWeight: 600 }}>{l.cantidad}</td>
+        <td data-label="Estado"><EstadoLoteTag lote={l} /></td>
+        <td className="r acc">
+          <span style={{ fontSize: 12.5, fontWeight: 500, color: on ? 'var(--pr)' : 'var(--mu)' }}>{on ? 'Viendo sus movimientos' : 'Ver movimientos'}</span>
+        </td>
+      </tr>
+    )
+  }
+
   return (
-    <Dialog open onClose={cerrar} maxWidth="lg" fullWidth>
-      <DialogTitle sx={{ display: 'flex', alignItems: 'flex-start', gap: 2, pb: 1 }}>
-        <Box sx={{ flex: 1 }}>
-          <Typography sx={{ fontSize: 12.5, color: c.mu }}>Kardex · {fecha(desde)} – {fecha(hasta)}</Typography>
-          <Typography sx={{ fontSize: 20, fontWeight: 600 }}>{producto.nombreComercial}</Typography>
-          <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', mt: 0.5 }}>
-            {producto.principios.map((x) => <Tag key={x.nombre}>{x.nombre} {String(x.concentracion).replace('.', ',')} {x.unidad}</Tag>)}
-          </Box>
-          <Typography sx={{ fontSize: 12.5, color: c.mu, mt: 1 }}>
-            Presentación {producto.formaFarmaceutica} · {producto.presentacion} · {producto.laboratorio} · INVIMA {producto.registroInvima} · EAN <Mono>{producto.ean}</Mono>
-          </Typography>
-        </Box>
-        <Button size="small" startIcon={<PrintOutlined />} onClick={() => window.print()}>Imprimir</Button>
-        <Button size="small" startIcon={<FileDownloadOutlined />} onClick={exportar}>Excel</Button>
-        <IconButton aria-label="Cerrar" onClick={cerrar}><CloseRounded /></IconButton>
-      </DialogTitle>
-      <DialogContent sx={{ display: 'grid', gap: 2 }}>
-        <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
-          <TextField type="date" size="small" label="Desde" value={desde} onChange={(e) => setDesde(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-          <TextField type="date" size="small" label="Hasta" value={hasta} onChange={(e) => setHasta(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-          <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
-            <Chip label="Todos los lotes" color={!loteId ? 'primary' : 'default'} onClick={() => setLoteId(null)} />
-            {lotes.map((l) => <Chip key={l.id} label={`${l.codigo} · ${l.estado}`} color={loteId === l.id ? 'primary' : 'default'} variant={loteId === l.id ? 'filled' : 'outlined'} onClick={() => setLoteId(l.id)} />)}
-          </Box>
-        </Box>
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' }, border: `1px solid ${c.bd}`, borderRadius: '10px', overflow: 'hidden' }}>
-          {[
-            [`Saldo inicial · ${etiquetaAlcance}`, kIni, c.tx],
-            ['Entradas', `+${kIn}`, c.ok],
-            ['Salidas, ajustes y devoluciones', `−${kOut}`, c.ba],
-            [`Saldo final · ${etiquetaAlcance}`, kFin, c.tx],
-          ].map(([t, v, col], i) => (
-            <Box key={i} sx={{ p: 1.75, borderLeft: i ? `1px solid ${c.bd2}` : 0 }}>
-              <Typography sx={{ fontSize: 12, color: c.mu }}>{t}</Typography>
-              <Typography sx={{ fontSize: 22, fontWeight: 600, color: col as string }}>{v}</Typography>
-            </Box>
-          ))}
-        </Box>
-        <Box sx={{ overflowX: 'auto', border: `1px solid ${c.bd}`, borderRadius: '10px' }}>
-          <Table size="small">
-            <TableHead>
-              <TableRow><TableCell>Fecha y hora</TableCell><TableCell>Movimiento</TableCell><TableCell>Documento o motivo</TableCell><TableCell>Lote</TableCell><TableCell>Responsable</TableCell><TableCell align="right">Entrada</TableCell><TableCell align="right">Salida</TableCell><TableCell align="right">Saldo {loteId ? 'lote' : 'producto'}</TableCell></TableRow>
-            </TableHead>
-            <TableBody>
-              <TableRow><TableCell>{fecha(desde)}</TableCell><TableCell colSpan={6} sx={{ color: c.mu }}>Saldo inicial del periodo</TableCell><TableCell align="right"><b>{kIni}</b></TableCell></TableRow>
-              {filas.map(({ m, saldo: s }) => (
-                <TableRow key={m.id}>
-                  <TableCell>{fechaHora(m.fecha)}</TableCell>
-                  <TableCell>{api.etiquetaMovimiento[m.tipo]}</TableCell>
-                  <TableCell>{[m.documento, m.motivo].filter(Boolean).join(' · ')}</TableCell>
-                  <TableCell><Mono>{api.lote(m.loteId).codigo}</Mono></TableCell>
-                  <TableCell>{api.usuario(m.usuarioId)?.nombre}</TableCell>
-                  <TableCell align="right" sx={{ color: c.ok }}>{m.cantidad > 0 ? `+${m.cantidad}` : ''}</TableCell>
-                  <TableCell align="right" sx={{ color: c.ba }}>{m.cantidad < 0 ? `−${-m.cantidad}` : ''}</TableCell>
-                  <TableCell align="right">{s}</TableCell>
-                </TableRow>
+    <div className="scrim" onClick={(e) => e.target === e.currentTarget && cerrar()}>
+      <div
+        className="dlg"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Lotes y kardex de ${producto.nombreComercial}`}
+        style={{ maxHeight: 'calc(100vh - 48px)', overflowY: 'auto' }}
+      >
+        <div className="dh">
+          {producto.imagenUrl
+            ? <FotoProducto src={producto.imagenUrl} nombre={producto.nombreComercial} size={56} />
+            : <Tile texto={producto.nombreComercial} />}
+          <div style={{ flex: '1 1 360px', minWidth: 0 }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <b style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-.01em' }}>{producto.nombreComercial}</b>
+              {producto.principios.map((x) => (
+                <span className="pi" key={x.nombre}>{x.nombre} {String(x.concentracion).replace('.', ',')} {x.unidad}</span>
               ))}
-              <TableRow><TableCell>{fecha(hasta)}</TableCell><TableCell colSpan={4} sx={{ color: c.mu }}>Saldo final del periodo</TableCell><TableCell align="right" sx={{ color: c.ok }}>+{kIn}</TableCell><TableCell align="right" sx={{ color: c.ba }}>−{kOut}</TableCell><TableCell align="right"><b>{kFin}</b></TableCell></TableRow>
-            </TableBody>
-          </Table>
-        </Box>
-        <Typography sx={{ fontSize: 12.5, color: c.mu }}>Nada se edita ni se borra: un error se corrige con un ajuste del regente.</Typography>
-      </DialogContent>
-    </Dialog>
+            </div>
+            <div className="meta" style={{ marginTop: 4 }}>
+              <span>Presentación <b>{api.nombreForma(producto)} · {api.textoPresentacion(producto)}</b></span>
+              <span>Laboratorio <b>{producto.laboratorio}</b></span>
+              <span>INVIMA <b className="mono">{producto.registroInvima}</b></span>
+              <span>EAN <b className="mono">{producto.ean}</b></span>
+            </div>
+          </div>
+          <button className="b s" type="button" onClick={() => window.print()}><IcImprimir size={15} />Imprimir</button>
+          <button className="b s" type="button" onClick={exportar}><IcDescargar size={15} />Excel</button>
+          <button className="ib" type="button" aria-label="Cerrar" onClick={cerrar}><IcCerrar size={18} /></button>
+        </div>
+
+        <div className="db">
+          <div className="ks">
+            <div><span>Disponibles para vender</span><b>{s.disponibles}</b><small>Mínimo {producto.stockMinimo}</small></div>
+            <div><span>En cuarentena</span><b>{s.enCuarentena}</b><small>No se venden</small></div>
+            <div><span>Total en la farmacia</span><b>{s.total}</b><small>{activos.length} {activos.length === 1 ? 'lote' : 'lotes'} con cajas</small></div>
+            <div><span>Precio por caja</span><b>{cop(producto.precioVenta)}</b><small>{producto.aLaVenta && producto.invimaVigente ? 'A la venta' : 'No se vende'}</small></div>
+          </div>
+
+          <Panel titulo="Lotes en orden FEFO" subtitulo="Sale primero el número 1. Toca un lote para ver solo sus movimientos." sinPadding>
+            <div className="tbl">
+              <table className="tarj">
+                <thead>
+                  <tr><th>Orden</th><th>Lote</th><th>Vence</th><th>Tiempo restante</th><th className="r">Cajas</th><th>Estado</th><th aria-label="Acción" /></tr>
+                </thead>
+                <tbody>
+                  {activos.map((l) => filaLote(l))}
+                  {cerrados.map((l) => filaLote(l, true))}
+                </tbody>
+              </table>
+              {todosLotes.length === 0 && <Vacio>Este producto todavía no tiene lotes. Empieza con su primera entrada.</Vacio>}
+            </div>
+          </Panel>
+
+          <Panel
+            titulo={`Movimientos · ${alcance}`}
+            subtitulo={`Del ${fecha(desde)} al ${fecha(hasta)}, del más reciente al más antiguo`}
+            acciones={
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                {elegido && <button className="b g sm" type="button" onClick={() => setLoteId(null)}>Ver todos los lotes</button>}
+                <label className="fl" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  Desde<input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} style={{ width: 150 }} />
+                </label>
+                <label className="fl" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  Hasta<input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} style={{ width: 150 }} />
+                </label>
+              </div>
+            }
+            sinPadding
+          >
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', borderBottom: '1px solid var(--bd2)' }}>
+              {[
+                ['Saldo inicial', String(kIni), ''],
+                ['Entradas', kIn ? `+${kIn}` : '0', kIn ? 'pos' : ''],
+                ['Salidas, ajustes y devoluciones', kOut ? `−${kOut}` : '0', kOut ? 'neg' : ''],
+                ['Saldo final', String(kFin), ''],
+              ].map(([t, v, cls], i) => (
+                <div key={t} style={{ padding: '12px 18px', borderLeft: i ? '1px solid var(--bd2)' : 0, background: i === 3 ? 'var(--prs)' : undefined }}>
+                  <div className="mu" style={{ fontSize: 12 }}>{t}</div>
+                  <b className={`num ${cls}`} style={{ fontSize: 20, fontWeight: 600 }}>{v}</b>
+                </div>
+              ))}
+            </div>
+            <div className="tbl">
+              <table className="tarj">
+                <thead>
+                  <tr>
+                    <th>Fecha y hora</th><th>Movimiento</th>{!elegido && <th>Lote</th>}<th>Documento o motivo</th><th>Responsable</th>
+                    <th className="r">Entrada</th><th className="r">Salida</th><th className="r">Saldo {elegido ? 'lote' : 'producto'}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filas.map(({ m, saldo: sl }) => {
+                    const quien = api.usuario(m.usuarioId)?.nombre ?? '—'
+                    return (
+                      <tr key={m.id}>
+                        <td>{fechaHora(m.fecha)}</td>
+                        <td className="tipo"><span className={`t ${chipMovimiento[m.tipo] ?? 'mu'}`}>{api.etiquetaMovimiento[m.tipo]}</span></td>
+                        {!elegido && <td className="mono" data-label="Lote">{api.lote(m.loteId).codigo}</td>}
+                        <td className="full" data-label="Documento o motivo" style={{ whiteSpace: 'normal', minWidth: 180 }}>{[m.documento, m.motivo].filter(Boolean).join(' · ')}</td>
+                        <td data-label="Responsable">
+                          <div className="whs">
+                            <span style={{ background: colorDe(quien) }}>{iniciales(quien)}</span>{quien}
+                          </div>
+                        </td>
+                        <td className="r pos" data-label="Entrada">{m.cantidad > 0 ? `+${m.cantidad}` : ''}</td>
+                        <td className="r neg" data-label="Salida">{m.cantidad < 0 ? `−${-m.cantidad}` : ''}</td>
+                        <td className="r saldo" data-label={`Saldo ${elegido ? 'lote' : 'producto'}`} style={{ fontWeight: 600 }}>{sl}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+              {filas.length === 0 && <Vacio>No hay movimientos en este periodo.</Vacio>}
+            </div>
+          </Panel>
+
+          <p className="mu" style={{ fontSize: 12.5 }}>Nada se edita ni se borra: un error se corrige con un ajuste del regente.</p>
+        </div>
+      </div>
+    </div>
   )
 }

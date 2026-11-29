@@ -51,11 +51,28 @@ CREATE TABLE principio_activo (
   nombre  text NOT NULL UNIQUE
 );
 
+-- Listas que el regente amplía desde el formulario de producto
+CREATE TABLE forma_farmaceutica (
+  id      uuid    PRIMARY KEY DEFAULT gen_random_uuid(),
+  nombre  text    NOT NULL,
+  activo  boolean NOT NULL DEFAULT true
+);
+CREATE UNIQUE INDEX forma_farmaceutica_nombre ON forma_farmaceutica (lower(nombre));
+
+CREATE TABLE presentacion (
+  id      uuid    PRIMARY KEY DEFAULT gen_random_uuid(),
+  nombre  text    NOT NULL,            -- empaque: Caja, Blíster, Frasco…
+  activo  boolean NOT NULL DEFAULT true
+);
+CREATE UNIQUE INDEX presentacion_nombre ON presentacion (lower(nombre));
+
 CREATE TABLE producto (
   id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   nombre_comercial     text          NOT NULL,
-  forma_farmaceutica   text          NOT NULL CHECK (forma_farmaceutica IN ('tableta', 'capsula', 'jarabe', 'suspension', 'crema', 'inyectable', 'otra')),
-  presentacion         text          NOT NULL,            -- p. ej. "caja x30"
+  forma_farmaceutica_id uuid         NOT NULL REFERENCES forma_farmaceutica (id),
+  presentacion_id      uuid          NOT NULL REFERENCES presentacion (id),
+  contenido            integer       NOT NULL CHECK (contenido > 0),     -- cuánto trae el empaque
+  contenido_unidad     text          NOT NULL DEFAULT 'und' CHECK (contenido_unidad IN ('und', 'ml', 'g')),
   laboratorio          text          NOT NULL,
   registro_invima      text          NOT NULL,
   invima_vigente       boolean       NOT NULL DEFAULT true,

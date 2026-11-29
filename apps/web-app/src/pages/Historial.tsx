@@ -1,12 +1,16 @@
 import { useState } from 'react'
-import { Box, Button, MenuItem, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material'
-import { c } from '../theme'
 import * as api from '../api/store'
 import type { TipoMovimiento } from '../api/types'
-import { Cantidad, Encabezado, Indicadores, Mono, Panel, Tag, Vacio, type Tono } from '../components/ui'
-import { fechaHora, hoyISO, sumarDias, toISODate } from '../utils/formato'
+import { Cantidad, Indicadores, Panel, Tag, Vacio, type Tono } from '../components/ui'
+import { IcCalendario, IcLista } from '../components/iconos'
+import { fechaHora, hoyISO, iniciales, sumarDias, toISODate } from '../utils/formato'
 
-const tonoTipo: Record<TipoMovimiento, Tono> = { entrada: 'ok', salida: 'in', ajuste: 'wa', devolucion: 'mu' }
+const tonoTipo: Record<TipoMovimiento, Tono> = { entrada: 'ok', salida: 'ba', ajuste: 'in', devolucion: 'mu' }
+
+const coloresResponsable = ['#1E7A62', '#2C6DB0', '#8F5B00', '#5B3E96', '#14323A']
+function colorDe(nombre: string) {
+  return coloresResponsable[[...nombre].reduce((s, ch) => s + ch.charCodeAt(0), 0) % coloresResponsable.length]
+}
 
 export default function Historial() {
   const db = api.useDb()
@@ -33,60 +37,96 @@ export default function Historial() {
 
   return (
     <>
-      <Encabezado titulo="Historial" descripcion="Todos los movimientos de la farmacia. Ningún movimiento se modifica ni se borra." />
-      <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
-        <TextField select size="small" label="Producto" value={productoId} onChange={(e) => setProductoId(e.target.value)} sx={{ minWidth: 200 }}>
-          <MenuItem value="">Todos</MenuItem>
-          {db.productos.map((p) => <MenuItem key={p.id} value={p.id}>{p.nombreComercial}</MenuItem>)}
-        </TextField>
-        <TextField type="date" size="small" label="Desde" value={desde} onChange={(e) => setDesde(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-        <TextField type="date" size="small" label="Hasta" value={hasta} onChange={(e) => setHasta(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-        <TextField select size="small" label="Usuario" value={usuarioId} onChange={(e) => setUsuarioId(e.target.value)} sx={{ minWidth: 180 }}>
-          <MenuItem value="">Todos</MenuItem>
-          {db.usuarios.map((u) => <MenuItem key={u.id} value={u.id}>{u.nombre}</MenuItem>)}
-        </TextField>
-        <TextField select size="small" label="Tipo" value={tipo} onChange={(e) => setTipo(e.target.value as TipoMovimiento | '')} sx={{ minWidth: 150 }}>
-          <MenuItem value="">Todos</MenuItem>
-          {Object.entries(api.etiquetaMovimiento).map(([k, v]) => <MenuItem key={k} value={k}>{v}</MenuItem>)}
-        </TextField>
-        <Button onClick={limpiar}>Limpiar filtros</Button>
-      </Box>
+      <div className="hd">
+        <div>
+          <h1>Historial</h1>
+          <p>Todos los movimientos de la farmacia. Ningún movimiento se modifica ni se borra.</p>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <label className="b s sm" style={{ gap: 7 }}>
+          <IcLista size={15} />
+          Producto:
+          <select value={productoId} onChange={(e) => setProductoId(e.target.value)} className="selbtn">
+            <option value="">Todos</option>
+            {db.productos.map((p) => <option key={p.id} value={p.id}>{p.nombreComercial}</option>)}
+          </select>
+        </label>
+
+        <span className="b s sm" style={{ gap: 7 }}>
+          <IcCalendario size={15} />
+          <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} className="selbtn" />
+          –
+          <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} className="selbtn" />
+        </span>
+
+        <label className="b g sm" style={{ gap: 7 }}>
+          Usuario
+          <select value={usuarioId} onChange={(e) => setUsuarioId(e.target.value)} className="selbtn">
+            <option value="">Todos</option>
+            {db.usuarios.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
+          </select>
+        </label>
+
+        <label className="b g sm" style={{ gap: 7 }}>
+          Motivo
+          <select value={tipo} onChange={(e) => setTipo(e.target.value as TipoMovimiento | '')} className="selbtn">
+            <option value="">Todos</option>
+            {Object.entries(api.etiquetaMovimiento).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </label>
+
+        <button type="button" className="b g sm" style={{ color: 'var(--pr)' }} onClick={limpiar}>Limpiar filtros</button>
+      </div>
+
       <Indicadores
         items={[
-          { etiqueta: 'Entradas', valor: `+${suma('entrada')}`, tono: 'ok' },
-          { etiqueta: 'Salidas', valor: `−${-suma('salida')}`, tono: 'ba' },
-          { etiqueta: 'Ajustes', valor: api.textoCantidad(suma('ajuste')) },
-          { etiqueta: 'Devoluciones', valor: `−${-suma('devolucion')}` },
+          { etiqueta: 'Entradas', valor: <span className="pos">+{suma('entrada')}</span> },
+          { etiqueta: 'Salidas', valor: <span className="neg">−{-suma('salida')}</span> },
+          { etiqueta: 'Ajustes', valor: <span style={{ color: 'var(--in)' }}>{api.textoCantidad(suma('ajuste'))}</span> },
+          { etiqueta: 'Devoluciones', valor: <span className="neg">−{-suma('devolucion')}</span> },
           { etiqueta: 'Saldo actual', valor: saldoActual },
         ]}
       />
+
       <Panel sinPadding>
-        <Box sx={{ overflowX: 'auto' }}>
-          <Table>
-            <TableHead>
-              <TableRow><TableCell>Fecha y hora</TableCell><TableCell>Tipo</TableCell><TableCell>Producto</TableCell><TableCell>Lote</TableCell><TableCell align="right">Cajas</TableCell><TableCell align="right">Saldo lote</TableCell><TableCell>Motivo o soporte</TableCell><TableCell>Responsable</TableCell></TableRow>
-            </TableHead>
-            <TableBody>
+        <div className="tbl">
+          <table className="tarj">
+            <thead>
+              <tr>
+                <th>Fecha y hora</th><th>Tipo</th><th>Producto</th><th>Lote</th>
+                <th className="r">Cajas</th><th className="r">Saldo lote</th><th>Motivo o soporte</th><th>Responsable</th>
+              </tr>
+            </thead>
+            <tbody>
               {lista.map((m) => {
                 const l = api.lote(m.loteId)
+                const quien = api.usuario(m.usuarioId)?.nombre ?? '—'
                 return (
-                  <TableRow key={m.id}>
-                    <TableCell>{fechaHora(m.fecha)}</TableCell>
-                    <TableCell><Tag tono={tonoTipo[m.tipo]}>{api.etiquetaMovimiento[m.tipo]}</Tag></TableCell>
-                    <TableCell>{api.producto(l.productoId).nombreComercial}</TableCell>
-                    <TableCell><Mono>{l.codigo}</Mono></TableCell>
-                    <TableCell align="right"><Cantidad n={m.cantidad} /></TableCell>
-                    <TableCell align="right">{m.saldoLote}</TableCell>
-                    <TableCell>{[m.motivo, m.documento].filter(Boolean).join(' · ')}</TableCell>
-                    <TableCell>{api.usuario(m.usuarioId)?.nombre}</TableCell>
-                  </TableRow>
+                  <tr key={m.id}>
+                    <td className="mu">{fechaHora(m.fecha)}</td>
+                    <td className="tipo"><Tag tono={tonoTipo[m.tipo]}>{api.etiquetaMovimiento[m.tipo]}</Tag></td>
+                    <td className="full" style={{ fontWeight: 500 }}>{api.producto(l.productoId).nombreComercial}</td>
+                    <td className="mono" data-label="Lote">{l.codigo}</td>
+                    <td className="r" data-label="Cajas"><Cantidad n={m.cantidad} /></td>
+                    <td className="r" data-label="Saldo lote">{m.saldoLote}</td>
+                    <td className="full" data-label="Motivo o soporte">{[m.motivo, m.documento].filter(Boolean).join(' · ')}</td>
+                    <td>
+                      <div className="whs">
+                        <span style={{ background: colorDe(quien) }}>{iniciales(quien)}</span>{quien}
+                      </div>
+                    </td>
+                  </tr>
                 )
               })}
-            </TableBody>
-          </Table>
+            </tbody>
+          </table>
           {lista.length === 0 && <Vacio>No hay movimientos con estos filtros.</Vacio>}
-        </Box>
-        <Typography sx={{ px: 2.25, py: 1.25, fontSize: 12.5, color: c.mu, borderTop: `1px solid ${c.bd2}` }}>{lista.length} movimientos</Typography>
+        </div>
+        <div className="mu" style={{ padding: '10px 16px', fontSize: 12.5, borderTop: '1px solid var(--bd2)' }}>
+          {lista.length} {lista.length === 1 ? 'movimiento' : 'movimientos'}
+        </div>
       </Panel>
     </>
   )
