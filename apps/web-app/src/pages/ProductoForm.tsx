@@ -1,13 +1,92 @@
 import { useRef, useState, type ChangeEvent, type CSSProperties } from 'react'
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
 import FotoProducto from '../components/FotoProducto'
+import EscanerCamara from '../components/EscanerCamara'
 import * as api from '../api/store'
-import { ApiError, type ItemCatalogo, type MotivoApagado, type PrincipioEnProducto, type UnidadContenido } from '../api/types'
+import { ApiError, type DatosProductoAnalizado, type EvidenciaReconocimiento, type ItemCatalogo, type MotivoApagado, type PrincipioEnProducto, type UnidadContenido } from '../api/types'
 import { Panel, Tile } from '../components/ui'
 import { IcAlerta, IcBasura, IcCamara, IcMas, IcSubir } from '../components/iconos'
 import { cop, miles } from '../utils/formato'
+import {
+  cambiosFormularioOCR,
+  puedeGuardarTrasOCR,
+  principiosFormularioOCR,
+} from './producto-ocr-state'
 
 const unidades = ['mg', 'g', 'mcg', 'ml', 'mg/5 ml', 'UI', '%']
+const MAX_FOTO_OCR = 2 * 1024 * 1024
+const MAX_TOTAL_OCR = 3 * 1024 * 1024
+const LADO_OCR = 1280
+
+function comprimirFotoOCR(archivo: File, calidad = 0.8, lado = LADO_OCR): Promise<File> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(archivo)
+    const img = new Image()
+    img.onload = () => {
+      const escala = Math.min(1, lado / Math.max(img.width, img.height))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.round(img.width * escala)
+      canvas.height = Math.round(img.height * escala)
+      const contexto = canvas.getContext('2d')
+      if (!contexto) {
+        URL.revokeObjectURL(url)
+        reject(new Error('No se pudo preparar la foto.'))
+        return
+      }
+      contexto.fillStyle = '#fff'
+      contexto.fillRect(0, 0, canvas.width, canvas.height)
+      contexto.drawImage(img, 0, 0, canvas.width, canvas.height)
+      URL.revokeObjectURL(url)
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          reject(new Error('No se pudo comprimir la foto.'))
+          return
+        }
+        resolve(new File([blob], archivo.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' }))
+      }, 'image/jpeg', calidad)
+    }
+    img.onerror = () => {
+      URL.revokeObjectURL(url)
+      reject(new Error('No se pudo leer la foto. Elige un archivo JPEG o PNG.'))
+    }
+    img.src = url
+  })
+}
+
+async function prepararFotosOCR(archivos: File[]): Promise<File[]> {
+  for (const archivo of archivos) {
+    const extensionPermitida = /\.(jpe?g|png)$/i.test(archivo.name)
+    if (!['image/jpeg', 'image/png'].includes(archivo.type) && !(archivo.type === '' && extensionPermitida)) {
+      throw new Error('Formato no compatible. Toma la foto en JPEG o elige una imagen JPEG/PNG.')
+    }
+  }
+  let fotos = await Promise.all(archivos.map((archivo) => comprimirFotoOCR(archivo)))
+  if (fotos.some((foto) => foto.size > MAX_FOTO_OCR) || fotos.reduce((total, foto) => total + foto.size, 0) > MAX_TOTAL_OCR) {
+    fotos = await Promise.all(archivos.map((archivo) => comprimirFotoOCR(archivo, 0.65, 1120)))
+  }
+  if (fotos.some((foto) => foto.size > MAX_FOTO_OCR) || fotos.reduce((total, foto) => total + foto.size, 0) > MAX_TOTAL_OCR) {
+    throw new Error('Las fotos siguen pesando demasiado. Toma imágenes más claras y con menos fondo.')
+  }
+  return fotos
+}
+
+function NotaEvidencia({ etiqueta, dato, revisado }: {
+  etiqueta: string
+  dato: EvidenciaReconocimiento<unknown>
+  revisado: boolean
+}) {
+  return (
+    <div className={`ocr-evidencia ${dato.valor === null ? 'sin-dato' : ''}`}>
+      <b>{etiqueta}</b>
+      <span>{dato.valor === null ? 'No reconocido' : `Leído: ${dato.texto_original || String(dato.valor)}`}</span>
+      <small>
+        {dato.valor === null
+          ? 'Completa este campo manualmente.'
+          : `${dato.fuente === 'codigo_barras' ? 'Código de barras' : dato.fuente === 'catalogo' ? 'Coincidencia exacta de catálogo' : 'OCR'} · ${revisado ? 'Revisado por el usuario' : 'Pendiente de revisión'}${dato.confianza === null ? '' : ` · confianza OCR ${Math.round(dato.confianza * 100)}%`}`}
+      </small>
+    </div>
+  )
+}
 
 export default function ProductoForm() {
   const { id } = useParams()
@@ -20,19 +99,28 @@ export default function ProductoForm() {
     formaId: existente?.formaId ?? '',
     presentacionId: existente?.presentacionId ?? '',
     contenido: existente ? String(existente.contenido) : '',
-    contenidoUnidad: existente?.contenidoUnidad ?? ('und' as UnidadContenido),
+    contenidoUnidad: (existente?.contenidoUnidad ?? 'und') as UnidadContenido | null,
     laboratorio: existente?.laboratorio ?? '',
     registroInvima: existente?.registroInvima ?? '',
     ean: existente?.ean ?? '',
     stockMinimo: String(existente?.stockMinimo ?? db.configuracion.stockMinimoDefecto),
     precioVenta: existente ? String(existente.precioVenta) : '',
-    invimaVigente: existente?.invimaVigente ?? true,
+    invimaVigente: existente?.invimaVigente ?? null,
     aLaVenta: existente?.aLaVenta ?? true,
     motivoApagado: (existente?.motivoApagado ?? 'retiro_laboratorio') as MotivoApagado,
   }))
   const [principios, setPrincipios] = useState<PrincipioEnProducto[]>(existente?.principios ?? [{ nombre: '', concentracion: 0, unidad: 'mg' }])
   const [error, setError] = useState<string | null>(null)
   const [imagen, setImagen] = useState<string | null>(existente?.imagenUrl ?? null)
+  const [fotosOCR, setFotosOCR] = useState<File[]>([])
+  const [analisisOCR, setAnalisisOCR] = useState<DatosProductoAnalizado | null>(null)
+  const [errorOCR, setErrorOCR] = useState<string | null>(null)
+  const [cargandoOCR, setCargandoOCR] = useState(false)
+  const [revisadoOCR, setRevisadoOCR] = useState(false)
+  const [codigoLeido, setCodigoLeido] = useState('')
+  const [escanerAbierto, setEscanerAbierto] = useState(false)
+  const archivosOCR = useRef<HTMLInputElement>(null)
+  const camaraOCR = useRef<HTMLInputElement>(null)
 
   if (id && !existente) {
     return (
@@ -43,15 +131,32 @@ export default function ProductoForm() {
     )
   }
 
-  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }))
+  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => {
+    setRevisadoOCR(false)
+    setF((x) => ({ ...x, [k]: v }))
+  }
+  const cambiarRegistroInvima = (valor: string) => {
+    setRevisadoOCR(false)
+    setF((actual) => ({
+      ...actual,
+      registroInvima: valor,
+      ...(actual.registroInvima.trim().toUpperCase() !== valor.trim().toUpperCase()
+        ? { invimaVigente: null }
+        : {}),
+    }))
+  }
   const eanDuplicado = f.ean.length >= 8 && db.productos.some((p) => api.mismoEan(p.ean, f.ean) && p.id !== id)
-  const eanCorto = !!f.ean && f.ean.length < 8
+  const eanCorto = f.ean.length < 8
   const principiosOk = principios.length > 0 && principios.every((p) => p.nombre.trim() && p.concentracion > 0)
-  const presentacionOk = !!f.formaId && !!f.presentacionId && Number(f.contenido) > 0
-  const listo = principiosOk && presentacionOk && !eanDuplicado && !eanCorto && !!f.nombreComercial.trim()
+  const presentacionOk = !!f.formaId && !!f.presentacionId && Number(f.contenido) > 0 && !!f.contenidoUnidad
+  const datosValidos = principiosOk && presentacionOk && !eanDuplicado && !eanCorto && !!f.nombreComercial.trim() && f.invimaVigente !== null
+  const listo = puedeGuardarTrasOCR(datosValidos, analisisOCR !== null, revisadoOCR)
+  const sugerenciasPrincipios = analisisOCR?.relaciones_catalogo.principios_activos
+    .map((relacion) => relacion.sugerencia)
+    .filter((sugerencia): sugerencia is string => !!sugerencia) ?? []
 
   const guardar = async () => {
-    if (!listo) return
+    if (!listo || f.invimaVigente === null || f.contenidoUnidad === null) return
     setError(null)
     const datos = {
       nombreComercial: f.nombreComercial.trim(),
@@ -79,20 +184,147 @@ export default function ProductoForm() {
     }
   }
 
+  const seleccionarFotosOCR = async (evento: ChangeEvent<HTMLInputElement>) => {
+    const seleccionadas = Array.from(evento.currentTarget.files ?? [])
+    evento.currentTarget.value = ''
+    if (!seleccionadas.length) return
+    if (seleccionadas.length + fotosOCR.length > 2) {
+      setErrorOCR('Puedes analizar una o dos fotos.')
+      return
+    }
+    setErrorOCR(null)
+    try {
+      const preparadas = await prepararFotosOCR([...fotosOCR, ...seleccionadas])
+      setFotosOCR(preparadas)
+      setAnalisisOCR(null)
+      setRevisadoOCR(false)
+    } catch (e) {
+      setErrorOCR((e as Error).message)
+    }
+  }
+
+  const analizarCaja = async () => {
+    if (!fotosOCR.length) {
+      setErrorOCR('Toma o elige una foto de la caja para continuar.')
+      return
+    }
+    setCargandoOCR(true)
+    setErrorOCR(null)
+    setAnalisisOCR(null)
+    setRevisadoOCR(false)
+    try {
+      const codigo = codigoLeido || (/^\d{8,14}$/.test(f.ean) ? f.ean : undefined)
+      const resultado = await api.analizarFotosProducto(fotosOCR, codigo)
+      setAnalisisOCR(resultado)
+      setF((actual) => ({
+        ...actual,
+        ...cambiosFormularioOCR(actual, resultado, !!existente),
+      }))
+      setPrincipios((actuales) =>
+        principiosFormularioOCR(actuales, resultado, !!existente),
+      )
+    } catch (e) {
+      setErrorOCR((e as ApiError).message)
+    } finally {
+      setCargandoOCR(false)
+    }
+  }
+
+  const quitarFotoOCR = (indice: number) => {
+    setFotosOCR((actuales) => actuales.filter((_, i) => i !== indice))
+    setAnalisisOCR(null)
+    setRevisadoOCR(false)
+  }
+
   return (
     <>
       <div className="hd">
         <div>
           <h1>{existente ? `Editar ${existente.nombreComercial}` : 'Nuevo producto'}</h1>
-          <p>Los campos con datos del registro INVIMA deben coincidir con la caja.</p>
+          <p>El registro impreso no confirma por sí solo su vigencia sanitaria.</p>
         </div>
       </div>
 
       <div className="col2" style={{ '--c1': '1.7fr' } as CSSProperties}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
+          <Panel titulo="Escanear caja" subtitulo="El reconocimiento sugiere datos; revisa y corrige todo antes de guardar.">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button type="button" className="b p lg" onClick={() => camaraOCR.current?.click()}><IcCamara size={16} />Tomar foto</button>
+                <button type="button" className="b s lg" onClick={() => archivosOCR.current?.click()}><IcSubir size={16} />Elegir fotos</button>
+                <button type="button" className={`b lg ${fotosOCR.length && !cargandoOCR ? 's' : 'off'}`} disabled={!fotosOCR.length || cargandoOCR} onClick={() => void analizarCaja()}>
+                  {cargandoOCR ? 'Analizando…' : 'Analizar caja'}
+                </button>
+                <input ref={camaraOCR} type="file" accept="image/jpeg,image/png" capture="environment" hidden onChange={(e) => void seleccionarFotosOCR(e)} />
+                <input ref={archivosOCR} type="file" accept="image/jpeg,image/png" multiple hidden onChange={(e) => void seleccionarFotosOCR(e)} />
+              </div>
+              <div className="mu" style={{ fontSize: 12.5 }}>1 o 2 fotos JPEG/PNG. Se reducen a un máximo de 1280 px y 3 MB en total antes de enviarlas.</div>
+              {fotosOCR.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {fotosOCR.map((foto, i) => (
+                    <div key={`${foto.name}-${i}`} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span className="t mu">{foto.name} · {(foto.size / 1024).toFixed(0)} KB</span>
+                      <button type="button" className="b g sm" aria-label={`Quitar foto ${foto.name}`} onClick={() => quitarFotoOCR(i)}>Quitar</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {errorOCR && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{errorOCR}</span></div>}
+              {analisisOCR && (
+                <>
+                  <div role="status" className="msg in">
+                    <span>Resultado de Gemini (Google AI Studio). No se ha guardado ningún producto. Confirma los datos contra el empaque y consulta una fuente oficial para la vigencia INVIMA.</span>
+                  </div>
+                  {existente && (
+                    <div role="status" className="msg wa">
+                      <span>En edición se conservan los valores sin evidencia OCR y los principios activos existentes no se reemplazan automáticamente. Revisa y edita los campos necesarios.</span>
+                    </div>
+                  )}
+                  <div className="ocr-evidencias">
+                    <NotaEvidencia etiqueta="Nombre comercial" dato={analisisOCR.evidencia_campos.nombre_comercial} revisado={revisadoOCR} />
+                    <NotaEvidencia etiqueta="Forma farmacéutica" dato={analisisOCR.evidencia_campos.forma_farmaceutica} revisado={revisadoOCR} />
+                    <NotaEvidencia etiqueta="Presentación" dato={analisisOCR.evidencia_campos.presentacion} revisado={revisadoOCR} />
+                    <NotaEvidencia etiqueta="Contenido" dato={analisisOCR.evidencia_campos.contenido} revisado={revisadoOCR} />
+                    <NotaEvidencia etiqueta="Unidad de contenido" dato={analisisOCR.evidencia_campos.contenido_unidad} revisado={revisadoOCR} />
+                    <NotaEvidencia etiqueta="Laboratorio" dato={analisisOCR.evidencia_campos.laboratorio} revisado={revisadoOCR} />
+                    <NotaEvidencia etiqueta="Registro INVIMA (texto impreso, no vigencia)" dato={analisisOCR.evidencia_campos.registro_invima} revisado={revisadoOCR} />
+                    <NotaEvidencia etiqueta="Código EAN/GTIN" dato={analisisOCR.evidencia_campos.ean} revisado={revisadoOCR} />
+                    {analisisOCR.evidencia_campos.principios_activos.map((dato, i) => (
+                      <NotaEvidencia key={`principio-${i}`} etiqueta={`Principio activo ${i + 1}`} dato={dato} revisado={revisadoOCR} />
+                    ))}
+                  </div>
+                  {(analisisOCR.relaciones_catalogo.forma_farmaceutica.sugerencia || analisisOCR.relaciones_catalogo.presentacion.sugerencia) && (
+                    <div className="msg wa">
+                      <span>
+                        Sugerencias para elegir o crear manualmente:
+                        {analisisOCR.relaciones_catalogo.forma_farmaceutica.sugerencia && ` forma «${analisisOCR.relaciones_catalogo.forma_farmaceutica.sugerencia}»`}
+                        {analisisOCR.relaciones_catalogo.presentacion.sugerencia && ` · presentación «${analisisOCR.relaciones_catalogo.presentacion.sugerencia}»`}
+                      </span>
+                    </div>
+                  )}
+                  {sugerenciasPrincipios.length > 0 && (
+                    <div className="msg wa">
+                      <span>
+                        Principios activos sugeridos como texto OCR, sin coincidencia exacta en catálogo: {sugerenciasPrincipios.join(', ')}. Confirma su identidad antes de guardar o crear una entrada de catálogo.
+                      </span>
+                    </div>
+                  )}
+                  <label className="ocr-confirmacion">
+                    <input type="checkbox" checked={revisadoOCR} onChange={(e) => setRevisadoOCR(e.target.checked)} />
+                    Revisé los textos reconocidos contra la caja. Esto no verifica la vigencia legal del registro INVIMA.
+                  </label>
+                  <details>
+                    <summary className="b g sm">Ver texto OCR original</summary>
+                    <div className="ocr-texto">{analisisOCR.ocr.fotos.map((foto, i) => <p key={`texto-${i}`}>{foto.texto || 'Sin texto reconocido en esta foto.'}</p>)}</div>
+                  </details>
+                </>
+              )}
+            </div>
+          </Panel>
+
           <Panel titulo="Datos del producto">
             <div className="g2">
-              <label className="fl">
+              <label className={`fl ${analisisOCR?.evidencia_campos.nombre_comercial.valor !== null && analisisOCR ? 'ocr-reconocido' : ''}`}>
                 Nombre comercial
                 <input type="text" value={f.nombreComercial} onChange={(e) => set('nombreComercial', e.target.value)} />
               </label>
@@ -103,7 +335,13 @@ export default function ProductoForm() {
                 cambiar={(v) => set('formaId', v)}
                 crear={api.crearForma}
                 ejemplo="Óvulo, gotas, gel…"
+                reconocido={!!analisisOCR?.evidencia_campos.forma_farmaceutica.valor}
               />
+              {analisisOCR?.relaciones_catalogo.forma_farmaceutica.sugerencia && (
+                <span className="h" style={{ gridColumn: '1 / -1' }}>
+                  Sugerencia OCR: {analisisOCR.relaciones_catalogo.forma_farmaceutica.sugerencia}. Elige una coincidencia o crea una forma.
+                </span>
+              )}
               <div className="fl" style={{ gridColumn: '1 / -1' }}>
                 Presentación
                 <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', flexWrap: 'wrap' }}>
@@ -116,30 +354,34 @@ export default function ProductoForm() {
                       cambiar={(v) => set('presentacionId', v)}
                       crear={api.crearPresentacion}
                       ejemplo="Estuche, pote, bolsa…"
+                      reconocido={!!analisisOCR?.evidencia_campos.presentacion.valor}
                     />
                   </div>
                   <span className="por" style={{ alignSelf: 'center', color: 'var(--mu)' }}>x</span>
-                  <input type="text" inputMode="numeric" aria-label="Cantidad que trae" placeholder="10" value={f.contenido} onChange={(e) => set('contenido', e.target.value.replace(/\D/g, ''))} style={{ width: 90 }} />
-                  <select aria-label="Unidad de la cantidad" value={f.contenidoUnidad} onChange={(e) => set('contenidoUnidad', e.target.value as UnidadContenido)} style={{ width: 130 }}>
+                  <input className={analisisOCR?.evidencia_campos.contenido.valor !== null && analisisOCR ? 'ocr-reconocido' : ''} type="text" inputMode="numeric" aria-label="Cantidad que trae" placeholder="10" value={f.contenido} onChange={(e) => set('contenido', e.target.value.replace(/\D/g, ''))} style={{ width: 90 }} />
+                  <select className={analisisOCR?.evidencia_campos.contenido_unidad.valor !== null && analisisOCR ? 'ocr-reconocido' : ''} aria-label="Unidad de la cantidad" value={f.contenidoUnidad ?? ''} onChange={(e) => set('contenidoUnidad', (e.target.value || null) as UnidadContenido | null)} style={{ width: 130 }}>
+                    <option value="">Elige unidad</option>
                     <option value="und">unidades</option>
                     <option value="ml">ml</option>
                     <option value="g">g</option>
                   </select>
                 </div>
                 <span className="h">Por ejemplo: Caja x 30 unidades, Frasco x 120 ml.</span>
+                {analisisOCR?.relaciones_catalogo.presentacion.sugerencia && <span className="h">Sugerencia OCR: {analisisOCR.relaciones_catalogo.presentacion.sugerencia}. Elige una coincidencia o crea una presentación.</span>}
               </div>
-              <label className="fl">
+              <label className={`fl ${analisisOCR?.evidencia_campos.laboratorio.valor !== null && analisisOCR ? 'ocr-reconocido' : ''}`}>
                 Laboratorio
                 <input type="text" value={f.laboratorio} onChange={(e) => set('laboratorio', e.target.value)} />
               </label>
-              <label className="fl">
+              <label className={`fl ${analisisOCR?.evidencia_campos.registro_invima.valor !== null && analisisOCR ? 'ocr-reconocido' : ''}`}>
                 Registro sanitario INVIMA
-                <input className="mono" type="text" placeholder="2020M-0045678" value={f.registroInvima} onChange={(e) => set('registroInvima', e.target.value.toUpperCase())} />
+                <input className="mono" type="text" placeholder="2020M-0045678" value={f.registroInvima} onChange={(e) => cambiarRegistroInvima(e.target.value.toUpperCase())} />
               </label>
-              <label className={eanDuplicado || eanCorto ? 'fl err' : 'fl'}>
+              <label className={`${eanDuplicado || eanCorto ? 'fl err' : 'fl'} ${analisisOCR?.evidencia_campos.ean.valor !== null && analisisOCR ? 'ocr-reconocido' : ''}`}>
                 Código de barras de la caja (EAN)
-                <input className="mono" type="text" inputMode="numeric" value={f.ean} onChange={(e) => set('ean', e.target.value.replace(/\D/g, '').slice(0, 14))} />
-                <span className="h">{eanDuplicado ? 'Ya existe un producto con este código' : 'Escanéalo con el lector o escríbelo (8 a 14 dígitos)'}</span>
+                <input className="mono" type="text" inputMode="numeric" value={f.ean} onChange={(e) => { setCodigoLeido(''); set('ean', e.target.value.replace(/\D/g, '').slice(0, 14)) }} />
+                <span className="h">{eanDuplicado ? 'Ya existe un producto con este código' : eanCorto ? 'Ingresa un código EAN/GTIN de 8 a 14 dígitos.' : 'Escanéalo con el lector o escríbelo (8 a 14 dígitos)'}</span>
+                <button type="button" className="b s sm" style={{ alignSelf: 'flex-start' }} onClick={() => setEscanerAbierto(true)}><IcCamara size={14} />Escanear código</button>
               </label>
               <label className="fl">
                 Stock mínimo (cajas disponibles)
@@ -154,22 +396,21 @@ export default function ProductoForm() {
             </div>
           </Panel>
 
-          <Panel titulo="Estado para la venta" subtitulo="Si alguno está apagado, el producto no se puede vender.">
+          <Panel titulo="Estado para la venta" subtitulo="La vigencia INVIMA debe verificarse en una fuente oficial.">
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
-                <button
-                  type="button" role="switch" aria-checked={f.invimaVigente} aria-label="Registro INVIMA vigente"
-                  className={f.invimaVigente ? 'tg on' : 'tg no'} style={{ marginTop: 2 }}
-                  onClick={() => set('invimaVigente', !f.invimaVigente)}
-                />
-                <div style={{ flex: 1 }}>
-                  <b style={{ fontWeight: 500 }}>Registro INVIMA vigente</b>
-                  <div className="mu" style={{ fontSize: 12.5 }}>
-                    {f.invimaVigente ? 'Coincide con la caja y sigue vigente.' : 'No vigente: no se puede vender.'}
-                  </div>
-                </div>
-                <span className={f.invimaVigente ? 't ok' : 't ba'}>{f.invimaVigente ? 'Vigente' : 'No vigente'}</span>
-              </div>
+              <label className="fl" style={{ maxWidth: 420 }}>
+                Estado de vigencia del registro INVIMA
+                <select
+                  aria-label="Estado de vigencia del registro INVIMA"
+                  value={f.invimaVigente === null ? 'pendiente' : f.invimaVigente ? 'vigente' : 'no_vigente'}
+                  onChange={(e) => set('invimaVigente', e.target.value === 'pendiente' ? null : e.target.value === 'vigente')}
+                >
+                  <option value="pendiente">Pendiente de consulta oficial</option>
+                  <option value="vigente">Vigente — consultado en fuente oficial</option>
+                  <option value="no_vigente">No vigente</option>
+                </select>
+                <span className="h">{f.invimaVigente === null ? 'No se puede guardar hasta verificar este estado.' : f.invimaVigente ? 'La selección fue confirmada por el usuario; el OCR no la valida.' : 'No vigente: el producto no se podrá vender.'}</span>
+              </label>
 
               <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
                 <button
@@ -204,17 +445,17 @@ export default function ProductoForm() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {principios.map((p, i) => (
                 <div key={i} style={{ display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-                  <label className="fl" style={{ flex: 3, minWidth: 160 }}>
+                  <label className={`fl ${analisisOCR?.evidencia_campos.principios_activos[i]?.valor !== null && analisisOCR?.evidencia_campos.principios_activos[i] ? 'ocr-reconocido' : ''}`} style={{ flex: 3, minWidth: 160 }}>
                     Principio activo
-                    <input type="text" value={p.nombre} onChange={(e) => setPrincipios((ps) => ps.map((x, j) => (j === i ? { ...x, nombre: e.target.value } : x)))} />
+                    <input type="text" value={p.nombre} onChange={(e) => { setRevisadoOCR(false); setPrincipios((ps) => ps.map((x, j) => (j === i ? { ...x, nombre: e.target.value } : x))) }} />
                   </label>
-                  <label className="fl" style={{ flex: 1, minWidth: 90 }}>
+                  <label className={`fl ${analisisOCR?.evidencia_campos.principios_activos[i]?.valor !== null && analisisOCR?.evidencia_campos.principios_activos[i] ? 'ocr-reconocido' : ''}`} style={{ flex: 1, minWidth: 90 }}>
                     Concentración
-                    <input type="text" value={p.concentracion || ''} onChange={(e) => setPrincipios((ps) => ps.map((x, j) => (j === i ? { ...x, concentracion: Number(e.target.value.replace(',', '.')) || 0 } : x)))} />
+                    <input type="text" value={p.concentracion || ''} onChange={(e) => { setRevisadoOCR(false); setPrincipios((ps) => ps.map((x, j) => (j === i ? { ...x, concentracion: Number(e.target.value.replace(',', '.')) || 0 } : x))) }} />
                   </label>
-                  <label className="fl" style={{ flex: 1, minWidth: 90 }}>
+                  <label className={`fl ${analisisOCR?.evidencia_campos.principios_activos[i]?.valor !== null && analisisOCR?.evidencia_campos.principios_activos[i] ? 'ocr-reconocido' : ''}`} style={{ flex: 1, minWidth: 90 }}>
                     Unidad
-                    <select value={p.unidad} onChange={(e) => setPrincipios((ps) => ps.map((x, j) => (j === i ? { ...x, unidad: e.target.value } : x)))}>
+                    <select value={p.unidad} onChange={(e) => { setRevisadoOCR(false); setPrincipios((ps) => ps.map((x, j) => (j === i ? { ...x, unidad: e.target.value } : x))) }}>
                       {unidades.map((u) => <option key={u} value={u}>{u}</option>)}
                     </select>
                   </label>
@@ -222,7 +463,7 @@ export default function ProductoForm() {
                     type="button" className="ib" aria-label="Quitar principio activo"
                     style={{ borderColor: 'var(--bd)', height: 36, width: 36 }}
                     disabled={principios.length === 1}
-                    onClick={() => setPrincipios((ps) => ps.filter((_, j) => j !== i))}
+                    onClick={() => { setRevisadoOCR(false); setPrincipios((ps) => ps.filter((_, j) => j !== i)) }}
                   >
                     <IcBasura size={17} />
                   </button>
@@ -234,7 +475,7 @@ export default function ProductoForm() {
                   <span>Agrega al menos un principio activo con su concentración para poder guardar.</span>
                 </div>
               )}
-              <button type="button" className="b s" style={{ alignSelf: 'flex-start' }} onClick={() => setPrincipios((ps) => [...ps, { nombre: '', concentracion: 0, unidad: 'mg' }])}>
+              <button type="button" className="b s" style={{ alignSelf: 'flex-start' }} onClick={() => { setRevisadoOCR(false); setPrincipios((ps) => [...ps, { nombre: '', concentracion: 0, unidad: 'mg' }]) }}>
                 <IcMas size={15} />Agregar principio activo
               </button>
             </div>
@@ -249,7 +490,7 @@ export default function ProductoForm() {
                 : <Tile texto={f.nombreComercial || 'P'} />}
               <div>
                 <b>{f.nombreComercial || 'Nombre comercial'}</b>
-                <small>{db.formas.find((x) => x.id === f.formaId)?.nombre ?? 'Forma'} · {db.presentaciones.find((x) => x.id === f.presentacionId)?.nombre ?? 'Presentación'} x{f.contenido || '?'}{f.contenidoUnidad === 'und' ? '' : ' ' + f.contenidoUnidad} · {f.precioVenta ? cop(Number(f.precioVenta)) : '$0'}</small>
+                <small>{db.formas.find((x) => x.id === f.formaId)?.nombre ?? 'Forma'} · {db.presentaciones.find((x) => x.id === f.presentacionId)?.nombre ?? 'Presentación'} x{f.contenido || '?'}{f.contenidoUnidad && f.contenidoUnidad !== 'und' ? ' ' + f.contenidoUnidad : ''} · {f.precioVenta ? cop(Number(f.precioVenta)) : '$0'}</small>
               </div>
             </div>
             <div>
@@ -263,7 +504,7 @@ export default function ProductoForm() {
 
             {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
 
-            <button type="button" className={`b lg ${listo ? 'p' : 'off'}`} style={{ width: '100%' }} onClick={() => void guardar()}>Guardar producto</button>
+            <button type="button" className={`b lg ${listo ? 'p' : 'off'}`} style={{ width: '100%' }} disabled={!listo} onClick={() => void guardar()}>Guardar producto</button>
             <RouterLink className="b s lg" to="/catalogo" style={{ width: '100%' }}>Cancelar</RouterLink>
             {existente && existente.activo && (
               <button type="button" className="b g lg" style={{ width: '100%', color: 'var(--ba)' }} onClick={() => {
@@ -283,6 +524,21 @@ export default function ProductoForm() {
           </div>
         </Panel>
       </div>
+      {escanerAbierto && (
+        <EscanerCamara
+          cerrar={() => setEscanerAbierto(false)}
+          resumen="Cerrar cámara"
+          alLeer={(codigo) => {
+            if (!/^\d{8,14}$/.test(codigo)) {
+              return { ok: false, titulo: 'Código no compatible', detalle: 'Usa un EAN/GTIN de 8 a 14 dígitos.' }
+            }
+            setCodigoLeido(codigo)
+            set('ean', codigo)
+            setEscanerAbierto(false)
+            return { ok: true, titulo: 'Código leído', detalle: 'Se añadió al formulario.' }
+          }}
+        />
+      )}
     </>
   )
 }
@@ -290,7 +546,7 @@ export default function ProductoForm() {
 const NUEVA = '__nueva__'
 
 /** Lista desplegable que permite crear un valor nuevo sin salir del formulario. */
-function SelectorCatalogo({ etiqueta, lista, valor, cambiar, crear, ejemplo, oculta }: {
+function SelectorCatalogo({ etiqueta, lista, valor, cambiar, crear, ejemplo, oculta, reconocido }: {
   etiqueta: string
   lista: ItemCatalogo[]
   valor: string
@@ -298,6 +554,7 @@ function SelectorCatalogo({ etiqueta, lista, valor, cambiar, crear, ejemplo, ocu
   crear: (nombre: string) => Promise<ItemCatalogo>
   ejemplo: string
   oculta?: boolean
+  reconocido?: boolean
 }) {
   const [creando, setCreando] = useState(false)
   const [nombre, setNombre] = useState('')
@@ -332,6 +589,7 @@ function SelectorCatalogo({ etiqueta, lista, valor, cambiar, crear, ejemplo, ocu
     </div>
   ) : (
     <select
+      className={reconocido ? 'ocr-reconocido' : ''}
       aria-label={etiqueta}
       value={valor}
       onChange={(e) => (e.target.value === NUEVA ? setCreando(true) : cambiar(e.target.value))}

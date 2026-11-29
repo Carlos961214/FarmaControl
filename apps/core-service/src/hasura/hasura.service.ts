@@ -10,6 +10,10 @@ interface HasuraResponse<T> {
   errors?: { message: string; extensions?: { code?: string } }[];
 }
 
+export interface HasuraRequestOptions {
+  timeoutMs?: number;
+}
+
 /**
  * Único punto de acceso a Hasura. El HASURA_ADMIN_SECRET vive solo aquí (backend);
  * el frontend nunca habla con Hasura directamente.
@@ -23,19 +27,26 @@ export class HasuraService {
   async query<T>(
     query: string,
     variables: Record<string, unknown> = {},
+    options?: HasuraRequestOptions,
   ): Promise<T> {
     const url = this.config.getOrThrow<string>('HASURA_GRAPHQL_URL');
     const secret = this.config.getOrThrow<string>('HASURA_ADMIN_SECRET');
 
     let res: Response;
     try {
-      res = await fetch(url, {
+      const request: RequestInit = {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'x-hasura-admin-secret': secret,
         },
         body: JSON.stringify({ query, variables }),
+      };
+      if (options?.timeoutMs !== undefined) {
+        request.signal = AbortSignal.timeout(options.timeoutMs);
+      }
+      res = await fetch(url, {
+        ...request,
       });
     } catch (e) {
       this.logger.error(`No se pudo conectar con Hasura: ${String(e)}`);
@@ -61,9 +72,7 @@ export class HasuraService {
       );
     }
     if (!res.ok) {
-      throw new InternalServerErrorException(
-        `Hasura respondió ${res.status}.`,
-      );
+      throw new InternalServerErrorException(`Hasura respondió ${res.status}.`);
     }
     return body.data as T;
   }
@@ -72,7 +81,8 @@ export class HasuraService {
   mutate<T>(
     mutation: string,
     variables: Record<string, unknown> = {},
+    options?: HasuraRequestOptions,
   ): Promise<T> {
-    return this.query<T>(mutation, variables);
+    return this.query<T>(mutation, variables, options);
   }
 }

@@ -2,18 +2,56 @@ import {
   Body,
   Controller,
   Get,
+  HttpStatus,
   Param,
   Patch,
   Post,
   Query,
+  Req,
+  UploadedFiles,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import { ApiError } from '../common/api-error';
 import { Roles } from '../auth/auth.guards';
+import type { RequestConUsuario } from '../auth/auth.guards';
 import { CatalogService } from '../domain/catalog.service';
 import type { ProductoInput } from '../domain/catalog.service';
+import {
+  BoxVisionService,
+  MAX_FOTO_BYTES,
+  type FotoSubida,
+} from '../domain/box-vision.service';
 
 @Controller()
 export class CatalogController {
-  constructor(private readonly catalog: CatalogService) {}
+  constructor(
+    private readonly catalog: CatalogService,
+    private readonly vision: BoxVisionService,
+  ) {}
+
+  @Post('productos/analizar-fotos')
+  @Roles('regente', 'administrador')
+  @UseInterceptors(
+    FilesInterceptor('fotos', 2, {
+      limits: { files: 2, fileSize: MAX_FOTO_BYTES },
+    }),
+  )
+  analizarFotos(
+    @Body('codigoBarras') codigoBarras: string | undefined,
+    @UploadedFiles() fotos: FotoSubida[] | undefined,
+    @Req() request: RequestConUsuario,
+  ) {
+    const usuarioId = request.user?.sub;
+    if (!usuarioId) {
+      throw new ApiError(
+        HttpStatus.UNAUTHORIZED,
+        'NO_AUTENTICADO',
+        'Falta el token de sesión.',
+      );
+    }
+    return this.vision.analizar(usuarioId, fotos ?? [], codigoBarras);
+  }
 
   @Get('productos')
   @Roles('auxiliar', 'regente', 'administrador')
