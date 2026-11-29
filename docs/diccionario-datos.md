@@ -37,6 +37,24 @@ Una sola fila (`id = 1`) con los parámetros que edita el administrador.
 | id | uuid | No | gen_random_uuid() | Identificador |
 | nombre | text | No | | Nombre genérico en minúscula (p. ej. `acetaminofén`). Único |
 
+## forma_farmaceutica
+Lista de formas farmacéuticas. El regente agrega nuevas desde el formulario de producto; no se borran, se desactivan.
+
+| Campo | Tipo | Nulo | Por defecto | Descripción |
+|---|---|---|---|---|
+| id | uuid | No | gen_random_uuid() | Identificador |
+| nombre | text | No | | Tableta, Cápsula, Jarabe… Único sin distinguir mayúsculas |
+| activo | boolean | No | true | Falso = ya no aparece para productos nuevos |
+
+## presentacion
+Lista de empaques (Caja, Blíster, Frasco, Sobre, Tubo, Ampolla…). El regente agrega nuevos desde el formulario de producto.
+
+| Campo | Tipo | Nulo | Por defecto | Descripción |
+|---|---|---|---|---|
+| id | uuid | No | gen_random_uuid() | Identificador |
+| nombre | text | No | | Nombre del empaque. Único sin distinguir mayúsculas |
+| activo | boolean | No | true | Falso = ya no aparece para productos nuevos |
+
 ## producto
 Catálogo. Lo crea y edita el regente.
 
@@ -44,8 +62,10 @@ Catálogo. Lo crea y edita el regente.
 |---|---|---|---|---|
 | id | uuid | No | gen_random_uuid() | Identificador |
 | nombre_comercial | text | No | | Nombre en la caja |
-| forma_farmaceutica | text | No | | `tableta`, `capsula`, `jarabe`, `suspension`, `crema`, `inyectable`, `otra` |
-| presentacion | text | No | | Contenido de la caja, p. ej. `caja x30` |
+| forma_farmaceutica_id | uuid | No | | FK a `forma_farmaceutica` (Tableta, Cápsula, Jarabe…) |
+| presentacion_id | uuid | No | | FK a `presentacion`: el empaque (Caja, Blíster, Frasco…) |
+| contenido | integer | No | | Cuánto trae el empaque (> 0). Con `presentacion` forma «Caja x30» |
+| contenido_unidad | text | No | und | `und` (unidades), `ml` o `g` |
 | laboratorio | text | No | | Fabricante o titular |
 | registro_invima | text | No | | Número del registro sanitario |
 | invima_vigente | boolean | No | true | Interruptor «Registro INVIMA vigente». Falso bloquea la venta |

@@ -1,22 +1,20 @@
 import { useState } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
-import {
-  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Snackbar, Switch, Tab, Table, TableBody,
-  TableCell, TableHead, TableRow, Tabs, TextField, Typography,
-} from '@mui/material'
-import AddRounded from '@mui/icons-material/AddRounded'
-import { c } from '../theme'
+import { Dialog, DialogActions, DialogContent, DialogTitle, Snackbar } from '@mui/material'
+import FotoProducto from '../components/FotoProducto'
 import * as api from '../api/store'
-import { ApiError, type MotivoApagado, type Producto } from '../api/types'
 import { MOTIVOS_APAGADO } from '../api/store'
-import { Encabezado, Inicial, Mono, Panel, Tag, Vacio } from '../components/ui'
-import { cop } from '../utils/formato'
+import { ApiError, type MotivoApagado, type Producto } from '../api/types'
+import { Panel, Tile, Vacio } from '../components/ui'
+import { IcAlerta, IcLapiz, IcMas } from '../components/iconos'
+import { cop, miles } from '../utils/formato'
 
+type Filtro = 'activos' | 'apagados' | 'todos'
 
 export default function Catalogo() {
   const db = api.useDb()
   const nav = useNavigate()
-  const [filtro, setFiltro] = useState<'activos' | 'apagados' | 'todos'>('activos')
+  const [filtro, setFiltro] = useState<Filtro>('activos')
   const [apagar, setApagar] = useState<Producto | null>(null)
   const [motivo, setMotivo] = useState<MotivoApagado>('retiro_laboratorio')
   const [msg, setMsg] = useState<string | null>(null)
@@ -26,9 +24,9 @@ export default function Catalogo() {
   const lista = db.productos.filter((p) => (filtro === 'todos' ? true : filtro === 'apagados' ? p.activo && noVendible(p) : p.activo))
   const nOff = db.productos.filter((p) => p.activo && noVendible(p)).length
 
-  const intentar = (fn: () => void, ok: string) => {
+  const intentar = async (fn: () => Promise<unknown>, ok: string) => {
     try {
-      fn()
+      await fn()
       setMsg(ok)
     } catch (e) {
       setMsg((e as ApiError).message)
@@ -39,99 +37,179 @@ export default function Catalogo() {
     if (p.aLaVenta) {
       setMotivo('retiro_laboratorio')
       setApagar(p)
-    } else intentar(() => api.editarProducto(p.id, { aLaVenta: true }), `${p.nombreComercial} encendido para la venta.`)
+    } else void intentar(() => api.editarProducto(p.id, { aLaVenta: true }), `${p.nombreComercial} encendido para la venta.`)
   }
+
+  const pestanas: [Filtro, string, number | null][] = [
+    ['activos', 'Activos', null],
+    ['apagados', 'Apagados', nOff],
+    ['todos', 'Todos', db.productos.length],
+  ]
 
   return (
     <>
-      <Encabezado
-        titulo="Catálogo"
-        descripcion={`${db.productos.filter((p) => p.activo).length} productos activos. Aquí se fija el precio y se enciende o apaga cada producto para la venta.`}
-        acciones={<Button component={RouterLink} to="/catalogo/nuevo" variant="contained" startIcon={<AddRounded />}>Nuevo producto</Button>}
-      />
+      <div className="hd">
+        <div>
+          <h1>Catálogo</h1>
+          <p>{db.productos.filter((p) => p.activo).length} productos activos. Aquí se fija el precio y se enciende o apaga cada producto para la venta.</p>
+        </div>
+        <RouterLink className="b p" to="/catalogo/nuevo"><IcMas size={16} />Nuevo producto</RouterLink>
+      </div>
+
+      <div className="tabs">
+        {pestanas.map(([v, etiqueta, n]) => (
+          <button key={v} type="button" className={filtro === v ? 'on' : ''} onClick={() => setFiltro(v)}>
+            {etiqueta}{n !== null && <> <span className="mu num">{n}</span></>}
+          </button>
+        ))}
+      </div>
+
       <Panel sinPadding>
-        <Tabs value={filtro} onChange={(_, v) => setFiltro(v)} sx={{ px: 1, borderBottom: `1px solid ${c.bd2}`, minHeight: 44, '& .MuiTab-root': { minHeight: 44, fontSize: 13.5 } }}>
-          <Tab value="activos" label="Activos" />
-          <Tab value="apagados" label={`Apagados ${nOff}`} />
-          <Tab value="todos" label={`Todos ${db.productos.length}`} />
-        </Tabs>
-        <Box sx={{ overflowX: 'auto' }}>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell>Producto</TableCell><TableCell>Principios activos</TableCell><TableCell>Registro INVIMA</TableCell>
-                <TableCell>Código de barras</TableCell><TableCell align="right">Precio</TableCell><TableCell align="right">Cajas</TableCell><TableCell>A la venta</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
+        <div className="tbl">
+          <table className="tarj">
+            <thead>
+              <tr>
+                <th>Producto</th><th>Principios activos</th><th>Registro INVIMA</th><th>Código de barras</th>
+                <th className="r">Precio</th><th className="r">Cajas</th><th>A la venta</th><th />
+              </tr>
+            </thead>
+            <tbody>
               {lista.map((p) => (
-                <TableRow key={p.id} sx={{ opacity: p.activo ? 1 : 0.55 }}>
-                  <TableCell>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, cursor: 'pointer' }} onClick={() => nav(`/catalogo/${p.id}`)}>
-                      <Inicial texto={p.nombreComercial} />
-                      <Box>
-                        <Typography sx={{ fontWeight: 500, color: c.tx }}>{p.nombreComercial}</Typography>
-                        <Typography sx={{ fontSize: 12, color: c.mu }}>{p.formaFarmaceutica} · {p.presentacion}{!p.activo ? ' · desactivado' : ''}</Typography>
-                      </Box>
-                    </Box>
-                  </TableCell>
-                  <TableCell>{p.principios.map((x) => <Box key={x.nombre} sx={{ fontSize: 13 }}>{x.nombre} {String(x.concentracion).replace('.', ',')} {x.unidad}</Box>)}</TableCell>
-                  <TableCell>
-                    <Mono>{p.registroInvima}</Mono>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.25 }}>
-                      <Switch size="small" checked={p.invimaVigente} onChange={() => intentar(() => api.editarProducto(p.id, { invimaVigente: !p.invimaVigente }), `Registro INVIMA de ${p.nombreComercial} marcado como ${p.invimaVigente ? 'no vigente' : 'vigente'}.`)} slotProps={{ input: { 'aria-label': `Registro INVIMA vigente de ${p.nombreComercial}` } }} />
-                      {p.invimaVigente ? <Tag tono="ok">Vigente</Tag> : <Tag tono="ba">No vigente</Tag>}
-                    </Box>
-                  </TableCell>
-                  <TableCell><Mono>{p.ean}</Mono></TableCell>
-                  <TableCell align="right">
-                    <Button size="small" variant="text" onClick={() => setPrecio({ p, valor: String(p.precioVenta) })} sx={{ color: c.tx, fontWeight: 500 }}>{cop(p.precioVenta)}</Button>
-                  </TableCell>
-                  <TableCell align="right">{api.stock(p.id).total}</TableCell>
-                  <TableCell>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                      <Switch checked={p.aLaVenta} onChange={() => alternarVenta(p)} slotProps={{ input: { 'aria-label': `A la venta ${p.nombreComercial}` } }} />
-                      <Box>
-                        <Typography sx={{ fontSize: 13, fontWeight: 500, color: p.aLaVenta ? c.ok : c.ba }}>{p.aLaVenta ? 'Encendido' : 'Apagado'}</Typography>
-                        {!p.aLaVenta && p.motivoApagado && <Typography sx={{ fontSize: 11.5, color: c.mu }}>{MOTIVOS_APAGADO[p.motivoApagado]}</Typography>}
-                        {p.aLaVenta && !p.invimaVigente && <Typography sx={{ fontSize: 11.5, color: c.ba }}>No se vende: INVIMA</Typography>}
-                      </Box>
-                    </Box>
-                  </TableCell>
-                </TableRow>
+                <tr key={p.id} className={p.activo ? undefined : 'off'}>
+                  <td>
+                    <div className="pc">
+                      {p.imagenUrl
+                        ? <FotoProducto src={p.imagenUrl} nombre={p.nombreComercial} />
+                        : <Tile texto={p.nombreComercial} />}
+                      <div>
+                        <b>{p.nombreComercial}</b>
+                        <small>{api.nombreForma(p)} · {api.textoPresentacion(p)}{p.activo ? '' : ' · desactivado'}</small>
+                      </div>
+                    </div>
+                  </td>
+                  <td data-label="Principios activos" className="full">
+                    {p.principios.map((x) => (
+                      <span className="pi" key={x.nombre}>{x.nombre} {String(x.concentracion).replace('.', ',')} {x.unidad}</span>
+                    ))}
+                  </td>
+                  <td data-label="Registro INVIMA">
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      <span className="mono">{p.registroInvima}</span>
+                      <span className="tgl">
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={p.invimaVigente}
+                          aria-label={`Registro INVIMA vigente de ${p.nombreComercial}`}
+                          className={p.invimaVigente ? 'tg on' : 'tg no'}
+                          onClick={() => void intentar(
+                            () => api.editarProducto(p.id, { invimaVigente: !p.invimaVigente }),
+                            `Registro INVIMA de ${p.nombreComercial} marcado como ${p.invimaVigente ? 'no vigente' : 'vigente'}.`,
+                          )}
+                        />
+                        <span className={p.invimaVigente ? 'ok' : 'ba'}>{p.invimaVigente ? 'Vigente' : 'No vigente'}</span>
+                      </span>
+                    </div>
+                  </td>
+                  <td className="mono" data-label="Código de barras">{p.ean}</td>
+                  <td className="r num" data-label="Precio" style={{ fontWeight: 600 }}>
+                    <button type="button" className="lnk" style={{ color: 'var(--tx)', fontWeight: 600 }} onClick={() => setPrecio({ p, valor: String(p.precioVenta) })}>
+                      {cop(p.precioVenta)}
+                    </button>
+                  </td>
+                  <td className="r" data-label="Cajas">{api.stock(p.id).total}</td>
+                  <td data-label="A la venta">
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                      <span className="tgl">
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={p.aLaVenta}
+                          aria-label={`A la venta ${p.nombreComercial}`}
+                          className={p.aLaVenta ? 'tg on' : 'tg no'}
+                          onClick={() => alternarVenta(p)}
+                        />
+                        <span className={p.aLaVenta ? 'ok' : 'ba'}>{p.aLaVenta ? 'Encendido' : 'Apagado'}</span>
+                      </span>
+                      {!p.aLaVenta && p.motivoApagado && (
+                        <small className="mu" style={{ fontSize: 11.5, maxWidth: 170, whiteSpace: 'normal' }}>{MOTIVOS_APAGADO[p.motivoApagado]}</small>
+                      )}
+                      {p.aLaVenta && !p.invimaVigente && (
+                        <small style={{ fontSize: 11.5, color: 'var(--ba)', maxWidth: 170, whiteSpace: 'normal' }}>No se vende: INVIMA</small>
+                      )}
+                    </div>
+                  </td>
+                  <td className="r edit">
+                    <button type="button" className="ib" aria-label={`Editar ${p.nombreComercial}`} onClick={() => nav(`/catalogo/${p.id}`)}>
+                      <IcLapiz size={17} />
+                    </button>
+                  </td>
+                </tr>
               ))}
-            </TableBody>
-          </Table>
+            </tbody>
+          </table>
           {lista.length === 0 && <Vacio>No hay productos en esta vista.</Vacio>}
-        </Box>
+        </div>
       </Panel>
-      <Typography sx={{ fontSize: 12.5, color: c.mu }}>
-        Un producto apagado o con el registro INVIMA no vigente no se puede vender: al escanearlo, la pantalla de venta dice «no vender». Un producto con movimientos no se elimina: se desactiva y su historial se conserva.
-      </Typography>
+
+      <p className="mu" style={{ fontSize: 12.5 }}>
+        Un producto apagado o con el registro INVIMA no vigente no se puede vender: al escanearlo, la pantalla de venta dice «no vender».
+        Un producto con movimientos no se elimina: se desactiva y su historial se conserva.
+      </p>
 
       <Dialog open={!!apagar} onClose={() => setApagar(null)} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ fontSize: 17 }}>Apagar {apagar?.nombreComercial}</DialogTitle>
         <DialogContent>
-          <Typography sx={{ fontSize: 13.5, color: c.mu, mb: 2 }}>Apágalo cuando no se deba vender por un motivo distinto a la rotación.</Typography>
-          <TextField select fullWidth size="small" label="Motivo del apagado" value={motivo} onChange={(e) => setMotivo(e.target.value as MotivoApagado)}>
-            {Object.entries(MOTIVOS_APAGADO).map(([k, v]) => <MenuItem key={k} value={k}>{v}</MenuItem>)}
-          </TextField>
-          <Alert severity="warning" sx={{ mt: 2 }}>Se mostrará al vender: «Producto apagado: no vender».</Alert>
+          <p className="mu" style={{ fontSize: 13.5, marginBottom: 16 }}>Apágalo cuando no se deba vender por un motivo distinto a la rotación.</p>
+          <label className="fl">
+            Motivo del apagado
+            <select value={motivo} onChange={(e) => setMotivo(e.target.value as MotivoApagado)}>
+              {Object.entries(MOTIVOS_APAGADO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </label>
+          <div className="msg wa" style={{ marginTop: 16 }}>
+            <IcAlerta size={18} />
+            <span>Se mostrará al vender: «Producto apagado: no vender».</span>
+          </div>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setApagar(null)}>Cancelar</Button>
-          <Button color="error" variant="contained" onClick={() => { const p = apagar!; setApagar(null); intentar(() => api.editarProducto(p.id, { aLaVenta: false, motivoApagado: motivo }), `${p.nombreComercial} apagado para la venta.`) }}>Apagar</Button>
+          <button type="button" className="b s" onClick={() => setApagar(null)}>Cancelar</button>
+          <button
+            type="button"
+            className="b d"
+            onClick={() => {
+              const p = apagar!
+              setApagar(null)
+              void intentar(() => api.editarProducto(p.id, { aLaVenta: false, motivoApagado: motivo }), `${p.nombreComercial} apagado para la venta.`)
+            }}
+          >
+            Apagar
+          </button>
         </DialogActions>
       </Dialog>
 
       <Dialog open={!!precio} onClose={() => setPrecio(null)} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ fontSize: 17 }}>Precio de {precio?.p.nombreComercial}</DialogTitle>
         <DialogContent>
-          <TextField autoFocus fullWidth size="small" label="Precio de venta por caja" helperText="IVA incluido. Es el precio que sale al vender." value={precio?.valor ?? ''} onChange={(e) => precio && setPrecio({ ...precio, valor: e.target.value.replace(/\D/g, '') })} sx={{ mt: 1 }} />
+          <label className="fl">
+            Precio de venta por caja
+            <input autoFocus value={miles(precio?.valor ?? '')} inputMode="numeric" onChange={(e) => precio && setPrecio({ ...precio, valor: e.target.value.replace(/\D/g, '') })} />
+            <span className="h">IVA incluido. Es el precio que sale al vender.</span>
+          </label>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setPrecio(null)}>Cancelar</Button>
-          <Button variant="contained" onClick={() => { const pr = precio!; setPrecio(null); intentar(() => api.editarProducto(pr.p.id, { precioVenta: Number(pr.valor) }), `Precio de ${pr.p.nombreComercial} actualizado a ${cop(Number(pr.valor))}.`) }}>Guardar precio</Button>
+          <button type="button" className="b s" onClick={() => setPrecio(null)}>Cancelar</button>
+          <button
+            type="button"
+            className="b p"
+            onClick={() => {
+              const pr = precio!
+              setPrecio(null)
+              void intentar(() => api.editarProducto(pr.p.id, { precioVenta: Number(pr.valor) }), `Precio de ${pr.p.nombreComercial} actualizado a ${cop(Number(pr.valor))}.`)
+            }}
+          >
+            Guardar precio
+          </button>
         </DialogActions>
       </Dialog>
 

@@ -1,14 +1,7 @@
 import type { ReactNode } from 'react'
-import HomeOutlined from '@mui/icons-material/HomeOutlined'
-import PointOfSaleOutlined from '@mui/icons-material/PointOfSaleOutlined'
-import MoveToInboxOutlined from '@mui/icons-material/MoveToInboxOutlined'
-import QrCode2Outlined from '@mui/icons-material/QrCode2Outlined'
-import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined'
-import HistoryOutlined from '@mui/icons-material/HistoryOutlined'
-import ReportGmailerrorredOutlined from '@mui/icons-material/ReportGmailerrorredOutlined'
-import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined'
-import MedicationOutlined from '@mui/icons-material/MedicationOutlined'
-import ManageAccountsOutlined from '@mui/icons-material/ManageAccountsOutlined'
+import {
+  IcAjustes, IcCaja, IcCatalogo, IcCuarentena, IcDataMatrix, IcEscanear, IcHistorial, IcInicio, IcInventario, IcUsuarios,
+} from '../components/iconos'
 import type { Rol } from '../api/types'
 
 export interface ItemNav {
@@ -16,7 +9,10 @@ export interface ItemNav {
   etiqueta: string
   icono: ReactNode
   roles: Rol[]
+  /** Nivel intermedio de la ruta de migas. */
   seccion: string
+  /** Bloque del riel: entre bloques va una línea divisoria. */
+  grupo: number
   proximamente?: boolean
   contador?: 'cuarentena' | 'faltantes'
 }
@@ -24,16 +20,16 @@ export interface ItemNav {
 const todos: Rol[] = ['auxiliar', 'regente', 'administrador']
 
 export const itemsNav: ItemNav[] = [
-  { ruta: '/inicio', etiqueta: 'Inicio', icono: <HomeOutlined fontSize="small" />, roles: todos, seccion: 'Inicio' },
-  { ruta: '/vender', etiqueta: 'Vender', icono: <PointOfSaleOutlined fontSize="small" />, roles: ['auxiliar', 'administrador'], seccion: 'Operación' },
-  { ruta: '/entrada', etiqueta: 'Registrar entrada', icono: <MoveToInboxOutlined fontSize="small" />, roles: ['auxiliar', 'administrador'], seccion: 'Operación' },
-  { ruta: '/stickers', etiqueta: 'Stickers GS1', icono: <QrCode2Outlined fontSize="small" />, roles: ['auxiliar', 'administrador'], seccion: 'Operación', proximamente: true },
-  { ruta: '/inventario', etiqueta: 'Inventario', icono: <Inventory2Outlined fontSize="small" />, roles: todos, seccion: 'Consulta' },
-  { ruta: '/historial', etiqueta: 'Historial', icono: <HistoryOutlined fontSize="small" />, roles: todos, seccion: 'Consulta' },
-  { ruta: '/cuarentena', etiqueta: 'Cuarentena', icono: <ReportGmailerrorredOutlined fontSize="small" />, roles: ['regente', 'administrador'], seccion: 'Regente', contador: 'cuarentena' },
-  { ruta: '/ajustes', etiqueta: 'Ajustes y conteo', icono: <FactCheckOutlined fontSize="small" />, roles: ['regente', 'administrador'], seccion: 'Regente', contador: 'faltantes' },
-  { ruta: '/catalogo', etiqueta: 'Catálogo', icono: <MedicationOutlined fontSize="small" />, roles: ['regente', 'administrador'], seccion: 'Regente' },
-  { ruta: '/usuarios', etiqueta: 'Usuarios y ajustes', icono: <ManageAccountsOutlined fontSize="small" />, roles: ['administrador'], seccion: 'Administrador' },
+  { ruta: '/inicio', etiqueta: 'Inicio', icono: <IcInicio />, roles: todos, seccion: 'Inicio', grupo: 1 },
+  { ruta: '/vender', etiqueta: 'Vender', icono: <IcEscanear />, roles: ['auxiliar', 'administrador'], seccion: 'Operación', grupo: 1 },
+  { ruta: '/entrada', etiqueta: 'Registrar entrada', icono: <IcCaja />, roles: ['auxiliar', 'administrador'], seccion: 'Operación', grupo: 1 },
+  { ruta: '/stickers', etiqueta: 'Stickers GS1', icono: <IcDataMatrix />, roles: ['auxiliar', 'administrador'], seccion: 'Operación', grupo: 1, proximamente: true },
+  { ruta: '/inventario', etiqueta: 'Inventario', icono: <IcInventario />, roles: todos, seccion: 'Consulta', grupo: 2 },
+  { ruta: '/historial', etiqueta: 'Historial', icono: <IcHistorial />, roles: todos, seccion: 'Consulta', grupo: 2 },
+  { ruta: '/cuarentena', etiqueta: 'Cuarentena', icono: <IcCuarentena />, roles: ['regente', 'administrador'], seccion: 'Regente', grupo: 3, contador: 'cuarentena' },
+  { ruta: '/ajustes', etiqueta: 'Ajustes y conteo', icono: <IcAjustes />, roles: ['regente', 'administrador'], seccion: 'Regente', grupo: 3, contador: 'faltantes' },
+  { ruta: '/catalogo', etiqueta: 'Catálogo', icono: <IcCatalogo />, roles: ['regente', 'administrador'], seccion: 'Regente', grupo: 3 },
+  { ruta: '/usuarios', etiqueta: 'Usuarios y ajustes', icono: <IcUsuarios />, roles: ['administrador'], seccion: 'Administrador', grupo: 4 },
 ]
 
 export function rutaInicial(rol: Rol) {

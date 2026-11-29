@@ -1,5 +1,14 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import {
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+
+interface HasuraResponse<T> {
+  data?: T;
+  errors?: { message: string; extensions?: { code?: string } }[];
+}
 
 /**
  * Único punto de acceso a Hasura. El HASURA_ADMIN_SECRET vive solo aquí (backend);
@@ -7,21 +16,63 @@ import { ConfigService } from '@nestjs/config';
  */
 @Injectable()
 export class HasuraService {
+  private readonly logger = new Logger(HasuraService.name);
+
   constructor(private readonly config: ConfigService) {}
 
-  async query<T>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
-    const res = await fetch(this.config.getOrThrow<string>('HASURA_GRAPHQL_URL'), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-hasura-admin-secret': this.config.getOrThrow<string>('HASURA_ADMIN_SECRET'),
-      },
-      body: JSON.stringify({ query, variables }),
-    });
-    const body = (await res.json()) as { data?: T; errors?: { message: string }[] };
+  async query<T>(
+    query: string,
+    variables: Record<string, unknown> = {},
+  ): Promise<T> {
+    const url = this.config.getOrThrow<string>('HASURA_GRAPHQL_URL');
+    const secret = this.config.getOrThrow<string>('HASURA_ADMIN_SECRET');
+
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-hasura-admin-secret': secret,
+        },
+        body: JSON.stringify({ query, variables }),
+      });
+    } catch (e) {
+      this.logger.error(`No se pudo conectar con Hasura: ${String(e)}`);
+      throw new InternalServerErrorException(
+        'No se pudo conectar con la base de datos (Hasura).',
+      );
+    }
+
+    let body: HasuraResponse<T>;
+    try {
+      body = (await res.json()) as HasuraResponse<T>;
+    } catch {
+      throw new InternalServerErrorException(
+        `Hasura respondió ${res.status} sin JSON válido.`,
+      );
+    }
+
     if (body.errors?.length) {
-      throw new InternalServerErrorException(body.errors.map((e) => e.message).join('; '));
+      const mensaje = body.errors.map((e) => e.message).join('; ');
+      this.logger.warn(`Hasura: ${mensaje}`);
+      throw new InternalServerErrorException(
+        `Error de base de datos: ${mensaje}`,
+      );
+    }
+    if (!res.ok) {
+      throw new InternalServerErrorException(
+        `Hasura respondió ${res.status}.`,
+      );
     }
     return body.data as T;
+  }
+
+  /** Alias semántico para mutaciones; la API de Hasura es la misma. */
+  mutate<T>(
+    mutation: string,
+    variables: Record<string, unknown> = {},
+  ): Promise<T> {
+    return this.query<T>(mutation, variables);
   }
 }

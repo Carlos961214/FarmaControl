@@ -69,3 +69,9 @@ export function iniciales(nombre: string): string {
 export function signo(n: number): string {
   return n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0'
 }
+
+/** Pone punto de miles a una cifra mientras se escribe: "1234567" → "1.234.567". */
+export function miles(digitos: string): string {
+  const limpio = digitos.replace(/\D/g, '').replace(/^0+(?=\d)/, '')
+  return limpio.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+}

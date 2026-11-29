@@ -4,7 +4,7 @@
 -- Contraseña de prueba para todos: Farma2026*   (solo para desarrollo, cámbiala en producción)
 
 TRUNCATE notificacion_leida, notificacion, movimiento, incidente, faltante, devolucion,
-  venta_detalle, venta, lote, producto_principio, producto, principio_activo, usuario CASCADE;
+  venta_detalle, venta, lote, producto_principio, producto, presentacion, forma_farmaceutica, principio_activo, usuario CASCADE;
 
 INSERT INTO usuario (id, nombre, usuario, password_hash, rol, activo, debe_cambiar_password, ultimo_ingreso) VALUES
   ('00000000-0000-0000-0000-000000000001', 'Andrés Felipe Rueda',        'arueda',    '$2b$10$v4uTJFldQ6WsKr5.fqTdc.YIZ3syEyQ/M0XWgq28RVTkUelIWOxwi', 'administrador', true,  false, now() - interval '3 hours'),
@@ -21,13 +21,29 @@ INSERT INTO principio_activo (id, nombre) VALUES
   ('10000000-0000-0000-0000-000000000006', 'omeprazol'),
   ('10000000-0000-0000-0000-000000000007', 'loratadina');
 
-INSERT INTO producto (id, nombre_comercial, forma_farmaceutica, presentacion, laboratorio, registro_invima, invima_vigente, ean, stock_minimo, precio_venta, a_la_venta, motivo_apagado) VALUES
-  ('20000000-0000-0000-0000-000000000001', 'Analgesil 500',   'tableta', 'caja x10', 'Laboratorio Andino',  '2019M-0012345', true,  '07701234567897', 10,  6500, true,  NULL),
-  ('20000000-0000-0000-0000-000000000002', 'Presiocard Plus', 'tableta', 'caja x30', 'Cardiofarma',         '2020M-0045678', true,  '07702345678904', 5,  38900, false, 'retiro_laboratorio'),
-  ('20000000-0000-0000-0000-000000000003', 'Ibufen 400',      'tableta', 'caja x10', 'Laboratorio Andino',  '2018M-0098765', true,  '07703456789011', 10,  7800, true,  NULL),
-  ('20000000-0000-0000-0000-000000000004', 'Amoxidal 500',    'capsula', 'caja x12', 'Genéricos del Valle', '2017M-0076543', true,  '07704567890128', 10, 14200, true,  NULL),
-  ('20000000-0000-0000-0000-000000000005', 'Gastrol 20',      'capsula', 'caja x14', 'Genéricos del Valle', '2021M-0034567', true,  '07705678901235', 5,  12500, true,  NULL),
-  ('20000000-0000-0000-0000-000000000006', 'Loratin 10',      'tableta', 'caja x10', 'Alergia Pharma',      '2016M-0023456', false, '07706789012342', 5,   9300, true,  NULL);
+INSERT INTO forma_farmaceutica (id, nombre) VALUES
+  ('50000000-0000-0000-0000-000000000001', 'Tableta'),
+  ('50000000-0000-0000-0000-000000000002', 'Cápsula'),
+  ('50000000-0000-0000-0000-000000000003', 'Jarabe'),
+  ('50000000-0000-0000-0000-000000000004', 'Suspensión'),
+  ('50000000-0000-0000-0000-000000000005', 'Crema'),
+  ('50000000-0000-0000-0000-000000000006', 'Solución inyectable');
+
+INSERT INTO presentacion (id, nombre) VALUES
+  ('60000000-0000-0000-0000-000000000001', 'Caja'),
+  ('60000000-0000-0000-0000-000000000002', 'Blíster'),
+  ('60000000-0000-0000-0000-000000000003', 'Frasco'),
+  ('60000000-0000-0000-0000-000000000004', 'Sobre'),
+  ('60000000-0000-0000-0000-000000000005', 'Tubo'),
+  ('60000000-0000-0000-0000-000000000006', 'Ampolla');
+
+INSERT INTO producto (id, nombre_comercial, forma_farmaceutica_id, presentacion_id, contenido, laboratorio, registro_invima, invima_vigente, ean, stock_minimo, precio_venta, a_la_venta, motivo_apagado) VALUES
+  ('20000000-0000-0000-0000-000000000001', 'Analgesil 500',   '50000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', 10, 'Laboratorio Andino',  '2019M-0012345', true,  '07701234567897', 10,  6500, true,  NULL),
+  ('20000000-0000-0000-0000-000000000002', 'Presiocard Plus', '50000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', 30, 'Cardiofarma',         '2020M-0045678', true,  '07702345678908', 5,  38900, false, 'retiro_laboratorio'),
+  ('20000000-0000-0000-0000-000000000003', 'Ibufen 400',      '50000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', 10, 'Laboratorio Andino',  '2018M-0098765', true,  '07703456789019', 10,  7800, true,  NULL),
+  ('20000000-0000-0000-0000-000000000004', 'Amoxidal 500',    '50000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000001', 12, 'Genéricos del Valle', '2017M-0076543', true,  '07704567890120', 10, 14200, true,  NULL),
+  ('20000000-0000-0000-0000-000000000005', 'Gastrol 20',      '50000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000001', 14, 'Genéricos del Valle', '2021M-0034567', true,  '07705678901231', 5,  12500, true,  NULL),
+  ('20000000-0000-0000-0000-000000000006', 'Loratin 10',      '50000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', 10, 'Alergia Pharma',      '2016M-0023456', false, '07706789012342', 5,   9300, true,  NULL);
 
 INSERT INTO producto_principio (producto_id, principio_activo_id, concentracion, unidad) VALUES
   ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 500,  'mg'),

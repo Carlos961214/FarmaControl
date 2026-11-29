@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 import { CssBaseline, ThemeProvider } from '@mui/material'
 import { theme } from './theme'
 import App from './App'
+import './design.css'
+import './movil.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

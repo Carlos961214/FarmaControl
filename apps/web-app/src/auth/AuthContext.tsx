@@ -1,10 +1,10 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Usuario } from '../api/types'
 import * as api from '../api/store'
 
 interface AuthValue {
   usuario: Usuario | null
-  ingresar: (usuario: string, password: string) => Usuario
+  ingresar: (usuario: string, password: string) => Promise<Usuario>
   salir: () => void
 }
 
@@ -20,27 +20,65 @@ function leerSesion(): Usuario | null {
   }
 }
 
+function guardarSesion(usuario: Usuario | null) {
+  try {
+    if (usuario) sessionStorage.setItem(CLAVE, JSON.stringify(usuario))
+    else sessionStorage.removeItem(CLAVE)
+  } catch {
+    // sin almacenamiento: la sesión dura mientras la pestaña esté abierta
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [usuario, setUsuario] = useState<Usuario | null>(leerSesion)
+  const [cargando, setCargando] = useState(true)
 
-  const ingresar = (u: string, p: string) => {
-    const user = api.login(u, p)
-    setUsuario(user)
-    try {
-      sessionStorage.setItem(CLAVE, JSON.stringify(user))
-    } catch {
-      // sin almacenamiento: la sesión dura mientras la pestaña esté abierta
+  useEffect(() => {
+    let vivo = true
+    api
+      .restaurarSesion()
+      .then((u) => {
+        if (!vivo) return
+        setUsuario(u)
+        guardarSesion(u)
+      })
+      .finally(() => vivo && setCargando(false))
+    return () => {
+      vivo = false
     }
+  }, [])
+
+  useEffect(() => {
+    const expirada = () => {
+      setUsuario(null)
+      guardarSesion(null)
+    }
+    window.addEventListener('farmacontrol:sesion-expirada', expirada)
+    return () => window.removeEventListener('farmacontrol:sesion-expirada', expirada)
+  }, [])
+
+  const ingresar = async (u: string, p: string) => {
+    const user = await api.login(u, p)
+    setUsuario(user)
+    guardarSesion(user)
     return user
   }
 
   const salir = () => {
+    api.cerrarSesion()
     setUsuario(null)
-    try {
-      sessionStorage.removeItem(CLAVE)
-    } catch {
-      // nada que limpiar
-    }
+    guardarSesion(null)
+  }
+
+  if (cargando) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: '#14323A', fontFamily: 'system-ui, sans-serif' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+          <b style={{ fontSize: 18 }}>FarmaControl</b>
+          <span style={{ color: '#6B7B7D', fontSize: 14 }}>Cargando inventario…</span>
+        </div>
+      </div>
+    )
   }
 
   return <AuthContext.Provider value={{ usuario, ingresar, salir }}>{children}</AuthContext.Provider>

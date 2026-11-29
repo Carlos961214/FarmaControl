@@ -1,72 +1,105 @@
+import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Box, Button, ButtonBase, Typography } from '@mui/material'
-import PointOfSaleOutlined from '@mui/icons-material/PointOfSaleOutlined'
-import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined'
-import CheckRounded from '@mui/icons-material/CheckRounded'
-import { c } from '../theme'
-import { Avatar, Logo, MarcaIcono } from '../components/ui'
+import { IcChevronDerecha, IcEscanear, IcInventario, IcSalir, Marca } from '../components/iconos'
+import { Avatar } from '../components/ui'
 import { useAuth, useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
+
+// Franjas del código de barras decorativo de la tarjeta oscura.
+const franjas: [number, number][] = [
+  [0, 1.46], [2.91, 1.46], [8.74, 2.91], [13.11, 1.46], [17.48, 2.91], [23.3, 1.46], [27.67, 1.46],
+  [32.04, 2.91], [36.41, 5.83], [43.69, 1.46], [48.06, 4.37], [53.88, 1.46], [56.8, 2.91], [64.08, 1.46],
+  [66.99, 1.46], [69.9, 1.46], [72.82, 1.46], [80.1, 1.46], [83.01, 1.46], [88.83, 1.46], [93.2, 1.46],
+  [100.49, 2.91], [104.85, 2.91], [110.68, 2.91], [115.05, 1.46], [117.96, 4.37], [125.24, 1.46],
+  [131.07, 1.46], [135.44, 4.37], [141.26, 1.46], [145.63, 1.46], [148.54, 1.46],
+]
+
+function Check() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m5 12.5 4.5 4.5L19 7.5" />
+    </svg>
+  )
+}
 
 export default function Modo() {
   const usuario = useUsuario()
   const { salir } = useAuth()
   const nav = useNavigate()
-  api.useDb()
+  const db = api.useDb()
   const avisos = api.notificacionesDe(usuario.rol).filter((n) => !n.leidaPor.includes(usuario.id)).length
   const nombre = usuario.nombre.split(' ')[0]
 
-  const opciones = [
-    {
-      titulo: 'Vender',
-      icono: <PointOfSaleOutlined />,
-      texto: 'Mostrador a pantalla completa. Escaneas el código de barras, la app asigna el lote por FEFO y cobras la venta.',
-      puntos: ['Precio y total al escanear', 'Lote FEFO asignado automáticamente', 'Bloquea productos apagados o sin INVIMA vigente'],
-      boton: 'Empezar a vender',
-      ruta: '/vender',
-    },
-    {
-      titulo: 'Inventario',
-      icono: <Inventory2Outlined />,
-      texto: 'Entradas, existencias por lote, kardex y avisos de vencimiento.',
-      puntos: ['Registrar mercancía por lote', 'Inventario por lote y kardex', `${avisos} avisos pendientes en la campana`],
-      boton: 'Ir al inventario',
-      ruta: '/inicio',
-    },
-  ]
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement) return
+      if (e.key.toLowerCase() === 'v') nav('/vender')
+      if (e.key.toLowerCase() === 'i') nav('/inicio')
+    }
+    window.addEventListener('keydown', h)
+    return () => window.removeEventListener('keydown', h)
+  }, [nav])
 
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: c.bg, display: 'flex', flexDirection: 'column' }}>
-      <Box sx={{ height: 56, display: 'flex', alignItems: 'center', gap: 1.5, px: 3, bgcolor: '#fff', borderBottom: `1px solid ${c.bd}` }}>
-        <MarcaIcono size={28} />
-        <Logo />
-        <Typography sx={{ color: c.mu, fontSize: 13, display: { xs: 'none', sm: 'block' } }}>· Droguería San Rafael</Typography>
-        <Box sx={{ flex: 1 }} />
+    <div className="mw">
+      <header className="mt">
+        <Marca />
+        <b>FarmaControl</b>
+        <span className="mu sede" style={{ fontSize: 13 }}>· {db.configuracion.nombreDrogueria}</span>
+        <span style={{ flex: 1 }} />
         <Avatar nombre={usuario.nombre} />
-        <Typography sx={{ fontSize: 13, fontWeight: 500, display: { xs: 'none', sm: 'block' } }}>{usuario.nombre}</Typography>
-        <Button size="small" onClick={() => { salir(); nav('/ingreso') }}>Salir</Button>
-      </Box>
-      <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', p: 3, gap: 4 }}>
-        <Box sx={{ textAlign: 'center' }}>
-          <Typography sx={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.02em' }}>Hola, {nombre}. ¿Qué vas a hacer?</Typography>
-          <Typography sx={{ color: c.mu, mt: 0.5 }}>Puedes cambiar de modo cuando quieras desde la barra superior.</Typography>
-        </Box>
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2.5, width: '100%', maxWidth: 860 }}>
-          {opciones.map((o, i) => (
-            <ButtonBase key={o.titulo} onClick={() => nav(o.ruta)} sx={{ display: 'block', textAlign: 'left', bgcolor: '#fff', border: `1px solid ${i === 0 ? c.pr : c.bd}`, borderRadius: '12px', p: 3.5, boxShadow: i === 0 ? '0 0 0 3px rgba(30,122,98,.12)' : 'none', '&:hover': { borderColor: c.pr } }}>
-              <Box sx={{ width: 44, height: 44, borderRadius: '10px', bgcolor: i === 0 ? c.pr : c.prs, color: i === 0 ? '#fff' : c.pr, display: 'grid', placeItems: 'center', mb: 2 }}>{o.icono}</Box>
-              <Typography sx={{ fontSize: 20, fontWeight: 600 }}>{o.titulo}</Typography>
-              <Typography sx={{ color: c.mu, fontSize: 14, mt: 0.5, mb: 2 }}>{o.texto}</Typography>
-              {o.puntos.map((p) => (
-                <Box key={p} sx={{ display: 'flex', gap: 1, alignItems: 'center', fontSize: 13.5, mb: 0.75 }}>
-                  <CheckRounded sx={{ fontSize: 16, color: c.pr }} />{p}
-                </Box>
-              ))}
-              <Box sx={{ mt: 2.5, display: 'inline-flex', alignItems: 'center', height: 38, px: 2, borderRadius: '6px', fontWeight: 500, fontSize: 13.5, bgcolor: i === 0 ? c.pr : '#fff', color: i === 0 ? '#fff' : c.tx, border: `1px solid ${i === 0 ? c.prh : c.bd}` }}>{o.boton}</Box>
-            </ButtonBase>
-          ))}
-        </Box>
-      </Box>
-    </Box>
+        <span className="nom" style={{ fontSize: 13, fontWeight: 500 }}>{usuario.nombre}</span>
+        <button type="button" className="ib" aria-label="Cerrar sesión" onClick={() => { salir(); nav('/ingreso') }}>
+          <IcSalir size={18} />
+        </button>
+      </header>
+
+      <div className="mc">
+        <div>
+          <h1>Hola, {nombre}. ¿Qué vas a hacer?</h1>
+          <p className="s">Puedes cambiar de modo cuando quieras desde la barra superior.</p>
+        </div>
+
+        <div className="cards">
+          <button type="button" className="mode d" onClick={() => nav('/vender')}>
+            <span className="art">
+              <svg width="150" height="110" viewBox="0 0 150 110" aria-hidden="true" fill="#fff" shapeRendering="crispEdges">
+                {franjas.map(([x, w]) => <rect key={x} x={x} y="0" width={w} height="110" />)}
+              </svg>
+            </span>
+            <span className="ico"><IcEscanear size={28} /></span>
+            <div>
+              <h2>Vender</h2>
+              <p style={{ marginTop: 6 }}>Mostrador a pantalla completa. Escaneas el código de barras, la app asigna el lote por FEFO y cobras la venta.</p>
+            </div>
+            <ul>
+              <li><Check />Precio y total al escanear</li>
+              <li><Check />Lote FEFO asignado automáticamente</li>
+              <li><Check />Bloquea productos apagados o sin INVIMA vigente</li>
+            </ul>
+            <div className="go">Empezar a vender<span><IcChevronDerecha size={18} /></span></div>
+          </button>
+
+          <button type="button" className="mode i" onClick={() => nav('/inicio')}>
+            <span className="ico"><IcInventario size={28} /></span>
+            <div>
+              <h2>Inventario</h2>
+              <p style={{ marginTop: 6 }}>Entradas, existencias por lote, kardex y avisos de vencimiento.</p>
+            </div>
+            <ul>
+              <li><Check />Registrar mercancía por lote</li>
+              <li><Check />Inventario por lote y kardex</li>
+              <li><Check />{avisos} avisos pendientes en la campana</li>
+            </ul>
+            <div className="go">Ir al inventario<span><IcChevronDerecha size={18} /></span></div>
+          </button>
+        </div>
+
+        <div className="kbdh">
+          <span><kbd>V</kbd> Vender</span>
+          <span><kbd>I</kbd> Inventario</span>
+        </div>
+      </div>
+    </div>
   )
 }

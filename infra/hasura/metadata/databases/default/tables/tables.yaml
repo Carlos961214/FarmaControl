@@ -5,8 +5,14 @@
   array_relationships:
     - name: productos
       using: { foreign_key_constraint_on: { column: principio_activo_id, table: { name: producto_principio, schema: public } } }
+- table: { name: forma_farmaceutica, schema: public }
+- table: { name: presentacion, schema: public }
 - table: { name: producto, schema: public }
   object_relationships:
+    - name: forma_farmaceutica
+      using: { foreign_key_constraint_on: forma_farmaceutica_id }
+    - name: presentacion
+      using: { foreign_key_constraint_on: presentacion_id }
     - name: stock
       using:
         manual_configuration:

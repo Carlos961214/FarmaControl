@@ -1,120 +1,109 @@
-// Piezas visuales compartidas del diseño v3.1
+// Piezas visuales compartidas. Las clases vienen de design.css (CSS de los mockups).
 import type { ReactNode } from 'react'
-import { Box, Tooltip, Typography, type SxProps } from '@mui/material'
-import { c, mono } from '../theme'
 import type { Lote } from '../api/types'
 import { diasRestantes, fecha, iniciales } from '../utils/formato'
 import { conAviso, fechaCuarentena } from '../api/store'
 
-export function Logo({ claro = false, size = 15 }: { claro?: boolean; size?: number }) {
-  return (
-    <Typography component="span" sx={{ fontSize: size, fontWeight: 600, letterSpacing: '-0.01em' }}>
-      <Box component="span" sx={{ color: claro ? '#fff' : c.tx }}>Farma</Box>
-      <Box component="span" sx={{ color: claro ? '#5FD3A9' : c.pr }}>Control</Box>
-    </Typography>
-  )
+export { Marca } from './iconos'
+
+export function Logo({ claro = false, size = 16 }: { claro?: boolean; size?: number }) {
+  return <b style={{ fontSize: size, fontWeight: 600, letterSpacing: '-0.01em', color: claro ? '#fff' : '#14323A' }}>FarmaControl</b>
 }
 
-export function MarcaIcono({ size = 32 }: { size?: number }) {
-  return (
-    <Box sx={{ width: size, height: size, borderRadius: '8px', bgcolor: c.pr, display: 'grid', placeItems: 'center', flex: 'none' }}>
-      <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 18 18" aria-hidden="true">
-        <path d="M6.5 1.5h5v5h5v5h-5v5h-5v-5h-5v-5h5z" fill="#fff" />
-      </svg>
-    </Box>
-  )
-}
-
-export function Panel({ titulo, subtitulo, acciones, children, sx, sinPadding }: {
+export function Panel({ titulo, subtitulo, acciones, children, sinPadding, className }: {
   titulo?: ReactNode
   subtitulo?: ReactNode
   acciones?: ReactNode
   children: ReactNode
-  sx?: SxProps
   sinPadding?: boolean
+  className?: string
 }) {
   return (
-    <Box sx={{ bgcolor: c.sf, border: `1px solid ${c.bd}`, borderRadius: '10px', overflow: 'hidden', ...sx }}>
+    <div className={className ? `pn ${className}` : 'pn'}>
       {(titulo || acciones) && (
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1.25, px: 2.25, py: 1.6, borderBottom: `1px solid ${c.bd2}`, minHeight: 50, flexWrap: 'wrap' }}>
-          <Box>
-            <Typography variant="h2">{titulo}</Typography>
-            {subtitulo && <Typography sx={{ fontSize: 12.5, color: c.mu, mt: '1px' }}>{subtitulo}</Typography>}
-          </Box>
+        <div className="ph">
+          <div>
+            {titulo && <h2>{titulo}</h2>}
+            {subtitulo && <p>{subtitulo}</p>}
+          </div>
           {acciones}
-        </Box>
+        </div>
       )}
-      <Box sx={{ p: sinPadding ? 0 : 2.25 }}>{children}</Box>
-    </Box>
+      {sinPadding ? children : <div className="pb">{children}</div>}
+    </div>
   )
 }
 
 export type Tono = 'ok' | 'wa' | 'ba' | 'in' | 'mu' | 'dk'
 
-const tonos: Record<Tono, { bg: string; fg: string; bd: string }> = {
-  ok: { bg: c.okb, fg: c.ok, bd: c.okl },
-  wa: { bg: c.wab, fg: c.wa, bd: c.wal },
-  ba: { bg: c.bab, fg: c.ba, bd: c.bal },
-  in: { bg: c.inb, fg: c.in, bd: c.inl },
-  mu: { bg: c.mub, fg: c.mu, bd: c.bd },
-  dk: { bg: c.ba, fg: '#fff', bd: c.ba },
-}
-
 export function Tag({ tono = 'mu', children }: { tono?: Tono; children: ReactNode }) {
-  const t = tonos[tono]
+  return <span className={`t ${tono}`}>{children}</span>
+}
+
+export function Encabezado({ titulo, descripcion, acciones, antetitulo }: {
+  titulo: ReactNode
+  descripcion?: ReactNode
+  acciones?: ReactNode
+  antetitulo?: ReactNode
+}) {
   return (
-    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', height: 20, px: '7px', borderRadius: '4px', fontSize: 12, fontWeight: 500, whiteSpace: 'nowrap', bgcolor: t.bg, color: t.fg, border: `1px solid ${t.bd}` }}>
-      {children}
-    </Box>
+    <div className="hd">
+      <div>
+        {antetitulo && <div className="ey">{antetitulo}</div>}
+        <h1>{titulo}</h1>
+        {descripcion && <p>{descripcion}</p>}
+      </div>
+      {acciones && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{acciones}</div>}
+    </div>
   )
 }
 
-export function Encabezado({ titulo, descripcion, acciones, antetitulo }: { titulo: ReactNode; descripcion?: ReactNode; acciones?: ReactNode; antetitulo?: ReactNode }) {
+export function Indicadores({ items }: { items: { etiqueta: string; valor: ReactNode; nota?: ReactNode }[] }) {
   return (
-    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 2, flexWrap: 'wrap' }}>
-      <Box>
-        {antetitulo && <Typography sx={{ fontSize: 12.5, color: c.mu, mb: 0.5 }}>{antetitulo}</Typography>}
-        <Typography variant="h1">{titulo}</Typography>
-        {descripcion && <Typography sx={{ color: c.mu, fontSize: 13.5, mt: 0.5, maxWidth: 720 }}>{descripcion}</Typography>}
-      </Box>
-      {acciones && <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>{acciones}</Box>}
-    </Box>
-  )
-}
-
-export function Indicadores({ items }: { items: { etiqueta: string; valor: ReactNode; nota?: ReactNode; tono?: Tono }[] }) {
-  return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', bgcolor: '#fff', border: `1px solid ${c.bd}`, borderRadius: '10px', overflow: 'hidden' }}>
-      {items.map((it, i) => (
-        <Box key={it.etiqueta} sx={{ px: 2.25, py: 1.75, borderLeft: i ? `1px solid ${c.bd2}` : 0 }}>
-          <Typography sx={{ fontSize: 12.5, color: c.mu }}>{it.etiqueta}</Typography>
-          <Typography sx={{ fontSize: 24, fontWeight: 600, letterSpacing: '-0.02em', color: it.tono ? tonos[it.tono].fg : c.tx, lineHeight: 1.3 }}>{it.valor}</Typography>
-          {it.nota && <Typography sx={{ fontSize: 12, color: c.mu }}>{it.nota}</Typography>}
-        </Box>
+    <div className="ks">
+      {items.map((it) => (
+        <div key={it.etiqueta}>
+          <span>{it.etiqueta}</span>
+          <b>{it.valor}</b>
+          {it.nota && <small>{it.nota}</small>}
+        </div>
       ))}
-    </Box>
+    </div>
   )
 }
 
-export function Mono({ children, sx }: { children: ReactNode; sx?: SxProps }) {
-  return <Box component="span" sx={{ fontFamily: mono, fontSize: 12.5, letterSpacing: '-0.01em', ...sx }}>{children}</Box>
+export function Mono({ children, className }: { children: ReactNode; className?: string }) {
+  return <span className={className ? `mono ${className}` : 'mono'}>{children}</span>
 }
 
 const coloresAvatar = ['#1E7A62', '#2C6DB0', '#8F5B00', '#6B4FA0', '#14323A']
+
 export function Avatar({ nombre, size = 28 }: { nombre: string; size?: number }) {
   const idx = [...nombre].reduce((s, ch) => s + ch.charCodeAt(0), 0) % coloresAvatar.length
   return (
-    <Box sx={{ width: size, height: size, borderRadius: '50%', bgcolor: coloresAvatar[idx], color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: size * 0.39, fontWeight: 600, flex: 'none' }}>
+    <span className="av" style={{ background: coloresAvatar[idx], width: size, height: size, fontSize: size * 0.39 }}>
       {iniciales(nombre)}
-    </Box>
+    </span>
   )
 }
 
-export function Inicial({ texto, size = 32 }: { texto: string; size?: number }) {
+const coloresTile = ['#1E7A62', '#2C6DB0', '#C2410C', '#7A5AC2', '#0E7490', '#B4235A']
+
+/** Cuadrito con la inicial del producto. El color se reparte por nombre, como en los mockups. */
+export function Tile({ texto }: { texto: string }) {
+  const idx = [...texto].reduce((s, ch) => s + ch.charCodeAt(0), 0) % coloresTile.length
+  return <span className="tile" style={{ background: coloresTile[idx] }}>{texto.charAt(0).toUpperCase()}</span>
+}
+
+export function Producto({ nombre, detalle }: { nombre: ReactNode; detalle?: ReactNode }) {
   return (
-    <Box sx={{ width: size, height: size, borderRadius: '8px', bgcolor: c.prs, color: c.pr, display: 'grid', placeItems: 'center', fontWeight: 600, fontSize: 13, flex: 'none' }}>
-      {texto.charAt(0).toUpperCase()}
-    </Box>
+    <div className="pc">
+      <Tile texto={typeof nombre === 'string' ? nombre : '·'} />
+      <div>
+        <b>{nombre}</b>
+        {detalle && <small>{detalle}</small>}
+      </div>
+    </div>
   )
 }
 
@@ -128,47 +117,64 @@ export function EstadoLoteTag({ lote }: { lote: Lote }) {
   return <Tag tono="ok">Disponible</Tag>
 }
 
-/** Días restantes con la barra de tramos (0–30, 31–90, más de 90) en el tooltip. */
+/** Posición en la pista de 365 días: 0–30 ocupa 20%, 31–90 otro 25%, el resto 55%. */
+function posicionVence(d: number): number {
+  if (d <= 0) return 100
+  if (d <= 30) return (d / 30) * 20
+  if (d <= 90) return 20 + ((d - 30) / 60) * 25
+  return Math.min(100, 45 + (d - 90) * 0.2)
+}
+
+/** Barra de vencimiento con los tres tramos y el detalle al pasar el cursor. */
 export function Vence({ lote }: { lote: Lote }) {
   const d = diasRestantes(lote.fechaVencimiento)
-  const color = d <= 0 ? c.ba : d <= 30 ? c.ba : d <= 90 ? c.wa : c.tx
-  const texto = d < 0 ? `vencido hace ${-d} d` : d === 0 ? 'vence hoy' : `${d} días`
+  const vencido = lote.estado === 'vencido' || d < 0
+  const encuarentena = lote.estado === 'cuarentena'
+  const tono = vencido ? 'dk' : d <= 30 ? 'ba' : d <= 90 ? 'wa' : 'ok'
+  const pos = posicionVence(d)
   const fc = fechaCuarentena(lote)
   const dfc = diasRestantes(fc)
-  const pos = Math.max(0, Math.min(100, d <= 30 ? (d / 30) * 25 : d <= 90 ? 25 + ((d - 30) / 60) * 35 : 60 + Math.min(40, ((d - 90) / 275) * 40)))
-  const info = (
-    <Box sx={{ p: 0.5, minWidth: 220 }}>
-      <Typography sx={{ fontSize: 12 }}>Vence {fecha(lote.fechaVencimiento)}</Typography>
-      <Typography sx={{ fontSize: 12 }}>Días restantes {Math.max(0, d)}</Typography>
-      <Typography sx={{ fontSize: 12, opacity: 0.8 }}>
-        {lote.estado === 'cuarentena' && lote.cuarentenaDesde ? `En cuarentena desde ${fecha(lote.cuarentenaDesde)}` : lote.estado === 'vencido' ? 'Vencido · incidente' : `Cuarentena el ${fecha(fc)} · en ${dfc} días`}
-      </Typography>
-      <Box sx={{ position: 'relative', display: 'flex', height: 6, borderRadius: 3, overflow: 'hidden', mt: 1 }}>
-        <Box sx={{ width: '25%', bgcolor: '#E5484D' }} />
-        <Box sx={{ width: '35%', bgcolor: '#E2A336' }} />
-        <Box sx={{ width: '40%', bgcolor: '#3BA57A' }} />
-      </Box>
-      <Box sx={{ position: 'relative', height: 8 }}>
-        <Box sx={{ position: 'absolute', left: `calc(${pos}% - 4px)`, top: -1, width: 0, height: 0, borderLeft: '4px solid transparent', borderRight: '4px solid transparent', borderBottom: '6px solid #fff' }} />
-      </Box>
-      <Box sx={{ display: 'flex', fontSize: 10.5, opacity: 0.8 }}>
-        <Box sx={{ width: '25%' }}>0–30</Box>
-        <Box sx={{ width: '35%' }}>31–90</Box>
-        <Box sx={{ width: '40%' }}>más de 90</Box>
-      </Box>
-    </Box>
-  )
+
+  const titulo = vencido ? 'Vencido en la farmacia' : encuarentena ? 'En cuarentena' : d <= 90 ? 'Aviso: vence pronto' : 'Disponible'
+
   return (
-    <Tooltip title={info} arrow>
-      <Box component="span" sx={{ color, fontWeight: d <= 90 ? 500 : 400, cursor: 'help', borderBottom: `1px dotted ${c.fa}` }}>{texto}</Box>
-    </Tooltip>
+    <span className={`vb s-${tono}`} tabIndex={0}>
+      <span className="trk">
+        <i className="z z1" />
+        <i className="z z2" />
+        <i className="z z3" />
+        <b className="fl" style={{ width: `${pos.toFixed(1)}%` }} />
+        {!vencido && <em className="dt" style={{ left: `${pos.toFixed(1)}%` }} />}
+      </span>
+      <span className="dn">
+        {vencido ? 'vencido' : d}
+        <small>{vencido ? `hace ${Math.abs(d)} d` : 'días'}</small>
+      </span>
+      <span className="tip">
+        <b>{titulo}</b>
+        <span className="rw"><span>Vence</span>{fecha(lote.fechaVencimiento)}</span>
+        <span className="rw"><span>Días restantes</span>{Math.max(0, d)}</span>
+        {vencido ? (
+          <span className="rw"><span>Estado</span>Vencido · incidente</span>
+        ) : encuarentena && lote.cuarentenaDesde ? (
+          <span className="rw"><span>En cuarentena desde</span>{fecha(lote.cuarentenaDesde)}</span>
+        ) : (
+          <span className="rw"><span>Cuarentena el</span>{fecha(fc)} · en {dfc} días</span>
+        )}
+        <span className="lg2">
+          <span><i style={{ background: '#D9483B' }} />0–30</span>
+          <span><i style={{ background: '#D08A0E' }} />31–90</span>
+          <span><i style={{ background: '#1E7A62' }} />más de 90</span>
+        </span>
+      </span>
+    </span>
   )
 }
 
 export function Vacio({ children }: { children: ReactNode }) {
-  return <Box sx={{ py: 5, textAlign: 'center', color: c.mu, fontSize: 13.5 }}>{children}</Box>
+  return <div style={{ padding: '40px 0', textAlign: 'center', color: 'var(--mu)', fontSize: 13.5 }}>{children}</div>
 }
 
 export function Cantidad({ n }: { n: number }) {
-  return <Box component="span" sx={{ color: n > 0 ? c.ok : n < 0 ? c.ba : '#B5B8B5', fontWeight: 500 }}>{n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0'}</Box>
+  return <span className={n > 0 ? 'pos' : n < 0 ? 'neg' : 'zero'}>{n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0'}</span>
 }
