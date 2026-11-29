@@ -42,6 +42,8 @@ export interface ResultadoInterpretacion {
   };
 }
 
+const MAX_EVIDENCIA_CHARS = 80;
+
 function normalizar(texto: string): string {
   return texto
     .normalize('NFD')
@@ -58,7 +60,13 @@ function evidencia<T>(
 ): EvidenciaCampo<T> {
   return {
     valor,
-    texto_original: valor === null ? null : textoOriginal,
+    texto_original:
+      valor === null || textoOriginal === null
+        ? null
+        : textoOriginal
+            .trim()
+            .replace(/\s+/g, ' ')
+            .slice(0, MAX_EVIDENCIA_CHARS),
     fuente: valor === null ? null : fuente,
     confianza: null,
     estado: valor === null ? 'no_reconocido' : 'pendiente_revision',
@@ -71,12 +79,24 @@ function coincideEnTexto(valor: string | null, texto: string): valor is string {
 }
 
 function lineaConTexto(texto: string, valor: string): string {
-  return (
-    texto
-      .split(/\r?\n/)
-      .find((linea) => coincideEnTexto(valor, linea))
-      ?.trim() ?? valor
+  const linea = texto
+    .split(/\r?\n/)
+    .find((linea) => coincideEnTexto(valor, linea))
+    ?.trim();
+  if (!linea || linea.length <= MAX_EVIDENCIA_CHARS) return linea ?? valor;
+
+  const indice = linea
+    .toLocaleLowerCase('es')
+    .indexOf(valor.toLocaleLowerCase('es'));
+  if (indice < 0) return valor;
+  const inicio = Math.max(
+    0,
+    Math.min(
+      indice - Math.floor((MAX_EVIDENCIA_CHARS - valor.length) / 2),
+      linea.length - MAX_EVIDENCIA_CHARS,
+    ),
   );
+  return linea.slice(inicio, inicio + MAX_EVIDENCIA_CHARS);
 }
 
 function nombreComercialValido(
@@ -138,11 +158,12 @@ function coincidenciaCantidad(
     g: 'g',
   };
   const patron = new RegExp(
-    `(?:^|[^0-9])${cantidad}\\s*${unidades[unidad]}(?=$|[^a-z])`,
+    `((?:^|[^0-9])${cantidad}\\s*${unidades[unidad]}(?=$|[^a-z]))`,
     'i',
   );
   for (const linea of transcripcion.split(/\r?\n/)) {
-    if (patron.test(normalizar(linea))) return linea.trim();
+    const coincidencia = normalizar(linea).match(patron);
+    if (coincidencia) return coincidencia[1].trim();
   }
   return null;
 }
@@ -176,7 +197,7 @@ function fragmentoConcentracion(
   return coincidencia?.trim() ?? null;
 }
 
-function codigoValido(codigo: string): boolean {
+export function codigoValido(codigo: string): boolean {
   if (!/^(?:\d{8}|\d{12,14})$/.test(codigo)) return false;
   const digitos = codigo.split('').map(Number);
   const control = digitos.pop();
@@ -191,7 +212,7 @@ function codigoValido(codigo: string): boolean {
 
 function eanValido(valor: string | null, transcripcion: string): string | null {
   if (!valor || !codigoValido(valor)) return null;
-  const textoSinEspacios = normalizar(transcripcion).replace(/\s/g, '');
+  const textoSinEspacios = transcripcion.replace(/\s/g, '');
   return textoSinEspacios.includes(valor) ? valor : null;
 }
 
@@ -206,6 +227,7 @@ function relacionar(
       tabletas: 'tableta',
       capsulas: 'capsula',
       comprimidos: 'comprimido',
+      'comprimidos recubiertos': 'comprimido recubierto',
       jarabes: 'jarabe',
       suspensiones: 'suspension',
       soluciones: 'solucion',
@@ -259,7 +281,11 @@ export function interpretarProducto(
     respuesta.registro_invima,
     transcripcion,
   );
-  const ean = codigoBarras ?? eanValido(respuesta.ean, transcripcion);
+  const ean = codigoBarras
+    ? codigoValido(codigoBarras)
+      ? codigoBarras
+      : null
+    : eanValido(respuesta.ean, transcripcion);
 
   const principiosReconocidos = new Map<
     string,
@@ -319,7 +345,7 @@ export function interpretarProducto(
       valor,
       evidencia: evidencia(
         valor,
-        textoConcentracion ?? lineaConTexto(transcripcion, nombrePrincipio),
+        lineaConTexto(transcripcion, nombrePrincipio),
       ),
       indice,
     });
