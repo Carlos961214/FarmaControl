@@ -7,10 +7,12 @@ import { ApiError, type Lote } from '../api/types'
 import { Panel, Tag, Tile, Vacio } from '../components/ui'
 import { IcAlerta, IcCamion } from '../components/iconos'
 import { diasEntre, diasRestantes, fecha, hoyISO } from '../utils/formato'
+import { useMovil } from '../utils/useMovil'
 
 export default function Cuarentena() {
   const usuario = useUsuario()
   const db = api.useDb()
+  const movil = useMovil()
   const hoy = hoyISO()
   const lotes = db.lotes
     .filter((l) => (l.estado === 'cuarentena' || l.estado === 'vencido') && l.cantidad > 0)
@@ -56,10 +58,21 @@ export default function Cuarentena() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
+      <div className="cua-lotes" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
         {lotes.length === 0 && <Panel><Vacio>No hay lotes en cuarentena.</Vacio></Panel>}
         {lotes.map((l) => (
-          <TarjetaLote key={l.id} lote={l} activo={elegido?.id === l.id} onElegir={() => { setSel(l.id); setCajas('') }} hoy={hoy} onMensaje={setMsg} />
+          <TarjetaLote
+            key={l.id}
+            lote={l}
+            activo={elegido?.id === l.id}
+            onElegir={() => { setSel(l.id); setCajas('') }}
+            onDevolver={movil ? () => {
+              setSel(l.id); setCajas('')
+              requestAnimationFrame(() => document.getElementById('cua-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+            } : undefined}
+            hoy={hoy}
+            onMensaje={setMsg}
+          />
         ))}
       </div>
 
@@ -86,7 +99,7 @@ export default function Cuarentena() {
             <p>Si un paso no se cumple, el aviso sube al siguiente responsable.</p>
           </div>
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap' }}>
+        <div className="cua-pasos" style={{ display: 'flex', flexWrap: 'wrap' }}>
           {pasos.map(([cuando, que, detalle, color], i) => (
             <div key={que} style={{ flex: '1 1 200px', padding: '16px 18px', borderLeft: i === 0 ? 0 : '1px solid var(--bd2)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -102,7 +115,7 @@ export default function Cuarentena() {
         </div>
       </div>
 
-      <div className="pn">
+      <div className="pn cua-dev" id="cua-form">
         <div className="ph">
           <div>
             <h2>Registrar devolución</h2>
@@ -149,9 +162,9 @@ export default function Cuarentena() {
       <div className="pn" style={{ overflow: 'hidden' }}>
         <div className="ph"><h2>Devueltos recientemente</h2></div>
         <div className="tbl">
-          <table>
+          <table className="tarj cua-tbl">
             <thead>
-              <tr><th>Fecha</th><th>Producto</th><th>Lote</th><th className="r">Cajas</th><th>Destino</th><th>Soporte</th><th>Estado</th></tr>
+              <tr><th>Producto</th><th>Estado</th><th>Fecha</th><th>Lote</th><th className="r">Cajas</th><th>Destino</th><th>Soporte</th></tr>
             </thead>
             <tbody>
               {[...db.devoluciones].sort((a, b) => b.fecha.localeCompare(a.fecha)).map((d) => {
@@ -159,13 +172,13 @@ export default function Cuarentena() {
                 const info = l ? { producto: api.producto(l.productoId).nombreComercial, codigo: l.codigo } : lotesHistoricos[d.loteId]
                 return (
                   <tr key={d.id}>
-                    <td>{fecha(d.fecha)}</td>
-                    <td>{info?.producto}</td>
-                    <td className="mono">{info?.codigo}</td>
-                    <td className="r">{d.cantidad}</td>
-                    <td style={{ textTransform: 'capitalize' }}>{d.destino}</td>
-                    <td>{d.documentoSoporte}</td>
-                    <td><Tag>{l && l.cantidad > 0 ? 'Parcial' : 'Devuelto'}</Tag></td>
+                    <td className="cua-prod"><b>{info?.producto}</b></td>
+                    <td className="tipo"><Tag>{l && l.cantidad > 0 ? 'Parcial' : 'Devuelto'}</Tag></td>
+                    <td data-label="Fecha">{fecha(d.fecha)}</td>
+                    <td className="mono" data-label="Lote">{info?.codigo}</td>
+                    <td className="r" data-label="Cajas">{d.cantidad}</td>
+                    <td data-label="Destino" style={{ textTransform: 'capitalize' }}>{d.destino}</td>
+                    <td className="full" data-label="Soporte">{d.documentoSoporte}</td>
                   </tr>
                 )
               })}
@@ -206,7 +219,7 @@ export default function Cuarentena() {
   )
 }
 
-function TarjetaLote({ lote: l, activo, onElegir, hoy, onMensaje }: { lote: Lote; activo: boolean; onElegir: () => void; hoy: string; onMensaje: (mensaje: string) => void }) {
+function TarjetaLote({ lote: l, activo, onElegir, onDevolver, hoy, onMensaje }: { lote: Lote; activo: boolean; onElegir: () => void; onDevolver?: () => void; hoy: string; onMensaje: (mensaje: string) => void }) {
   const db = api.useDb()
   const p = api.producto(l.productoId)
   const d = diasRestantes(l.fechaVencimiento)
@@ -218,7 +231,7 @@ function TarjetaLote({ lote: l, activo, onElegir, hoy, onMensaje }: { lote: Lote
 
   return (
     <div
-      className="pn"
+      className={`pn cua-lote${activo ? ' on' : ''}`}
       onClick={onElegir}
       style={activo ? { borderColor: 'var(--pr)', boxShadow: '0 0 0 3px rgba(30,122,98,.10)', cursor: 'pointer' } : { cursor: 'pointer' }}
     >
@@ -255,6 +268,8 @@ function TarjetaLote({ lote: l, activo, onElegir, hoy, onMensaje }: { lote: Lote
             ? <span>{incidente ? 'Devolución y acta del incidente' : 'Devolución'}</span>
             : <b style={{ fontWeight: 600 }}>{fecha(api.devolverAMasTardar(l))}</b>}
         />
+        {(!l.separadoEn || onDevolver) && (
+          <div className="cua-acc">
         {!l.separadoEn && (
           <button type="button" className="b s sm" style={{ alignSelf: 'flex-start' }} onClick={(e) => {
             e.stopPropagation()
@@ -264,6 +279,13 @@ function TarjetaLote({ lote: l, activo, onElegir, hoy, onMensaje }: { lote: Lote
           }}>
             Confirmar separación
           </button>
+        )}
+        {onDevolver && (
+          <button type="button" className="b p" onClick={(e) => { e.stopPropagation(); onDevolver() }}>
+            <IcCamion size={16} />Devolver este lote
+          </button>
+        )}
+          </div>
         )}
       </div>
     </div>

@@ -6,12 +6,14 @@ import { ApiError, type Rol } from '../api/types'
 import { Avatar, Panel, Tag } from '../components/ui'
 import { IcAlerta } from '../components/iconos'
 import { fechaHora } from '../utils/formato'
+import { useMovil } from '../utils/useMovil'
 
 const rolTexto: Record<Rol, string> = { auxiliar: 'Auxiliar', regente: 'Regente', administrador: 'Administrador' }
 
 export default function Usuarios() {
   const yo = useUsuario()
   const db = api.useDb()
+  const movil = useMovil()
   const [nuevo, setNuevo] = useState({ nombre: '', usuario: '', rol: 'auxiliar' as Rol, passwordTemporal: '' })
   const [error, setError] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
@@ -56,6 +58,117 @@ export default function Usuarios() {
     ['Stock mínimo por defecto', null, 'stockMinimoDefecto', 'cajas'],
   ]
 
+  const alternar = (u: (typeof db.usuarios)[number]) => {
+    void api.cambiarActivo(u.id, !u.activo)
+      .then(() => setMsg(`${u.nombre} ${u.activo ? 'desactivado' : 'activado'}.`))
+      .catch((e: unknown) => setMsg((e as ApiError).message))
+  }
+
+  const formulario = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <label className="fl">
+        Nombre completo
+        <input type="text" placeholder="Nombre y apellidos" autoComplete="name" value={nuevo.nombre} onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })} />
+      </label>
+      <div className="g2 m-g2" style={{ gridTemplateColumns: '1fr 1fr' }}>
+        <label className={duplicado ? 'fl err' : 'fl'}>
+          Usuario
+          <input className="mono" type="text" autoCapitalize="none" autoCorrect="off" value={nuevo.usuario} onChange={(e) => setNuevo({ ...nuevo, usuario: e.target.value.toLowerCase().replace(/\s/g, '') })} />
+          <span className="h">{duplicado ? 'Ese usuario ya existe' : 'No se puede repetir'}</span>
+        </label>
+        <label className="fl">
+          Rol
+          <select value={nuevo.rol} onChange={(e) => setNuevo({ ...nuevo, rol: e.target.value as Rol })}>
+            <option value="auxiliar">Auxiliar</option>
+            <option value="regente">Regente</option>
+          </select>
+          <span className="h">Hay un solo administrador</span>
+        </label>
+      </div>
+      <label className="fl">
+        Contraseña temporal
+        <input type="password" autoComplete="new-password" value={nuevo.passwordTemporal} onChange={(e) => setNuevo({ ...nuevo, passwordTemporal: e.target.value })} />
+        <span className="h">Mínimo 8 caracteres. Se cambia en el primer ingreso.</span>
+      </label>
+      {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
+      <button type="button" className={`b ${puedeCrear ? 'p' : 'off'}${movil ? ' m-full' : ''}`} style={movil ? undefined : { alignSelf: 'flex-start' }} onClick={() => void crear()}>Crear usuario</button>
+    </div>
+  )
+
+  if (movil) {
+    return (
+      <>
+        <section className="m-hero">
+          <h1>Usuarios y ajustes</h1>
+          <p>Solo el administrador ve esta sección. Un usuario con movimientos se desactiva, nunca se borra.</p>
+        </section>
+
+        <section className="m-sec">
+          <div className="m-sec-h">
+            <div><h2>Equipo</h2><p>{activos} activos · {desactivados} desactivado{desactivados === 1 ? '' : 's'}</p></div>
+          </div>
+          <div className="m-card m-list">
+            {db.usuarios.map((u) => {
+              const puede = u.id !== yo.id && u.rol !== 'administrador'
+              return (
+                <div key={u.id} className={`m-user${u.activo ? '' : ' off'}`}>
+                  <div className="m-row">
+                    <Avatar nombre={u.nombre} size={44} />
+                    <div className="m-row-tx">
+                      <b>{u.nombre}{u.id === yo.id && <span className="m-yo">Tú</span>}</b>
+                      <small><span className="mono">{u.usuario}</span> · {rolTexto[u.rol]}</small>
+                    </div>
+                    {u.activo ? <Tag tono="ok">Activo</Tag> : <Tag>Desactivado</Tag>}
+                  </div>
+                  <div className="m-user-pie">
+                    <span>Último ingreso: <b>{u.ultimoIngreso ? fechaHora(u.ultimoIngreso) : 'Nunca'}</b></span>
+                    {u.debeCambiarPassword && u.activo && <Tag tono="wa">Contraseña temporal</Tag>}
+                  </div>
+                  {puede && (
+                    <button type="button" className={`b ${u.activo ? 's m-peligro' : 's'} m-full`} onClick={() => alternar(u)}>
+                      {u.activo ? 'Desactivar usuario' : 'Activar usuario'}
+                    </button>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </section>
+
+        <section className="m-sec">
+          <div className="m-sec-h"><div><h2>Crear usuario</h2><p>Deberá cambiar la contraseña al ingresar</p></div></div>
+          <div className="m-card" style={{ padding: 16 }}>{formulario}</div>
+        </section>
+
+        <section className="m-sec">
+          <div className="m-sec-h"><div><h2>Vencimientos y avisos</h2><p>Al cambiar un valor, las alertas se recalculan</p></div></div>
+          <div className="m-card m-list">
+            {ajustes.map(([etiqueta, nota, clave, unidad]) => (
+              <label key={etiqueta} className="m-ajuste">
+                <span className="m-ajuste-tx">
+                  {etiqueta}
+                  {nota && <small>Fija por la regla del INVIMA</small>}
+                </span>
+                <span className="m-ajuste-v">
+                  {clave
+                    ? <input className="num" inputMode="numeric" value={cfg[clave] as number} onChange={numero(clave)} aria-label={etiqueta} />
+                    : <b className="num">30</b>}
+                  <small>{unidad}</small>
+                </span>
+              </label>
+            ))}
+            <div style={{ padding: 14 }}>
+              {errorCfg && <div role="alert" className="msg ba" style={{ marginBottom: 12 }}><IcAlerta size={18} /><span>{errorCfg}</span></div>}
+              <button type="button" className="b p m-full" onClick={() => void guardarCfg()}>Guardar cambios</button>
+            </div>
+          </div>
+        </section>
+
+        <Snackbar open={!!msg} autoHideDuration={3500} onClose={() => setMsg(null)} message={msg} />
+      </>
+    )
+  }
+
   return (
     <>
       <div className="hd">
@@ -98,11 +211,7 @@ export default function Usuarios() {
                       <button
                         type="button"
                         className="b g sm"
-                        onClick={() => {
-                          void api.cambiarActivo(u.id, !u.activo)
-                            .then(() => setMsg(`${u.nombre} ${u.activo ? 'desactivado' : 'activado'}.`))
-                            .catch((e: unknown) => setMsg((e as ApiError).message))
-                        }}
+                        onClick={() => alternar(u)}
                       >
                         {u.activo ? 'Desactivar' : 'Activar'}
                       </button>
@@ -117,34 +226,7 @@ export default function Usuarios() {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 20, alignItems: 'start' }}>
         <Panel titulo="Crear usuario">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <label className="fl">
-              Nombre completo
-              <input type="text" placeholder="Nombre y apellidos" value={nuevo.nombre} onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })} />
-            </label>
-            <div className="g2" style={{ gridTemplateColumns: '1fr 1fr' }}>
-              <label className={duplicado ? 'fl err' : 'fl'}>
-                Usuario
-                <input className="mono" type="text" value={nuevo.usuario} onChange={(e) => setNuevo({ ...nuevo, usuario: e.target.value.toLowerCase().replace(/\s/g, '') })} />
-                <span className="h">{duplicado ? 'Ese usuario ya existe' : 'No se puede repetir'}</span>
-              </label>
-              <label className="fl">
-                Rol
-                <select value={nuevo.rol} onChange={(e) => setNuevo({ ...nuevo, rol: e.target.value as Rol })}>
-                  <option value="auxiliar">Auxiliar</option>
-                  <option value="regente">Regente</option>
-                </select>
-                <span className="h">Hay un solo administrador</span>
-              </label>
-            </div>
-            <label className="fl">
-              Contraseña temporal
-              <input type="password" value={nuevo.passwordTemporal} onChange={(e) => setNuevo({ ...nuevo, passwordTemporal: e.target.value })} />
-              <span className="h">Mínimo 8 caracteres. Se cambia en el primer ingreso.</span>
-            </label>
-            {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
-            <button type="button" className={`b ${puedeCrear ? 'p' : 'off'}`} style={{ alignSelf: 'flex-start' }} onClick={() => void crear()}>Crear usuario</button>
-          </div>
+          {formulario}
         </Panel>
 
         <div className="pn">

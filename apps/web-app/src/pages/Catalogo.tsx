@@ -8,12 +8,14 @@ import { ApiError, type MotivoApagado, type Producto } from '../api/types'
 import { Panel, Tile, Vacio } from '../components/ui'
 import { IcAlerta, IcLapiz, IcMas } from '../components/iconos'
 import { cop, miles } from '../utils/formato'
+import { useMovil } from '../utils/useMovil'
 
 type Filtro = 'activos' | 'apagados' | 'todos'
 
 export default function Catalogo() {
   const db = api.useDb()
   const nav = useNavigate()
+  const movil = useMovil()
   const [filtro, setFiltro] = useState<Filtro>('activos')
   const [apagar, setApagar] = useState<Producto | null>(null)
   const [motivo, setMotivo] = useState<MotivoApagado>('retiro_laboratorio')
@@ -46,8 +48,104 @@ export default function Catalogo() {
     ['todos', 'Todos', db.productos.length],
   ]
 
+  const cambiarInvima = (p: Producto) => void intentar(
+    () => api.editarProducto(p.id, { invimaVigente: !p.invimaVigente }),
+    `Registro INVIMA de ${p.nombreComercial} marcado como ${p.invimaVigente ? 'no vigente' : 'vigente'}.`,
+  )
+
+  const listaMovil = (
+    <>
+      <section className="m-hero">
+        <h1>Catálogo</h1>
+        <p>{db.productos.filter((p) => p.activo).length} productos activos · fija precios y enciende o apaga la venta</p>
+      </section>
+
+      <div className="m-chips" role="tablist">
+        {pestanas.map(([v, etiqueta, n]) => (
+          <button key={v} type="button" role="tab" aria-selected={filtro === v} className={filtro === v ? 'on' : ''} onClick={() => setFiltro(v)}>
+            {etiqueta}{n !== null && <span className="num">{n}</span>}
+          </button>
+        ))}
+      </div>
+
+      {lista.length === 0 ? (
+        <div className="m-vacio"><span>No hay productos en esta vista.</span></div>
+      ) : (
+        <div className="m-prods">
+          {lista.map((p) => {
+            const vende = p.aLaVenta && p.invimaVigente
+            return (
+              <article key={p.id} className={`m-prod m-cat${p.activo ? '' : ' off'}`}>
+                <div className="m-row">
+                  {p.imagenUrl
+                    ? <FotoProducto src={p.imagenUrl} nombre={p.nombreComercial} size={44} />
+                    : <Tile texto={p.nombreComercial} />}
+                  <div className="m-row-tx">
+                    <b>{p.nombreComercial}</b>
+                    <small>{api.nombreForma(p)} · {api.textoPresentacion(p)}{p.activo ? '' : ' · desactivado'}</small>
+                  </div>
+                  <button type="button" className="m-icb m-icb-bd" aria-label={`Editar ${p.nombreComercial}`} onClick={() => nav(`/catalogo/${p.id}`)}>
+                    <IcLapiz size={18} />
+                  </button>
+                </div>
+
+                <div className="m-tags">
+                  {p.principios.map((x) => (
+                    <span className="pi" key={x.nombre}>{x.nombre} {String(x.concentracion).replace('.', ',')} {x.unidad}</span>
+                  ))}
+                </div>
+
+                <div className="m-cat-cifras">
+                  <button type="button" className="m-cat-precio" onClick={() => setPrecio({ p, valor: String(p.precioVenta) })} aria-label={`Cambiar precio de ${p.nombreComercial}`}>
+                    <span>Precio por caja</span>
+                    <b className="num">{cop(p.precioVenta)}</b>
+                    <IcLapiz size={14} />
+                  </button>
+                  <div>
+                    <span>Cajas</span>
+                    <b className="num">{api.stock(p.id).total}</b>
+                  </div>
+                </div>
+
+                <div className="m-sw-list">
+                  <div className="m-sw">
+                    <div>
+                      <b>A la venta</b>
+                      <small className={vende ? '' : 'neg'}>
+                        {!p.aLaVenta
+                          ? (p.motivoApagado ? MOTIVOS_APAGADO[p.motivoApagado] : 'Apagado')
+                          : !p.invimaVigente ? 'No se vende: INVIMA no vigente' : 'Encendido · se puede vender'}
+                      </small>
+                    </div>
+                    <button type="button" role="switch" aria-checked={p.aLaVenta} aria-label={`A la venta ${p.nombreComercial}`} className={p.aLaVenta ? 'tg on' : 'tg no'} onClick={() => alternarVenta(p)} />
+                  </div>
+                  <div className="m-sw">
+                    <div>
+                      <b>Registro INVIMA</b>
+                      <small><span className="mono">{p.registroInvima}</span> · <span className={p.invimaVigente ? 'pos' : 'neg'}>{p.invimaVigente ? 'Vigente' : 'No vigente'}</span></small>
+                    </div>
+                    <button type="button" role="switch" aria-checked={p.invimaVigente} aria-label={`Registro INVIMA vigente de ${p.nombreComercial}`} className={p.invimaVigente ? 'tg on' : 'tg no'} onClick={() => cambiarInvima(p)} />
+                  </div>
+                </div>
+
+                <div className="m-cat-ean">Código de barras <span className="mono">{p.ean}</span></div>
+              </article>
+            )
+          })}
+        </div>
+      )}
+
+      <p className="m-nota">
+        Un producto apagado o con el registro INVIMA no vigente no se puede vender. Un producto con movimientos no se elimina: se desactiva y su historial se conserva.
+      </p>
+
+      <RouterLink className="m-fab" to="/catalogo/nuevo"><IcMas size={20} />Nuevo producto</RouterLink>
+    </>
+  )
+
   return (
     <>
+      {movil ? listaMovil : <>
       <div className="hd">
         <div>
           <h1>Catálogo</h1>
@@ -102,10 +200,7 @@ export default function Catalogo() {
                           aria-checked={p.invimaVigente}
                           aria-label={`Registro INVIMA vigente de ${p.nombreComercial}`}
                           className={p.invimaVigente ? 'tg on' : 'tg no'}
-                          onClick={() => void intentar(
-                            () => api.editarProducto(p.id, { invimaVigente: !p.invimaVigente }),
-                            `Registro INVIMA de ${p.nombreComercial} marcado como ${p.invimaVigente ? 'no vigente' : 'vigente'}.`,
-                          )}
+                          onClick={() => cambiarInvima(p)}
                         />
                         <span className={p.invimaVigente ? 'ok' : 'ba'}>{p.invimaVigente ? 'Vigente' : 'No vigente'}</span>
                       </span>
@@ -156,6 +251,7 @@ export default function Catalogo() {
         Un producto apagado o con el registro INVIMA no vigente no se puede vender: al escanearlo, la pantalla de venta dice «no vender».
         Un producto con movimientos no se elimina: se desactiva y su historial se conserva.
       </p>
+      </>}
 
       <Dialog open={!!apagar} onClose={() => setApagar(null)} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ fontSize: 17 }}>Apagar {apagar?.nombreComercial}</DialogTitle>
