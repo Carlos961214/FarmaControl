@@ -4,8 +4,8 @@ import { Dialog, Drawer, InputBase, List, ListItemButton, ListItemText, Menu, Me
 import { itemsNav } from './nav'
 import { nombreRol, useAuth, useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
-import { Avatar, Marca } from '../components/ui'
-import { IcBuscar, IcCampana, IcLista, IcPanel, IcSalir } from '../components/iconos'
+import { Avatar, Marca, Tile } from '../components/ui'
+import { IcBuscar, IcCampana, IcCerrar, IcChevronIzquierda, IcLista, IcPanel, IcSalir } from '../components/iconos'
 import { haceCuanto } from '../utils/formato'
 import type { Notificacion } from '../api/types'
 
@@ -78,7 +78,7 @@ export default function AppLayout() {
         </main>
       </div>
       {movil && <BarraInferior />}
-      <Buscador abierto={buscar} cerrar={() => setBuscar(false)} />
+      <Buscador abierto={buscar} cerrar={() => setBuscar(false)} movil={movil} />
     </div>
   )
 }
@@ -279,7 +279,7 @@ function BarraInferior() {
   )
 }
 
-function Buscador({ abierto, cerrar }: { abierto: boolean; cerrar: () => void }) {
+function Buscador({ abierto, cerrar, movil }: { abierto: boolean; cerrar: () => void; movil: boolean }) {
   const [q, setQ] = useState('')
   const nav = useNavigate()
   const db = api.useDb()
@@ -289,6 +289,63 @@ function Buscador({ abierto, cerrar }: { abierto: boolean; cerrar: () => void })
     setQ('')
     nav(`/inventario?q=${encodeURIComponent(texto)}`)
   }
+
+  if (movil) {
+    return (
+      <Dialog open={abierto} onClose={cerrar} fullScreen className="m-busca-dlg" slotProps={{ paper: { className: 'm-busca' } }}>
+        <div className="m-busca-top">
+          <button type="button" className="m-icb" aria-label="Cerrar búsqueda" onClick={cerrar}><IcChevronIzquierda size={20} /></button>
+          <label className="m-search">
+            <IcBuscar size={18} />
+            <input
+              autoFocus
+              type="search"
+              enterKeyHint="search"
+              placeholder="Producto, principio, código o lote"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && res[0] && ir(res[0].nombreComercial)}
+            />
+            {q && <button type="button" aria-label="Limpiar" onClick={() => setQ('')}><IcCerrar size={16} /></button>}
+          </label>
+        </div>
+        <div className="m-busca-body">
+          {!q.trim() && (
+            <div className="m-vacio plano"><IcBuscar size={22} /><span>Busca por nombre comercial, principio activo, código de barras o lote.</span></div>
+          )}
+          {q.trim() && res.length === 0 && (
+            <div className="m-vacio plano"><IcBuscar size={22} /><span>Sin resultados para «{q}».</span></div>
+          )}
+          {res.length > 0 && (
+            <>
+              <div className="m-busca-n">{res.length} {res.length === 1 ? 'resultado' : 'resultados'}</div>
+              <div className="m-card m-list">
+                {res.map((p) => {
+                  const lotes = db.lotes.filter((l) => l.productoId === p.id && l.cantidad > 0)
+                  const st = api.stock(p.id)
+                  return (
+                    <button key={p.id} type="button" className="m-row m-tap m-busca-it" onClick={() => ir(p.nombreComercial)}>
+                      <Tile texto={p.nombreComercial} />
+                      <div className="m-row-tx">
+                        <b>{p.nombreComercial}</b>
+                        <small>{p.principios.map((x) => x.nombre).join(' · ')}</small>
+                        {lotes.length > 0 && <small className="mono">{lotes.map((l) => l.codigo).join(' · ')}</small>}
+                      </div>
+                      <div className="m-row-end">
+                        <b className={`num ${st.disponibles === 0 ? 'neg' : ''}`}>{st.disponibles}</b>
+                        <small>disponibles</small>
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+            </>
+          )}
+        </div>
+      </Dialog>
+    )
+  }
+
   return (
     <Dialog open={abierto} onClose={cerrar} fullWidth maxWidth="sm" slotProps={{ paper: { sx: { alignSelf: 'flex-start', mt: 10, borderRadius: '12px' } } }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 16px', borderBottom: '1px solid var(--bd2)', color: 'var(--mu)' }}>

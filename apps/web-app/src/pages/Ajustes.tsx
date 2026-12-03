@@ -1,12 +1,14 @@
 import { useState, type CSSProperties } from 'react'
 import * as api from '../api/store'
 import { ApiError, type MotivoAjuste } from '../api/types'
-import { Cantidad, Panel, Tag, Vacio } from '../components/ui'
+import { Cantidad, Panel, Tag, Tile, Vacio } from '../components/ui'
 import { IcAlerta, IcBandera, IcChequeo } from '../components/iconos'
 import { fecha, fechaHora, hoyISO } from '../utils/formato'
+import { useMovil } from '../utils/useMovil'
 
 export default function Ajustes() {
   const db = api.useDb()
+  const movil = useMovil()
   const lotes = db.lotes.filter((l) => l.estado === 'disponible' && (l.cantidad > 0 || l.retenido)).sort((a, b) => {
     const pa = api.producto(a.productoId).nombreComercial
     const pb = api.producto(b.productoId).nombreComercial
@@ -76,6 +78,42 @@ export default function Ajustes() {
               {diferencias.length ? `${diferencias.length} lote con diferencia` : 'Sin diferencias'}
             </span>
           </div>
+          {movil ? (
+            <div className="m-list">
+              {lotes.map((l) => {
+                const p = api.producto(l.productoId)
+                const n = contado(l.id, l.cantidad)
+                const dif = n - l.cantidad
+                const faltante = db.faltantes.find((f) => f.loteId === l.id && f.estado === 'abierto')
+                return (
+                  <div key={l.id} className={`m-conteo${dif !== 0 ? ' dif' : ''}${faltante ? ' falta' : ''}`}>
+                    <div className="m-row">
+                      <Tile texto={p.nombreComercial} />
+                      <div className="m-row-tx">
+                        <b>{p.nombreComercial}</b>
+                        <small>Lote <span className="mono">{l.codigo}</span> · sistema {l.cantidad}</small>
+                      </div>
+                      <span className={`m-dif ${dif > 0 ? 'pos' : dif < 0 ? 'neg' : ''}`}>{dif === 0 ? 'Cuadra' : dif > 0 ? `+${dif}` : `−${-dif}`}</span>
+                    </div>
+                    {faltante && (
+                      <Tag tono="ba"><IcBandera size={13} />&nbsp;Faltante reportado · {api.usuario(faltante.reportadoPor)?.nombre.split(' ')[0]} · {fechaHora(faltante.reportadoEn).split(' · ')[1]}</Tag>
+                    )}
+                    <div className="m-conteo-acc">
+                      <div className="m-step" role="group" aria-label={`Contado de ${p.nombreComercial} ${l.codigo}`}>
+                        <button type="button" aria-label="Restar" onClick={() => setConteo((x) => ({ ...x, [l.id]: Math.max(0, n - 1) }))}>−</button>
+                        <b className="num">{n}</b>
+                        <button type="button" aria-label="Sumar" onClick={() => setConteo((x) => ({ ...x, [l.id]: n + 1 }))}>+</button>
+                      </div>
+                      {dif !== 0
+                        ? <button type="button" className="b p" onClick={() => { desdeConteo(l.id); requestAnimationFrame(() => document.getElementById('aj-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' })) }}>Ajustar</button>
+                        : <span className="m-conteo-ok">Contado</span>}
+                    </div>
+                  </div>
+                )
+              })}
+              {lotes.length === 0 && <Vacio>No hay lotes disponibles para contar.</Vacio>}
+            </div>
+          ) : (
           <div className="tbl">
             <table className="tarj">
               <thead>
@@ -119,8 +157,10 @@ export default function Ajustes() {
             </table>
             {lotes.length === 0 && <Vacio>No hay lotes disponibles para contar.</Vacio>}
           </div>
+          )}
         </div>
 
+        <div id="aj-form" className="aj-form">
         <Panel titulo="Registrar ajuste">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <label className="fl">
@@ -177,27 +217,28 @@ export default function Ajustes() {
             </button>
           </div>
         </Panel>
+        </div>
       </div>
 
       <div className="pn" style={{ overflow: 'hidden' }}>
         <div className="ph"><h2>Ajustes recientes</h2></div>
         <div className="tbl">
-          <table>
+          <table className="tarj aj-tbl">
             <thead>
-              <tr><th>Fecha</th><th>Producto</th><th>Lote</th><th className="r">Cajas</th><th>Motivo</th><th>Soporte</th><th>Regente</th></tr>
+              <tr><th>Producto</th><th className="r">Cajas</th><th>Fecha</th><th>Lote</th><th>Motivo</th><th>Soporte</th><th>Regente</th></tr>
             </thead>
             <tbody>
               {recientes.map((m) => {
                 const l = api.lote(m.loteId)
                 return (
                   <tr key={m.id}>
-                    <td>{fechaHora(m.fecha)}</td>
-                    <td>{api.producto(l.productoId).nombreComercial}</td>
-                    <td className="mono">{l.codigo}</td>
-                    <td className="r"><Cantidad n={m.cantidad} /></td>
-                    <td>{m.motivo}</td>
-                    <td>{m.documento}</td>
-                    <td>{api.usuario(m.usuarioId)?.nombre}</td>
+                    <td className="aj-prod"><b style={{ fontWeight: 600 }}>{api.producto(l.productoId).nombreComercial}</b></td>
+                    <td className="r tipo"><Cantidad n={m.cantidad} /></td>
+                    <td data-label="Fecha">{fechaHora(m.fecha)}</td>
+                    <td className="mono" data-label="Lote">{l.codigo}</td>
+                    <td className="full" data-label="Motivo">{m.motivo}</td>
+                    <td data-label="Soporte">{m.documento}</td>
+                    <td data-label="Regente">{api.usuario(m.usuarioId)?.nombre}</td>
                   </tr>
                 )
               })}

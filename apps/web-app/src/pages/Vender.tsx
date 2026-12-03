@@ -8,7 +8,7 @@ import {
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import AddIcon from '@mui/icons-material/Add'
 import RemoveIcon from '@mui/icons-material/Remove'
-import { useUsuario } from '../auth/AuthContext'
+import { useAuth, useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { ApiError, type MedioPago, type Venta } from '../api/types'
 import type { ResultadoLectura } from '../components/EscanerCamara'
@@ -35,6 +35,7 @@ const nombrePago: Record<MedioPago, string> = { efectivo: 'Efectivo', tarjeta: '
 
 export default function Vender() {
   const usuario = useUsuario()
+  const { salir } = useAuth()
   const db = api.useDb()
   const nav = useNavigate()
   const [faseVenta, setFaseVenta] = useState<'escanear' | 'cantidad'>('escanear')
@@ -242,8 +243,9 @@ export default function Vender() {
             size="small"
             startIcon={<IcInventario size={16} />}
             onClick={() => nav(usuario.rol === 'auxiliar' ? '/modo' : '/inicio')}
-            sx={{ borderColor: 'rgba(255,255,255,.28)', minWidth: 0, '& .MuiButton-startIcon': { mr: { xs: 0, sm: 1 } } }}
+            sx={{ borderColor: 'rgba(255,255,255,.28)', minWidth: 0, minHeight: 40, borderRadius: 2.5 }}
           >
+            <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>{usuario.rol === 'auxiliar' ? 'Modos' : 'Inicio'}</Box>
             <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Cambiar de vista</Box>
           </Button>
           <MuiAvatar sx={{ width: 32, height: 32, bgcolor: 'primary.main', fontSize: 14 }}>{inicial}</MuiAvatar>
@@ -251,7 +253,7 @@ export default function Vender() {
             {usuario.nombre}
           </Typography>
           <Tooltip title="Cerrar sesión">
-            <IconButton color="inherit" aria-label="Cerrar sesión" onClick={() => nav('/ingreso')} size="small">
+            <IconButton color="inherit" aria-label="Cerrar sesión" onClick={() => { salir(); nav('/ingreso') }} sx={{ width: 40, height: 40 }}>
               <IcSalir size={18} />
             </IconButton>
           </Tooltip>
@@ -265,10 +267,12 @@ export default function Vender() {
           width: '100%',
           maxWidth: 1600,
           mx: 'auto',
-          p: { xs: 1.25, sm: 2.5, lg: 3 },
+          p: { xs: 1.5, sm: 2.5, lg: 3 },
+          pb: { xs: 'calc(150px + env(safe-area-inset-bottom))', lg: 3 },
           display: 'grid',
           gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1.4fr) minmax(360px, .9fr)' },
           alignItems: 'start',
+          alignContent: 'start',
           gap: { xs: 1.5, lg: 3 },
           flex: 1,
         }}
@@ -328,6 +332,7 @@ export default function Vender() {
                         <IconButton
                           aria-label="Disminuir cantidad"
                           size="large"
+                          sx={{ width: 52, height: 52, border: 1, borderColor: 'divider', bgcolor: '#F4F8F7', borderRadius: 3.5, '&:hover': { bgcolor: '#E9F3EF' } }}
                           disabled={cantidadSolicitada <= 1}
                           onClick={() => setCantidadAgregar(String(Math.max(1, cantidadSolicitada - 1)))}
                         >
@@ -347,11 +352,12 @@ export default function Vender() {
                                 ? `Máximo disponible: ${disponiblePendiente}.`
                                 : `Máximo disponible: ${disponiblePendiente}.`
                           }
-                          sx={{ width: { xs: 180, sm: 220 } }}
+                          sx={{ width: { xs: 150, sm: 220 }, '& input': { textAlign: 'center', fontSize: 20, fontWeight: 700 } }}
                         />
                         <IconButton
                           aria-label="Aumentar cantidad"
                           size="large"
+                          sx={{ width: 52, height: 52, border: 1, borderColor: 'divider', bgcolor: '#F4F8F7', borderRadius: 3.5, '&:hover': { bgcolor: '#E9F3EF' } }}
                           disabled={cantidadSolicitada >= disponiblePendiente}
                           onClick={() => setCantidadAgregar(String(Math.min(disponiblePendiente, cantidadSolicitada + 1)))}
                         >
@@ -454,7 +460,7 @@ export default function Vender() {
             borderRadius: 2,
             display: 'flex',
             flexDirection: 'column',
-            minHeight: { xs: 280, lg: 'calc(100vh - 112px)' },
+            minHeight: { xs: 0, lg: 'calc(100vh - 112px)' },
           }}
         >
           <Stack direction="row" sx={{ gap: 1, justifyContent: 'space-between', alignItems: 'center' }}>
@@ -582,9 +588,26 @@ export default function Vender() {
 
           <Divider sx={{ my: { xs: 1.25, sm: 2 } }} />
 
-          <Stack spacing={{ xs: 1, sm: 1.5 }}>
+          <Stack
+            spacing={{ xs: 1, sm: 1.5 }}
+            sx={{
+              // En celular y tablet el total y el botón quedan fijos abajo, siempre a la mano
+              position: { xs: 'fixed', lg: 'static' },
+              left: 0, right: 0, bottom: 0,
+              zIndex: { xs: 1100, lg: 'auto' },
+              bgcolor: { xs: 'rgba(255,255,255,.96)', lg: 'transparent' },
+              backdropFilter: { xs: 'blur(14px)', lg: 'none' },
+              borderTop: { xs: 1, lg: 0 },
+              borderColor: 'divider',
+              boxShadow: { xs: '0 -10px 24px -18px rgba(20,50,58,.4)', lg: 'none' },
+              px: { xs: 2, lg: 0 },
+              pt: { xs: 1.25, lg: 0 },
+              pb: { xs: 'calc(12px + env(safe-area-inset-bottom))', lg: 0 },
+              '& .MuiButton-root': { minHeight: { xs: 52, lg: 48 }, borderRadius: { xs: 3.5, lg: 2 }, fontSize: { xs: 16, lg: 15 }, fontWeight: 700 },
+            }}
+          >
             <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <Typography variant="body2" color="text.secondary">Total a pagar</Typography>
+              <Typography variant="body2" color="text.secondary">Total a pagar{nCajas ? ` · ${nCajas} ${nCajas === 1 ? 'caja' : 'cajas'}` : ''}</Typography>
               <Typography variant="h5" sx={{ fontWeight: 700, color: '#14323A' }}>{cop(total)}</Typography>
             </Stack>
             <Button
@@ -597,7 +620,7 @@ export default function Vender() {
             >
               {nCajas ? 'Revisar venta' : 'Escanea para continuar'}
             </Button>
-            <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>
+            <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center', display: { xs: 'none', lg: 'block' } }}>
               Se genera un comprobante interno; no es factura electrónica DIAN.
             </Typography>
           </Stack>

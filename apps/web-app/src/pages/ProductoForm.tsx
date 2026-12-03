@@ -5,13 +5,14 @@ import EscanerCamara from '../components/EscanerCamara'
 import * as api from '../api/store'
 import { ApiError, type DatosProductoAnalizado, type EvidenciaReconocimiento, type ItemCatalogo, type MotivoApagado, type PrincipioEnProducto, type UnidadContenido } from '../api/types'
 import { Panel, Tile } from '../components/ui'
-import { IcAlerta, IcBasura, IcCamara, IcMas, IcSubir } from '../components/iconos'
+import { IcAlerta, IcBasura, IcCamara, IcChevronIzquierda, IcMas, IcSubir } from '../components/iconos'
 import { cop, miles } from '../utils/formato'
 import {
   cambiosFormularioOCR,
   puedeGuardarTrasOCR,
   principiosFormularioOCR,
 } from './producto-ocr-state'
+import { useMovil } from '../utils/useMovil'
 
 const unidades = ['mg', 'g', 'mcg', 'ml', 'mg/5 ml', 'UI', '%']
 const MAX_FOTO_OCR = 2 * 1024 * 1024
@@ -107,6 +108,7 @@ function NotaEvidencia({ etiqueta, dato, revisado }: {
 export default function ProductoForm() {
   const { id } = useParams()
   const db = api.useDb()
+  const movil = useMovil()
   const nav = useNavigate()
   const existente = id ? db.productos.find((p) => p.id === id) : undefined
 
@@ -256,16 +258,17 @@ export default function ProductoForm() {
     <>
       <div className="hd">
         <div>
+          {movil && <RouterLink to="/catalogo" className="m-back"><IcChevronIzquierda size={16} />Catálogo</RouterLink>}
           <h1>{existente ? `Editar ${existente.nombreComercial}` : 'Nuevo producto'}</h1>
           <p>El registro impreso no confirma por sí solo su vigencia sanitaria.</p>
         </div>
       </div>
 
-      <div className="col2" style={{ '--c1': '1.7fr' } as CSSProperties}>
+      <div className="col2 pf" style={{ '--c1': '1.7fr' } as CSSProperties}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
           <Panel titulo="Escanear caja" subtitulo="El reconocimiento sugiere datos; revisa y corrige todo antes de guardar.">
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <div className="pf-ocr" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button type="button" className="b p lg" onClick={() => camaraOCR.current?.click()}><IcCamara size={16} />Tomar foto</button>
                 <button type="button" className="b s lg" onClick={() => archivosOCR.current?.click()}><IcSubir size={16} />Elegir fotos</button>
                 <button type="button" className={`b lg ${fotosOCR.length && !cargandoOCR ? 's' : 'off'}`} disabled={!fotosOCR.length || cargandoOCR} onClick={() => void analizarCaja()}>
@@ -460,7 +463,7 @@ export default function ProductoForm() {
           <Panel titulo="Principios activos" subtitulo="Al menos uno, cada uno con su concentración">
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {principios.map((p, i) => (
-                <div key={i} style={{ display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+                <div key={i} className="pf-pa" style={{ display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
                   <label className={`fl ${analisisOCR?.evidencia_campos.principios_activos[i]?.valor !== null && analisisOCR?.evidencia_campos.principios_activos[i] ? 'ocr-reconocido' : ''}`} style={{ flex: 3, minWidth: 160 }}>
                     Principio activo
                     <input type="text" value={p.nombre} onChange={(e) => { setRevisadoOCR(false); setPrincipios((ps) => ps.map((x, j) => (j === i ? { ...x, nombre: e.target.value } : x))) }} />
@@ -520,8 +523,8 @@ export default function ProductoForm() {
 
             {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
 
-            <button type="button" className={`b lg ${listo ? 'p' : 'off'}`} style={{ width: '100%' }} disabled={!listo} onClick={() => void guardar()}>Guardar producto</button>
-            <RouterLink className="b s lg" to="/catalogo" style={{ width: '100%' }}>Cancelar</RouterLink>
+            {!movil && <button type="button" className={`b lg ${listo ? 'p' : 'off'}`} style={{ width: '100%' }} disabled={!listo} onClick={() => void guardar()}>Guardar producto</button>}
+            {!movil && <RouterLink className="b s lg" to="/catalogo" style={{ width: '100%' }}>Cancelar</RouterLink>}
             {existente && existente.activo && (
               <button type="button" className="b g lg" style={{ width: '100%', color: 'var(--ba)' }} onClick={() => {
                 void api.editarProducto(existente.id, { activo: false })
@@ -540,6 +543,14 @@ export default function ProductoForm() {
           </div>
         </Panel>
       </div>
+      {movil && (
+        <div className="m-actbar m-actbar-2">
+          <RouterLink className="b s lg" to="/catalogo">Cancelar</RouterLink>
+          <button type="button" className={`b lg ${listo ? 'p' : 'off'}`} disabled={!listo} onClick={() => void guardar()}>
+            {existente ? 'Guardar cambios' : 'Guardar producto'}
+          </button>
+        </div>
+      )}
       {escanerAbierto && (
         <EscanerCamara
           cerrar={() => setEscanerAbierto(false)}
