@@ -206,7 +206,7 @@ paths:
     post:
       tags: [Catálogo]
       summary: Analizar fotos de una caja farmacéutica
-      description: Acepta de 1 a 4 fotos de la misma caja (máximo 2 MB cada una y 3 MB total). Solo lectura sobre el catálogo (registra únicamente el contador operativo del límite). Devuelve transcripción y campos estructurados con evidencia para revisión manual; nunca crea ni guarda productos.
+      description: Acepta de 1 a 4 fotos de la misma caja (máximo 2 MB cada una y 4 MB total). Solo lectura sobre el catálogo (registra únicamente el contador operativo del límite). Devuelve transcripción y campos estructurados con evidencia para revisión manual; nunca crea ni guarda productos.
       operationId: analizarFotosProducto
       x-roles: [regente, administrador]
       requestBody:
@@ -229,7 +229,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AnalisisProducto' }
-        '413': { description: Foto individual mayor de 2 MB o total mayor de 3 MB }
+        '413': { description: Foto individual mayor de 2 MB o total mayor de 4 MB }
         '415': { description: Solo se admiten JPEG o PNG }
         '422': { description: Foto ilegible o sin texto reconocible }
         '429': { description: Se alcanzó el límite de 20 análisis por usuario cada 15 minutos }

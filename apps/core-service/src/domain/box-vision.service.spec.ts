@@ -365,7 +365,7 @@ describe('BoxVisionService', () => {
     expect(gemini.reconocer).toHaveBeenCalledTimes(2);
   });
 
-  it('rechaza 5 fotos, una foto individual demasiado grande y un total superior a 3 MB', async () => {
+  it('rechaza 5 fotos, una foto individual demasiado grande y un total superior a 4 MB', async () => {
     const { service, gemini } = servicio();
     await expect(
       service.analizar('usuario-1', [
@@ -389,9 +389,20 @@ describe('BoxVisionService', () => {
       return fotoJpeg(buffer);
     };
     await expect(
-      service.analizar('usuario-1', [mediana(1_600_000), mediana(1_600_000)]),
+      service.analizar('usuario-1', [
+        mediana(1_600_000),
+        mediana(1_600_000),
+        mediana(1_600_000),
+      ]),
     ).rejects.toMatchObject({ codigo: 'FOTOS_DEMASIADO_GRANDES' });
     expect(gemini.reconocer).not.toHaveBeenCalled();
+
+    // Dos fotos nítidas de 1,6 MB (3,2 MB en total) ya caben
+    await service.analizar('usuario-1', [
+      mediana(1_600_000),
+      mediana(1_600_000),
+    ]);
+    expect(gemini.reconocer).toHaveBeenCalledTimes(1);
   });
 
   it('propaga el error 429 de Gemini sin sustituir el mensaje', async () => {

@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties } from 'react'
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
 import FotoProducto from '../components/FotoProducto'
 import EscanerCamara from '../components/EscanerCamara'
@@ -17,9 +17,16 @@ import { useMovil } from '../utils/useMovil'
 
 const unidades = ['mg', 'g', 'mcg', 'ml', 'mg/5 ml', 'UI', '%']
 const MAX_FOTO_OCR = 2 * 1024 * 1024
-const MAX_TOTAL_OCR = 3 * 1024 * 1024
+const MAX_TOTAL_OCR = 4 * 1024 * 1024
 const MAX_FOTOS_OCR = 4
-const LADO_OCR = 1280
+const LADO_OCR = 1600
+/** Qué cara pedir en cada foto: el frente trae nombre y concentración; el lateral, registro y fabricante. */
+const GUIA_FOTOS = [
+  { titulo: 'Frente', detalle: 'Nombre, principio activo y concentración', boton: 'Foto del frente' },
+  { titulo: 'Registro INVIMA', detalle: 'Lado con registro, fabricante y código de barras', boton: 'Foto del registro' },
+  { titulo: 'Otra cara', detalle: 'Solo si falta algún dato', boton: 'Otra foto' },
+  { titulo: 'Otra cara', detalle: 'Solo si falta algún dato', boton: 'Otra foto' },
+]
 
 function comprimirFotoOCR(archivo: File, calidad = 0.8, lado = LADO_OCR): Promise<File> {
   return new Promise((resolve, reject) => {
@@ -36,6 +43,8 @@ function comprimirFotoOCR(archivo: File, calidad = 0.8, lado = LADO_OCR): Promis
         reject(new Error('No se pudo preparar la foto.'))
         return
       }
+      contexto.imageSmoothingEnabled = true
+      contexto.imageSmoothingQuality = 'high'
       contexto.fillStyle = '#fff'
       contexto.fillRect(0, 0, canvas.width, canvas.height)
       contexto.drawImage(img, 0, 0, canvas.width, canvas.height)
@@ -63,16 +72,42 @@ async function prepararFotosOCR(archivos: File[]): Promise<File[]> {
       throw new Error('Formato no compatible. Toma la foto en JPEG o elige una imagen JPEG/PNG.')
     }
   }
-  const perfiles = archivos.length > 2
-    ? [{ calidad: 0.66, lado: 1280 }, { calidad: 0.48, lado: 1280 }, { calidad: 0.4, lado: 1120 }]
-    : [{ calidad: 0.8, lado: 1280 }, { calidad: 0.65, lado: 1120 }]
+  // Se prioriza la nitidez de la letra pequeña (registro, concentración): primero se baja
+  // un poco la calidad y solo al final la resolución.
+  const perfiles = [
+    { calidad: 0.85, lado: LADO_OCR },
+    { calidad: 0.78, lado: LADO_OCR },
+    { calidad: 0.7, lado: 1440 },
+    { calidad: 0.62, lado: 1280 },
+  ]
   for (const perfil of perfiles) {
     const fotos = await Promise.all(archivos.map((archivo) => comprimirFotoOCR(archivo, perfil.calidad, perfil.lado)))
     if (fotos.every((foto) => foto.size <= MAX_FOTO_OCR) && fotos.reduce((total, foto) => total + foto.size, 0) <= MAX_TOTAL_OCR) {
       return fotos
     }
   }
-  throw new Error('No se pudo reducir el conjunto de fotos al máximo de 3 MB. Elige imágenes JPEG más ligeras o toma las fotos con menos fondo.')
+  throw new Error('No se pudo reducir el conjunto de fotos al máximo de 4 MB. Elige imágenes JPEG más ligeras o toma las fotos con menos fondo.')
+}
+
+/** Miniatura de una foto elegida, con la cara de la caja que se esperaba en ese turno. */
+function MiniaturaFoto({ foto, indice, quitar }: { foto: File; indice: number; quitar: () => void }) {
+  const [url, setUrl] = useState<string | null>(null)
+  useEffect(() => {
+    const u = URL.createObjectURL(foto)
+    setUrl(u)
+    return () => URL.revokeObjectURL(u)
+  }, [foto])
+  const guia = GUIA_FOTOS[indice] ?? GUIA_FOTOS[GUIA_FOTOS.length - 1]
+  return (
+    <figure className="pf-foto">
+      {url && <img src={url} alt={`Foto ${indice + 1}: ${guia.titulo}`} />}
+      <figcaption>
+        <b>{indice + 1}. {guia.titulo}</b>
+        <small>{(foto.size / 1024).toFixed(0)} KB</small>
+      </figcaption>
+      <button type="button" className="pf-foto-x" aria-label={`Quitar foto ${indice + 1}`} onClick={quitar}>×</button>
+    </figure>
+  )
 }
 
 function presentarValorEvidencia(valor: unknown): string {
@@ -132,6 +167,8 @@ export default function ProductoForm() {
   const [error, setError] = useState<string | null>(null)
   const [imagen, setImagen] = useState<string | null>(existente?.imagenUrl ?? null)
   const [fotosOCR, setFotosOCR] = useState<File[]>([])
+  // Originales sin comprimir: al añadir otra foto se comprime desde aquí, no sobre una ya comprimida
+  const [originalesOCR, setOriginalesOCR] = useState<File[]>([])
   const [analisisOCR, setAnalisisOCR] = useState<DatosProductoAnalizado | null>(null)
   const [errorOCR, setErrorOCR] = useState<string | null>(null)
   const [cargandoOCR, setCargandoOCR] = useState(false)
@@ -209,7 +246,7 @@ export default function ProductoForm() {
     const seleccionadas = Array.from(evento.currentTarget.files ?? [])
     evento.currentTarget.value = ''
     if (!seleccionadas.length) return
-    if (seleccionadas.length + fotosOCR.length > MAX_FOTOS_OCR) {
+    if (seleccionadas.length + originalesOCR.length > MAX_FOTOS_OCR) {
       setErrorOCR('Puedes analizar de 1 a 4 fotos.')
       return
     }
@@ -217,7 +254,9 @@ export default function ProductoForm() {
     // El código de barras se busca en las fotos originales (más nítidas) mientras se comprimen
     const lecturaCodigo = f.ean ? Promise.resolve(null) : leerCodigoEnFotos(seleccionadas)
     try {
-      const preparadas = await prepararFotosOCR([...fotosOCR, ...seleccionadas])
+      const originales = [...originalesOCR, ...seleccionadas]
+      const preparadas = await prepararFotosOCR(originales)
+      setOriginalesOCR(originales)
       setFotosOCR(preparadas)
       const codigo = await lecturaCodigo
       if (codigo) {
@@ -265,6 +304,7 @@ export default function ProductoForm() {
 
   const quitarFotoOCR = (indice: number) => {
     setFotosOCR((actuales) => actuales.filter((_, i) => i !== indice))
+    setOriginalesOCR((actuales) => actuales.filter((_, i) => i !== indice))
     setAnalisisOCR(null)
     setRevisadoOCR(false)
   }
@@ -284,7 +324,7 @@ export default function ProductoForm() {
           <Panel titulo="Escanear caja" subtitulo="El reconocimiento sugiere datos; revisa y corrige todo antes de guardar.">
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div className="pf-ocr" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button type="button" className="b p lg" onClick={() => camaraOCR.current?.click()}><IcCamara size={16} />Tomar foto</button>
+                <button type="button" className={`b lg ${fotosOCR.length >= MAX_FOTOS_OCR ? 'off' : 'p'}`} disabled={fotosOCR.length >= MAX_FOTOS_OCR} onClick={() => camaraOCR.current?.click()}><IcCamara size={16} />{fotosOCR.length >= MAX_FOTOS_OCR ? 'Máximo 4 fotos' : GUIA_FOTOS[fotosOCR.length].boton}</button>
                 <button type="button" className="b s lg" onClick={() => archivosOCR.current?.click()}><IcSubir size={16} />Elegir fotos</button>
                 <button type="button" className={`b lg ${fotosOCR.length && !cargandoOCR ? 's' : 'off'}`} disabled={!fotosOCR.length || cargandoOCR} onClick={() => void analizarCaja()}>
                   {cargandoOCR ? 'Analizando…' : 'Analizar caja'}
@@ -292,7 +332,17 @@ export default function ProductoForm() {
                 <input ref={camaraOCR} type="file" accept="image/jpeg,image/png" capture="environment" hidden onChange={(e) => void seleccionarFotosOCR(e)} />
                 <input ref={archivosOCR} type="file" accept="image/jpeg,image/png" multiple hidden onChange={(e) => void seleccionarFotosOCR(e)} />
               </div>
-              <div className="mu" style={{ fontSize: 12.5 }}>1 a 4 fotos JPEG/PNG. Se reducen a un máximo de 1280 px y 3 MB en total antes de enviarlas.</div>
+              {fotosOCR.length < 2 && (
+                <ol className="pf-guia" aria-label="Fotos recomendadas">
+                  {GUIA_FOTOS.slice(0, 2).map((g, i) => (
+                    <li key={g.titulo} className={i < fotosOCR.length ? 'hecho' : i === fotosOCR.length ? 'actual' : ''}>
+                      <span className="pf-guia-n" aria-hidden="true">{i < fotosOCR.length ? '✓' : i + 1}</span>
+                      <span><b>{g.titulo}</b><small>{g.detalle}</small></span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              <div className="mu" style={{ fontSize: 12.5 }}>Con 2 fotos bien enfocadas suele bastar. Acércate hasta que la letra pequeña se lea, sin reflejos ni sombras. Máximo 4 fotos.</div>
               {cargandoOCR && (
                 <div role="status" aria-live="polite" className="pf-progreso">
                   {['Enviando fotos', 'Leyendo la caja', 'Verificando los datos'].map((paso, i) => (
@@ -306,12 +356,9 @@ export default function ProductoForm() {
                 <div role="status" className="msg ok"><span>Código de barras leído en la foto: <b className="mono">{codigoEnFoto}</b>. Confírmalo con la caja.</span></div>
               )}
               {fotosOCR.length > 0 && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <div className="pf-fotos">
                   {fotosOCR.map((foto, i) => (
-                    <div key={`${foto.name}-${i}`} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span className="t mu">{foto.name} · {(foto.size / 1024).toFixed(0)} KB</span>
-                      <button type="button" className="b g sm" aria-label={`Quitar foto ${foto.name}`} onClick={() => quitarFotoOCR(i)}>Quitar</button>
-                    </div>
+                    <MiniaturaFoto key={`${foto.name}-${foto.size}-${i}`} foto={foto} indice={i} quitar={() => quitarFotoOCR(i)} />
                   ))}
                 </div>
               )}
