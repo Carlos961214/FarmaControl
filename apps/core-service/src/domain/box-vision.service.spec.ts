@@ -108,6 +108,40 @@ describe('BoxVisionService', () => {
     expect(rateLimit.consumir).toHaveBeenCalledWith('usuario-1', 10_000);
   });
 
+  it('carga el catálogo al mismo tiempo que llama a Gemini y registra solo tiempos', async () => {
+    const { service, catalogosParaAsistencia, gemini } = servicio();
+    let liberarCatalogo: (valor: typeof catalogosFijos) => void = () => {};
+    catalogosParaAsistencia.mockReturnValue(
+      new Promise((resolve) => {
+        liberarCatalogo = resolve;
+      }),
+    );
+    const log = jest.spyOn(console, 'info').mockImplementation(() => {});
+
+    const analisis = service.analizar('usuario-1', [fotoJpeg()]);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(gemini.reconocer).toHaveBeenCalledTimes(1);
+    liberarCatalogo(catalogosFijos);
+    await analisis;
+
+    expect(log).toHaveBeenCalledWith('OcrTiempos', expect.any(String));
+    const tiempos = JSON.parse(String(log.mock.calls[0][1])) as Record<
+      string,
+      number
+    >;
+    expect(Object.keys(tiempos).sort()).toEqual(
+      [
+        'bytes',
+        'catalogo_ms',
+        'cupo_ms',
+        'fotos',
+        'gemini_ms',
+        'total_ms',
+      ].sort(),
+    );
+    expect(JSON.stringify(log.mock.calls)).not.toContain('ANALGESIL');
+  });
+
   it('con una foto válida realiza el análisis normalmente', async () => {
     const { service, gemini, rateLimit } = servicio();
 

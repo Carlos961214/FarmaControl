@@ -474,3 +474,14 @@ main{max-width:none}
    con --c1/--c2/--c2min; debajo de 900px pasa a una sola columna. */
 .col2{display:grid;gap:20px;align-items:start;grid-template-columns:minmax(0,var(--c1,2fr)) minmax(var(--c2min,280px),var(--c2,1fr))}
 @media (max-width: 900px){.col2{grid-template-columns:minmax(0,1fr)}}
+
+/* Progreso del análisis de fotos (Catálogo › producto) */
+.pf-progreso{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 14px;border-radius:8px;background:var(--inb);border:1px solid var(--inl);font-size:13px;color:var(--mu)}
+.pf-progreso span{display:inline-flex;align-items:center;gap:7px}
+.pf-progreso i{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.35}
+.pf-progreso .hecho{color:#0E4A29}
+.pf-progreso .hecho i{opacity:1}
+.pf-progreso .activo{color:#173E66;font-weight:600}
+.pf-progreso .activo i{opacity:1;animation:pf-pulso 1s ease-in-out infinite}
+@keyframes pf-pulso{50%{transform:scale(1.6);opacity:.5}}
+@media (prefers-reduced-motion:reduce){.pf-progreso .activo i{animation:none}}

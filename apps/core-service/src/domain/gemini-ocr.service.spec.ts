@@ -24,6 +24,16 @@ function respuestaEstructurada(data: Record<string, unknown>, status = 200) {
   );
 }
 
+function cuerpoEnviado(
+  fetchMock: jest.SpyInstance,
+  llamada = 0,
+): { generationConfig: Record<string, unknown> } {
+  const cuerpo = (fetchMock.mock.calls[llamada] as [string, RequestInit])[1]
+    .body;
+  if (typeof cuerpo !== 'string') throw new Error('Cuerpo no JSON');
+  return JSON.parse(cuerpo) as { generationConfig: Record<string, unknown> };
+}
+
 function fotoJpeg(buffer = Buffer.from([0xff, 0xd8, 0xff, 0xd9])) {
   return { buffer };
 }
@@ -265,6 +275,61 @@ describe('GeminiOcrService', () => {
 
     await expect(service.reconocer([fotoJpeg()])).rejects.toMatchObject({
       codigo: 'GEMINI_TIMEOUT_INVALIDO',
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('apaga el razonamiento de Gemini 2.5 Flash por defecto', async () => {
+    const fetchMock = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(respuestaEstructurada(datosEutirox()));
+    const service = new GeminiOcrService(
+      new ConfigService({ GEMINI_API_KEY: 'test-secret-key' }),
+    );
+
+    await service.reconocer([fotoJpeg()]);
+
+    const body = cuerpoEnviado(fetchMock, 0);
+    expect(body.generationConfig.thinkingConfig).toEqual({ thinkingBudget: 0 });
+  });
+
+  it('respeta GEMINI_THINKING_BUDGET y no lo envía a modelos que no lo admiten en 0', async () => {
+    const fetchMock = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(respuestaEstructurada(datosEutirox()));
+
+    await new GeminiOcrService(
+      new ConfigService({
+        GEMINI_API_KEY: 'test-secret-key',
+        GEMINI_THINKING_BUDGET: '-1',
+      }),
+    ).reconocer([fotoJpeg()]);
+    await new GeminiOcrService(
+      new ConfigService({
+        GEMINI_API_KEY: 'test-secret-key',
+        GEMINI_MODEL: 'gemini-2.5-pro',
+      }),
+    ).reconocer([fotoJpeg()]);
+
+    const conPresupuesto = cuerpoEnviado(fetchMock, 0);
+    const pro = cuerpoEnviado(fetchMock, 1);
+    expect(conPresupuesto.generationConfig.thinkingConfig).toEqual({
+      thinkingBudget: -1,
+    });
+    expect(pro.generationConfig).not.toHaveProperty('thinkingConfig');
+  });
+
+  it('rechaza un GEMINI_THINKING_BUDGET inválido sin llamar a Gemini', async () => {
+    const fetchMock = jest.spyOn(globalThis, 'fetch');
+    const service = new GeminiOcrService(
+      new ConfigService({
+        GEMINI_API_KEY: 'test-secret-key',
+        GEMINI_THINKING_BUDGET: 'mucho',
+      }),
+    );
+
+    await expect(service.reconocer([fotoJpeg()])).rejects.toMatchObject({
+      codigo: 'GEMINI_THINKING_BUDGET_INVALIDO',
     });
     expect(fetchMock).not.toHaveBeenCalled();
   });

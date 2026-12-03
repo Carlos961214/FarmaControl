@@ -120,9 +120,20 @@ export class BoxVisionService {
     }
 
     const timeoutDbMs = this.obtenerTimeoutDbMs();
+    const inicio = Date.now();
     await this.rateLimit.consumir(usuarioId, timeoutDbMs);
-    const catalogos = await this.catalog.catalogosParaAsistencia(timeoutDbMs);
-    const resultado = await this.gemini.reconocer(fotos);
+    const trasCupo = Date.now();
+    // El catálogo se carga mientras Gemini lee la caja: son independientes
+    let finCatalogo = trasCupo;
+    let finGemini = trasCupo;
+    const [catalogos, resultado] = await Promise.all([
+      this.catalog.catalogosParaAsistencia(timeoutDbMs).finally(() => {
+        finCatalogo = Date.now();
+      }),
+      this.gemini.reconocer(fotos).finally(() => {
+        finGemini = Date.now();
+      }),
+    ]);
     const interpretacion = interpretarProducto(
       resultado.transcripcion,
       resultado.datos,
@@ -136,6 +147,19 @@ export class BoxVisionService {
         'No se pudo leer texto en la foto. Toma otra foto o llena el formulario manualmente.',
       );
     }
+
+    // Solo tiempos y conteos: nunca contenido de las fotos ni de la respuesta
+    console.info(
+      'OcrTiempos',
+      JSON.stringify({
+        fotos: fotos.length,
+        bytes: fotos.reduce((total, foto) => total + foto.buffer.length, 0),
+        cupo_ms: trasCupo - inicio,
+        catalogo_ms: finCatalogo - trasCupo,
+        gemini_ms: finGemini - trasCupo,
+        total_ms: Date.now() - inicio,
+      }),
+    );
 
     return {
       ...interpretacion.datos,

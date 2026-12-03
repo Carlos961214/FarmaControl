@@ -2,6 +2,7 @@ import { useRef, useState, type ChangeEvent, type CSSProperties } from 'react'
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
 import FotoProducto from '../components/FotoProducto'
 import EscanerCamara from '../components/EscanerCamara'
+import { leerCodigoEnFotos } from '../utils/codigoBarras'
 import * as api from '../api/store'
 import { ApiError, type DatosProductoAnalizado, type EvidenciaReconocimiento, type ItemCatalogo, type MotivoApagado, type PrincipioEnProducto, type UnidadContenido } from '../api/types'
 import { Panel, Tile } from '../components/ui'
@@ -136,6 +137,8 @@ export default function ProductoForm() {
   const [cargandoOCR, setCargandoOCR] = useState(false)
   const [revisadoOCR, setRevisadoOCR] = useState(false)
   const [codigoLeido, setCodigoLeido] = useState('')
+  const [codigoEnFoto, setCodigoEnFoto] = useState<string | null>(null)
+  const [pasoOCR, setPasoOCR] = useState(0)
   const [escanerAbierto, setEscanerAbierto] = useState(false)
   const archivosOCR = useRef<HTMLInputElement>(null)
   const camaraOCR = useRef<HTMLInputElement>(null)
@@ -211,9 +214,17 @@ export default function ProductoForm() {
       return
     }
     setErrorOCR(null)
+    // El código de barras se busca en las fotos originales (más nítidas) mientras se comprimen
+    const lecturaCodigo = f.ean ? Promise.resolve(null) : leerCodigoEnFotos(seleccionadas)
     try {
       const preparadas = await prepararFotosOCR([...fotosOCR, ...seleccionadas])
       setFotosOCR(preparadas)
+      const codigo = await lecturaCodigo
+      if (codigo) {
+        setCodigoLeido(codigo)
+        setCodigoEnFoto(codigo)
+        setF((actual) => (actual.ean ? actual : { ...actual, ean: codigo }))
+      }
       setAnalisisOCR(null)
       setRevisadoOCR(false)
     } catch (e) {
@@ -230,6 +241,9 @@ export default function ProductoForm() {
     setErrorOCR(null)
     setAnalisisOCR(null)
     setRevisadoOCR(false)
+    setPasoOCR(0)
+    // Pasos orientativos mientras responde el servidor: la espera no se siente congelada
+    const pasos = [window.setTimeout(() => setPasoOCR(1), 1200), window.setTimeout(() => setPasoOCR(2), 6000)]
     try {
       const codigo = codigoLeido || (/^\d{8,14}$/.test(f.ean) ? f.ean : undefined)
       const resultado = await api.analizarFotosProducto(fotosOCR, codigo)
@@ -244,6 +258,7 @@ export default function ProductoForm() {
     } catch (e) {
       setErrorOCR((e as ApiError).message)
     } finally {
+      pasos.forEach((t) => window.clearTimeout(t))
       setCargandoOCR(false)
     }
   }
@@ -278,6 +293,18 @@ export default function ProductoForm() {
                 <input ref={archivosOCR} type="file" accept="image/jpeg,image/png" multiple hidden onChange={(e) => void seleccionarFotosOCR(e)} />
               </div>
               <div className="mu" style={{ fontSize: 12.5 }}>1 a 4 fotos JPEG/PNG. Se reducen a un máximo de 1280 px y 3 MB en total antes de enviarlas.</div>
+              {cargandoOCR && (
+                <div role="status" aria-live="polite" className="pf-progreso">
+                  {['Enviando fotos', 'Leyendo la caja', 'Verificando los datos'].map((paso, i) => (
+                    <span key={paso} className={i < pasoOCR ? 'hecho' : i === pasoOCR ? 'activo' : ''}>
+                      <i aria-hidden="true" />{paso}{i === pasoOCR ? '…' : ''}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {codigoEnFoto && codigoEnFoto === f.ean && (
+                <div role="status" className="msg ok"><span>Código de barras leído en la foto: <b className="mono">{codigoEnFoto}</b>. Confírmalo con la caja.</span></div>
+              )}
               {fotosOCR.length > 0 && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {fotosOCR.map((foto, i) => (
@@ -398,7 +425,7 @@ export default function ProductoForm() {
               </label>
               <label className={`${eanDuplicado || eanCorto ? 'fl err' : 'fl'} ${analisisOCR?.evidencia_campos.ean.valor !== null && analisisOCR ? 'ocr-reconocido' : ''}`}>
                 Código de barras de la caja (EAN)
-                <input className="mono" type="text" inputMode="numeric" value={f.ean} onChange={(e) => { setCodigoLeido(''); set('ean', e.target.value.replace(/\D/g, '').slice(0, 14)) }} />
+                <input className="mono" type="text" inputMode="numeric" value={f.ean} onChange={(e) => { setCodigoLeido(''); setCodigoEnFoto(null); set('ean', e.target.value.replace(/\D/g, '').slice(0, 14)) }} />
                 <span className="h">{eanDuplicado ? 'Ya existe un producto con este código' : eanCorto ? 'Ingresa un código EAN/GTIN de 8 a 14 dígitos.' : 'Escanéalo con el lector o escríbelo (8 a 14 dígitos)'}</span>
                 <button type="button" className="b s sm" style={{ alignSelf: 'flex-start' }} onClick={() => setEscanerAbierto(true)}><IcCamara size={14} />Escanear código</button>
               </label>
