@@ -1,231 +1,294 @@
-import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  Alert, AlertTitle, AppBar, Avatar as MuiAvatar, Box, Button, Chip, Collapse, Fade,
-  Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControl, FormControlLabel, FormLabel, IconButton, Paper,
-  Radio, RadioGroup, Stack, TextField, Toolbar, Tooltip, Typography,
+  Alert, AlertTitle, AppBar, Avatar as MuiAvatar, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
+  Divider, IconButton, InputAdornment, Paper, Stack, TextField, ToggleButton, ToggleButtonGroup, Toolbar,
+  Tooltip, Typography,
 } from '@mui/material'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import AddIcon from '@mui/icons-material/Add'
 import RemoveIcon from '@mui/icons-material/Remove'
 import { useAuth, useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
-import { ApiError, type MedioPago, type Venta } from '../api/types'
+import { ApiError, type MedioPago, type Producto, type Venta } from '../api/types'
 import type { ResultadoLectura } from '../components/EscanerCamara'
-import { IcBandera, IcChequeo, IcDocumento, IcEscanear, IcImprimir, IcInventario, IcSalir, Marca } from '../components/iconos'
+import { IcBandera, IcBasura, IcBuscar, IcCamara, IcCerrar, IcChequeo, IcDocumento, IcImprimir, IcInventario, IcSalir, Marca } from '../components/iconos'
 import { cop, fecha, fechaHora } from '../utils/formato'
+import { useMovil } from '../utils/useMovil'
 
 const EscanerCamara = lazy(() => import('../components/EscanerCamara'))
 
-type Aviso =
-  | { tipo: 'ok'; cantidad: number; titulo: string; texto: string; precio: number; lote: string; loteId: string; vence: string }
-  | { tipo: 'bad'; titulo: string; texto: string; lote?: string; loteId?: string }
-  | { tipo: 'info'; titulo: string; texto: string }
-  | { tipo: 'paid'; venta: Venta }
-  | null
+const nombrePago: Record<MedioPago, string> = { efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia' }
+const MAX_SUGERENCIAS = 6
 
-type ProductoPendiente = {
-  productoId: string
-  ean: string
-  nombre: string
-  detalle: string
+type Aviso =
+  | { tipo: 'ok'; titulo: string; texto: string; deshacer?: { pid: string; cantidad: number } }
+  | { tipo: 'error'; titulo: string; texto: string }
+  | { tipo: 'info'; titulo: string; texto: string }
+
+/** Por qué no se puede agregar `n` cajas más de un producto, o null si sí se puede. */
+function motivoNoVendible(p: Producto, enCarrito: number, n = 1): string | null {
+  if (!p.activo) return 'Producto desactivado: no vender.'
+  if (!p.aLaVenta) return 'Producto apagado: no vender.'
+  if (!p.invimaVigente) return 'Registro INVIMA no vigente: no vender.'
+  const disponibles = api.disponiblesVenta(p.id)
+  if (disponibles === 0) {
+    return api.stock(p.id).enCuarentena > 0 ? 'Solo hay lotes en cuarentena: no vender.' : 'No quedan cajas disponibles.'
+  }
+  if (enCarrito + n > disponibles) return `Solo hay ${disponibles} ${disponibles === 1 ? 'caja disponible' : 'cajas disponibles'}.`
+  return null
 }
 
-const nombrePago: Record<MedioPago, string> = { efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia' }
+/** Billetes que suelen entregar por encima del total: redondeos y billetes comunes. */
+function montosRapidos(total: number): number[] {
+  if (total <= 0) return []
+  const arriba = (paso: number) => Math.ceil(total / paso) * paso
+  const candidatos = [arriba(1000), arriba(5000), arriba(10000), 20000, 50000, 100000]
+  return [...new Set(candidatos)].filter((m) => m > total).sort((a, b) => a - b).slice(0, 3)
+}
+
+const soloDigitos = (v: string) => v.replace(/\D/g, '')
 
 export default function Vender() {
   const usuario = useUsuario()
   const { salir } = useAuth()
   const db = api.useDb()
   const nav = useNavigate()
-  const [faseVenta, setFaseVenta] = useState<'escanear' | 'cantidad'>('escanear')
-  const [ingresoManual, setIngresoManual] = useState(false)
-  const [codigo, setCodigo] = useState('')
-  const [ultimoCodigoValidado, setUltimoCodigoValidado] = useState('')
-  const [cantidadAgregar, setCantidadAgregar] = useState('1')
-  const [productoPendiente, setProductoPendiente] = useState<ProductoPendiente | null>(null)
+  const movil = useMovil()
+
+  // pid → cajas. `orden` guarda el último agregado primero, para verlo arriba.
   const [carrito, setCarrito] = useState<Record<string, number>>({})
-  const [aviso, setAviso] = useState<Aviso>(null)
-  const [lotesAbiertos, setLotesAbiertos] = useState<string | null>(null)
+  const [orden, setOrden] = useState<string[]>([])
+  const [consulta, setConsulta] = useState('')
+  const [resaltado, setResaltado] = useState(0)
+  const [aviso, setAviso] = useState<Aviso | null>(null)
   const [medio, setMedio] = useState<MedioPago>('efectivo')
+  const [recibido, setRecibido] = useState('')
+  const [procesando, setProcesando] = useState(false)
+  const [exito, setExito] = useState<{ venta: Venta; cambio: number | null } | null>(null)
   const [comprobante, setComprobante] = useState<Venta | null>(null)
-  const [camara, setCamara] = useState(true)
-  const [checkoutOpen, setCheckoutOpen] = useState(false)
-  const [procesandoCobro, setProcesandoCobro] = useState(false)
-  const cantidadSolicitada = Number(cantidadAgregar)
-  const cantidadValida = Number.isSafeInteger(cantidadSolicitada) && cantidadSolicitada > 0
+  const [confirmarVaciar, setConfirmarVaciar] = useState(false)
+  const [camara, setCamara] = useState(() => window.matchMedia('(max-width: 900px)').matches)
+  const buscador = useRef<HTMLInputElement>(null)
 
-  const mostrarErrorEscaneo = (error: unknown, ean: string): ResultadoLectura => {
-    const err = error as ApiError
-    const titulos: Record<string, string> = {
-      PRODUCTO_APAGADO: 'Producto no disponible',
-      INVIMA_NO_VIGENTE: 'Producto no disponible',
-      SIN_LOTES_DISPONIBLES: 'Sin existencias disponibles',
-      PRODUCTO_NO_ENCONTRADO: 'Código no encontrado',
+  const lineas = orden.filter((pid) => carrito[pid]).map((pid) => ({ pid, p: api.producto(pid), n: carrito[pid] }))
+  const total = lineas.reduce((s, l) => s + l.n * l.p.precioVenta, 0)
+  const nCajas = lineas.reduce((s, l) => s + l.n, 0)
+  const montoRecibido = Number(recibido || 0)
+  const faltaEfectivo = medio === 'efectivo' && recibido !== '' && montoRecibido < total
+  const cambio = medio === 'efectivo' && recibido !== '' && montoRecibido >= total ? montoRecibido - total : null
+  const puedeCobrar = nCajas > 0 && !procesando && !faltaEfectivo
+
+  const sugerencias = useMemo(() => {
+    const q = consulta.trim()
+    if (!q || /^\d+$/.test(q)) return []
+    return api.buscarProductos(q).filter((p) => p.activo).slice(0, MAX_SUGERENCIAS)
+    // db cambia cuando llegan datos nuevos del servidor
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [consulta, db])
+
+  const enfocarBuscador = () => window.setTimeout(() => buscador.current?.focus(), 0)
+
+  /** Suma cajas de un producto al carrito. Las cajas salen por FEFO al cobrar. */
+  const agregar = (p: Producto, n = 1): ResultadoLectura => {
+    const enCarrito = carrito[p.id] ?? 0
+    const motivo = motivoNoVendible(p, enCarrito, n)
+    if (motivo) {
+      setAviso({ tipo: 'error', titulo: p.nombreComercial, texto: motivo })
+      return { ok: false, titulo: p.nombreComercial, detalle: motivo }
     }
-    const detalles: Record<string, string> = {
-      PRODUCTO_APAGADO: 'Producto desactivado.',
-      INVIMA_NO_VIGENTE: 'Registro INVIMA no vigente.',
-      SIN_LOTES_DISPONIBLES: 'No quedan cajas vendibles.',
-      PRODUCTO_NO_ENCONTRADO: 'No aparece en el catálogo.',
-    }
-    const pr = db.productos.find((x) => api.mismoEan(x.ean, ean))
-    const fefo = pr ? api.lotesFefo(pr.id)[0] : undefined
-    const titulo = titulos[err.codigo] ?? 'No se pudo validar'
-    const detalle = detalles[err.codigo] ?? 'Intenta de nuevo o ingresa el código.'
-    setAviso({ tipo: 'bad', titulo, texto: detalle, lote: fefo?.codigo, loteId: fefo?.id })
-    return { ok: false, titulo, detalle }
+    const nueva = enCarrito + n
+    setCarrito((c) => ({ ...c, [p.id]: nueva }))
+    setOrden((o) => [p.id, ...o.filter((x) => x !== p.id)])
+    const reparto = api.repartoFefo(p.id, nueva)
+    const siguiente = reparto[reparto.length - 1]?.lote
+    const detalle = siguiente ? `Toma del lote ${siguiente.codigo} · vence ${fecha(siguiente.fechaVencimiento)}` : ''
+    setAviso({ tipo: 'ok', titulo: `+${n} ${p.nombreComercial}`, texto: detalle, deshacer: { pid: p.id, cantidad: enCarrito } })
+    setConsulta('')
+    setResaltado(0)
+    return { ok: true, titulo: `+${n} ${p.nombreComercial}`, detalle: `${nueva} en la venta · ${detalle}` }
   }
 
-  const leer = (ean: string): ResultadoLectura => {
-    if (!ean.trim()) {
-      setAviso({ tipo: 'bad', titulo: 'Código vacío', texto: 'Escribe el código de barras del producto.' })
-      return { ok: false, titulo: 'Código vacío', detalle: 'Ingresa un código de barras.' }
+  const agregarPorCodigo = (codigo: string): ResultadoLectura => {
+    const limpio = codigo.trim()
+    const p = db.productos.find((x) => api.mismoEan(x.ean, limpio) && x.activo)
+    if (!p) {
+      const texto = 'No aparece en el catálogo. Aparta la caja y avísale al regente.'
+      setAviso({ tipo: 'error', titulo: `Código ${limpio} no encontrado`, texto })
+      return { ok: false, titulo: 'Código no encontrado', detalle: texto }
     }
-    try {
-      const productoEnCarrito = db.productos.find((p) => api.mismoEan(p.ean, ean))
-      const cantidadEnCarrito = productoEnCarrito ? carrito[productoEnCarrito.id] ?? 0 : 0
-      const r = api.escanear(ean, cantidadEnCarrito)
-      setProductoPendiente({
-        productoId: r.producto.id,
-        ean,
-        nombre: r.producto.nombreComercial,
-        detalle: `${r.producto.principios.map((x) => `${x.nombre} ${x.concentracion}`).join(' · ')} · ${api.textoPresentacion(r.producto)}`,
-      })
-      setUltimoCodigoValidado(ean.trim())
-      setCantidadAgregar('1')
-      setFaseVenta('cantidad')
-      setAviso(null)
-      setCamara(false)
-      setCodigo('')
-      return { ok: true, titulo: `${r.producto.nombreComercial} identificado`, detalle: 'Indica la cantidad para agregarlo.' }
-    } catch (e) {
-      return mostrarErrorEscaneo(e, ean)
-    }
+    return agregar(p)
   }
 
-  const enviar = (e: FormEvent) => {
-    e.preventDefault()
-    if (leer(codigo).ok) setIngresoManual(false)
-  }
-
-  const agregarProducto = () => {
-    if (!productoPendiente) return
-    if (!cantidadValida || cantidadSolicitada > disponiblePendiente) {
-      setAviso({
-        tipo: 'bad',
-        titulo: 'Cantidad no disponible',
-        texto: `Ingresa una cantidad entre 1 y ${disponiblePendiente} cajas.`,
-      })
-      return
+  const cambiarCantidad = (pid: string, n: number) => {
+    const actual = carrito[pid] ?? 0
+    if (n > actual) {
+      const motivo = motivoNoVendible(api.producto(pid), actual, n - actual)
+      if (motivo) {
+        setAviso({ tipo: 'error', titulo: api.producto(pid).nombreComercial, texto: motivo })
+        return
+      }
     }
-    try {
-      const enCarrito = carrito[productoPendiente.productoId] ?? 0
-      const r = api.escanear(productoPendiente.ean, enCarrito + cantidadSolicitada - 1)
-      setCarrito((actual) => ({
-        ...actual,
-        [r.producto.id]: (actual[r.producto.id] ?? 0) + cantidadSolicitada,
-      }))
-      setAviso({
-        tipo: 'ok',
-        cantidad: cantidadSolicitada,
-        titulo: r.producto.nombreComercial,
-        texto: `${r.producto.principios.map((x) => `${x.nombre} ${x.concentracion}`).join(' · ')} · ${api.textoPresentacion(r.producto)}`,
-        precio: r.producto.precioVenta,
-        lote: r.lote.codigo,
-        loteId: r.lote.id,
-        vence: r.lote.fechaVencimiento,
-      })
-      setProductoPendiente(null)
-      setCantidadAgregar('1')
-      setFaseVenta('escanear')
-      setCamara(true)
-    } catch (e) {
-      mostrarErrorEscaneo(e, productoPendiente.ean)
-    }
-  }
-
-  const actualizarCantidad = (pid: string, cantidad: number) => {
-    if (!Number.isSafeInteger(cantidad) || cantidad < 0) {
-      setAviso({ tipo: 'bad', titulo: 'Cantidad inválida', texto: 'Ingresa un número entero igual o mayor que cero.' })
-      return
-    }
-
-    const disponibles = api.lotesFefo(pid).reduce((total, lote) => total + lote.cantidad, 0)
-    if (cantidad > disponibles && cantidad > (carrito[pid] ?? 0)) {
-      setAviso({ tipo: 'bad', titulo: 'Stock insuficiente', texto: `Solo hay ${disponibles} cajas disponibles de este producto.` })
-      return
-    }
-
-    setCarrito((actual) => {
-      const actualizado = { ...actual }
-      if (cantidad === 0) delete actualizado[pid]
-      else actualizado[pid] = cantidad
-      return actualizado
+    setCarrito((c) => {
+      const nuevo = { ...c }
+      if (n <= 0) delete nuevo[pid]
+      else nuevo[pid] = n
+      return nuevo
     })
-    if (cantidad === 0) setLotesAbiertos((actual) => actual === pid ? null : actual)
+    if (n <= 0) setOrden((o) => o.filter((x) => x !== pid))
+    // Tras editar a mano, «Deshacer» ya no corresponde a la última acción
+    setAviso((a) => (a?.tipo === 'ok' ? null : a))
+  }
+
+  const deshacer = (pid: string, cantidad: number) => {
+    cambiarCantidad(pid, cantidad)
     setAviso(null)
+    enfocarBuscador()
   }
 
-  const lineas = Object.entries(carrito).flatMap(([pid, cant]) => {
-    const p = api.producto(pid)
-    const res: { pid: string; nombre: string; lote: string; vence: string; n: number; precio: number }[] = []
-    let falta = cant
-    for (const l of api.lotesFefo(pid)) {
-      if (!falta) break
-      const toma = Math.min(falta, l.cantidad)
-      res.push({ pid, nombre: p.nombreComercial, lote: l.codigo, vence: l.fechaVencimiento, n: toma, precio: p.precioVenta })
-      falta -= toma
+  const enviarBusqueda = () => {
+    const q = consulta.trim()
+    if (!q) return
+    if (/^\d{6,14}$/.test(q)) {
+      agregarPorCodigo(q)
+      setConsulta('')
+      return
     }
-    return res
-  })
-  const total = lineas.reduce((s, l) => s + l.n * l.precio, 0)
-  const nCajas = Object.values(carrito).reduce((s, n) => s + n, 0)
-  const disponiblePendiente = productoPendiente
-    ? api.lotesFefo(productoPendiente.productoId).reduce((total, lote) => total + lote.cantidad, 0)
-      - (carrito[productoPendiente.productoId] ?? 0)
-    : 0
-  const cerrarCamara = () => {
-    setCamara(false)
+    const elegido = sugerencias[resaltado] ?? sugerencias[0]
+    if (elegido) agregar(elegido)
+    else setAviso({ tipo: 'error', titulo: 'Sin resultados', texto: `No hay productos que coincidan con «${q}».` })
   }
 
-  const cobrar = async () => {
-    if (!nCajas || procesandoCobro) return
-    setProcesandoCobro(true)
-    try {
-      const venta = await api.crearVenta(
-        Object.entries(carrito).map(([productoId, cantidad]) => ({ productoId, cantidad })),
-        medio,
-      )
-      setCarrito({})
-      setLotesAbiertos(null)
-      setCheckoutOpen(false)
-      setProductoPendiente(null)
-      setFaseVenta('escanear')
-      setAviso({ tipo: 'paid', venta })
-      setComprobante(venta)
-    } catch (e) {
-      setCheckoutOpen(false)
-      setAviso({ tipo: 'bad', titulo: 'No se pudo cobrar', texto: (e as ApiError).message })
-    } finally {
-      setProcesandoCobro(false)
+  const teclaBuscador = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      enviarBusqueda()
+    } else if (e.key === 'ArrowDown' && sugerencias.length) {
+      e.preventDefault()
+      setResaltado((r) => (r + 1) % sugerencias.length)
+    } else if (e.key === 'ArrowUp' && sugerencias.length) {
+      e.preventDefault()
+      setResaltado((r) => (r - 1 + sugerencias.length) % sugerencias.length)
+    } else if (e.key === 'Escape') {
+      setConsulta('')
     }
   }
 
   const reportarFaltante = async (loteId: string, codigoLote: string) => {
     try {
       await api.reportarFaltante(loteId)
-      setAviso({ tipo: 'info', titulo: 'Faltante reportado al regente', texto: `${codigoLote} queda retenido hasta que el regente lo cuente. Las cajas de esta venta se toman del siguiente lote por FEFO.` })
+      setAviso({
+        tipo: 'info',
+        titulo: `Lote ${codigoLote} reportado al regente`,
+        texto: 'Queda retenido hasta que lo cuenten. Las cajas se toman del siguiente lote que vence.',
+      })
     } catch (e) {
-      setAviso({ tipo: 'bad', titulo: 'No se pudo reportar el faltante', texto: (e as ApiError).message })
+      setAviso({ tipo: 'error', titulo: 'No se pudo reportar el faltante', texto: (e as ApiError).message })
     }
   }
 
+  const cobrar = async () => {
+    if (!puedeCobrar) return
+    setProcesando(true)
+    try {
+      const venta = await api.crearVenta(lineas.map((l) => ({ productoId: l.pid, cantidad: l.n })), medio)
+      setExito({ venta, cambio })
+      setCarrito({})
+      setOrden([])
+      setRecibido('')
+      setAviso(null)
+    } catch (e) {
+      setAviso({ tipo: 'error', titulo: 'No se pudo cobrar', texto: (e as ApiError).message })
+      void api.recargar().catch(() => {})
+    } finally {
+      setProcesando(false)
+    }
+  }
 
+  const nuevaVenta = () => {
+    setExito(null)
+    setMedio('efectivo')
+    if (movil) setCamara(true)
+    else enfocarBuscador()
+  }
+
+  // Atajos de mostrador: F2 buscar, F9 cobrar. Un lector USB que escribe con la página
+  // sin foco en un campo también llega al buscador.
+  const atajos = useRef({ cobrar, puedeCobrar })
+  atajos.current = { cobrar, puedeCobrar }
+  useEffect(() => {
+    const manejar = (e: globalThis.KeyboardEvent) => {
+      if (document.querySelector('.MuiDialog-root')) return
+      if (e.key === 'F2') {
+        e.preventDefault()
+        buscador.current?.focus()
+        return
+      }
+      if (e.key === 'F9') {
+        e.preventDefault()
+        if (atajos.current.puedeCobrar) void atajos.current.cobrar()
+        return
+      }
+      const destino = e.target as HTMLElement
+      const escribiendo = destino.closest('input, textarea, select, [contenteditable="true"]')
+      if (!escribiendo && /^[0-9a-zA-Z]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        buscador.current?.focus()
+      }
+    }
+    window.addEventListener('keydown', manejar)
+    return () => window.removeEventListener('keydown', manejar)
+  }, [])
+
+  useEffect(() => {
+    if (!movil) buscador.current?.focus()
+  }, [movil])
 
   const inicial = usuario.nombre.trim().charAt(0).toUpperCase()
-  const nProductos = Object.keys(carrito).length
-  const resumenCarrito = `${nProductos} ${nProductos === 1 ? 'producto' : 'productos'} · ${cop(total)}`
+  const resumenCarrito = `${lineas.length} ${lineas.length === 1 ? 'producto' : 'productos'} · ${cop(total)}`
+
+  const panelPago = (
+    <Stack spacing={1.5}>
+      <Typography variant="overline" sx={{ fontWeight: 700, color: 'text.secondary', lineHeight: 1.6 }}>Medio de pago</Typography>
+      <ToggleButtonGroup
+        exclusive
+        fullWidth
+        value={medio}
+        onChange={(_, v: MedioPago | null) => { if (v) { setMedio(v); setRecibido('') } }}
+        aria-label="Medio de pago"
+        sx={{ '& .MuiToggleButton-root': { py: 1.25, fontWeight: 700, textTransform: 'none', fontSize: 14.5 }, '& .MuiToggleButton-root.Mui-selected': { bgcolor: 'primary.main', color: '#fff', '&:hover': { bgcolor: 'primary.dark' } } }}
+      >
+        {(Object.keys(nombrePago) as MedioPago[]).map((m) => (
+          <ToggleButton key={m} value={m}>{nombrePago[m]}</ToggleButton>
+        ))}
+      </ToggleButtonGroup>
+      {medio === 'efectivo' && (
+        <Stack spacing={1}>
+          <TextField
+            label="Recibido"
+            value={recibido ? Number(recibido).toLocaleString('es-CO') : ''}
+            onChange={(e) => setRecibido(soloDigitos(e.target.value).slice(0, 9))}
+            disabled={!nCajas}
+            slotProps={{ input: { startAdornment: <InputAdornment position="start">$</InputAdornment> }, htmlInput: { inputMode: 'numeric', 'aria-label': 'Efectivo recibido' } }}
+            error={faltaEfectivo}
+            helperText={faltaEfectivo ? `Faltan ${cop(total - montoRecibido)}` : 'Opcional: para calcular el cambio'}
+          />
+          {nCajas > 0 && (
+            <Stack direction="row" sx={{ gap: 0.75, flexWrap: 'wrap' }}>
+              <Chip label="Exacto" onClick={() => setRecibido(String(total))} variant={montoRecibido === total ? 'filled' : 'outlined'} color="primary" />
+              {montosRapidos(total).map((m) => (
+                <Chip key={m} label={cop(m)} onClick={() => setRecibido(String(m))} variant={montoRecibido === m ? 'filled' : 'outlined'} color="primary" />
+              ))}
+            </Stack>
+          )}
+          {cambio !== null && (
+            <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', bgcolor: '#E9F3EF', borderRadius: 2, px: 1.5, py: 1 }}>
+              <Typography variant="body2" sx={{ fontWeight: 600, color: '#0E4A29' }}>Cambio</Typography>
+              <Typography variant="h6" sx={{ fontWeight: 800, color: '#0E4A29' }}>{cop(cambio)}</Typography>
+            </Stack>
+          )}
+        </Stack>
+      )}
+    </Stack>
+  )
 
   return (
     <Box sx={{ minHeight: { xs: '100dvh', sm: '100vh' }, display: 'flex', flexDirection: 'column', bgcolor: 'background.default' }}>
@@ -237,6 +300,9 @@ export default function Vender() {
             <Typography variant="caption" sx={{ color: '#B9CFD0' }}>Punto de venta</Typography>
           </Box>
           <Box sx={{ flexGrow: 1 }} />
+          <Typography variant="caption" sx={{ display: { xs: 'none', lg: 'block' }, color: '#B9CFD0', mr: 1 }}>
+            F2 buscar · F9 cobrar
+          </Typography>
           <Button
             color="inherit"
             variant="outlined"
@@ -249,9 +315,7 @@ export default function Vender() {
             <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Cambiar de vista</Box>
           </Button>
           <MuiAvatar sx={{ width: 32, height: 32, bgcolor: 'primary.main', fontSize: 14 }}>{inicial}</MuiAvatar>
-          <Typography variant="body2" sx={{ display: { xs: 'none', md: 'block' }, whiteSpace: 'nowrap' }}>
-            {usuario.nombre}
-          </Typography>
+          <Typography variant="body2" sx={{ display: { xs: 'none', md: 'block' }, whiteSpace: 'nowrap' }}>{usuario.nombre}</Typography>
           <Tooltip title="Cerrar sesión">
             <IconButton color="inherit" aria-label="Cerrar sesión" onClick={() => { salir(); nav('/ingreso') }} sx={{ width: 40, height: 40 }}>
               <IcSalir size={18} />
@@ -261,495 +325,234 @@ export default function Vender() {
       </AppBar>
 
       <Box
-        component="div"
         role="main"
         sx={{
-          width: '100%',
-          maxWidth: 1600,
-          mx: 'auto',
+          width: '100%', maxWidth: 1600, mx: 'auto', flex: 1,
           p: { xs: 1.5, sm: 2.5, lg: 3 },
-          pb: { xs: 'calc(150px + env(safe-area-inset-bottom))', lg: 3 },
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1.4fr) minmax(360px, .9fr)' },
-          alignItems: 'start',
-          alignContent: 'start',
+          pb: { xs: 'calc(112px + env(safe-area-inset-bottom))', lg: 3 },
+          display: 'grid', alignItems: 'start', alignContent: 'start',
+          gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1.5fr) minmax(360px, .85fr)' },
           gap: { xs: 1.5, lg: 3 },
-          flex: 1,
         }}
       >
-        <Stack spacing={2}>
-          <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 3 }, borderRadius: 2 }}>
-            <Stack spacing={{ xs: 1.75, sm: 2.5 }}>
-              <Stack direction="row" sx={{ gap: 1.5, justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <Box>
-                  <Typography variant="h5" sx={{ fontSize: { xs: 21, sm: 24 }, fontWeight: 700, color: '#14323A' }}>
-                    {faseVenta === 'escanear' ? 'Escanea productos' : 'Confirma la cantidad'}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    {faseVenta === 'escanear' ? 'La cámara está lista para leer el siguiente producto.' : 'Revisa la cantidad antes de añadir al carrito.'}
-                  </Typography>
-                </Box>
-                <Chip size="small" color="primary" variant="outlined" label="Venta activa" />
-              </Stack>
-
-              <Fade key={faseVenta} in timeout={260}>
-                <Box>
-                  {faseVenta === 'escanear' ? (
-                    <Stack spacing={{ xs: 1.5, sm: 2 }}>
-                      <Alert severity="info" icon={<IcEscanear size={20} />} sx={{ borderRadius: 2 }}>
-                        <AlertTitle>Escanea el siguiente producto</AlertTitle>
-                        También puedes ingresar el código manualmente desde la cámara.
-                      </Alert>
-                      {!camara && (
-                        <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1 }}>
-                          <Button
-                            variant="contained"
-                            size="large"
-                            fullWidth
-                            endIcon={<IcEscanear size={18} />}
-                            onClick={() => { setAviso(null); setCamara(true) }}
-                          >
-                            Abrir escáner
-                          </Button>
-                          {nCajas > 0 && (
-                            <Button variant="outlined" size="large" onClick={() => setCheckoutOpen(true)}>
-                              Revisar venta
-                            </Button>
-                          )}
-                        </Stack>
-                      )}
-                    </Stack>
-                  ) : productoPendiente ? (
-                    <Stack spacing={{ xs: 1.5, sm: 2 }}>
-                      <Alert severity="info" icon={<IcChequeo size={20} />} sx={{ borderRadius: 2 }}>
-                        <AlertTitle>{productoPendiente.nombre}</AlertTitle>
-                        {productoPendiente.detalle}
-                        <Typography component="span" variant="body2" sx={{ display: 'block', mt: 0.5 }}>
-                          Disponibles para agregar: {disponiblePendiente} {disponiblePendiente === 1 ? 'caja' : 'cajas'}.
-                        </Typography>
-                      </Alert>
-                      <Stack direction="row" sx={{ gap: 1, alignItems: 'center', justifyContent: 'center' }}>
-                        <IconButton
-                          aria-label="Disminuir cantidad"
-                          size="large"
-                          sx={{ width: 52, height: 52, border: 1, borderColor: 'divider', bgcolor: '#F4F8F7', borderRadius: 3.5, '&:hover': { bgcolor: '#E9F3EF' } }}
-                          disabled={cantidadSolicitada <= 1}
-                          onClick={() => setCantidadAgregar(String(Math.max(1, cantidadSolicitada - 1)))}
-                        >
-                          <RemoveIcon />
-                        </IconButton>
-                        <TextField
-                          label="Cantidad de cajas"
-                          type="number"
-                          value={cantidadAgregar}
-                          onChange={(e) => setCantidadAgregar(e.target.value)}
-                          slotProps={{ htmlInput: { min: 1, max: disponiblePendiente, step: 1, inputMode: 'numeric' } }}
-                          error={!cantidadValida || cantidadSolicitada > disponiblePendiente}
-                          helperText={
-                            !cantidadValida
-                              ? 'Ingresa un entero mayor que cero.'
-                              : cantidadSolicitada > disponiblePendiente
-                                ? `Máximo disponible: ${disponiblePendiente}.`
-                                : `Máximo disponible: ${disponiblePendiente}.`
-                          }
-                          sx={{ width: { xs: 150, sm: 220 }, '& input': { textAlign: 'center', fontSize: 20, fontWeight: 700 } }}
-                        />
-                        <IconButton
-                          aria-label="Aumentar cantidad"
-                          size="large"
-                          sx={{ width: 52, height: 52, border: 1, borderColor: 'divider', bgcolor: '#F4F8F7', borderRadius: 3.5, '&:hover': { bgcolor: '#E9F3EF' } }}
-                          disabled={cantidadSolicitada >= disponiblePendiente}
-                          onClick={() => setCantidadAgregar(String(Math.min(disponiblePendiente, cantidadSolicitada + 1)))}
-                        >
-                          <AddIcon />
-                        </IconButton>
-                      </Stack>
-                      <Button
-                        variant="contained"
-                        size="large"
-                        fullWidth
-                        startIcon={<IcChequeo size={18} />}
-                        disabled={!cantidadValida || cantidadSolicitada > disponiblePendiente}
-                        onClick={agregarProducto}
-                      >
-                        Añadir al carrito
-                      </Button>
-                      <Button
-                        color="inherit"
-                        onClick={() => {
-                          setProductoPendiente(null)
-                          setCantidadAgregar('1')
-                          setFaseVenta('escanear')
-                          setCamara(true)
-                        }}
-                      >
-                        Cancelar y escanear otro
-                      </Button>
-                    </Stack>
-                  ) : null}
-                </Box>
-              </Fade>
-            </Stack>
-          </Paper>
-
-          {aviso?.tipo === 'ok' && (
-            <Alert severity="success" icon={<IcChequeo size={20} />} sx={{ borderRadius: 2, alignItems: 'flex-start' }}>
-              <AlertTitle>{aviso.titulo}</AlertTitle>
-              <Typography variant="body2">{aviso.texto}</Typography>
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1 }}>
-                <Chip
-                  size="small"
-                  color="primary"
-                  label={`+${aviso.cantidad} ${aviso.cantidad === 1 ? 'caja' : 'cajas'} · ${cop(aviso.precio * aviso.cantidad)}`}
-                />
-                <Chip
-                  size="small"
-                  variant="outlined"
-                  label={aviso.cantidad === 1 ? `Lote ${aviso.lote} · vence ${fecha(aviso.vence)}` : 'Lotes asignados por vencimiento'}
-                />
-              </Box>
-            </Alert>
-          )}
-
-          {aviso?.tipo === 'bad' && (
-            <Alert severity="error" sx={{ borderRadius: 2, alignItems: 'flex-start' }}>
-              <AlertTitle>{aviso.titulo}</AlertTitle>
-              <Typography variant="body2">{aviso.texto}</Typography>
-              {aviso.loteId && aviso.lote && (
-                <Button
-                  size="small"
-                  color="error"
-                  startIcon={<IcBandera size={16} />}
-                  onClick={() => void reportarFaltante(aviso.loteId!, aviso.lote!)}
-                  sx={{ mt: 1 }}
-                >
-                  Reportar faltante del lote {aviso.lote}
+        <Stack spacing={1.5} sx={{ minWidth: 0 }}>
+          {/* Buscador único: lector USB, código escrito o nombre */}
+          <Paper variant="outlined" sx={{ p: { xs: 1.25, sm: 1.5 }, borderRadius: 3, position: 'relative' }}>
+            <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}>
+              <TextField
+                inputRef={buscador}
+                fullWidth
+                value={consulta}
+                onChange={(e) => { setConsulta(e.target.value); setResaltado(0) }}
+                onKeyDown={teclaBuscador}
+                placeholder={movil ? 'Código o nombre del producto' : 'Escanea, escribe el código o busca por nombre'}
+                autoComplete="off"
+                slotProps={{
+                  input: { startAdornment: <InputAdornment position="start"><IcBuscar size={18} /></InputAdornment>, sx: { borderRadius: 2.5, fontSize: 16 } },
+                  htmlInput: { 'aria-label': 'Buscar producto o escribir código', enterKeyHint: 'search' },
+                }}
+              />
+              {movil && (
+                <Button variant="contained" onClick={() => { setAviso(null); setCamara(true) }} aria-label="Escanear con la cámara" sx={{ minWidth: 56, height: 56, borderRadius: 2.5, flexShrink: 0 }}>
+                  <IcCamara size={22} />
                 </Button>
               )}
-            </Alert>
-          )}
+            </Stack>
+            {sugerencias.length > 0 && (
+              <Paper elevation={8} role="listbox" aria-label="Productos encontrados" sx={{ position: 'absolute', left: 8, right: 8, top: 'calc(100% - 4px)', zIndex: 20, borderRadius: 2.5, overflow: 'hidden' }}>
+                {sugerencias.map((p, i) => {
+                  const motivo = motivoNoVendible(p, carrito[p.id] ?? 0)
+                  const disponibles = api.disponiblesVenta(p.id)
+                  return (
+                    <Box
+                      key={p.id}
+                      role="option"
+                      aria-selected={i === resaltado}
+                      aria-disabled={!!motivo}
+                      onMouseEnter={() => setResaltado(i)}
+                      onMouseDown={(e) => { e.preventDefault(); agregar(p) }}
+                      sx={{ px: 2, py: 1.25, display: 'flex', gap: 1.5, alignItems: 'center', cursor: 'pointer', bgcolor: i === resaltado ? '#E9F3EF' : 'transparent', borderTop: i ? 1 : 0, borderColor: 'divider', opacity: motivo ? 0.6 : 1 }}
+                    >
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 700 }} noWrap>{p.nombreComercial}</Typography>
+                        <Typography variant="caption" color={motivo ? 'error' : 'text.secondary'} noWrap sx={{ display: 'block' }}>
+                          {motivo ?? `${p.principios.map((x) => `${x.nombre} ${x.concentracion}${x.unidad}`).join(' · ')} · ${api.textoPresentacion(p)} · ${disponibles} disp.`}
+                        </Typography>
+                      </Box>
+                      <Typography variant="body2" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{cop(p.precioVenta)}</Typography>
+                    </Box>
+                  )
+                })}
+              </Paper>
+            )}
+          </Paper>
 
-          {aviso?.tipo === 'info' && (
-            <Alert severity="info" icon={<IcBandera size={20} />} sx={{ borderRadius: 2 }}>
-              <AlertTitle>{aviso.titulo}</AlertTitle>
+          {aviso && (
+            <Alert
+              severity={aviso.tipo === 'ok' ? 'success' : aviso.tipo === 'error' ? 'error' : 'info'}
+              onClose={() => setAviso(null)}
+              action={aviso.tipo === 'ok' && aviso.deshacer ? (
+                <Button color="inherit" size="small" onClick={() => deshacer(aviso.deshacer!.pid, aviso.deshacer!.cantidad)}>Deshacer</Button>
+              ) : undefined}
+              sx={{ borderRadius: 2.5, alignItems: 'center', py: 0.25 }}
+            >
+              <AlertTitle sx={{ mb: aviso.texto ? 0 : 0, fontWeight: 700 }}>{aviso.titulo}</AlertTitle>
               {aviso.texto}
             </Alert>
           )}
 
-          {aviso?.tipo === 'paid' && (
-            <Alert
-              severity="success"
-              action={
-                <Button color="inherit" size="small" startIcon={<IcImprimir size={16} />} onClick={() => setComprobante(aviso.venta)}>
-                  Ver comprobante
-                </Button>
-              }
-              sx={{ borderRadius: 2 }}
-            >
-              <AlertTitle>Venta registrada</AlertTitle>
-              Comprobante interno N.º {aviso.venta.numero} · {cop(aviso.venta.total)}
-            </Alert>
-          )}
-
-        </Stack>
-
-        <Paper
-          variant="outlined"
-          sx={{
-            p: { xs: 1.5, sm: 2.5 },
-            borderRadius: 2,
-            display: 'flex',
-            flexDirection: 'column',
-            minHeight: { xs: 0, lg: 'calc(100vh - 112px)' },
-          }}
-        >
-          <Stack direction="row" sx={{ gap: 1, justifyContent: 'space-between', alignItems: 'center' }}>
-            <Box>
-              <Typography variant="h6" sx={{ fontWeight: 700, color: '#14323A' }}>Venta actual</Typography>
-              <Typography variant="body2" color="text.secondary">
-                Productos agregados a la venta
+          {/* Venta actual */}
+          <Paper variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
+            <Stack direction="row" sx={{ px: { xs: 1.75, sm: 2.25 }, py: 1.5, justifyContent: 'space-between', alignItems: 'center', borderBottom: 1, borderColor: 'divider' }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#14323A' }}>
+                Venta actual{nCajas ? ` · ${nCajas} ${nCajas === 1 ? 'caja' : 'cajas'}` : ''}
               </Typography>
-            </Box>
-            <Chip
-              color={nCajas ? 'primary' : 'default'}
-              variant={nCajas ? 'filled' : 'outlined'}
-              label={`${nCajas} ${nCajas === 1 ? 'caja' : 'cajas'}`}
-            />
-          </Stack>
+              {nCajas > 0 && (
+                <Button size="small" color="inherit" startIcon={<IcBasura size={15} />} onClick={() => setConfirmarVaciar(true)} sx={{ color: 'text.secondary' }}>
+                  Vaciar
+                </Button>
+              )}
+            </Stack>
 
-          <Divider sx={{ my: { xs: 1.25, sm: 2 } }} />
-
-          <Box sx={{ flex: 1, minHeight: 0, overflowY: { xs: 'visible', lg: 'auto' }, display: 'flex', flexDirection: 'column', gap: 1 }}>
             {lineas.length === 0 ? (
-              <Stack spacing={1} sx={{ flex: 1, alignItems: 'center', justifyContent: 'center', py: { xs: 2.5, sm: 5 }, color: 'text.secondary', textAlign: 'center' }}>
+              <Stack spacing={1} sx={{ alignItems: 'center', py: { xs: 4, sm: 6 }, px: 2, color: 'text.secondary', textAlign: 'center' }}>
                 <IcDocumento size={32} />
                 <Typography variant="subtitle1" sx={{ fontWeight: 600, color: 'text.primary' }}>Aún no hay productos</Typography>
-                <Typography variant="body2">Escanea un producto para iniciar la venta.</Typography>
+                <Typography variant="body2">
+                  {movil ? 'Toca la cámara para escanear o busca el producto por nombre.' : 'Pasa el lector por el código de barras o busca el producto por nombre.'}
+                </Typography>
               </Stack>
-            ) : Object.entries(carrito).map(([pid, cantidad]) => {
-              const p = api.producto(pid)
-              const asignaciones = lineas.filter((l) => l.pid === pid)
-              const existencias = api.lotesFefo(pid)
-              const disponibles = existencias.reduce((total, lote) => total + lote.cantidad, 0)
-              const abierto = lotesAbiertos === pid
-              const lotePrioritario = existencias[0]
-              return (
-                <Paper key={pid} variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
-                  <Stack direction="row" sx={{ gap: 1.5, alignItems: 'center', flexWrap: { xs: 'wrap', sm: 'nowrap' } }}>
-                    <ControlCantidad
-                      cantidad={cantidad}
-                      maximo={disponibles}
-                      nombre={p.nombreComercial}
-                      cambiar={(nuevaCantidad) => actualizarCantidad(pid, nuevaCantidad)}
-                    />
-                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>{p.nombreComercial}</Typography>
-                      <Typography variant="body2" color="text.secondary">
-                        {cantidad} {cantidad === 1 ? 'caja' : 'cajas'} × {cop(p.precioVenta)} cada una
-                      </Typography>
-                      <Button
-                        size="small"
-                        variant="text"
-                        aria-expanded={abierto}
-                        aria-controls={`lots-${pid}`}
-                        endIcon={<ExpandMoreIcon sx={{ transform: abierto ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />}
-                        onClick={() => setLotesAbiertos((actual) => actual === pid ? null : pid)}
-                        sx={{ px: 0, minWidth: 0 }}
-                      >
-                        {abierto ? 'Ocultar lotes' : `Ver ${asignaciones.length === 1 ? 'lote' : 'lotes'} (${asignaciones.length})`}
-                      </Button>
-                    </Box>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
-                      {cop(cantidad * p.precioVenta)}
-                    </Typography>
-                  </Stack>
+            ) : (
+              <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+                {lineas.map(({ pid, p, n }, i) => (
+                  <LineaVenta
+                    key={pid}
+                    producto={p}
+                    cantidad={n}
+                    destacada={i === 0 && aviso?.tipo === 'ok'}
+                    cambiar={(nueva) => cambiarCantidad(pid, nueva)}
+                    reportarFaltante={reportarFaltante}
+                  />
+                ))}
+              </Box>
+            )}
+          </Paper>
 
-                  <Collapse in={abierto} unmountOnExit>
-                    <Stack id={`lots-${pid}`} spacing={1.5} sx={{ mt: 1.5, pt: 1.5, borderTop: 1, borderColor: 'divider' }}>
-                      <Box>
-                        <Typography variant="overline" sx={{ fontWeight: 700 }}>Lotes asignados a esta venta</Typography>
-                        <Stack spacing={0.75} sx={{ mt: 0.5 }}>
-                          {asignaciones.map((l) => (
-                            <Paper key={l.lote} variant="outlined" sx={{ px: 1.25, py: 1, borderRadius: 1.5, bgcolor: 'background.default' }}>
-                              <Stack direction="row" sx={{ gap: 1, justifyContent: 'space-between', alignItems: 'center' }}>
-                                <Box>
-                                  <Typography variant="body2" sx={{ fontWeight: 600 }}>Lote {l.lote}</Typography>
-                                  <Typography variant="caption" color="text.secondary">Vence {fecha(l.vence)}</Typography>
-                                </Box>
-                                <Chip size="small" label={`${l.n} ${l.n === 1 ? 'caja' : 'cajas'}`} />
-                              </Stack>
-                            </Paper>
-                          ))}
-                        </Stack>
-                      </Box>
+          {/* En celular el pago va debajo de la venta; el botón queda fijo abajo */}
+          {movil && nCajas > 0 && (
+            <Paper variant="outlined" sx={{ p: 1.75, borderRadius: 3 }}>{panelPago}</Paper>
+          )}
+        </Stack>
 
-                      <Divider />
-
-                      <Box>
-                        <Typography variant="overline" sx={{ fontWeight: 700 }}>Stock después de esta venta</Typography>
-                        <Stack spacing={0.75} sx={{ mt: 0.5 }}>
-                          {existencias.map((l) => {
-                            const usado = asignaciones.find((x) => x.lote === l.codigo)?.n ?? 0
-                            const saldo = Math.max(0, l.cantidad - usado)
-                            return (
-                              <Stack key={l.id} direction="row" sx={{ gap: 1, justifyContent: 'space-between', alignItems: 'center' }}>
-                                <Box>
-                                  <Typography variant="body2" sx={{ fontWeight: 600 }}>Lote {l.codigo}</Typography>
-                                  <Typography variant="caption" color="text.secondary">Vence {fecha(l.fechaVencimiento)}</Typography>
-                                </Box>
-                                <Chip
-                                  size="small"
-                                  color={l.retenido ? 'error' : 'default'}
-                                  variant="outlined"
-                                  label={l.retenido ? 'Retenido' : `${saldo} ${saldo === 1 ? 'caja' : 'cajas'}`}
-                                />
-                              </Stack>
-                            )
-                          })}
-                        </Stack>
-                        {lotePrioritario && !lotePrioritario.retenido && (
-                          <Button
-                            size="small"
-                            color="error"
-                            startIcon={<IcBandera size={16} />}
-                            onClick={() => void reportarFaltante(lotePrioritario.id, lotePrioritario.codigo)}
-                            sx={{ mt: 1 }}
-                          >
-                            Reportar faltante del lote {lotePrioritario.codigo}
-                          </Button>
-                        )}
-                      </Box>
-                    </Stack>
-                  </Collapse>
-                </Paper>
-              )
-            })}
-          </Box>
-
-          <Divider sx={{ my: { xs: 1.25, sm: 2 } }} />
-
-          <Stack
-            spacing={{ xs: 1, sm: 1.5 }}
-            sx={{
-              // En celular y tablet el total y el botón quedan fijos abajo, siempre a la mano
-              position: { xs: 'fixed', lg: 'static' },
-              left: 0, right: 0, bottom: 0,
-              zIndex: { xs: 1100, lg: 'auto' },
-              bgcolor: { xs: 'rgba(255,255,255,.96)', lg: 'transparent' },
-              backdropFilter: { xs: 'blur(14px)', lg: 'none' },
-              borderTop: { xs: 1, lg: 0 },
-              borderColor: 'divider',
-              boxShadow: { xs: '0 -10px 24px -18px rgba(20,50,58,.4)', lg: 'none' },
-              px: { xs: 2, lg: 0 },
-              pt: { xs: 1.25, lg: 0 },
-              pb: { xs: 'calc(12px + env(safe-area-inset-bottom))', lg: 0 },
-              '& .MuiButton-root': { minHeight: { xs: 52, lg: 48 }, borderRadius: { xs: 3.5, lg: 2 }, fontSize: { xs: 16, lg: 15 }, fontWeight: 700 },
-            }}
-          >
-            <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <Typography variant="body2" color="text.secondary">Total a pagar{nCajas ? ` · ${nCajas} ${nCajas === 1 ? 'caja' : 'cajas'}` : ''}</Typography>
-              <Typography variant="h5" sx={{ fontWeight: 700, color: '#14323A' }}>{cop(total)}</Typography>
+        {!movil && (
+          <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 3, position: { lg: 'sticky' }, top: { lg: 24 } }}>
+            <Stack spacing={2}>
+              <Box>
+                <Typography variant="body2" color="text.secondary">Total a pagar</Typography>
+                <Typography sx={{ fontSize: 40, fontWeight: 800, color: '#14323A', lineHeight: 1.1, letterSpacing: '-0.02em' }}>{cop(total)}</Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {nCajas ? `${lineas.length} ${lineas.length === 1 ? 'producto' : 'productos'} · ${nCajas} ${nCajas === 1 ? 'caja' : 'cajas'}` : 'Sin productos'}
+                </Typography>
+              </Box>
+              <Divider />
+              {panelPago}
+              <Button
+                variant="contained"
+                size="large"
+                fullWidth
+                disabled={!puedeCobrar}
+                onClick={() => void cobrar()}
+                startIcon={<IcChequeo size={18} />}
+                sx={{ minHeight: 56, borderRadius: 2.5, fontSize: 17, fontWeight: 800 }}
+              >
+                {procesando ? 'Registrando…' : nCajas ? `Cobrar ${cop(total)}` : 'Agrega productos'}
+              </Button>
+              <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>
+                Las cajas salen del lote que vence primero (FEFO). Se genera un comprobante interno; no es factura electrónica DIAN.
+              </Typography>
             </Stack>
-            <Button
-              variant="contained"
-              size="large"
-              fullWidth
-              startIcon={<IcChequeo size={18} />}
-              disabled={!nCajas}
-              onClick={() => { setAviso(null); setCheckoutOpen(true) }}
-            >
-              {nCajas ? 'Revisar venta' : 'Escanea para continuar'}
-            </Button>
-            <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center', display: { xs: 'none', lg: 'block' } }}>
-              Se genera un comprobante interno; no es factura electrónica DIAN.
-            </Typography>
-          </Stack>
-        </Paper>
+          </Paper>
+        )}
       </Box>
 
-      <Dialog
-        open={ingresoManual}
-        onClose={() => {
-          setIngresoManual(false)
-          setCamara(true)
-        }}
-        fullWidth
-        maxWidth="xs"
-      >
-        <Box component="form" onSubmit={enviar}>
-          <DialogTitle>Ingresar código</DialogTitle>
-          <DialogContent>
-            <TextField
-              autoFocus
-              fullWidth
-              label="Código de barras"
-              value={codigo}
-              onChange={(e) => {
-                setCodigo(e.target.value.replace(/\D/g, ''))
-                setAviso(null)
-              }}
-              slotProps={{ htmlInput: { inputMode: 'numeric' } }}
-              autoComplete="off"
-              helperText={aviso?.tipo === 'bad' ? aviso.texto : 'Escribe los números del código de barras.'}
-              error={aviso?.tipo === 'bad'}
-              sx={{ mt: 1 }}
-            />
-          </DialogContent>
-          <DialogActions sx={{ p: 2, pt: 0 }}>
-            <Button
-              color="inherit"
-              onClick={() => {
-                setIngresoManual(false)
-                setCamara(true)
-              }}
-            >
-              Volver al escáner
-            </Button>
-            <Button type="submit" variant="contained" disabled={!codigo.trim()}>
-              Validar código
-            </Button>
-          </DialogActions>
-        </Box>
-      </Dialog>
-
-      <Dialog
-        open={checkoutOpen}
-        onClose={() => { if (!procesandoCobro) setCheckoutOpen(false) }}
-        maxWidth="sm"
-        fullWidth
-      >
-        <DialogTitle sx={{ pb: 1 }}>Revisar y confirmar venta</DialogTitle>
-        <DialogContent dividers>
-          <Stack spacing={2.5}>
-            <Box>
-              <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Productos ({nCajas} cajas)</Typography>
-                <Button size="small" onClick={() => setCheckoutOpen(false)}>Editar venta</Button>
-              </Stack>
-              <Stack spacing={1} sx={{ mt: 1 }}>
-                {Object.entries(carrito).map(([pid, cantidad]) => {
-                  const p = api.producto(pid)
-                  return (
-                    <Paper key={pid} variant="outlined" sx={{ p: 1.25, borderRadius: 1.5 }}>
-                      <Stack direction="row" sx={{ gap: 2, justifyContent: 'space-between', alignItems: 'center' }}>
-                        <Box>
-                          <Typography variant="body2" sx={{ fontWeight: 600 }}>{p.nombreComercial}</Typography>
-                          <Typography variant="caption" color="text.secondary">
-                            {cantidad} {cantidad === 1 ? 'caja' : 'cajas'} × {cop(p.precioVenta)} cada una
-                          </Typography>
-                        </Box>
-                        <Typography variant="body2" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
-                          {cop(cantidad * p.precioVenta)}
-                        </Typography>
-                      </Stack>
-                    </Paper>
-                  )
-                })}
-              </Stack>
-            </Box>
-
-            <Divider />
-
-            <FormControl>
-              <FormLabel id="medio-pago-label" sx={{ fontWeight: 600, color: 'text.primary' }}>
-                Medio de pago
-              </FormLabel>
-              <RadioGroup
-                row
-                aria-labelledby="medio-pago-label"
-                name="medio-pago"
-                value={medio}
-                onChange={(_, value) => {
-                  if (value === 'efectivo' || value === 'tarjeta' || value === 'transferencia') setMedio(value)
-                }}
-                sx={{ flexWrap: 'wrap' }}
-              >
-                {(Object.keys(nombrePago) as MedioPago[]).map((m) => (
-                  <FormControlLabel key={m} value={m} control={<Radio size="small" />} label={nombrePago[m]} />
-                ))}
-              </RadioGroup>
-            </FormControl>
-
-            <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', borderTop: 1, borderColor: 'divider', pt: 1.5 }}>
-              <Typography variant="body2" color="text.secondary">Total a pagar</Typography>
-              <Typography variant="h5" sx={{ fontWeight: 700, color: '#14323A' }}>{cop(total)}</Typography>
-            </Stack>
-            <Alert severity="info" sx={{ borderRadius: 2 }}>
-              Al confirmar se registrará la venta y se generará un comprobante interno.
-            </Alert>
-          </Stack>
-        </DialogContent>
-        <DialogActions sx={{ p: 2, gap: 1 }}>
-          <Button color="inherit" disabled={procesandoCobro} onClick={() => setCheckoutOpen(false)}>
-            Volver a la venta
+      {movil && (
+        <Box
+          sx={{
+            position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 1100,
+            bgcolor: 'rgba(255,255,255,.97)', backdropFilter: 'blur(14px)',
+            borderTop: 1, borderColor: 'divider', boxShadow: '0 -10px 24px -18px rgba(20,50,58,.4)',
+            px: 2, pt: 1.25, pb: 'calc(12px + env(safe-area-inset-bottom))',
+            display: 'flex', alignItems: 'center', gap: 1.5,
+          }}
+        >
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
+              {nCajas ? `${nombrePago[medio]}${cambio !== null ? ` · cambio ${cop(cambio)}` : ''}` : 'Total'}
+            </Typography>
+            <Typography sx={{ fontSize: 24, fontWeight: 800, color: '#14323A', lineHeight: 1.15 }}>{cop(total)}</Typography>
+          </Box>
+          <Button
+            variant="contained"
+            disabled={!puedeCobrar}
+            onClick={() => void cobrar()}
+            sx={{ minHeight: 52, borderRadius: 3.5, px: 3, fontSize: 16, fontWeight: 800 }}
+          >
+            {procesando ? 'Registrando…' : 'Cobrar'}
           </Button>
-          <Button variant="contained" disabled={!nCajas || procesandoCobro} onClick={() => void cobrar()}>
-            {procesandoCobro ? 'Procesando…' : `Confirmar y cobrar ${cop(total)}`}
+        </Box>
+      )}
+
+      <Dialog open={confirmarVaciar} onClose={() => setConfirmarVaciar(false)} maxWidth="xs" fullWidth>
+        <DialogTitle>¿Vaciar la venta?</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2">Se quitarán {nCajas} {nCajas === 1 ? 'caja' : 'cajas'}. No se registra nada.</Typography>
+        </DialogContent>
+        <DialogActions sx={{ p: 2, pt: 0 }}>
+          <Button color="inherit" onClick={() => setConfirmarVaciar(false)}>Cancelar</Button>
+          <Button
+            color="error"
+            variant="contained"
+            onClick={() => { setCarrito({}); setOrden([]); setRecibido(''); setAviso(null); setConfirmarVaciar(false); enfocarBuscador() }}
+          >
+            Vaciar venta
           </Button>
         </DialogActions>
       </Dialog>
 
+      <Dialog open={!!exito} onClose={nuevaVenta} maxWidth="xs" fullWidth>
+        {exito && (
+          <>
+            <DialogContent sx={{ textAlign: 'center', pt: 4 }}>
+              <Box sx={{ width: 64, height: 64, borderRadius: '50%', bgcolor: '#E9F3EF', color: 'primary.main', display: 'grid', placeItems: 'center', mx: 'auto', mb: 1.5 }}>
+                <IcChequeo size={32} />
+              </Box>
+              <Typography variant="h6" sx={{ fontWeight: 800, color: '#14323A' }}>Venta registrada</Typography>
+              <Typography variant="body2" color="text.secondary">
+                Comprobante N.º {exito.venta.numero} · {nombrePago[exito.venta.medioPago]}
+              </Typography>
+              <Typography sx={{ fontSize: 34, fontWeight: 800, color: '#14323A', mt: 1.5 }}>{cop(exito.venta.total)}</Typography>
+              {exito.cambio !== null && (
+                <Box sx={{ mt: 1.5, bgcolor: '#E9F3EF', borderRadius: 2, py: 1.25 }}>
+                  <Typography variant="body2" sx={{ color: '#0E4A29' }}>Entrega de cambio</Typography>
+                  <Typography sx={{ fontSize: 28, fontWeight: 800, color: '#0E4A29' }}>{cop(exito.cambio)}</Typography>
+                </Box>
+              )}
+            </DialogContent>
+            <DialogActions sx={{ p: 2, gap: 1, flexDirection: { xs: 'column-reverse', sm: 'row' }, '& > :not(style) ~ :not(style)': { ml: { xs: 0, sm: 1 } } }}>
+              <Button fullWidth variant="outlined" startIcon={<IcImprimir size={16} />} onClick={() => setComprobante(exito.venta)}>
+                Ver o imprimir
+              </Button>
+              <Button fullWidth variant="contained" autoFocus onClick={nuevaVenta} sx={{ minHeight: 48, fontWeight: 800 }}>
+                Nueva venta
+              </Button>
+            </DialogActions>
+          </>
+        )}
+      </Dialog>
+
       <Comprobante venta={comprobante} cerrar={() => setComprobante(null)} />
+
+
       {camara && (
         <Suspense
           fallback={
@@ -759,22 +562,102 @@ export default function Vender() {
           }
         >
           <EscanerCamara
-            alLeer={leer}
-            cerrar={cerrarCamara}
+            alLeer={agregarPorCodigo}
+            cerrar={() => setCamara(false)}
             resumen="Cerrar escáner"
-            codigoInicial={ultimoCodigoValidado}
             carritoResumen={resumenCarrito}
-            verCarrito={cerrarCamara}
-            ingresarCodigo={() => {
-              setCodigo('')
-              setAviso(null)
-              setCamara(false)
-              setIngresoManual(true)
-            }}
+            verCarrito={() => setCamara(false)}
+            ingresarCodigo={() => { setCamara(false); enfocarBuscador() }}
           />
         </Suspense>
       )}
     </Box>
+  )
+}
+
+/** Una línea de la venta: cantidad, subtotal y de qué lotes salen las cajas (FEFO). */
+function LineaVenta({ producto: p, cantidad, destacada, cambiar, reportarFaltante }: {
+  producto: Producto
+  cantidad: number
+  destacada: boolean
+  cambiar: (n: number) => void
+  reportarFaltante: (loteId: string, codigo: string) => Promise<void>
+}) {
+  const reparto = api.repartoFefo(p.id, cantidad)
+  const disponibles = api.disponiblesVenta(p.id)
+  const primero = reparto[0]?.lote
+  return (
+    <Box component="li" sx={{ px: { xs: 1.75, sm: 2.25 }, py: 1.5, borderTop: 1, borderColor: 'divider', '&:first-of-type': { borderTop: 0 }, bgcolor: destacada ? '#F3F9F6' : 'transparent', transition: 'background-color .6s' }}>
+      <Stack direction="row" sx={{ gap: 1.5, alignItems: 'flex-start' }}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 700, lineHeight: 1.3 }}>{p.nombreComercial}</Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+            {api.textoPresentacion(p)} · {cop(p.precioVenta)} c/u
+          </Typography>
+        </Box>
+        <Typography variant="subtitle2" sx={{ fontWeight: 800, whiteSpace: 'nowrap', pt: 0.25 }}>{cop(cantidad * p.precioVenta)}</Typography>
+        <Tooltip title="Quitar de la venta">
+          <IconButton size="small" aria-label={`Quitar ${p.nombreComercial}`} onClick={() => cambiar(0)} sx={{ mt: -0.5, mr: -0.75, color: 'text.secondary' }}>
+            <IcCerrar size={16} />
+          </IconButton>
+        </Tooltip>
+      </Stack>
+      <Stack direction="row" sx={{ mt: 1, gap: 1.5, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+        <Stack direction="row" sx={{ alignItems: 'center', border: 1, borderColor: 'divider', borderRadius: 2.5, overflow: 'hidden' }}>
+          <IconButton aria-label={`Quitar una caja de ${p.nombreComercial}`} onClick={() => cambiar(cantidad - 1)} sx={{ borderRadius: 0, width: 40, height: 38 }}>
+            <RemoveIcon fontSize="small" />
+          </IconButton>
+          <CampoCantidad cantidad={cantidad} maximo={disponibles} nombre={p.nombreComercial} cambiar={cambiar} />
+          <IconButton aria-label={`Agregar una caja de ${p.nombreComercial}`} disabled={cantidad >= disponibles} onClick={() => cambiar(cantidad + 1)} sx={{ borderRadius: 0, width: 40, height: 38 }}>
+            <AddIcon fontSize="small" />
+          </IconButton>
+        </Stack>
+        <Stack direction="row" sx={{ gap: 0.5, flexWrap: 'wrap', justifyContent: 'flex-end', flex: 1, minWidth: 0 }} aria-label="Lotes de donde salen las cajas, el que vence primero">
+          {reparto.map(({ lote, cantidad: n }) => (
+            <Chip
+              key={lote.id}
+              size="small"
+              variant="outlined"
+              label={`Lote ${lote.codigo} · vence ${fecha(lote.fechaVencimiento)}${reparto.length > 1 ? ` · ${n}` : ''}`}
+              sx={{ fontSize: 11.5, maxWidth: '100%' }}
+            />
+          ))}
+        </Stack>
+      </Stack>
+      {primero && (
+        <Button
+          size="small"
+          color="inherit"
+          startIcon={<IcBandera size={14} />}
+          onClick={() => void reportarFaltante(primero.id, primero.codigo)}
+          sx={{ mt: 0.5, ml: -0.75, color: 'text.secondary', fontSize: 12, fontWeight: 500, textTransform: 'none' }}
+        >
+          ¿No encuentras el lote {primero.codigo}? Reportar faltante
+        </Button>
+      )}
+    </Box>
+  )
+}
+
+function CampoCantidad({ cantidad, maximo, nombre, cambiar }: { cantidad: number; maximo: number; nombre: string; cambiar: (n: number) => void }) {
+  const [valor, setValor] = useState(String(cantidad))
+  useEffect(() => setValor(String(cantidad)), [cantidad])
+  const confirmar = () => {
+    const n = Number(valor)
+    if (!valor || !Number.isSafeInteger(n)) setValor(String(cantidad))
+    else if (n !== cantidad) cambiar(Math.min(n, Math.max(maximo, cantidad)))
+  }
+  return (
+    <Box
+      component="input"
+      value={valor}
+      inputMode="numeric"
+      aria-label={`Cantidad de ${nombre}`}
+      onChange={(e) => setValor(soloDigitos(e.target.value).slice(0, 4))}
+      onBlur={confirmar}
+      onKeyDown={(e) => { if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur() }}
+      sx={{ width: 44, height: 38, border: 0, borderLeft: 1, borderRight: 1, borderColor: 'divider', textAlign: 'center', font: 'inherit', fontWeight: 700, fontSize: 15, outline: 'none', bgcolor: 'transparent', '&:focus': { bgcolor: '#F3F9F6' } }}
+    />
   )
 }
 
@@ -855,99 +738,3 @@ function Comprobante({ venta, cerrar }: { venta: Venta | null; cerrar: () => voi
   )
 }
 
-function ControlCantidad({
-  cantidad,
-  maximo,
-  nombre,
-  cambiar,
-}: {
-  cantidad: number
-  maximo: number
-  nombre: string
-  cambiar: (cantidad: number) => void
-}) {
-  const [valor, setValor] = useState(String(cantidad))
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    setValor(String(cantidad))
-    setError('')
-  }, [cantidad])
-
-  const confirmar = () => {
-    const nuevaCantidad = Number(valor)
-    if (!Number.isSafeInteger(nuevaCantidad) || nuevaCantidad < 0) {
-      setError('Ingresa un entero igual o mayor que cero.')
-      return
-    }
-    if (nuevaCantidad > maximo && nuevaCantidad > cantidad) {
-      setError(`Disponibles: ${maximo} cajas.`)
-      return
-    }
-    setError('')
-    if (nuevaCantidad !== cantidad) cambiar(nuevaCantidad)
-  }
-
-  const ajustar = (nuevaCantidad: number) => {
-    setError('')
-    setValor(String(nuevaCantidad))
-    cambiar(nuevaCantidad)
-  }
-
-  return (
-    <Stack direction="row" sx={{ gap: 0.25, alignItems: 'center', flexShrink: 0 }}>
-      <Tooltip title={`Quitar una caja de ${nombre}`}>
-        <span>
-          <IconButton
-            size="small"
-            aria-label={`Quitar una caja de ${nombre}`}
-            disabled={cantidad <= 0}
-            onClick={() => ajustar(Math.max(0, cantidad - 1))}
-          >
-            <RemoveIcon fontSize="small" />
-          </IconButton>
-        </span>
-      </Tooltip>
-      <TextField
-        size="small"
-        value={valor}
-        error={Boolean(error)}
-        helperText={error}
-        onChange={(e) => {
-          setValor(e.target.value.replace(/\D/g, ''))
-          setError('')
-        }}
-        onBlur={confirmar}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault()
-            e.currentTarget.blur()
-          }
-        }}
-        slotProps={{
-          htmlInput: {
-            inputMode: 'numeric',
-            pattern: '[0-9]*',
-            'aria-label': `Cantidad de ${nombre}`,
-          },
-        }}
-        sx={{
-          width: 76,
-          '& .MuiInputBase-input': { textAlign: 'center', px: 0.5 },
-        }}
-      />
-      <Tooltip title={`Agregar una caja de ${nombre}`}>
-        <span>
-          <IconButton
-            size="small"
-            aria-label={`Agregar una caja de ${nombre}`}
-            disabled={cantidad >= maximo}
-            onClick={() => ajustar(cantidad + 1)}
-          >
-            <AddIcon fontSize="small" />
-          </IconButton>
-        </span>
-      </Tooltip>
-    </Stack>
-  )
-}

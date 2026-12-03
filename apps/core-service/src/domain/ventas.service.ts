@@ -9,14 +9,10 @@ import {
   productoDto,
   ventaDto,
 } from '../common/mappers';
-import type {
-  LoteRow,
-  MovimientoRow,
-  ProductoRow,
-  VentaRow,
-} from '../common/types';
+import type { LoteRow, ProductoRow, VentaRow } from '../common/types';
 import { HasuraService } from '../hasura/hasura.service';
 import { DatosService, VENTA_FIELDS } from './datos.service';
+import { asignarFefo, lotesVendiblesFefo } from './fefo';
 
 const MEDIOS_PAGO = ['efectivo', 'tarjeta', 'transferencia'] as const;
 const MOTIVO_SALIDA = 'Dispensación';
@@ -69,11 +65,10 @@ export class VentasService {
     }
 
     const config = await this.datos.configuracion();
-    const orden = (producto.lotes ?? [])
-      .filter(
-        (l) => l.estado === 'disponible' && !l.retenido && l.cantidad > 0,
-      )
-      .sort((a, b) => a.fecha_vencimiento.localeCompare(b.fecha_vencimiento));
+    const orden = lotesVendiblesFefo(
+      producto.lotes ?? [],
+      config.dias_cuarentena,
+    );
 
     let restante = Math.max(0, Math.trunc(cantidadEnCarrito));
     let lote: LoteRow | undefined;
@@ -140,6 +135,8 @@ export class VentasService {
       );
     }
 
+    // Antes de asignar lotes se actualizan los estados (cuarentena / vencido) del día
+    await this.datos.prepararMantenimiento();
     const ids = [...cantidades.keys()];
     const productos = await this.datos.productos({ id: { _in: ids } });
     const config = await this.datos.configuracion();
@@ -182,26 +179,20 @@ export class VentasService {
           `${p.nombre_comercial}: INVIMA no vigente.`,
         );
       }
-      const disponibles = (p.lotes ?? []).filter(
-        (l) => l.estado === 'disponible' && !l.retenido,
+      // FEFO: las cajas salen primero del lote que vence antes
+      const reparto = asignarFefo(
+        lotesVendiblesFefo(p.lotes ?? [], config.dias_cuarentena),
+        cantidad,
       );
-      const saldo = disponibles.reduce((s, l) => s + l.cantidad, 0);
-      if (saldo < cantidad) {
+      if (!reparto) {
         throw new ApiError(
           409,
           'STOCK_INSUFICIENTE',
           `${p.nombre_comercial}: no hay cajas suficientes.`,
         );
       }
-
-      let falta = cantidad;
-      for (const l of disponibles.sort((a, b) =>
-        a.fecha_vencimiento.localeCompare(b.fecha_vencimiento),
-      )) {
-        if (!falta) break;
-        const toma = Math.min(falta, l.cantidad);
-        asignaciones.push({ producto: p, lote: l, cantidad: toma });
-        falta -= toma;
+      for (const r of reparto) {
+        asignaciones.push({ producto: p, lote: r.lote, cantidad: r.cantidad });
       }
     }
 
@@ -248,10 +239,11 @@ export class VentasService {
         const saldo = a.lote.cantidad - a.cantidad;
         return {
           where: { id: { _eq: a.lote.id } },
-          _set: {
-            cantidad: saldo,
-            estado: saldo === 0 ? 'agotado' : 'disponible',
-          },
+          // Se descuenta con _inc y solo si el lote aún tiene esas cajas disponibles:
+          // si otra caja vendió al mismo tiempo, la venta falla completa en vez de
+          // dejar el saldo mal (la restricción cantidad >= 0 revierte la transacción).
+          _inc: { cantidad: -a.cantidad },
+          _set: { estado: saldo === 0 ? 'agotado' : 'disponible' },
         };
       });
 
@@ -334,7 +326,10 @@ export class VentasService {
     return ventaDto(venta);
   }
 
-  async reportarFaltante(loteId: string, usuario: { id: string; nombre: string }) {
+  async reportarFaltante(
+    loteId: string,
+    usuario: { id: string; nombre: string },
+  ) {
     const lote = await this.datos.lotePorId(loteId);
     if (!lote) {
       throw new ApiError(404, 'LOTE_NO_ENCONTRADO', 'El lote no existe.');

@@ -142,12 +142,35 @@ export function usuario(uid: string): Usuario | undefined {
   return db.usuarios.find((u) => u.id === uid)
 }
 
-/** Lotes en el orden en que deben salir: primero el que vence antes (FEFO). */
+/**
+ * Lotes en el orden en que deben salir: primero el que vence antes (FEFO).
+ * Sin `incluirTodos` devuelve solo los vendibles, con la misma regla del servidor:
+ * disponible, no retenido, con cajas y fuera de la ventana de cuarentena.
+ * Con la misma fecha de vencimiento se ordena por código de lote.
+ */
 export function lotesFefo(pid: string, incluirTodos = false): Lote[] {
+  const limite = sumarDias(hoyISO(), db.configuracion.diasCuarentena)
   return db.lotes
     .filter((l) => l.productoId === pid && (incluirTodos ? l.cantidad > 0 || l.estado !== 'agotado' : true))
-    .filter((l) => incluirTodos || (l.estado === 'disponible' && !l.retenido && l.cantidad > 0))
-    .sort((a, b) => a.fechaVencimiento.localeCompare(b.fechaVencimiento))
+    .filter((l) => incluirTodos || (l.estado === 'disponible' && !l.retenido && l.cantidad > 0 && l.fechaVencimiento > limite))
+    .sort((a, b) => a.fechaVencimiento.localeCompare(b.fechaVencimiento) || a.codigo.localeCompare(b.codigo))
+}
+
+/** Reparte cajas de un producto entre sus lotes vendibles en orden FEFO, como lo hará el servidor al cobrar. */
+export function repartoFefo(pid: string, cantidad: number): { lote: Lote; cantidad: number }[] {
+  const reparto: { lote: Lote; cantidad: number }[] = []
+  let falta = cantidad
+  for (const lote of lotesFefo(pid)) {
+    if (falta <= 0) break
+    const toma = Math.min(falta, lote.cantidad)
+    reparto.push({ lote, cantidad: toma })
+    falta -= toma
+  }
+  return reparto
+}
+
+export function disponiblesVenta(pid: string): number {
+  return lotesFefo(pid).reduce((total, l) => total + l.cantidad, 0)
 }
 
 export function stock(pid: string): Stock {
