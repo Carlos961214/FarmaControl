@@ -3,9 +3,10 @@ import { useSearchParams } from 'react-router-dom'
 import FotoProducto from '../components/FotoProducto'
 import * as api from '../api/store'
 import type { Lote, Producto } from '../api/types'
-import { EstadoLoteTag, Panel, Tag, Tile, Vacio, Vence } from '../components/ui'
-import { IcBuscar, IcCerrar, IcDescargar, IcDocumento, IcImprimir } from '../components/iconos'
+import { DiasChip, EstadoLoteTag, Panel, Tag, Tile, Vacio, Vence } from '../components/ui'
+import { IcBuscar, IcCerrar, IcChevronDerecha, IcChevronIzquierda, IcDescargar, IcDocumento, IcImprimir } from '../components/iconos'
 import { cop, fecha, fechaHora, hoyISO, iniciales, sumarDias, toISODate } from '../utils/formato'
+import { useMovil } from '../utils/useMovil'
 
 type Filtro = 'todos' | 'con_aviso' | 'en_cuarentena'
 
@@ -17,6 +18,7 @@ export default function Inventario() {
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
   const filtro = (params.get('filtro') as Filtro) ?? 'todos'
+  const movil = useMovil()
   const [kardex, setKardex] = useState<Producto | null>(null)
 
   const setParam = (k: string, v: string) => {
@@ -39,6 +41,103 @@ export default function Inventario() {
     ['con_aviso', 'Con aviso', base.filter(tieneAviso).length],
     ['en_cuarentena', 'En cuarentena', base.filter(tieneCuarentena).length],
   ]
+
+  const notasDe = (p: Producto) => {
+    const s = api.stock(p.id)
+    const notas: { t: string; tono: 'ba' | 'wa' }[] = []
+    if (!p.aLaVenta) notas.push({ t: 'Apagado · no vender', tono: 'ba' })
+    if (!p.invimaVigente) notas.push({ t: 'INVIMA no vigente', tono: 'ba' })
+    if (s.disponibles === 0) notas.push({ t: '0 disponibles', tono: 'ba' })
+    else if (s.disponibles < p.stockMinimo) notas.push({ t: `Stock bajo · mín. ${p.stockMinimo}`, tono: 'wa' })
+    return notas
+  }
+
+  if (movil) {
+    return (
+      <>
+        <section className="m-hero">
+          <h1>Inventario</h1>
+          <p>{totalCajas} cajas en {base.length} productos · toca uno para ver sus lotes y kardex</p>
+        </section>
+
+        <div className="m-filtros">
+          <label className="m-search">
+            <IcBuscar size={18} />
+            <input
+              type="search"
+              value={q}
+              placeholder="Producto, principio o lote"
+              onChange={(e) => setParam('q', e.target.value)}
+              aria-label="Filtrar inventario"
+            />
+            {q && <button type="button" aria-label="Limpiar" onClick={() => setParam('q', '')}><IcCerrar size={16} /></button>}
+          </label>
+          <div className="m-chips" role="tablist">
+            {pestanas.map(([v, etiqueta, n]) => (
+              <button key={v} type="button" role="tab" aria-selected={filtro === v} className={filtro === v ? 'on' : ''} onClick={() => setParam('filtro', v === 'todos' ? '' : v)}>
+                {etiqueta}<span className="num">{n}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="m-leyenda" aria-label="Colores del tiempo restante">
+          <span><i className="ok" />Más de {db.configuracion.diasAvisoVencimiento} d</span>
+          <span><i className="wa" />Aviso ≤ {db.configuracion.diasAvisoVencimiento} d</span>
+          <span><i className="ba" />Cuarentena ≤ {db.configuracion.diasCuarentena} d</span>
+        </div>
+
+        {productos.length === 0 ? (
+          <div className="m-vacio"><IcBuscar size={22} /><span>No hay productos con ese filtro.</span></div>
+        ) : (
+          <div className="m-prods">
+            {productos.map((p) => {
+              const st = api.stock(p.id)
+              const lotes = lotesVisibles(p)
+              const siguiente = api.lotesFefo(p.id)[0] ?? lotes[0]
+              const notas = notasDe(p)
+              return (
+                <button key={p.id} type="button" className="m-prod" onClick={() => setKardex(p)} aria-label={`${p.nombreComercial}: ver lotes y kardex`}>
+                  <div className="m-row">
+                    {p.imagenUrl
+                      ? <img className="pimg" src={p.imagenUrl} alt="" width={44} height={44} />
+                      : <Tile texto={p.nombreComercial} />}
+                    <div className="m-row-tx">
+                      <b>{p.nombreComercial}</b>
+                      <small>{principiosTexto(p)}</small>
+                    </div>
+                    <IcChevronDerecha size={18} className="m-chev" />
+                  </div>
+                  {notas.length > 0 && (
+                    <div className="m-tags">{notas.map((n) => <Tag key={n.t} tono={n.tono}>{n.t}</Tag>)}</div>
+                  )}
+                  {siguiente ? (
+                    <div className="m-fefo">
+                      <div>
+                        <span>Sale primero · FEFO</span>
+                        <b><span className="mono">{siguiente.codigo}</span> · vence {fecha(siguiente.fechaVencimiento)}</b>
+                        <small>{lotes.length} {lotes.length === 1 ? 'lote' : 'lotes'} en la farmacia</small>
+                      </div>
+                      <DiasChip lote={siguiente} />
+                    </div>
+                  ) : (
+                    <div className="m-fefo vacio"><span>Sin lotes con existencias</span></div>
+                  )}
+                  <div className="m-stats">
+                    <div><span>Disponibles</span><b className={st.disponibles === 0 ? 'neg' : undefined}>{st.disponibles}</b></div>
+                    <div><span>Cuarentena</span><b className={st.enCuarentena > 0 ? 'neg' : 'zero'}>{st.enCuarentena}</b></div>
+                    <div><span>Total</span><b>{st.total}</b></div>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        )}
+
+        {kardex && <Kardex key={kardex.id} producto={kardex} cerrar={() => setKardex(null)} />}
+      </>
+    )
+  }
 
   return (
     <>
@@ -92,11 +191,7 @@ export default function Inventario() {
                 const s = api.stock(p.id)
                 const lotes = lotesVisibles(p)
                 const siguiente = api.lotesFefo(p.id)[0] ?? lotes[0]
-                const notas: { t: string; tono: 'ba' | 'wa' }[] = []
-                if (!p.aLaVenta) notas.push({ t: 'Apagado · no vender', tono: 'ba' })
-                if (!p.invimaVigente) notas.push({ t: 'INVIMA no vigente', tono: 'ba' })
-                if (s.disponibles === 0) notas.push({ t: '0 disponibles', tono: 'ba' })
-                else if (s.disponibles < p.stockMinimo) notas.push({ t: `Stock bajo · mín. ${p.stockMinimo}`, tono: 'wa' })
+                const notas = notasDe(p)
                 return (
                   <tr key={p.id} onClick={() => setKardex(p)} style={{ cursor: 'pointer' }}>
                     <td>
@@ -160,11 +255,18 @@ function Kardex({ producto, cerrar }: { producto: Producto; cerrar: () => void }
   const [desde, setDesde] = useState(() => sumarDias(hoyISO(), -45))
   const [hasta, setHasta] = useState(() => hoyISO())
   const [loteId, setLoteId] = useState<string | null>(null)
+  const movil = useMovil()
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => e.key === 'Escape' && cerrar()
     document.addEventListener('keydown', h)
-    return () => document.removeEventListener('keydown', h)
+    // La página de atrás no se desplaza mientras la hoja está abierta
+    const antes = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', h)
+      document.body.style.overflow = antes
+    }
   }, [cerrar])
 
   const s = api.stock(producto.id)
@@ -233,6 +335,125 @@ function Kardex({ producto, cerrar }: { producto: Producto; cerrar: () => void }
           <span style={{ fontSize: 12.5, fontWeight: 500, color: on ? 'var(--pr)' : 'var(--mu)' }}>{on ? 'Viendo sus movimientos' : 'Ver movimientos'}</span>
         </td>
       </tr>
+    )
+  }
+
+  if (movil) {
+    const vende = producto.aLaVenta && producto.invimaVigente
+    return (
+      <div className="m-sheet" role="dialog" aria-modal="true" aria-label={`Lotes y kardex de ${producto.nombreComercial}`}>
+        <header className="m-sheet-top">
+          <button type="button" className="m-icb" aria-label="Volver al inventario" onClick={cerrar}><IcChevronIzquierda size={20} /></button>
+          <div className="m-sheet-tt">
+            <b>{producto.nombreComercial}</b>
+            <small>Lotes y kardex</small>
+          </div>
+          <button type="button" className="m-icb" aria-label="Imprimir" onClick={() => window.print()}><IcImprimir size={19} /></button>
+          <button type="button" className="m-icb" aria-label="Descargar Excel" onClick={exportar}><IcDescargar size={19} /></button>
+        </header>
+
+        <div className="m-sheet-body">
+          <section className="m-card m-ficha">
+            <div className="m-row">
+              {producto.imagenUrl
+                ? <FotoProducto src={producto.imagenUrl} nombre={producto.nombreComercial} size={52} />
+                : <Tile texto={producto.nombreComercial} />}
+              <div className="m-row-tx">
+                <b className="m-ficha-n">{producto.nombreComercial}</b>
+                <div>{producto.principios.map((x) => (
+                  <span className="pi" key={x.nombre}>{x.nombre} {String(x.concentracion).replace('.', ',')} {x.unidad}</span>
+                ))}</div>
+              </div>
+            </div>
+            <dl className="m-dl">
+              <div><dt>Presentación</dt><dd>{api.nombreForma(producto)} · {api.textoPresentacion(producto)}</dd></div>
+              <div><dt>Laboratorio</dt><dd>{producto.laboratorio}</dd></div>
+              <div><dt>Registro INVIMA</dt><dd className="mono">{producto.registroInvima}</dd></div>
+              <div><dt>EAN</dt><dd className="mono">{producto.ean}</dd></div>
+            </dl>
+          </section>
+
+          <div className="m-kpis">
+            <div className="m-kpi"><span className="m-kpi-lb">Disponibles</span><b className="num">{s.disponibles}</b><small>Mínimo {producto.stockMinimo}</small></div>
+            <div className="m-kpi"><span className="m-kpi-lb">En cuarentena</span><b className={`num ${s.enCuarentena > 0 ? 'neg' : ''}`}>{s.enCuarentena}</b><small>No se venden</small></div>
+            <div className="m-kpi"><span className="m-kpi-lb">Total</span><b className="num">{s.total}</b><small>{activos.length} {activos.length === 1 ? 'lote' : 'lotes'} con cajas</small></div>
+            <div className="m-kpi"><span className="m-kpi-lb">Precio por caja</span><b className="num">{cop(producto.precioVenta)}</b><small className={vende ? 'pos' : 'neg'}>{vende ? 'A la venta' : 'No se vende'}</small></div>
+          </div>
+
+          <section className="m-sec">
+            <div className="m-sec-h"><div><h2>Lotes en orden FEFO</h2><p>Sale primero el n.º 1 · toca un lote para filtrar</p></div></div>
+            {todosLotes.length === 0 ? (
+              <div className="m-vacio"><span>Este producto todavía no tiene lotes. Empieza con su primera entrada.</span></div>
+            ) : (
+              <div className="m-card m-list">
+                {[...activos, ...cerrados].map((l) => {
+                  const pos = ordenFefo.indexOf(l.id)
+                  const on = loteId === l.id
+                  const cerrado = cerrados.includes(l)
+                  return (
+                    <button key={l.id} type="button" className={`m-lote${on ? ' on' : ''}${cerrado ? ' off' : ''}`} aria-pressed={on} onClick={() => setLoteId(on ? null : l.id)}>
+                      <span className={`m-ord${pos === 0 ? ' first' : ''}`}>{pos >= 0 ? pos + 1 : '—'}</span>
+                      <div className="m-row-tx">
+                        <b className="mono">{l.codigo}</b>
+                        <small>Vence {fecha(l.fechaVencimiento)} · {l.cantidad} {l.cantidad === 1 ? 'caja' : 'cajas'}</small>
+                        <div className="m-tags"><EstadoLoteTag lote={l} /></div>
+                      </div>
+                      <div className="m-row-end">
+                        {(l.cantidad > 0 || l.estado === 'vencido') && <DiasChip lote={l} />}
+                        <small className={on ? 'on' : ''}>{on ? 'Filtrando' : 'Ver movimientos'}</small>
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </section>
+
+          <section className="m-sec">
+            <div className="m-sec-h">
+              <div><h2>Movimientos</h2><p>{elegido ? <>Solo el lote <span className="mono">{elegido.codigo}</span></> : 'Todos los lotes'} · del más reciente al más antiguo</p></div>
+              {elegido && <button type="button" className="m-link" onClick={() => setLoteId(null)}>Ver todos</button>}
+            </div>
+            <div className="m-card">
+              <div className="m-rango">
+                <label><span>Desde</span><input type="date" value={desde} max={hasta} onChange={(e) => setDesde(e.target.value)} /></label>
+                <label><span>Hasta</span><input type="date" value={hasta} min={desde} onChange={(e) => setHasta(e.target.value)} /></label>
+              </div>
+              <div className="m-resumen">
+                <div><span>Saldo inicial</span><b className="num">{kIni}</b></div>
+                <div><span>Entradas</span><b className={`num ${kIn ? 'pos' : ''}`}>{kIn ? `+${kIn}` : '0'}</b></div>
+                <div><span>Salidas y ajustes</span><b className={`num ${kOut ? 'neg' : ''}`}>{kOut ? `−${kOut}` : '0'}</b></div>
+                <div className="fin"><span>Saldo final</span><b className="num">{kFin}</b></div>
+              </div>
+              {filas.length === 0 ? (
+                <div className="m-vacio plano"><span>No hay movimientos en este periodo.</span></div>
+              ) : (
+                <ol className="m-movs">
+                  {filas.map(({ m, saldo: sl }) => {
+                    const quien = api.usuario(m.usuarioId)?.nombre ?? '—'
+                    return (
+                      <li key={m.id} className="m-mov">
+                        <div className="m-mov-a">
+                          <span className={`t ${chipMovimiento[m.tipo] ?? 'mu'}`}>{api.etiquetaMovimiento[m.tipo]}</span>
+                          <b className={`m-mov-q num ${m.cantidad > 0 ? 'pos' : 'neg'}`}>{m.cantidad > 0 ? `+${m.cantidad}` : `−${-m.cantidad}`}</b>
+                        </div>
+                        <p className="m-mov-doc">{[m.documento, m.motivo].filter(Boolean).join(' · ') || 'Sin documento'}</p>
+                        <div className="m-mov-b">
+                          <span>{fechaHora(m.fecha)}{!elegido && <> · <span className="mono">{api.lote(m.loteId).codigo}</span></>}</span>
+                          <span>Saldo <b className="num">{sl}</b></span>
+                        </div>
+                        <div className="whs m-mov-who"><span style={{ background: colorDe(quien) }}>{iniciales(quien)}</span>{quien}</div>
+                      </li>
+                    )
+                  })}
+                </ol>
+              )}
+            </div>
+          </section>
+
+          <p className="m-nota">Nada se edita ni se borra: un error se corrige con un ajuste del regente.</p>
+        </div>
+      </div>
     )
   }
 

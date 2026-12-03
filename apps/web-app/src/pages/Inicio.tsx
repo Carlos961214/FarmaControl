@@ -4,13 +4,15 @@ import { Snackbar } from '@mui/material'
 import { useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { ApiError } from '../api/types'
-import { Encabezado, Indicadores, Mono, Panel, Tag, Tile, Vacio, Vence } from '../components/ui'
-import { IcCaja, IcChequeo, IcChevronDerecha, IcEscanear } from '../components/iconos'
+import { DiasChip, Encabezado, Indicadores, KpiMovil, Mono, Panel, Tag, Tile, Vacio, Vence } from '../components/ui'
+import { IcCaja, IcChequeo, IcChevronDerecha, IcCuarentena, IcEscanear, IcHistorial, IcInventario, IcReloj } from '../components/iconos'
 import { diasEntre, diasRestantes, fecha, fechaLarga, hora, hoyISO, toISODate } from '../utils/formato'
+import { useMovil } from '../utils/useMovil'
 
 export default function Inicio() {
   const usuario = useUsuario()
   const db = api.useDb()
+  const movil = useMovil()
   const [mensaje, setMensaje] = useState<string | null>(null)
   const hoy = hoyISO()
   const saludo = new Date().getHours() < 12 ? 'Buenos días' : new Date().getHours() < 19 ? 'Buenas tardes' : 'Buenas noches'
@@ -69,6 +71,122 @@ export default function Inicio() {
     }
   }
 
+  const snackbar = <Snackbar open={!!mensaje} autoHideDuration={3500} onClose={() => setMensaje(null)} message={mensaje} />
+  const puedeVender = usuario.rol !== 'regente'
+  const aviso = db.configuracion.diasAvisoVencimiento
+
+  if (movil) {
+    return (
+      <>
+        <section className="m-hero">
+          <span className="ey">{fechaLarga()}</span>
+          <h1>{saludo}, {usuario.nombre.split(' ')[0]}</h1>
+        </section>
+
+        {puedeVender && (
+          <div className="m-acc">
+            <RouterLink to="/vender" className="m-acc-b p">
+              <span className="m-acc-ic"><IcEscanear size={22} /></span>
+              <span><b>Vender</b><small>Escanea y cobra</small></span>
+            </RouterLink>
+            <RouterLink to="/entrada" className="m-acc-b">
+              <span className="m-acc-ic"><IcCaja size={22} /></span>
+              <span><b>Entrada</b><small>Recibir mercancía</small></span>
+            </RouterLink>
+          </div>
+        )}
+
+        <div className="m-kpis">
+          <KpiMovil icono={<IcInventario size={18} />} etiqueta="Cajas en inventario" valor={totalCajas} nota={`${activos.length} productos`} ruta="/inventario" />
+          <KpiMovil icono={<IcReloj size={18} />} tono="wa" etiqueta={`Vencen en ≤ ${aviso} días`} valor={porVencer.length} nota={porVencer.length ? `${porVencer.length === 1 ? 'Lote' : 'Lotes'} ${porVencer.map((l) => l.codigo).join(', ')}` : 'Ninguno'} ruta="/inventario?filtro=con_aviso" />
+          <KpiMovil icono={<IcCuarentena size={18} />} tono="ba" etiqueta="En cuarentena" valor={cuarentena.length} nota={cuarentena.map((l) => l.codigo).join(', ') || 'Ninguno'} ruta="/inventario?filtro=en_cuarentena" />
+          <KpiMovil icono={<IcHistorial size={18} />} tono="in" etiqueta="Salidas hoy" valor={salidasHoy} nota="0 fuera de FEFO" ruta="/historial" />
+        </div>
+
+        <section className="m-sec">
+          <div className="m-sec-h">
+            <div><h2>Por hacer hoy</h2><p>Tareas que te asigna el sistema</p></div>
+            {tareas.length > 0 && <span className="m-badge">{tareas.length}</span>}
+          </div>
+          {tareas.length === 0 ? (
+            <div className="m-vacio"><IcChequeo size={22} /><span>No tienes tareas pendientes.</span></div>
+          ) : (
+            <div className="m-card m-list">
+              {tareas.map((t) => (
+                <div key={t.clave} className="m-task">
+                  <div className="m-row">
+                    <Tile texto={t.inicial} />
+                    <div className="m-row-tx">
+                      <b>{t.titulo}</b>
+                      <small>{t.detalle}</small>
+                    </div>
+                  </div>
+                  {t.atraso > 0 && <Tag tono="wa">Atrasado {t.atraso} {t.atraso === 1 ? 'día' : 'días'}</Tag>}
+                  {t.accion && (t.accion.ruta
+                    ? <RouterLink className="b p m-full" to={t.accion.ruta}>{t.accion.texto}<IcChevronDerecha size={16} /></RouterLink>
+                    : <button type="button" className="b p m-full" onClick={t.accion.onClick}><IcChequeo size={16} />{t.accion.texto}</button>)}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="m-sec">
+          <div className="m-sec-h">
+            <div><h2>Próximos a vencer</h2><p>Aviso desde {aviso} días · cuarentena a los {db.configuracion.diasCuarentena}</p></div>
+            <RouterLink className="m-link" to="/inventario?filtro=con_aviso">Ver todo<IcChevronDerecha size={14} /></RouterLink>
+          </div>
+          {porVencer.length === 0 ? (
+            <div className="m-vacio"><IcChequeo size={22} /><span>Ningún lote vence pronto.</span></div>
+          ) : (
+            <div className="m-card m-list">
+              {porVencer.map((l) => {
+                const p = api.producto(l.productoId)
+                return (
+                  <RouterLink key={l.id} to={`/inventario?q=${encodeURIComponent(p.nombreComercial)}`} className="m-row m-tap">
+                    <Tile texto={p.nombreComercial} />
+                    <div className="m-row-tx">
+                      <b>{p.nombreComercial}</b>
+                      <small>Lote <span className="mono">{l.codigo}</span> · {l.cantidad} cajas</small>
+                    </div>
+                    <div className="m-row-end">
+                      <DiasChip lote={l} />
+                      <small>{fecha(l.fechaVencimiento)}</small>
+                    </div>
+                  </RouterLink>
+                )
+              })}
+            </div>
+          )}
+        </section>
+
+        <section className="m-sec">
+          <div className="m-sec-h"><div><h2>Actividad de hoy</h2></div></div>
+          {actividad.length === 0 ? (
+            <div className="m-vacio"><IcHistorial size={22} /><span>Todavía no hay movimientos hoy.</span></div>
+          ) : (
+            <div className="m-card m-list">
+              {actividad.map((m) => {
+                const l = api.lote(m.loteId)
+                const p = api.producto(l.productoId)
+                return (
+                  <div key={m.id} className="m-row">
+                    <span className="m-hora mono">{hora(m.fecha)}</span>
+                    <div className="m-row-tx">
+                      <b>{api.etiquetaMovimiento[m.tipo]} · {p.nombreComercial}</b>
+                      <small>{Math.abs(m.cantidad)} cajas de {l.codigo}{m.documento ? ` · ${m.documento}` : ''} · {api.usuario(m.usuarioId)?.nombre.split(' ')[0]}</small>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </section>
+        {snackbar}
+      </>
+    )
+  }
+
   return (
     <>
       <Encabezado
@@ -78,7 +196,7 @@ export default function Inicio() {
           <>
             <RouterLink className="b s" to="/entrada"><IcCaja size={16} />Registrar entrada</RouterLink>
             <RouterLink className="b p" to="/vender"><IcEscanear size={16} />Vender</RouterLink>
-            <Snackbar open={!!mensaje} autoHideDuration={3500} onClose={() => setMensaje(null)} message={mensaje} />
+            {snackbar}
           </>
         )}
       />
