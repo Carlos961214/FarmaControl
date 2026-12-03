@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from 'react'
 import { borrarToken, guardarToken, hayToken, http } from './client'
 import {
-  ApiError, type Configuracion, type Devolucion, type Faltante, type Incidente, type ItemCatalogo, type Lote,
+  ApiError, type Configuracion, type Devolucion, type Faltante, type Incidente, type ItemCatalogo, type LecturaLote, type Lote,
   type MedioPago, type MotivoAjuste, type MotivoApagado, type Movimiento, type Notificacion, type Producto, type Rol,
   type   Stock, type TipoMovimiento, type UnidadContenido, type Usuario, type Venta, type DatosProductoAnalizado,
 } from './types'
@@ -356,6 +356,13 @@ export async function analizarFotosProducto(
   fotos.forEach((foto) => datos.append('fotos', foto))
   if (codigoBarras) datos.append('codigoBarras', codigoBarras)
   return http.postForm<DatosProductoAnalizado>('/productos/analizar-fotos', datos)
+}
+
+/** Lee lote y vencimiento de una foto recortada de la caja. */
+export async function leerLote(foto: Blob): Promise<LecturaLote> {
+  const datos = new FormData()
+  datos.append('foto', foto, 'lote.jpg')
+  return http.postForm<LecturaLote>('/entradas/leer-lote', datos)
 }
 
 export async function editarProducto(pid: string, cambios: Partial<Producto>): Promise<Producto> {

@@ -97,3 +97,24 @@ la respuesta. El catálogo se carga en paralelo con la llamada a Gemini, así qu
 El código de barras se busca en el propio celular, en las fotos originales, antes de
 enviarlas. Si se encuentra un EAN/UPC con dígito de control válido, se llena el campo
 EAN y se envía como `codigoBarras`, así que no depende de la lectura de la IA.
+
+## Lectura de lote y vencimiento (Registrar entrada)
+
+En *Registrar entrada* cada campo tiene un botón de cámara y uno de micrófono.
+
+- **Cámara** (`POST /entradas/leer-lote`): la app vigila el recuadro y, cuando la
+  imagen queda quieta y nítida, envía solo ese recorte (≤1400 px de ancho, JPEG)
+  a Gemini con la misma clave y modelo del análisis de cajas. Gemini devuelve el
+  lote y la fecha de vencimiento con alternativas y confianza; la fecha de
+  fabricación se descarta. Si la lectura es segura (o el lote coincide con uno
+  ya registrado del producto) se pone de inmediato; si no, se muestran las
+  opciones para escoger. Cupo: 150 lecturas por usuario cada 15 minutos, en la
+  memoria de cada instancia (no usa `ocr_rate_limit`).
+- **Voz**: usa el dictado del navegador (Chrome en Android, Safari en iPhone);
+  no pasa por el servidor. El lote se dicta letra por letra («a, be, ce, uno,
+  dos, tres»); como «be» y «ve» suenan igual se ofrecen ambas. La fecha acepta
+  «marzo de 2027», «15 de marzo de 2027» o «03 2027». Con solo mes y año se usa
+  el último día del mes.
+
+En los dos casos el valor queda editable y el formulario indica si vino de la
+cámara o del dictado, para revisarlo contra la caja.

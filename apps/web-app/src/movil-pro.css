@@ -514,8 +514,8 @@
   .ent .pn .ph h2 { font-size: 15px }
   .ent-campos { grid-template-columns: 1fr 1fr !important; gap: 14px 12px !important }
   .ent-lote { order: 1 }
-  .ent-cajas { order: 2 }
-  .ent-vence { order: 3; grid-column: 1 / -1 }
+  .ent-cajas { order: 3 }
+  .ent-vence { order: 2; grid-column: 1 / -1 }
   .ent-doc { order: 4 }
   .ent .fl { font-size: 13px }
   .ent .fl .h { font-size: 12.5px }

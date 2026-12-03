@@ -265,3 +265,51 @@
   .receipt { padding: 16px }
   .receipt-meta { gap: 8px }
 }
+
+/* Lector de lote y vencimiento: recuadro bajo y ancho para una línea de texto */
+.cam-marco.texto { top: 38%; width: min(88vw, 440px); height: min(30vw, 130px); overflow: hidden }
+.cam-marco.texto.quieto { border-color: #3BC99A }
+.cam-leyendo { position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(59, 201, 154, .35), transparent); background-size: 50% 100%; background-repeat: no-repeat; animation: camLeyendo 1s linear infinite }
+@keyframes camLeyendo { from { background-position: -50% 0 } to { background-position: 150% 0 } }
+@media (prefers-reduced-motion: reduce) { .cam-leyendo { animation: none; background: rgba(59, 201, 154, .2) } }
+.cam-guia { position: relative; margin: 0; padding: 0 20px; text-align: center; font-size: 15px; font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,.8) }
+.cam-seg { flex: 1; display: flex; justify-content: center; gap: 4px; background: rgba(255,255,255,.16); border-radius: 999px; padding: 4px; max-width: 280px; margin: 0 auto }
+.cam-seg button { flex: 1; min-height: 36px; border: 0; border-radius: 999px; background: transparent; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer }
+.cam-seg button.on { background: #fff; color: #14323A }
+.cam-opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+.cam-opcion, .voz-opcion {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 56px; padding: 10px 12px;
+  border: 2px solid #3BC99A; border-radius: 12px; background: #fff; color: var(--tx); font: inherit; text-align: left; cursor: pointer;
+}
+.cam-opcion b, .voz-opcion b { font-size: 18px; font-weight: 600; letter-spacing: .02em }
+.cam-opcion span, .voz-opcion span { font-size: 12px; color: var(--mu) }
+.cam-manual:disabled { opacity: .6 }
+
+/* Campos con botones de cámara y voz al lado */
+.campo-acc { display: flex; gap: 6px; align-items: stretch }
+.campo-acc input { flex: 1; min-width: 0 }
+.campo-acc .b.ic { width: 40px; min-width: 40px; height: auto; padding: 0; justify-content: center }
+.ent-leer { margin-bottom: 14px }
+.ent-leer .b { width: 100%; min-height: 46px; justify-content: center; gap: 8px }
+@media (max-width: 900px) {
+  .campo-acc .b.ic { width: 46px; min-width: 46px; height: 46px }
+  .campo-acc input { height: 46px !important }
+  .ent-campos .ent-lote, .ent-campos .ent-vence { grid-column: 1 / -1 }
+}
+
+/* Panel de dictado por voz */
+.voz-fondo { position: fixed; inset: 0; z-index: 2000; background: rgba(15, 25, 23, .45); display: flex; align-items: flex-end; justify-content: center }
+.voz { width: min(100%, 480px); background: #fff; border-radius: 18px 18px 0 0; padding: 16px 18px; padding-bottom: max(18px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; box-shadow: 0 -8px 30px rgba(0,0,0,.18) }
+@media (min-width: 901px) { .voz-fondo { align-items: center } .voz { border-radius: 16px } }
+.voz-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+.voz-cab b { font-size: 16px; font-weight: 600 }
+.voz-mic { align-self: center; width: 84px; height: 84px; border-radius: 50%; border: 0; background: var(--pr); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer }
+.voz-mic.on { animation: vozPulso 1.4s ease-out infinite }
+@keyframes vozPulso { 0% { box-shadow: 0 0 0 0 rgba(30, 122, 98, .45) } 100% { box-shadow: 0 0 0 22px rgba(30, 122, 98, 0) } }
+@media (prefers-reduced-motion: reduce) { .voz-mic.on { animation: none } }
+.voz-oido { margin: 0; text-align: center; font-size: 17px; font-weight: 500; min-height: 24px; word-break: break-word }
+.voz-ej { margin: 0; text-align: center; font-size: 13px; color: var(--mu) }
+.voz-opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+.voz-opcion { border-color: var(--bd) }
+.voz-acciones { display: flex; gap: 8px }
+.voz-acciones .b { flex: 1; min-height: 46px; justify-content: center; gap: 6px }
