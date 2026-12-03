@@ -9,6 +9,7 @@ Configura en el entorno privado del backend:
 - `GEMINI_API_KEY` (obligatoria; créala en Google AI Studio)
 - `GEMINI_MODEL=gemini-2.5-flash` (opcional; modelo predeterminado)
 - `GEMINI_TIMEOUT_MS=30000` (opcional; entero de 1000 a 120000 ms)
+- `GEMINI_THINKING_BUDGET=0` (opcional; solo para modelos `gemini-2.5-flash*`. `0` apaga el razonamiento previo del modelo, que no mejora la lectura de cajas y agrega segundos; `-1` lo deja dinámico)
 - `OCR_DATABASE_TIMEOUT_MS=10000` (opcional; entero de 1000 a 30000 ms)
 
 La clave solo se lee en el core-service y se envía en el encabezado
@@ -82,3 +83,14 @@ transcripción no constituye verificación farmacéutica. El texto INVIMA no
 comprueba su vigencia: debe contrastarse con una fuente oficial antes de
 marcarlo vigente. Las fechas de vencimiento pertenecen a los lotes, no al
 producto.
+
+## Tiempos del análisis
+
+Cada análisis exitoso registra una línea `OcrTiempos` con solo números (fotos, bytes,
+`cupo_ms`, `catalogo_ms`, `gemini_ms`, `total_ms`), sin contenido de las fotos ni de
+la respuesta. El catálogo se carga en paralelo con la llamada a Gemini, así que
+`total_ms` es aproximadamente `cupo_ms + max(catalogo_ms, gemini_ms)`.
+
+El código de barras se busca en el propio celular, en las fotos originales, antes de
+enviarlas. Si se encuentra un EAN/UPC con dígito de control válido, se llena el campo
+EAN y se envía como `codigoBarras`, así que no depende de la lectura de la IA.

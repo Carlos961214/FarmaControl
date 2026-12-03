@@ -4,42 +4,8 @@
 // y entrega cada código al flujo de venta para su validación.
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { BarcodeDetector as Ponyfill, prepareZXingModule } from 'barcode-detector/ponyfill'
-import wasmUrl from 'zxing-wasm/reader/zxing_reader.wasm?url'
+import { crearDetector, eanValido } from '../utils/codigoBarras'
 import { IcCerrar } from './iconos'
-
-// El .wasm se sirve desde la propia app, no desde un CDN
-prepareZXingModule({
-  overrides: { locateFile: (path: string, prefix: string) => (path.endsWith('.wasm') ? wasmUrl : prefix + path) },
-})
-
-const FORMATOS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128']
-
-interface Detector {
-  detect(fuente: CanvasImageSource): Promise<{ rawValue: string; format: string }[]>
-}
-
-async function crearDetector(): Promise<Detector> {
-  const Nativo = (window as unknown as { BarcodeDetector?: { new (o: { formats: string[] }): Detector; getSupportedFormats(): Promise<string[]> } }).BarcodeDetector
-  if (Nativo) {
-    try {
-      const soportados = await Nativo.getSupportedFormats()
-      if (soportados.includes('ean_13')) return new Nativo({ formats: FORMATOS.filter((f) => soportados.includes(f)) })
-    } catch {
-      // se usa el detector en WebAssembly
-    }
-  }
-  return new Ponyfill({ formats: FORMATOS as never }) as unknown as Detector
-}
-
-/** Dígito de control GS1: descarta lecturas parciales o borrosas de EAN/UPC. */
-function eanValido(codigo: string): boolean {
-  if (!/^\d{8}$|^\d{12,14}$/.test(codigo)) return false
-  const d = codigo.split('').map(Number)
-  const control = d.pop()!
-  const suma = d.reverse().reduce((s, n, i) => s + n * (i % 2 === 0 ? 3 : 1), 0)
-  return (10 - (suma % 10)) % 10 === control
-}
 
 let audio: AudioContext | null = null
 function pitar(ok: boolean) {
