@@ -7,6 +7,7 @@ import { Panel, Tag, Tile } from '../components/ui'
 import type { ResultadoLectura } from '../components/EscanerCamara'
 import { IcAlerta, IcChequeo, IcEscanear } from '../components/iconos'
 import { diasRestantes, fecha } from '../utils/formato'
+import { useMovil } from '../utils/useMovil'
 
 const EscanerCamara = lazy(() => import('../components/EscanerCamara'))
 
@@ -102,6 +103,7 @@ export default function Entrada() {
   }
 
   const pasos = ['Producto', 'Lote y cantidad', 'Revisión']
+  const movil = useMovil()
 
   useEffect(() => {
     if (pasoAnterior.current === paso) return
@@ -119,9 +121,21 @@ export default function Entrada() {
     })
   }, [paso, hecho])
 
+  const botonGuardar = (
+    <button
+      type="button"
+      className={`b lg ${listo && !guardando ? 'p' : 'off'}`}
+      style={{ width: '100%' }}
+      onClick={() => void guardar()}
+      disabled={!listo || guardando}
+    >
+      {guardando ? 'Guardando…' : listo ? 'Confirmar y registrar entrada' : !producto ? 'Selecciona un producto' : 'Completa el paso 2'}
+    </button>
+  )
+
   return (
     <>
-      <div className="hd">
+      <div className="hd ent-hd">
         <div>
           <h1>Registrar entrada</h1>
           <p>Solo se reciben productos que ya están en el catálogo.</p>
@@ -146,7 +160,7 @@ export default function Entrada() {
         </div>
       )}
 
-      <div className="col2" style={{ '--c1': '1.7fr' } as CSSProperties}>
+      <div className="col2 ent" style={{ '--c1': '1.7fr' } as CSSProperties}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
           <Panel
             titulo="1. Producto"
@@ -239,12 +253,12 @@ export default function Entrada() {
             className={!producto ? 'apagado' : paso === 2 ? 'entrada-activo' : 'entrada-completo'}
             subtitulo={producto ? 'Usa la información impresa en las cajas recibidas.' : undefined}
           >
-            <div ref={paso2Ref} className="g2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
-              <label className="fl">
+            <div ref={paso2Ref} className="g2 ent-campos" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
+              <label className="fl ent-lote">
                 Lote
-                <input className="mono" type="text" value={lote} onChange={(e) => setLote(e.target.value.toUpperCase())} />
+                <input className="mono" type="text" autoCapitalize="characters" autoCorrect="off" value={lote} onChange={(e) => setLote(e.target.value.toUpperCase())} />
               </label>
-              <label className={fechaDistinta || porVencer ? 'fl err' : 'fl'}>
+              <label className={`${fechaDistinta || porVencer ? 'fl err' : 'fl'} ent-vence`}>
                 Vencimiento
                 <input type="date" value={vence} onChange={(e) => setVence(e.target.value)} />
                 <span className="h">
@@ -253,12 +267,12 @@ export default function Entrada() {
                     : vence ? `En ${diasRestantes(vence)} días` : 'Fecha impresa en la caja'}
                 </span>
               </label>
-              <label className={cajas && !cajasValidas ? 'fl err' : 'fl'}>
+              <label className={`${cajas && !cajasValidas ? 'fl err' : 'fl'} ent-cajas`}>
                 Cajas
                 <input type="text" inputMode="numeric" value={cajas} onChange={(e) => setCajas(e.target.value.replace(/\D/g, ''))} />
                 <span className="h">Número entero mayor que cero</span>
               </label>
-              <label className="fl" style={{ gridColumn: '1 / -1' }}>
+              <label className="fl ent-doc" style={{ gridColumn: '1 / -1' }}>
                 Documento (opcional)
                 <input type="text" placeholder="Factura FV-8812" value={documento} onChange={(e) => setDocumento(e.target.value)} />
               </label>
@@ -323,18 +337,16 @@ export default function Entrada() {
             )}
             {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
 
-            <button
-              type="button"
-              className={`b lg ${listo && !guardando ? 'p' : 'off'}`}
-              style={{ width: '100%' }}
-              onClick={() => void guardar()}
-              disabled={!listo || guardando}
-            >
-              {guardando ? 'Guardando…' : listo ? 'Confirmar y registrar entrada' : !producto ? 'Selecciona un producto' : 'Completa el paso 2'}
-            </button>
+            {!movil && botonGuardar}
           </div>
         </Panel>
       </div>
+      {movil && producto && (
+        <div className="m-actbar">
+          {listo && cajasValidas && <span className="m-actbar-tx"><b className="num">+{nCajas}</b> cajas de {producto.nombreComercial} · lote <span className="mono">{lote.trim().toUpperCase()}</span></span>}
+          {botonGuardar}
+        </div>
+      )}
       {camara && (
         <Suspense fallback={<div role="status" className="msg">Preparando la cámara…</div>}>
           <EscanerCamara alLeer={leerCodigo} cerrar={() => setCamara(false)} resumen="Volver a la entrada" />
