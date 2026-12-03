@@ -69,11 +69,14 @@ según el plan vigente.
 
 Las imágenes se validan y procesan en memoria; no se guardan ni se incluyen en
 logs. Se aceptan de 1 a 4 fotos JPEG o PNG, cada una de hasta 2 MiB, con un
-total agregado de hasta 3 MiB. El límite agregado mantiene el multipart por
-debajo del máximo de 4,5 MB de la petición de Vercel. El frontend reduce las
-imágenes a un máximo de 1280 px y aplica compresión más fuerte cuando se
-seleccionan 3 o 4; si el total sigue excedido, solicita imágenes más ligeras y
-no envía la petición. El análisis de cuatro caras cuenta como un análisis y
+total agregado de hasta 4 MiB. El límite agregado mantiene el multipart por
+debajo del máximo de 4,5 MB de la petición de Vercel. El frontend reduce cada
+imagen desde el original a un máximo de 1600 px con calidad JPEG 0,85 (la letra
+pequeña del registro y la concentración se lee mejor) y solo baja calidad o
+resolución si el conjunto no cabe; si aun así se excede, solicita imágenes más
+ligeras y no envía la petición. La pantalla guía las fotos: primero el frente
+(nombre y concentración) y luego el lado con el registro INVIMA, el fabricante
+y el código de barras; con esas dos suele bastar. El análisis de cuatro caras cuenta como un análisis y
 produce una sola llamada a Gemini y un solo consumo del límite por usuario.
 
 El análisis no crea ni modifica productos o catálogos. Los campos quedan

@@ -11,7 +11,8 @@ import {
 import { OcrRateLimitService } from './ocr-rate-limit.service';
 
 export const MAX_FOTO_BYTES = 2 * 1024 * 1024;
-const MAX_TOTAL_BYTES = 3 * 1024 * 1024;
+// 4 MiB mantiene el multipart por debajo de 4,5 MB (límite de petición de Vercel)
+const MAX_TOTAL_BYTES = 4 * 1024 * 1024;
 export const MAX_FOTOS = 4;
 const OCR_DB_TIMEOUT_DEFAULT_MS = 10_000;
 const OCR_DB_TIMEOUT_MIN_MS = 1_000;
@@ -209,7 +210,7 @@ export class BoxVisionService {
       throw new ApiError(
         HttpStatus.PAYLOAD_TOO_LARGE,
         'FOTOS_DEMASIADO_GRANDES',
-        'El total de las fotos no puede superar 3 MB.',
+        'El total de las fotos no puede superar 4 MB.',
       );
     }
   }
