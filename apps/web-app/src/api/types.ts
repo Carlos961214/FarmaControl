@@ -210,3 +210,12 @@ export class ApiError extends Error {
     this.codigo = codigo
   }
 }
+
+export type ConfianzaLectura = 'alta' | 'media' | 'baja'
+
+/** Lectura del lote y del vencimiento impresos en la caja (POST /entradas/leer-lote). */
+export interface LecturaLote {
+  transcripcion: string
+  lotes: { valor: string; confianza: ConfianzaLectura }[]
+  vencimientos: { texto: string; fecha: string; solo_mes: boolean; confianza: ConfianzaLectura }[]
+}

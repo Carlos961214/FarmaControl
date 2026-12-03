@@ -9,6 +9,7 @@ import { DatosService } from './datos.service';
 import { EntradasService } from './entradas.service';
 import { InicioService } from './inicio.service';
 import { InventoryService } from './inventory.service';
+import { LoteVisionService } from './lote-vision.service';
 import { VentasService } from './ventas.service';
 
 @Module({
@@ -19,6 +20,7 @@ import { VentasService } from './ventas.service';
     GeminiOcrService,
     OcrRateLimitService,
     InventoryService,
+    LoteVisionService,
     EntradasService,
     VentasService,
     CuarentenaService,
@@ -32,6 +34,7 @@ import { VentasService } from './ventas.service';
     GeminiOcrService,
     OcrRateLimitService,
     InventoryService,
+    LoteVisionService,
     EntradasService,
     VentasService,
     CuarentenaService,

@@ -5,11 +5,18 @@ import * as api from '../api/store'
 import { ApiError, type Producto } from '../api/types'
 import { Panel, Tag, Tile } from '../components/ui'
 import type { ResultadoLectura } from '../components/EscanerCamara'
-import { IcAlerta, IcChequeo, IcEscanear } from '../components/iconos'
+import type { CampoLote } from '../components/EscanerTexto'
+import { MicIcono } from '../components/DictadoVoz'
+import { IcAlerta, IcCamara, IcChequeo, IcEscanear } from '../components/iconos'
 import { diasRestantes, fecha } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
+import { vozDisponible } from '../utils/voz'
 
 const EscanerCamara = lazy(() => import('../components/EscanerCamara'))
+const EscanerTexto = lazy(() => import('../components/EscanerTexto'))
+const DictadoVoz = lazy(() => import('../components/DictadoVoz'))
+
+type Origen = 'camara' | 'voz'
 
 export default function Entrada() {
   const usuario = useUsuario()
@@ -28,6 +35,10 @@ export default function Entrada() {
   const [hecho, setHecho] = useState<string | null>(null)
   const [camara, setCamara] = useState(false)
   const [guardando, setGuardando] = useState(false)
+  const [lector, setLector] = useState<CampoLote | null>(null)
+  const [dictado, setDictado] = useState<CampoLote | null>(null)
+  const [origen, setOrigen] = useState<{ lote?: Origen; vence?: Origen }>({})
+  const [hayVoz] = useState(vozDisponible)
 
   const activos = db.productos.filter((p) => p.activo)
   const texto = buscar.trim().toLowerCase()
@@ -35,6 +46,13 @@ export default function Entrada() {
     ? activos.filter((p) => p.nombreComercial.toLowerCase().includes(texto) || p.ean.includes(texto) || p.principios.some((x) => x.nombre.toLowerCase().includes(texto))).slice(0, 6)
     : []
   const noEncontrado = texto.length >= 3 && !producto && sugerencias.length === 0
+
+  const lotesConocidos = producto
+    ? db.lotes.filter((l) => l.productoId === producto.id).map((l) => ({ codigo: l.codigo, fechaVencimiento: l.fechaVencimiento }))
+    : []
+  const ponerLote = (valor: string, o: Origen) => { setLote(valor); setOrigen((x) => ({ ...x, lote: o })) }
+  const ponerVence = (valor: string, o: Origen) => { setVence(valor); setOrigen((x) => ({ ...x, vence: o })) }
+  const textoOrigen = (o?: Origen) => (o === 'camara' ? 'Leído con la cámara' : o === 'voz' ? 'Dictado' : '')
 
   const loteExistente = producto ? db.lotes.find((l) => l.productoId === producto.id && l.codigo === lote.trim().toUpperCase()) : undefined
   const nCajas = Number(cajas)
@@ -44,7 +62,7 @@ export default function Entrada() {
   const listo = !!(producto && lote.trim() && vence && cajasValidas && !fechaDistinta && !porVencer)
   const paso = !producto ? 1 : !listo ? 2 : 3
   const indicacion = !lote.trim()
-    ? 'Escribe el número de lote que aparece en la caja.'
+    ? 'Escribe, escanea o dicta el número de lote que aparece en la caja.'
     : !vence
       ? 'Indica la fecha de vencimiento impresa en el producto.'
       : fechaDistinta
@@ -57,6 +75,7 @@ export default function Entrada() {
 
   const seleccionarProducto = (p: Producto) => {
     if (producto?.id !== p.id) {
+      setOrigen({})
       setLote('')
       setVence('')
       setCajas('')
@@ -90,7 +109,7 @@ export default function Entrada() {
     try {
       await api.registrarEntrada({ productoId: producto.id, codigoLote: lote, fechaVencimiento: vence, cajas: nCajas, documento })
       setHecho(`${nCajas} cajas de ${producto.nombreComercial} · lote ${lote.trim().toUpperCase()} registradas en el kardex.`)
-      setLote(''); setVence(''); setCajas(''); setDocumento(''); setProducto(null); setBuscar('')
+      setLote(''); setVence(''); setCajas(''); setDocumento(''); setProducto(null); setBuscar(''); setOrigen({})
     } catch (e) {
       setError((e as ApiError).message)
     } finally {
@@ -99,7 +118,7 @@ export default function Entrada() {
   }
 
   const limpiar = () => {
-    setProducto(null); setBuscar(''); setLote(''); setVence(''); setCajas(''); setDocumento(''); setError(null); setCamara(false)
+    setProducto(null); setBuscar(''); setLote(''); setVence(''); setCajas(''); setDocumento(''); setError(null); setCamara(false); setOrigen({})
   }
 
   const pasos = ['Producto', 'Lote y cantidad', 'Revisión']
@@ -253,20 +272,40 @@ export default function Entrada() {
             className={!producto ? 'apagado' : paso === 2 ? 'entrada-activo' : 'entrada-completo'}
             subtitulo={producto ? 'Usa la información impresa en las cajas recibidas.' : undefined}
           >
-            <div ref={paso2Ref} className="g2 ent-campos" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
-              <label className="fl ent-lote">
-                Lote
-                <input className="mono" type="text" autoCapitalize="characters" autoCorrect="off" value={lote} onChange={(e) => setLote(e.target.value.toUpperCase())} />
-              </label>
-              <label className={`${fechaDistinta || porVencer ? 'fl err' : 'fl'} ent-vence`}>
-                Vencimiento
-                <input type="date" value={vence} onChange={(e) => setVence(e.target.value)} />
+            {producto && (
+              <div className="ent-leer">
+                <button type="button" className="b s" onClick={() => setLector(!lote.trim() || vence ? 'lote' : 'vencimiento')}>
+                  <IcCamara size={18} />
+                  Leer lote y vencimiento con la cámara
+                </button>
+              </div>
+            )}
+            <div ref={paso2Ref} className="g2 ent-campos" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+              <div className="fl ent-lote">
+                <label htmlFor="ent-lote">Lote</label>
+                <div className="campo-acc">
+                  <input id="ent-lote" className="mono" type="text" autoCapitalize="characters" autoCorrect="off" value={lote}
+                    onChange={(e) => { setLote(e.target.value.toUpperCase()); setOrigen((x) => ({ ...x, lote: undefined })) }} />
+                  <button type="button" className="b s ic" aria-label="Leer el lote con la cámara" title="Leer con la cámara" disabled={!producto} onClick={() => setLector('lote')}><IcCamara size={18} /></button>
+                  {hayVoz && <button type="button" className="b s ic" aria-label="Dictar el lote" title="Dictar por voz" disabled={!producto} onClick={() => setDictado('lote')}><MicIcono size={18} /></button>}
+                </div>
+                <span className="h">
+                  {origen.lote && lote ? `${textoOrigen(origen.lote)} · revisa que coincida con la caja` : loteExistente ? 'Lote ya registrado: se suma a su saldo' : 'Como aparece impreso en la caja'}
+                </span>
+              </div>
+              <div className={`${fechaDistinta || porVencer ? 'fl err' : 'fl'} ent-vence`}>
+                <label htmlFor="ent-vence">Vencimiento</label>
+                <div className="campo-acc">
+                  <input id="ent-vence" type="date" value={vence} onChange={(e) => { setVence(e.target.value); setOrigen((x) => ({ ...x, vence: undefined })) }} />
+                  <button type="button" className="b s ic" aria-label="Leer el vencimiento con la cámara" title="Leer con la cámara" disabled={!producto} onClick={() => setLector('vencimiento')}><IcCamara size={18} /></button>
+                  {hayVoz && <button type="button" className="b s ic" aria-label="Dictar el vencimiento" title="Dictar por voz" disabled={!producto} onClick={() => setDictado('vencimiento')}><MicIcono size={18} /></button>}
+                </div>
                 <span className="h">
                   {fechaDistinta ? `El lote ya existe con vencimiento ${fecha(loteExistente!.fechaVencimiento)}`
                     : porVencer ? `Vence en ${db.configuracion.diasCuarentena} días o menos: no se recibe`
-                    : vence ? `En ${diasRestantes(vence)} días` : 'Fecha impresa en la caja'}
+                    : vence ? `${origen.vence ? `${textoOrigen(origen.vence)}: ${fecha(vence)} · ` : ''}En ${diasRestantes(vence)} días` : 'Fecha impresa en la caja'}
                 </span>
-              </label>
+              </div>
               <label className={`${cajas && !cajasValidas ? 'fl err' : 'fl'} ent-cajas`}>
                 Cajas
                 <input type="text" inputMode="numeric" value={cajas} onChange={(e) => setCajas(e.target.value.replace(/\D/g, ''))} />
@@ -350,6 +389,35 @@ export default function Entrada() {
       {camara && (
         <Suspense fallback={<div role="status" className="msg">Preparando la cámara…</div>}>
           <EscanerCamara alLeer={leerCodigo} cerrar={() => setCamara(false)} resumen="Volver a la entrada" />
+        </Suspense>
+      )}
+      {lector && producto && (
+        <Suspense fallback={<div role="status" className="msg">Preparando la cámara…</div>}>
+          <EscanerTexto
+            inicial={lector}
+            lote={lote.trim()}
+            vence={vence}
+            lotesConocidos={lotesConocidos}
+            alLote={(v) => ponerLote(v, 'camara')}
+            alVence={(v) => ponerVence(v, 'camara')}
+            cerrar={() => setLector(null)}
+          />
+        </Suspense>
+      )}
+      {dictado && producto && (
+        <Suspense fallback={null}>
+          <DictadoVoz
+            campo={dictado}
+            lotesConocidos={lotesConocidos}
+            alElegir={(v) => {
+              if (dictado === 'lote') {
+                ponerLote(v, 'voz')
+                const conocido = lotesConocidos.find((l) => l.codigo === v)
+                if (conocido && !vence) ponerVence(conocido.fechaVencimiento, 'voz')
+              } else ponerVence(v, 'voz')
+            }}
+            cerrar={() => setDictado(null)}
+          />
         </Suspense>
       )}
     </>

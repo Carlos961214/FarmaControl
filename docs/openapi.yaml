@@ -503,6 +503,63 @@ paths:
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
         '422': { $ref: '#/components/responses/Validacion' }
 
+  /entradas/leer-lote:
+    post:
+      tags: [Entradas]
+      summary: Leer lote y fecha de vencimiento de una foto
+      description: |
+        Recibe un recorte de la caja (el recuadro de la cámara) y devuelve las lecturas posibles del lote y de la
+        fecha de vencimiento, la más probable primero, con su confianza. Nunca devuelve la fecha de fabricación.
+        Si la caja solo trae mes y año, `fecha` es el último día de ese mes (`solo_mes: true`). No guarda nada.
+        Cupo propio de 150 lecturas por usuario cada 15 minutos (en memoria de cada instancia), aparte del análisis de cajas.
+      operationId: leerLote
+      x-roles: [auxiliar, regente, administrador]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [foto]
+              properties:
+                foto: { type: string, format: binary }
+      responses:
+        '200':
+          description: Lecturas encontradas (las listas pueden venir vacías)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [transcripcion, lotes, vencimientos]
+                properties:
+                  transcripcion: { type: string, example: "LOTE: B23K45\nVENCE: 03/2027" }
+                  lotes:
+                    type: array
+                    maxItems: 4
+                    items:
+                      type: object
+                      required: [valor, confianza]
+                      properties:
+                        valor: { type: string, example: B23K45 }
+                        confianza: { type: string, enum: [alta, media, baja] }
+                  vencimientos:
+                    type: array
+                    maxItems: 4
+                    items:
+                      type: object
+                      required: [texto, fecha, solo_mes, confianza]
+                      properties:
+                        texto: { type: string, example: "VENCE: 03/2027" }
+                        fecha: { type: string, format: date, example: '2027-03-31' }
+                        solo_mes: { type: boolean }
+                        confianza: { type: string, enum: [alta, media, baja] }
+        '400': { description: Falta la foto }
+        '413': { description: Foto mayor de 2 MB }
+        '415': { description: Solo se admiten JPEG o PNG }
+        '429': { description: Demasiadas lecturas seguidas (`LIMITE_LECTURAS_LOTE`) o límite del proveedor (`GEMINI_LIMITE`) }
+        '502': { description: El proveedor no respondió o respondió con un formato inválido }
+        '503': { description: Gemini no configurado }
+
   # ───────────── Ventas ─────────────
   /ventas/escanear:
     post:
