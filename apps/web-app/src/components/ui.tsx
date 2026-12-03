@@ -1,5 +1,6 @@
 // Piezas visuales compartidas. Las clases vienen de design.css (CSS de los mockups).
 import { useId, type ReactNode } from 'react'
+import { Link as RouterLink } from 'react-router-dom'
 import type { Lote } from '../api/types'
 import { diasRestantes, fecha, iniciales } from '../utils/formato'
 import { conAviso, fechaCuarentena } from '../api/store'
@@ -182,6 +183,41 @@ export function Vence({ lote }: { lote: Lote }) {
       </span>
     </span>
   )
+}
+
+/** Solo la píldora de días, sin tooltip: para tarjetas tocables en el celular. */
+export function DiasChip({ lote }: { lote: Lote }) {
+  const d = diasRestantes(lote.fechaVencimiento)
+  const vencido = lote.estado === 'vencido' || d < 0
+  const tono = vencido ? 'dk' : d <= 30 ? 'ba' : d <= 90 ? 'wa' : 'ok'
+  return (
+    <span className={`vb s-${tono}`} style={{ cursor: 'inherit' }} aria-label={vencido ? `Vencido hace ${Math.abs(d)} días` : `${d} días restantes`}>
+      <span className="dn" aria-hidden="true">
+        {vencido ? 'vencido' : d}
+        <small>{vencido ? `hace ${Math.abs(d)} d` : d === 1 ? 'día' : 'días'}</small>
+      </span>
+    </span>
+  )
+}
+
+/** Indicador del celular: ícono, valor grande y nota. Si trae ruta, la tarjeta entera es un enlace. */
+export function KpiMovil({ icono, etiqueta, valor, nota, tono = 'pr', ruta }: {
+  icono: ReactNode
+  etiqueta: string
+  valor: ReactNode
+  nota?: ReactNode
+  tono?: 'pr' | 'wa' | 'ba' | 'in'
+  ruta?: string
+}) {
+  const cuerpo = (
+    <>
+      <span className={`m-kpi-ic ${tono}`}>{icono}</span>
+      <b className="num">{valor}</b>
+      <span className="m-kpi-lb">{etiqueta}</span>
+      {nota && <small>{nota}</small>}
+    </>
+  )
+  return ruta ? <RouterLink to={ruta} className="m-kpi">{cuerpo}</RouterLink> : <div className="m-kpi">{cuerpo}</div>
 }
 
 export function Vacio({ children }: { children: ReactNode }) {

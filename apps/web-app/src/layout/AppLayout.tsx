@@ -50,7 +50,7 @@ export default function AppLayout() {
       {!movil && <Riel items={items} contadores={contadores} />}
       <div className="main">
         <header className="top">
-          {movil && <Marca size={26} />}
+          {movil && <Marca size={30} />}
           <div className="crumb">
             {!movil && (
               <>
@@ -193,12 +193,35 @@ function Usuario({ movil }: { movil: boolean }) {
           </div>
         )}
       </button>
-      <button type="button" className="ib" aria-label="Cerrar sesión" onClick={() => { salir(); nav('/ingreso') }}>
-        <IcSalir size={18} />
-      </button>
-      <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}>
-        {usuario.rol === 'auxiliar' && <MenuItem onClick={() => { setAnchor(null); nav('/modo') }}>Cambiar de modo</MenuItem>}
-        <MenuItem onClick={() => { setAnchor(null); void api.recargar() }}>Recargar datos del servidor</MenuItem>
+      {!movil && (
+        <button type="button" className="ib" aria-label="Cerrar sesión" onClick={() => { salir(); nav('/ingreso') }}>
+          <IcSalir size={18} />
+        </button>
+      )}
+      <Menu
+        anchorEl={anchor}
+        open={!!anchor}
+        onClose={() => setAnchor(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        slotProps={{ paper: { sx: { minWidth: 240, mt: 0.75, borderRadius: '14px', boxShadow: '0 18px 48px -12px rgba(20,50,58,.28)' } } }}
+      >
+        {movil && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px 12px', borderBottom: '1px solid var(--bd2)', marginBottom: 4 }}>
+            <Avatar nombre={usuario.nombre} size={38} />
+            <div style={{ minWidth: 0 }}>
+              <b style={{ display: 'block', fontWeight: 600, fontSize: 14, color: '#14323A' }}>{usuario.nombre}</b>
+              <span style={{ fontSize: 12.5, color: 'var(--mu)' }}>{nombreRol[usuario.rol]}</span>
+            </div>
+          </div>
+        )}
+        {usuario.rol === 'auxiliar' && <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); nav('/modo') }}>Cambiar de modo</MenuItem>}
+        <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); void api.recargar() }}>Recargar datos del servidor</MenuItem>
+        {movil && (
+          <MenuItem sx={{ minHeight: 44, color: 'error.main', gap: 1.25 }} onClick={() => { setAnchor(null); salir(); nav('/ingreso') }}>
+            <IcSalir size={18} />Cerrar sesión
+          </MenuItem>
+        )}
       </Menu>
     </>
   )
@@ -220,21 +243,22 @@ function BarraInferior() {
         {visibles.map((it) => {
           const on = loc.pathname.startsWith(it.ruta)
           return (
-            <RouterLink key={it.ruta} to={it.ruta} className={on ? 'bn on' : 'bn'}>
-              {it.icono}
+            <RouterLink key={it.ruta} to={it.ruta} className={on ? 'bn on' : 'bn'} aria-current={on ? 'page' : undefined}>
+              <i className="bn-ic">{it.icono}</i>
               <span>{corta(it.etiqueta)}</span>
             </RouterLink>
           )
         })}
         {resto.length > 0 && (
           <button type="button" className={enResto ? 'bn on' : 'bn'} onClick={() => setMas(true)} style={{ border: 0, background: 'transparent', cursor: 'pointer', fontFamily: 'inherit' }}>
-            <IcLista size={20} />
+            <i className="bn-ic"><IcLista size={20} /></i>
             <span>Más</span>
           </button>
         )}
       </nav>
-      <Drawer anchor="bottom" open={mas} onClose={() => setMas(false)} slotProps={{ paper: { sx: { borderRadius: '14px 14px 0 0', pb: 1 } } }}>
-        <div style={{ padding: '14px 18px 6px', fontWeight: 600, color: '#14323A' }}>Más secciones</div>
+      <Drawer anchor="bottom" open={mas} onClose={() => setMas(false)} slotProps={{ paper: { sx: { borderRadius: '20px 20px 0 0', pb: 'calc(10px + env(safe-area-inset-bottom))' } } }}>
+        <div style={{ width: 36, height: 4, borderRadius: 4, background: '#CFD9D6', margin: '10px auto 4px' }} aria-hidden="true" />
+        <div style={{ padding: '8px 20px 8px', fontWeight: 600, fontSize: 16, color: '#14323A' }}>Más secciones</div>
         {resto.map((it) => {
           const on = loc.pathname.startsWith(it.ruta)
           return (
@@ -242,7 +266,7 @@ function BarraInferior() {
               key={it.ruta}
               to={it.ruta}
               onClick={() => setMas(false)}
-              style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '13px 18px', color: on ? 'var(--pr)' : 'var(--tx)', fontWeight: on ? 600 : 500, fontSize: 15, textDecoration: 'none' }}
+              style={{ display: 'flex', alignItems: 'center', gap: 14, minHeight: 52, margin: '0 10px', padding: '0 12px', borderRadius: 12, background: on ? 'var(--prs)' : undefined, color: on ? 'var(--pr)' : 'var(--tx)', fontWeight: on ? 600 : 500, fontSize: 15, textDecoration: 'none' }}
             >
               {it.icono}
               <span style={{ flex: 1 }}>{it.etiqueta}</span>

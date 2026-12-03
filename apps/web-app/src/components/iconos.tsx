@@ -53,6 +53,7 @@ export const IcCerrar = (p: P) => <Svg {...p}><path d="M6 6l12 12M18 6 6 18" /><
 export const IcCamara = (p: P) => <Svg {...p}><path d="M4 8h3l2-2.5h6L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></Svg>
 export const IcSubir = (p: P) => <Svg {...p}><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></Svg>
 export const IcBasura = (p: P) => <Svg {...p}><path d="M5 7h14M10 11v6M14 11v6M7 7l1 12h8l1-12M9.5 7V4.5h5V7" /></Svg>
+export const IcReloj = (p: P) => <Svg {...p}><path d="M7 3.5h10M7 20.5h10M8 3.5v3.2a4 4 0 0 0 1.6 3.2L12 12l2.4-2.1A4 4 0 0 0 16 6.7V3.5M8 20.5v-3.2a4 4 0 0 1 1.6-3.2L12 12l2.4 2.1a4 4 0 0 1 1.6 3.2v3.2" /></Svg>
 export const IcUsuarios = (p: P) => <Svg {...p}><circle cx="9" cy="8.5" r="3" /><path d="M3.5 19c0-3 2.5-5.5 5.5-5.5s5.5 2.5 5.5 5.5M16 5.5a3 3 0 0 1 0 6M17.5 13.8c1.8.7 3 2.6 3 5.2" /></Svg>
 
 /** Marca de FarmaControl: cuadro redondeado con la F y los cuadritos del código. */

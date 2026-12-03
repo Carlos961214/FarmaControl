@@ -44,7 +44,7 @@ export default function Historial() {
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+      <div className="filtros-hist" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <label className="b s sm" style={{ gap: 7 }}>
           <IcLista size={15} />
           Producto:
