@@ -14,6 +14,7 @@ import type { ResultadoLectura } from '../components/EscanerCamara'
 import { IcBandera, IcBasura, IcBuscar, IcCamara, IcCerrar, IcChequeo, IcDocumento, IcImprimir, IcInventario, IcSalir, Marca } from '../components/iconos'
 import { cop, fecha, fechaHora } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
+import { precalentarLector } from '../utils/lectorRapido'
 
 const EscanerCamara = lazy(() => import('../components/EscanerCamara'))
 
@@ -241,6 +242,12 @@ export default function Vender() {
   useEffect(() => {
     if (!movil) buscador.current?.focus()
   }, [movil])
+
+  // El escáner y su lector se cargan apenas se abre Vender: la cámara abre y lee sin esperas
+  useEffect(() => {
+    void import('../components/EscanerCamara')
+    precalentarLector()
+  }, [])
 
   const inicial = usuario.nombre.trim().charAt(0).toUpperCase()
   const resumenCarrito = `${lineas.length} ${lineas.length === 1 ? 'producto' : 'productos'} · ${cop(total)}`

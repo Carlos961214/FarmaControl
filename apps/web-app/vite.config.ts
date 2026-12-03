@@ -7,6 +7,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 // `npm run dev:movil` sirve la app por https en la red local: los celulares solo
 // permiten usar la cámara (escáner de Vender) e instalar la app en páginas seguras.
 export default defineConfig(({ mode }) => ({
+  // El lector de códigos corre en un worker de módulo (ES), igual en desarrollo y en producción
+  worker: { format: 'es' },
   plugins: [
     react(),
     ...(mode === 'movil' ? [basicSsl()] : []),

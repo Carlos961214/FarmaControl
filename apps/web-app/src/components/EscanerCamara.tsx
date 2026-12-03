@@ -4,7 +4,7 @@
 // y entrega cada código al flujo de venta para su validación.
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { crearDetector, eanValido } from '../utils/codigoBarras'
+import { codigoAceptable, crearLector, type Lectura } from '../utils/lectorRapido'
 import { IcCerrar } from './iconos'
 
 let audio: AudioContext | null = null
@@ -55,8 +55,60 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
     let stream: MediaStream | null = null
     let ultimoCodigo = codigoInicialRef.current
     let ultimoMomento = ultimoCodigo ? Date.now() : 0
-    let ocupado = false
     let temporizador = 0
+    let vigilante = 0
+    let ultimoCuadro = Date.now()
+    let reiniciando = false
+    let lector: Awaited<ReturnType<typeof crearLector>> | null = null
+    const lectorListo = crearLector().then((l) => (lector = l))
+
+    const detener = () => {
+      window.clearTimeout(temporizador)
+      stream?.getTracks().forEach((t) => t.stop())
+      stream = null
+    }
+
+    /** Pide la cámara trasera; si el celular no acepta la resolución pedida, prueba con menos. */
+    const pedirCamara = async (): Promise<MediaStream> => {
+      const intentos: MediaTrackConstraints[] = [
+        { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } },
+        { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        { facingMode: { ideal: 'environment' } },
+      ]
+      let ultimoError: unknown = null
+      for (const video of intentos) {
+        try {
+          return await navigator.mediaDevices.getUserMedia({ audio: false, video })
+        } catch (e) {
+          ultimoError = e
+          const nombre = (e as DOMException)?.name
+          if (nombre === 'NotAllowedError' || nombre === 'SecurityError') throw e
+        }
+      }
+      throw ultimoError
+    }
+
+    const procesar = (lecturas: Lectura[]) => {
+      for (const l of lecturas) {
+        const codigo = codigoAceptable(l)
+        if (!codigo) continue
+        const ahora = Date.now()
+        // La misma caja frente a la cámara no se cuenta dos veces seguidas
+        if (codigo === ultimoCodigo && ahora - ultimoMomento < 1200) {
+          ultimoMomento = ahora
+          continue
+        }
+        ultimoCodigo = codigo
+        ultimoMomento = ahora
+        const r = alLeerRef.current(codigo)
+        pitar(r.ok)
+        navigator.vibrate?.(r.ok ? 60 : [80, 60, 80])
+        setUltimo(r)
+        setDestello(r.ok ? 'ok' : 'mal')
+        window.setTimeout(() => setDestello(null), 350)
+        return
+      }
+    }
 
     const iniciar = async () => {
       if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
@@ -65,13 +117,7 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
         return
       }
       try {
-        const [detector, s] = await Promise.all([
-          crearDetector(),
-          navigator.mediaDevices.getUserMedia({
-            audio: false,
-            video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
-          }),
-        ])
+        const [, s] = await Promise.all([lectorListo, pedirCamara()])
         if (!vivo) {
           s.getTracks().forEach((t) => t.stop())
           return
@@ -79,50 +125,40 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
         stream = s
         const track = s.getVideoTracks()[0]
         pista.current = track
-        // Enfoque continuo cuando el celular lo permite: lee mejor las cajas pequeñas
-        const caps = (track.getCapabilities?.() ?? {}) as MediaTrackCapabilities & { focusMode?: string[]; torch?: boolean }
-        if (caps.focusMode?.includes('continuous')) {
-          track.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] }).catch(() => {})
-        }
-        if (caps.torch) setLinterna(false)
+        // Si el sistema corta la cámara (llamada, otra app, pantalla bloqueada) se vuelve a abrir
+        track.addEventListener('ended', () => void reiniciar())
+        const caps = (track.getCapabilities?.() ?? {}) as MediaTrackCapabilities & { focusMode?: string[]; torch?: boolean; zoom?: { min: number; max: number } }
+        const avanzado: MediaTrackConstraintSet[] = []
+        // Enfoque continuo: lee mejor las cajas pequeñas
+        if (caps.focusMode?.includes('continuous')) avanzado.push({ focusMode: 'continuous' } as MediaTrackConstraintSet)
+        // Un poco de zoom deja leer sin acercar tanto la caja, donde la cámara ya no enfoca
+        if (caps.zoom && caps.zoom.max >= 1.6 && caps.zoom.min <= 1.6) avanzado.push({ zoom: 1.6 } as MediaTrackConstraintSet)
+        for (const r of avanzado) track.applyConstraints({ advanced: [r] }).catch(() => {})
+        setLinterna(caps.torch ? false : null)
         const v = video.current!
         v.srcObject = s
-        await v.play()
+        await v.play().catch(() => {})
         setEstado('listo')
+        ultimoCuadro = Date.now()
 
+        // Ciclo: dos lecturas del centro por cada una del cuadro completo
+        let turno = 0
+        const conCuadros = typeof v.requestVideoFrameCallback === 'function'
         const ciclo = async () => {
-          if (!vivo) return
-          if (!ocupado && v.readyState >= 2) {
-            ocupado = true
+          if (!vivo || stream !== s) return
+          if (v.readyState >= 2 && lector) {
+            ultimoCuadro = Date.now()
             try {
-              const codigos = await detector.detect(v)
-              for (const c of codigos) {
-                const codigo = c.rawValue.trim()
-                if (c.format !== 'code_128' && !eanValido(codigo)) continue
-                const ahora = Date.now()
-                // La misma caja frente a la cámara no se cuenta dos veces seguidas
-                if (codigo === ultimoCodigo && ahora - ultimoMomento < 1200) {
-                  ultimoMomento = ahora
-                  continue
-                }
-                ultimoCodigo = codigo
-                ultimoMomento = ahora
-                const r = alLeerRef.current(codigo)
-                pitar(r.ok)
-                navigator.vibrate?.(r.ok ? 60 : [80, 60, 80])
-                setUltimo(r)
-                setDestello(r.ok ? 'ok' : 'mal')
-                window.setTimeout(() => setDestello(null), 350)
-                break
-              }
+              procesar(await lector(v, turno++ % 3 === 2))
             } catch {
               // un cuadro que no se pudo analizar: se sigue con el siguiente
             }
-            ocupado = false
           }
-          temporizador = window.setTimeout(ciclo, 60)
+          if (!vivo || stream !== s) return
+          if (conCuadros) v.requestVideoFrameCallback(() => void ciclo())
+          else temporizador = window.setTimeout(() => void ciclo(), 16)
         }
-        ciclo()
+        void ciclo()
       } catch (e) {
         if (!vivo) return
         const nombre = (e as DOMException)?.name
@@ -136,12 +172,36 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
         )
       }
     }
-    iniciar()
+
+    const reiniciar = async () => {
+      if (!vivo || reiniciando) return
+      reiniciando = true
+      // La caja que siga frente a la cámara al reconectar no se cuenta otra vez
+      if (ultimoCodigo) ultimoMomento = Date.now() + 2000
+      detener()
+      setEstado('iniciando')
+      await iniciar()
+      reiniciando = false
+    }
+
+    // Al volver a la app, o si el video se congela, se reabre la cámara sola
+    const alVolver = () => {
+      if (document.visibilityState !== 'visible') return
+      const t = pista.current
+      if (!t || t.readyState === 'ended' || video.current?.paused) void reiniciar()
+    }
+    document.addEventListener('visibilitychange', alVolver)
+    vigilante = window.setInterval(() => {
+      if (document.visibilityState === 'visible' && stream && Date.now() - ultimoCuadro > 4000) void reiniciar()
+    }, 2000)
+
+    void iniciar()
 
     return () => {
       vivo = false
-      window.clearTimeout(temporizador)
-      stream?.getTracks().forEach((t) => t.stop())
+      window.clearInterval(vigilante)
+      document.removeEventListener('visibilitychange', alVolver)
+      detener()
     }
   }, [])
 
