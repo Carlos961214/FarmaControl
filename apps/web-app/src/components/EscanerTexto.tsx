@@ -25,9 +25,9 @@ interface Opcion {
 type Fase = 'iniciando' | 'buscando' | 'leyendo' | 'elegir' | 'error'
 
 const INTERVALO_MS = 140
-const QUIETO_MS = 450
+const QUIETO_MS = 250
 const MAX_AUTOMATICOS = 3
-const LADO_MAX_ENVIO = 1400
+const LADO_MAX_ENVIO = 1000
 
 /** Lote y vencimiento que ya conoce el formulario, más lo aplicado aquí. */
 interface Estado {
@@ -229,7 +229,7 @@ export default function EscanerTexto({ inicial, lote, vence, lotesConocidos, alL
       c.height = Math.round(r.h * escala)
       c.getContext('2d')!.drawImage(v, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height)
       try {
-        const blob = await new Promise<Blob>((ok, mal) => c.toBlob((b) => (b ? ok(b) : mal(new Error('foto'))), 'image/jpeg', 0.88))
+        const blob = await new Promise<Blob>((ok, mal) => c.toBlob((b) => (b ? ok(b) : mal(new Error('foto'))), 'image/jpeg', 0.8))
         const lectura = await api.leerLote(blob)
         if (!vivo.current) return
         procesar(lectura)
@@ -303,13 +303,16 @@ export default function EscanerTexto({ inicial, lote, vence, lotesConocidos, alL
       if (automaticos.current >= MAX_AUTOMATICOS) return
       const esperado = ahora - inicioBusqueda
       // Quieto y enfocado, o lleva rato buscando y hay algo con contraste en el recuadro
-      if ((listo && quietoDesde && ahora - quietoDesde >= QUIETO_MS && esperado > 900) || (esperado > 6000 && contraste > 10 && estable)) {
+      if ((listo && quietoDesde && ahora - quietoDesde >= QUIETO_MS && esperado > 500) || (esperado > 6000 && contraste > 10 && estable)) {
         setQuieto(false)
         void enviar()
       }
     }
 
     const iniciar = async () => {
+      // Mientras se abre la cámara, se despierta el servidor y la conexión: la primera lectura
+      // no paga el arranque en frío
+      api.precalentarServidor()
       if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
         cambiarFase('error')
         setAviso({ tono: 'mal', titulo: 'Cámara no disponible', detalle: ERROR_CAMARA_INSEGURA })

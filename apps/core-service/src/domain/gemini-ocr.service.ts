@@ -508,6 +508,7 @@ export class GeminiOcrService {
       [foto],
       ESQUEMA_LOTE,
       ERROR_LOTE,
+      'GEMINI_MODEL_LOTE',
     );
     try {
       return validarLectura(valor);
@@ -531,6 +532,7 @@ export class GeminiOcrService {
     fotos: readonly FotoSubida[],
     esquema: unknown,
     mensajeError: string,
+    claveModelo = 'GEMINI_MODEL',
   ): Promise<{ valor: unknown; status: number }> {
     const apiKey = this.config.get<string>('GEMINI_API_KEY')?.trim();
     if (!apiKey) {
@@ -553,8 +555,11 @@ export class GeminiOcrService {
       }
       return tipo;
     });
+    // La lectura de lote puede usar un modelo más rápido (GEMINI_MODEL_LOTE) sin tocar el de las cajas
     const modelo =
-      this.config.get<string>('GEMINI_MODEL')?.trim() || MODELO_DEFECTO;
+      this.config.get<string>(claveModelo)?.trim() ||
+      this.config.get<string>('GEMINI_MODEL')?.trim() ||
+      MODELO_DEFECTO;
     const razonamiento = this.configuracionRazonamiento(modelo);
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent`;
     const parts = [

@@ -446,6 +446,11 @@ export async function analizarFotosProducto(
   return http.postForm<DatosProductoAnalizado>('/productos/analizar-fotos', datos)
 }
 
+/** Despierta el servidor y la conexión antes de la primera lectura con cámara (arranque en frío). */
+export function precalentarServidor(): void {
+  void http.get('/auth/me').catch(() => {})
+}
+
 /** Lee lote y vencimiento de una foto recortada de la caja. */
 export async function leerLote(foto: Blob): Promise<LecturaLote> {
   const datos = new FormData()
