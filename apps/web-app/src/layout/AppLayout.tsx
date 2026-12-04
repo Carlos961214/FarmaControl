@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link as RouterLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Dialog, Drawer, InputBase, List, ListItemButton, ListItemText, Menu, MenuItem, useMediaQuery, useTheme } from '@mui/material'
-import { etiquetaGrupo, grupos, itemsNav, type GrupoId } from './nav'
+import { etiquetaGrupo, grupos, iconoGrupo, itemsNav, type GrupoId } from './nav'
 import { nombreRol, useAuth, useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { Avatar, Marca, Tile } from '../components/ui'
@@ -148,7 +148,7 @@ function Riel({ items, contadores }: { items: typeof itemsNav; contadores: Recor
                   title={g.etiqueta}
                   onClick={() => alternar(g.id)}
                 >
-                  <span className="dash" aria-hidden="true" />
+                  <span className="gi" aria-hidden="true">{g.icono}</span>
                   <span className="lb gt">{g.etiqueta}</span>
                   {!abierto && pendientes > 0 && <span className="gp" aria-label={`${pendientes} pendientes`} />}
                   <span className="lb chev" aria-hidden="true"><IcChevronAbajo size={14} /></span>
@@ -310,7 +310,10 @@ function BarraInferior() {
           return (
             <div key={it.ruta} style={{ display: 'contents' }}>
               {(i === 0 || resto[i - 1].grupo !== it.grupo) && (
-                <div style={{ padding: '12px 22px 4px', fontSize: 11.5, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--mu)' }}>{etiquetaGrupo(it.grupo)}</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '14px 22px 4px', fontSize: 12, fontWeight: 700, letterSpacing: '.04em', color: 'var(--pr)' }}>
+                  <span style={{ display: 'grid', placeItems: 'center', color: 'var(--pr)' }}>{iconoGrupo(it.grupo)}</span>
+                  {etiquetaGrupo(it.grupo)}
+                </div>
               )}
             <RouterLink
               to={it.ruta}
