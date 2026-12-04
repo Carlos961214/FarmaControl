@@ -4,36 +4,47 @@ import {
 } from '../components/iconos'
 import type { Rol } from '../api/types'
 
+export type GrupoId = 'inicio' | 'operacion' | 'inventario' | 'normativa' | 'administracion'
+
+/** Bloques del menú lateral: cada uno se puede abrir y cerrar. «inicio» va suelto, sin encabezado. */
+export const grupos: { id: GrupoId; etiqueta: string }[] = [
+  { id: 'inicio', etiqueta: 'Inicio' },
+  { id: 'operacion', etiqueta: 'Ventas e ingresos' },
+  { id: 'inventario', etiqueta: 'Inventario' },
+  { id: 'normativa', etiqueta: 'Documentación reglamentaria' },
+  { id: 'administracion', etiqueta: 'Administración' },
+]
+
 export interface ItemNav {
   ruta: string
   etiqueta: string
   icono: ReactNode
   roles: Rol[]
-  /** Nivel intermedio de la ruta de migas. */
-  seccion: string
-  /** Bloque del riel: entre bloques va una línea divisoria. */
-  grupo: number
+  /** Bloque del menú lateral al que pertenece (también es el nivel intermedio de las migas). */
+  grupo: GrupoId
   proximamente?: boolean
   /** En el celular va en «Más», no en la barra inferior. */
   enMas?: boolean
   contador?: 'cuarentena' | 'faltantes'
 }
 
+export const etiquetaGrupo = (id: GrupoId) => grupos.find((g) => g.id === id)?.etiqueta ?? ''
+
 const todos: Rol[] = ['auxiliar', 'regente', 'administrador']
 
 export const itemsNav: ItemNav[] = [
-  { ruta: '/inicio', etiqueta: 'Inicio', icono: <IcInicio />, roles: todos, seccion: 'Inicio', grupo: 1 },
-  { ruta: '/vender', etiqueta: 'Vender', icono: <IcEscanear />, roles: ['auxiliar', 'administrador'], seccion: 'Operación', grupo: 1 },
-  { ruta: '/entrada', etiqueta: 'Registrar entrada', icono: <IcCaja />, roles: ['auxiliar', 'administrador'], seccion: 'Operación', grupo: 1 },
-  { ruta: '/stickers', etiqueta: 'Stickers GS1', icono: <IcDataMatrix />, roles: ['auxiliar', 'administrador'], seccion: 'Operación', grupo: 1, proximamente: true },
-  { ruta: '/inventario', etiqueta: 'Inventario', icono: <IcInventario />, roles: todos, seccion: 'Consulta', grupo: 2 },
-  { ruta: '/historial', etiqueta: 'Historial', icono: <IcHistorial />, roles: todos, seccion: 'Consulta', grupo: 2 },
-  { ruta: '/ambiente', etiqueta: 'Temperatura y humedad', icono: <IcTermometro />, roles: todos, seccion: 'Consulta', grupo: 2, enMas: true },
-  { ruta: '/cuarentena', etiqueta: 'Cuarentena', icono: <IcCuarentena />, roles: ['regente', 'administrador'], seccion: 'Regente', grupo: 3, contador: 'cuarentena' },
-  { ruta: '/ajustes', etiqueta: 'Ajustes y conteo', icono: <IcAjustes />, roles: ['regente', 'administrador'], seccion: 'Regente', grupo: 3, contador: 'faltantes' },
-  { ruta: '/control-especial', etiqueta: 'Control especial', icono: <IcLibro />, roles: ['regente', 'administrador'], seccion: 'Regente', grupo: 3, enMas: true },
-  { ruta: '/catalogo', etiqueta: 'Catálogo', icono: <IcCatalogo />, roles: ['regente', 'administrador'], seccion: 'Regente', grupo: 3 },
-  { ruta: '/usuarios', etiqueta: 'Usuarios y ajustes', icono: <IcUsuarios />, roles: ['administrador'], seccion: 'Administrador', grupo: 4 },
+  { ruta: '/inicio', etiqueta: 'Inicio', icono: <IcInicio />, roles: todos, grupo: 'inicio' },
+  { ruta: '/vender', etiqueta: 'Vender', icono: <IcEscanear />, roles: ['auxiliar', 'administrador'], grupo: 'operacion' },
+  { ruta: '/entrada', etiqueta: 'Registrar entrada', icono: <IcCaja />, roles: ['auxiliar', 'administrador'], grupo: 'operacion' },
+  { ruta: '/stickers', etiqueta: 'Stickers GS1', icono: <IcDataMatrix />, roles: ['auxiliar', 'administrador'], grupo: 'operacion', proximamente: true },
+  { ruta: '/inventario', etiqueta: 'Inventario', icono: <IcInventario />, roles: todos, grupo: 'inventario' },
+  { ruta: '/historial', etiqueta: 'Historial', icono: <IcHistorial />, roles: todos, grupo: 'inventario' },
+  { ruta: '/cuarentena', etiqueta: 'Cuarentena', icono: <IcCuarentena />, roles: ['regente', 'administrador'], grupo: 'inventario', contador: 'cuarentena' },
+  { ruta: '/ajustes', etiqueta: 'Ajustes y conteo', icono: <IcAjustes />, roles: ['regente', 'administrador'], grupo: 'inventario', contador: 'faltantes' },
+  { ruta: '/control-especial', etiqueta: 'Control especial', icono: <IcLibro />, roles: ['regente', 'administrador'], grupo: 'normativa', enMas: true },
+  { ruta: '/ambiente', etiqueta: 'Temperatura y humedad', icono: <IcTermometro />, roles: todos, grupo: 'normativa', enMas: true },
+  { ruta: '/catalogo', etiqueta: 'Catálogo', icono: <IcCatalogo />, roles: ['regente', 'administrador'], grupo: 'administracion' },
+  { ruta: '/usuarios', etiqueta: 'Usuarios y ajustes', icono: <IcUsuarios />, roles: ['administrador'], grupo: 'administracion' },
 ]
 
 export function rutaInicial(rol: Rol) {
