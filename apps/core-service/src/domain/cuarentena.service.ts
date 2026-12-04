@@ -4,16 +4,15 @@ import { ApiError } from '../common/api-error';
 import {
   configuracionDto,
   devolucionDto,
-  incidenteDto,
   loteDto,
 } from '../common/mappers';
-import type {
-  DevolucionRow,
-  IncidenteRow,
-  LoteRow,
-} from '../common/types';
+import type { DevolucionRow, IncidenteRow, LoteRow } from '../common/types';
 import { HasuraService } from '../hasura/hasura.service';
-import { DatosService, DEVOLUCION_FIELDS, INCIDENTE_FIELDS } from './datos.service';
+import {
+  DatosService,
+  DEVOLUCION_FIELDS,
+  INCIDENTE_FIELDS,
+} from './datos.service';
 
 @Injectable()
 export class CuarentenaService {
@@ -119,11 +118,7 @@ export class CuarentenaService {
       );
     }
     const cajas = Number(dto.cajas);
-    if (
-      !Number.isInteger(cajas) ||
-      cajas <= 0 ||
-      cajas > lote.cantidad
-    ) {
+    if (!Number.isInteger(cajas) || cajas <= 0 || cajas > lote.cantidad) {
       throw new ApiError(
         409,
         'CAJAS_EXCEDEN_SALDO',
@@ -194,11 +189,7 @@ export class CuarentenaService {
   async cerrarIncidente(id: string, acta: string, usuarioId: string) {
     const texto = (acta ?? '').trim();
     if (!texto) {
-      throw new ApiError(
-        422,
-        'ACTA_REQUERIDA',
-        'Escribe el número del acta.',
-      );
+      throw new ApiError(422, 'ACTA_REQUERIDA', 'Escribe el número del acta.');
     }
     const data = await this.hasura.query<{ incidente: IncidenteRow[] }>(
       `query Incidente($id: uuid!) {

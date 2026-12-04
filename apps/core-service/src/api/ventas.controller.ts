@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { Roles } from '../auth/auth.guards';
 import { UsuarioActual } from '../auth/usuario-actual.decorator';
 import type { SesionJwt } from '../auth/auth.guards';
+import type { FormulaInput } from '../domain/formula';
 import { VentasService } from '../domain/ventas.service';
 
 @Controller()
@@ -10,9 +11,7 @@ export class VentasController {
 
   @Post('ventas/escanear')
   @Roles('auxiliar', 'regente', 'administrador')
-  escanear(
-    @Body() body: { ean?: string; cantidadEnCarrito?: number },
-  ) {
+  escanear(@Body() body: { ean?: string; cantidadEnCarrito?: number }) {
     return this.ventas.escanear(
       body?.ean ?? '',
       Number(body?.cantidadEnCarrito ?? 0),
@@ -26,6 +25,7 @@ export class VentasController {
     body: {
       items?: { productoId: string; cantidad: number }[];
       medioPago?: string;
+      formula?: FormulaInput | null;
     },
     @UsuarioActual() sesion: SesionJwt,
   ) {
@@ -33,6 +33,7 @@ export class VentasController {
       body?.items ?? [],
       body?.medioPago ?? '',
       sesion.sub,
+      body?.formula,
     );
   }
 

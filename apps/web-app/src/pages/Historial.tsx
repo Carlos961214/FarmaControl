@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import * as api from '../api/store'
-import type { TipoMovimiento } from '../api/types'
+import type { ApiError, Movimiento, TipoMovimiento } from '../api/types'
 import { Cantidad, Indicadores, Panel, Tag, Vacio, type Tono } from '../components/ui'
 import { IcCalendario, IcLista } from '../components/iconos'
-import { fechaHora, hoyISO, iniciales, sumarDias, toISODate } from '../utils/formato'
+import { fechaHora, hoyISO, iniciales, sumarDias } from '../utils/formato'
 
 const tonoTipo: Record<TipoMovimiento, Tono> = { entrada: 'ok', salida: 'ba', ajuste: 'in', devolucion: 'mu' }
 
@@ -20,15 +20,45 @@ export default function Historial() {
   const [desde, setDesde] = useState(() => sumarDias(hoyISO(), -30))
   const [hasta, setHasta] = useState(() => hoyISO())
 
-  const lista = db.movimientos
-    .filter((m) => {
-      const l = api.lote(m.loteId)
-      const d = toISODate(new Date(m.fecha))
-      return (!productoId || l.productoId === productoId) && (!usuarioId || m.usuarioId === usuarioId) && (!tipo || m.tipo === tipo) && d >= desde && d <= hasta
-    })
-    .sort((a, b) => b.fecha.localeCompare(a.fecha))
+  // Toda la historia vive en el servidor: se pide por páginas con los filtros
+  const [pagina, setPagina] = useState<api.PaginaHistorial | null>(null)
+  const [items, setItems] = useState<Movimiento[]>([])
+  const [numPagina, setNumPagina] = useState(1)
+  const [cargando, setCargando] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const filtrosValidos = !!desde && !!hasta && desde <= hasta
+  // Cambiar un filtro vuelve a la primera página (en el mismo render, sin pedir dos veces)
+  const clave = `${productoId}|${usuarioId}|${tipo}|${desde}|${hasta}`
+  const [claveVista, setClaveVista] = useState(clave)
+  if (clave !== claveVista) {
+    setClaveVista(clave)
+    setNumPagina(1)
+  }
 
-  const suma = (t: TipoMovimiento) => lista.filter((m) => m.tipo === t).reduce((s, m) => s + m.cantidad, 0)
+  useEffect(() => {
+    if (!filtrosValidos) return
+    let vigente = true
+    setCargando(true)
+    setError(null)
+    api.historial({ productoId, usuarioId, tipo, desde, hasta, pagina: numPagina })
+      .then((r) => {
+        if (!vigente) return
+        setPagina(r)
+        setItems((x) => (numPagina === 1 ? r.items : [...x, ...r.items.filter((m) => !x.some((y) => y.id === m.id))]))
+      })
+      .catch((e: ApiError) => { if (vigente) setError(e.message) })
+      .finally(() => { if (vigente) setCargando(false) })
+    return () => { vigente = false }
+    // `db` cambia tras cada venta o entrada: así el historial se mantiene al día
+  }, [productoId, usuarioId, tipo, desde, hasta, numPagina, filtrosValidos, db.movimientos.length])
+
+
+  const lista = items
+  const quedan = pagina ? pagina.total - items.length : 0
+  const suma = (t: TipoMovimiento) => {
+    if (!pagina) return 0
+    return t === 'entrada' ? pagina.entradas : t === 'salida' ? pagina.salidas : t === 'ajuste' ? pagina.ajustes : pagina.devoluciones
+  }
   const saldoActual = productoId ? api.stock(productoId).total : db.productos.reduce((s, p) => s + api.stock(p.id).total, 0)
 
   const limpiar = () => {
@@ -101,14 +131,15 @@ export default function Historial() {
             </thead>
             <tbody>
               {lista.map((m) => {
-                const l = api.lote(m.loteId)
-                const quien = api.usuario(m.usuarioId)?.nombre ?? '—'
+                const l = db.lotes.find((x) => x.id === m.loteId)
+                const quien = m.responsable ?? api.usuario(m.usuarioId)?.nombre ?? '—'
+                const nombreProducto = m.producto ?? (l ? db.productos.find((p) => p.id === l.productoId)?.nombreComercial : null) ?? '—'
                 return (
                   <tr key={m.id}>
                     <td className="mu">{fechaHora(m.fecha)}</td>
                     <td className="tipo"><Tag tono={tonoTipo[m.tipo]}>{api.etiquetaMovimiento[m.tipo]}</Tag></td>
-                    <td className="full" style={{ fontWeight: 500 }}>{api.producto(l.productoId).nombreComercial}</td>
-                    <td className="mono" data-label="Lote">{l.codigo}</td>
+                    <td className="full" style={{ fontWeight: 500 }}>{nombreProducto}</td>
+                    <td className="mono" data-label="Lote">{m.lote ?? l?.codigo ?? '—'}</td>
                     <td className="r" data-label="Cajas"><Cantidad n={m.cantidad} /></td>
                     <td className="r" data-label="Saldo lote">{m.saldoLote}</td>
                     <td className="full" data-label="Motivo o soporte">{[m.motivo, m.documento].filter(Boolean).join(' · ')}</td>
@@ -122,10 +153,19 @@ export default function Historial() {
               })}
             </tbody>
           </table>
-          {lista.length === 0 && <Vacio>No hay movimientos con estos filtros.</Vacio>}
+          {!filtrosValidos && <Vacio>La fecha inicial debe ser anterior a la final.</Vacio>}
+          {filtrosValidos && error && <div role="alert" className="msg ba" style={{ margin: 16 }}>{error}</div>}
+          {filtrosValidos && !error && !cargando && lista.length === 0 && <Vacio>No hay movimientos con estos filtros.</Vacio>}
         </div>
-        <div className="mu" style={{ padding: '10px 16px', fontSize: 12.5, borderTop: '1px solid var(--bd2)' }}>
-          {lista.length} {lista.length === 1 ? 'movimiento' : 'movimientos'}
+        <div className="mu" style={{ padding: '10px 16px', fontSize: 12.5, borderTop: '1px solid var(--bd2)', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <span aria-live="polite">
+            {cargando && !lista.length ? 'Cargando…' : `${lista.length} de ${pagina?.total ?? lista.length} ${pagina?.total === 1 ? 'movimiento' : 'movimientos'}`}
+          </span>
+          {quedan > 0 && (
+            <button type="button" className="b s sm" disabled={cargando} onClick={() => setNumPagina((n) => n + 1)}>
+              {cargando ? 'Cargando…' : `Ver ${Math.min(quedan, pagina?.porPagina ?? 50)} más`}
+            </button>
+          )}
         </div>
       </Panel>
     </>

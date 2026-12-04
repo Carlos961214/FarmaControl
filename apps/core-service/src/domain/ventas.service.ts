@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { ApiError } from '../common/api-error';
-import { hoyISO, sumarDias } from '../common/fechas';
+import { hoyISO, inicioDia, sumarDias } from '../common/fechas';
 import {
   configuracionDto,
   loteDto,
@@ -13,6 +13,7 @@ import type { LoteRow, ProductoRow, VentaRow } from '../common/types';
 import { HasuraService } from '../hasura/hasura.service';
 import { DatosService, VENTA_FIELDS } from './datos.service';
 import { asignarFefo, lotesVendiblesFefo } from './fefo';
+import { validarFormula, type FormulaInput } from './formula';
 
 const MEDIOS_PAGO = ['efectivo', 'tarjeta', 'transferencia'] as const;
 const MOTIVO_SALIDA = 'Dispensación';
@@ -100,7 +101,12 @@ export class VentasService {
     };
   }
 
-  async crear(items: ItemVenta[], medioPago: string, usuarioId: string) {
+  async crear(
+    items: ItemVenta[],
+    medioPago: string,
+    usuarioId: string,
+    formula?: FormulaInput | null,
+  ) {
     if (!MEDIOS_PAGO.includes(medioPago as (typeof MEDIOS_PAGO)[number])) {
       throw new ApiError(
         422,
@@ -196,6 +202,12 @@ export class VentasService {
       }
     }
 
+    // Fórmula médica: obligatoria si algún producto la exige (control especial: completa)
+    const filaFormula = validarFormula(
+      [...cantidades.keys()].map((id) => porId.get(id)!),
+      formula,
+    );
+
     const ventaId = randomUUID();
     const total = asignaciones.reduce(
       (s, a) => s + a.cantidad * num(a.producto.precio_venta),
@@ -253,9 +265,11 @@ export class VentasService {
             $venta: venta_insert_input!,
             $detalles: [venta_detalle_insert_input!]!,
             $movimientos: [movimiento_insert_input!]!,
-            $lotes: [lote_updates!]!
+            $lotes: [lote_updates!]!,
+            $formulas: [formula_medica_insert_input!]!
           ) {
             insert_venta_one(object: $venta) { id numero }
+            insert_formula_medica(objects: $formulas) { affected_rows }
             insert_venta_detalle(objects: $detalles) { affected_rows }
             insert_movimiento(objects: $movimientos) { affected_rows }
             update_lote_many(updates: $lotes) { affected_rows }
@@ -272,6 +286,9 @@ export class VentasService {
             detalles,
             movimientos,
             lotes: updates,
+            formulas: filaFormula
+              ? [{ ...filaFormula, venta_id: ventaId }]
+              : [],
           },
         );
       } catch (e) {
@@ -305,8 +322,8 @@ export class VentasService {
         ) { ${VENTA_FIELDS} }
       }`,
       {
-        desde: `${inicio}T00:00:00`,
-        hasta: `${sumarDias(fin, 1)}T00:00:00`,
+        desde: inicioDia(inicio),
+        hasta: inicioDia(sumarDias(fin, 1)),
       },
     );
     return data.venta.map(ventaDto);

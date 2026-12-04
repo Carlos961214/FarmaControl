@@ -1,0 +1,80 @@
+name: Respaldo diario de la base de datos
+
+# Cada noche: copia la base de producción (Neon), la restaura en una base limpia,
+# verifica que el kardex cuadra y guarda la copia cifrada como artefacto (30 días).
+# Secretos necesarios (Settings → Secrets and variables → Actions):
+#   RESPALDO_DATABASE_URL   cadena de conexión de Neon (postgresql://…?sslmode=require)
+#   RESPALDO_CLAVE          frase para cifrar la copia (guárdala fuera de GitHub)
+
+on:
+  schedule:
+    - cron: '17 8 * * *' # 3:17 a. m. hora Colombia
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: respaldo
+  cancel-in-progress: false
+
+jobs:
+  respaldo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: postgres:17
+    services:
+      restaurada:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: prueba
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: ${{ secrets.RESPALDO_DATABASE_URL }}
+      CLAVE: ${{ secrets.RESPALDO_CLAVE }}
+      RESTAURADA: postgresql://postgres:prueba@restaurada:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: infra/respaldo
+
+      - name: Comprobar secretos
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$CLAVE" ]; then
+            echo "::error::Faltan los secretos RESPALDO_DATABASE_URL y/o RESPALDO_CLAVE"
+            exit 1
+          fi
+
+      - name: Copiar la base de producción
+        run: |
+          pg_dump --format=custom --no-owner --no-privileges --file=respaldo.dump "$DATABASE_URL"
+          ls -lh respaldo.dump
+
+      - name: Restaurar en una base limpia
+        run: |
+          # Avisos por objetos propios de Neon no impiden la restauración; la verificación decide
+          pg_restore --no-owner --no-privileges --dbname="$RESTAURADA" respaldo.dump \
+            || echo "::warning::pg_restore terminó con avisos"
+
+      - name: Verificar el respaldo (conteos y kardex)
+        run: psql "$RESTAURADA" -v ON_ERROR_STOP=1 -f infra/respaldo/verificar.sql
+
+      - name: Cifrar
+        run: |
+          apt-get update -qq && apt-get install -y -qq gnupg >/dev/null
+          NOMBRE="farmacontrol-$(date -u +%Y%m%d-%H%M).dump.gpg"
+          printf '%s' "$CLAVE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 --output "$NOMBRE" respaldo.dump
+          rm respaldo.dump
+          echo "NOMBRE=$NOMBRE" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NOMBRE }}
+          path: ${{ env.NOMBRE }}
+          retention-days: 30
+          if-no-files-found: error

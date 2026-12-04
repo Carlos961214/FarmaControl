@@ -4,7 +4,11 @@ import { ApiError } from '../common/api-error';
 import { configuracionDto, usuarioDto } from '../common/mappers';
 import type { ConfiguracionRow, Rol, UsuarioRow } from '../common/types';
 import { HasuraService } from '../hasura/hasura.service';
-import { DatosService, USUARIO_FIELDS } from './datos.service';
+import {
+  CONFIGURACION_FIELDS,
+  DatosService,
+  USUARIO_FIELDS,
+} from './datos.service';
 
 @Injectable()
 export class AdminService {
@@ -66,11 +70,7 @@ export class AdminService {
       { usuario },
     );
     if (existentes.usuario.length) {
-      throw new ApiError(
-        409,
-        'USUARIO_DUPLICADO',
-        'Ese usuario ya existe.',
-      );
+      throw new ApiError(409, 'USUARIO_DUPLICADO', 'Ese usuario ya existe.');
     }
     const hash = await bcrypt.hash(password, 10);
     const data = await this.hasura.mutate<{
@@ -107,11 +107,7 @@ export class AdminService {
     );
     const actual = data.usuario[0];
     if (!actual) {
-      throw new ApiError(
-        404,
-        'USUARIO_NO_ENCONTRADO',
-        'El usuario no existe.',
-      );
+      throw new ApiError(404, 'USUARIO_NO_ENCONTRADO', 'El usuario no existe.');
     }
     const set: Record<string, unknown> = {};
     if (dto.activo !== undefined) {
@@ -178,19 +174,73 @@ export class AdminService {
     diasPlazoSeparacion?: number;
     diasEscalarAdmin?: number;
     stockMinimoDefecto?: number;
+    tempAmbienteMin?: number;
+    tempAmbienteMax?: number;
+    humedadMin?: number;
+    humedadMax?: number;
+    usaNevera?: boolean;
+    tempNeveraMin?: number;
+    tempNeveraMax?: number;
   }) {
     const actual = await this.datos.configuracion();
-    const nombre =
-      dto.nombreDrogueria?.trim() || actual.nombre_drogueria;
+    const rango = (
+      nombre: string,
+      min: number | undefined,
+      max: number | undefined,
+      actualMin: string | number,
+      actualMax: string | number,
+      limites: [number, number],
+    ) => {
+      const a = Number(min ?? actualMin);
+      const b = Number(max ?? actualMax);
+      const ok = (x: number) =>
+        Number.isFinite(x) &&
+        x >= limites[0] &&
+        x <= limites[1] &&
+        Math.round(x * 10) === x * 10;
+      if (!ok(a) || !ok(b) || a >= b) {
+        throw new ApiError(
+          422,
+          'RANGO_AMBIENTAL_INVALIDO',
+          `El rango de ${nombre} debe tener un mínimo menor que el máximo, entre ${limites[0]} y ${limites[1]}.`,
+        );
+      }
+      return [a, b] as const;
+    };
+    const [tempMin, tempMax] = rango(
+      'temperatura ambiente',
+      dto.tempAmbienteMin,
+      dto.tempAmbienteMax,
+      actual.temp_ambiente_min,
+      actual.temp_ambiente_max,
+      [-10, 50],
+    );
+    const [humMin, humMax] = rango(
+      'humedad relativa',
+      dto.humedadMin,
+      dto.humedadMax,
+      actual.humedad_min,
+      actual.humedad_max,
+      [0, 100],
+    );
+    const [neveraMin, neveraMax] = rango(
+      'temperatura de la nevera',
+      dto.tempNeveraMin,
+      dto.tempNeveraMax,
+      actual.temp_nevera_min,
+      actual.temp_nevera_max,
+      [-30, 20],
+    );
+    const usaNevera =
+      typeof dto.usaNevera === 'boolean' ? dto.usaNevera : actual.usa_nevera;
+    const nombre = dto.nombreDrogueria?.trim() || actual.nombre_drogueria;
     const aviso = Number(
       dto.diasAvisoVencimiento ?? actual.dias_aviso_vencimiento,
     );
     const plazo = Number(
       dto.diasPlazoSeparacion ?? actual.dias_plazo_separacion,
     );
-    const escalar = Number(
-      dto.diasEscalarAdmin ?? actual.dias_escalar_admin,
-    );
+    const escalar = Number(dto.diasEscalarAdmin ?? actual.dias_escalar_admin);
     const minimo = Number(
       dto.stockMinimoDefecto ?? actual.stock_minimo_defecto,
     );
@@ -229,8 +279,7 @@ export class AdminService {
     }>(
       `mutation Configuracion($set: configuracion_set_input!) {
         update_configuracion_by_pk(pk_columns: { id: 1 }, _set: $set) {
-          id nombre_drogueria dias_aviso_vencimiento dias_cuarentena
-          dias_plazo_separacion dias_escalar_admin stock_minimo_defecto
+          ${CONFIGURACION_FIELDS}
         }
       }`,
       {
@@ -240,6 +289,13 @@ export class AdminService {
           dias_plazo_separacion: plazo,
           dias_escalar_admin: escalar,
           stock_minimo_defecto: minimo,
+          temp_ambiente_min: tempMin,
+          temp_ambiente_max: tempMax,
+          humedad_min: humMin,
+          humedad_max: humMax,
+          usa_nevera: usaNevera,
+          temp_nevera_min: neveraMin,
+          temp_nevera_max: neveraMax,
         },
       },
     );

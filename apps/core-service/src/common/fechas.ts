@@ -1,19 +1,38 @@
-// Fechas sin hora (YYYY-MM-DD) en la zona local del servidor, igual que la web-app.
+// Fechas sin hora (YYYY-MM-DD) en la hora de Colombia (UTC−5, sin horario de verano),
+// sin importar la zona del servidor (Vercel corre en UTC: a las 7 p. m. de Bogotá ya
+// sería «mañana»).
 const DIA = 86_400_000;
+const DESFASE_COLOMBIA_MS = -5 * 60 * 60 * 1000;
+export const ZONA_COLOMBIA = '-05:00';
 
+function formatoUTC(d: Date): string {
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(d.getUTCDate()).padStart(2, '0');
+  return `${d.getUTCFullYear()}-${m}-${dd}`;
+}
+
+/** Día calendario en Colombia de un instante. */
 export function toISODate(d: Date): string {
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  return `${d.getFullYear()}-${m}-${dd}`;
+  return formatoUTC(new Date(d.getTime() + DESFASE_COLOMBIA_MS));
 }
 
 export function hoyISO(): string {
   return toISODate(new Date());
 }
 
+/** Hora (0-23) en Colombia de un instante. */
+export function horaColombia(d: Date = new Date()): number {
+  return new Date(d.getTime() + DESFASE_COLOMBIA_MS).getUTCHours();
+}
+
 export function sumarDias(iso: string, dias: number): string {
   const [y, m, d] = iso.split('-').map(Number);
-  return toISODate(new Date(y, m - 1, d + dias));
+  return formatoUTC(new Date(Date.UTC(y, m - 1, d + dias)));
+}
+
+/** Instante en que empieza un día en Colombia, para filtrar `timestamptz`. */
+export function inicioDia(iso: string): string {
+  return `${iso}T00:00:00${ZONA_COLOMBIA}`;
 }
 
 export function diasEntre(desdeISO: string, hastaISO: string): number {
@@ -30,5 +49,7 @@ export function diasRestantes(vence: string): number {
 
 /** Fecha ISO completa de un `timestamptz` que devuelve Hasura. */
 export function isoCompleto(valor: string | Date): string {
-  return valor instanceof Date ? valor.toISOString() : new Date(valor).toISOString();
+  return valor instanceof Date
+    ? valor.toISOString()
+    : new Date(valor).toISOString();
 }

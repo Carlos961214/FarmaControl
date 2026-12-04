@@ -2,21 +2,11 @@ export type Rol = 'auxiliar' | 'regente' | 'administrador';
 export type MedioPago = 'efectivo' | 'tarjeta' | 'transferencia';
 export type TipoMovimiento = 'entrada' | 'salida' | 'ajuste' | 'devolucion';
 export type EstadoLote =
-  | 'disponible'
-  | 'cuarentena'
-  | 'vencido'
-  | 'devuelto'
-  | 'agotado';
+  'disponible' | 'cuarentena' | 'vencido' | 'devuelto' | 'agotado';
 export type MotivoApagado =
-  | 'retiro_laboratorio'
-  | 'alerta_sanitaria'
-  | 'revision_calidad'
-  | 'otro';
+  'retiro_laboratorio' | 'alerta_sanitaria' | 'revision_calidad' | 'otro';
 export type MotivoAjuste =
-  | 'faltante_conteo'
-  | 'caja_danada'
-  | 'error_registro'
-  | 'sobrante_conteo';
+  'faltante_conteo' | 'caja_danada' | 'error_registro' | 'sobrante_conteo';
 
 export interface UsuarioRow {
   id: string;
@@ -47,6 +37,13 @@ export interface ConfiguracionRow {
   dias_plazo_separacion: number;
   dias_escalar_admin: number;
   stock_minimo_defecto: number;
+  temp_ambiente_min: string | number;
+  temp_ambiente_max: string | number;
+  humedad_min: string | number;
+  humedad_max: string | number;
+  usa_nevera: boolean;
+  temp_nevera_min: string | number;
+  temp_nevera_max: string | number;
 }
 
 export interface PrincipioRow {
@@ -90,10 +87,12 @@ export interface ProductoRow {
   motivo_apagado_detalle: string | null;
   imagen_url: string | null;
   activo: boolean;
+  requiere_formula: boolean;
+  control_especial: boolean;
   forma_farmaceutica: { id: string; nombre: string; activo: boolean };
   presentacion: { id: string; nombre: string; activo: boolean };
   principios: PrincipioRow[];
-  lotes: LoteRow[];
+  lotes?: LoteRow[];
 }
 
 export interface MovimientoRow {
@@ -135,6 +134,15 @@ export interface VentaRow {
   medio_pago: MedioPago;
   total: string | number;
   usuario?: { id: string; nombre: string } | null;
+  formula?: {
+    tipo: 'ordinaria' | 'control_especial';
+    numero: string | null;
+    fecha_formula: string | null;
+    paciente_nombre: string | null;
+    paciente_documento: string | null;
+    medico_nombre: string | null;
+    medico_registro: string | null;
+  } | null;
   detalles: VentaDetalleRow[];
 }
 

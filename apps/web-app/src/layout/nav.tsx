@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import {
-  IcAjustes, IcCaja, IcCatalogo, IcCuarentena, IcDataMatrix, IcEscanear, IcHistorial, IcInicio, IcInventario, IcUsuarios,
+  IcAjustes, IcCaja, IcCatalogo, IcCuarentena, IcDataMatrix, IcEscanear, IcHistorial, IcInicio, IcInventario, IcLibro, IcTermometro, IcUsuarios,
 } from '../components/iconos'
 import type { Rol } from '../api/types'
 
@@ -14,6 +14,8 @@ export interface ItemNav {
   /** Bloque del riel: entre bloques va una línea divisoria. */
   grupo: number
   proximamente?: boolean
+  /** En el celular va en «Más», no en la barra inferior. */
+  enMas?: boolean
   contador?: 'cuarentena' | 'faltantes'
 }
 
@@ -26,8 +28,10 @@ export const itemsNav: ItemNav[] = [
   { ruta: '/stickers', etiqueta: 'Stickers GS1', icono: <IcDataMatrix />, roles: ['auxiliar', 'administrador'], seccion: 'Operación', grupo: 1, proximamente: true },
   { ruta: '/inventario', etiqueta: 'Inventario', icono: <IcInventario />, roles: todos, seccion: 'Consulta', grupo: 2 },
   { ruta: '/historial', etiqueta: 'Historial', icono: <IcHistorial />, roles: todos, seccion: 'Consulta', grupo: 2 },
+  { ruta: '/ambiente', etiqueta: 'Temperatura y humedad', icono: <IcTermometro />, roles: todos, seccion: 'Consulta', grupo: 2, enMas: true },
   { ruta: '/cuarentena', etiqueta: 'Cuarentena', icono: <IcCuarentena />, roles: ['regente', 'administrador'], seccion: 'Regente', grupo: 3, contador: 'cuarentena' },
   { ruta: '/ajustes', etiqueta: 'Ajustes y conteo', icono: <IcAjustes />, roles: ['regente', 'administrador'], seccion: 'Regente', grupo: 3, contador: 'faltantes' },
+  { ruta: '/control-especial', etiqueta: 'Control especial', icono: <IcLibro />, roles: ['regente', 'administrador'], seccion: 'Regente', grupo: 3, enMas: true },
   { ruta: '/catalogo', etiqueta: 'Catálogo', icono: <IcCatalogo />, roles: ['regente', 'administrador'], seccion: 'Regente', grupo: 3 },
   { ruta: '/usuarios', etiqueta: 'Usuarios y ajustes', icono: <IcUsuarios />, roles: ['administrador'], seccion: 'Administrador', grupo: 4 },
 ]

@@ -6,18 +6,32 @@ const TOKEN_KEY = 'farmacontrol.token'
 
 let token = leerTokenGuardado()
 
+/**
+ * «Recordarme» guarda la sesión en localStorage (sobrevive a cerrar la pestaña o el
+ * navegador, 7 días); si no, en sessionStorage (solo mientras la pestaña esté abierta).
+ */
+export function almacenSesion(): Storage | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY) ? localStorage : sessionStorage
+  } catch {
+    return null
+  }
+}
+
 function leerTokenGuardado(): string {
   try {
-    return sessionStorage.getItem(TOKEN_KEY) ?? ''
+    return localStorage.getItem(TOKEN_KEY) ?? sessionStorage.getItem(TOKEN_KEY) ?? ''
   } catch {
     return ''
   }
 }
 
-export function guardarToken(nuevo: string) {
+export function guardarToken(nuevo: string, recordar = false) {
   token = nuevo
   try {
-    sessionStorage.setItem(TOKEN_KEY, nuevo)
+    localStorage.removeItem(TOKEN_KEY)
+    sessionStorage.removeItem(TOKEN_KEY)
+    ;(recordar ? localStorage : sessionStorage).setItem(TOKEN_KEY, nuevo)
   } catch {
     // sin almacenamiento: la sesión dura mientras la pestaña esté abierta
   }
@@ -26,6 +40,7 @@ export function guardarToken(nuevo: string) {
 export function borrarToken() {
   token = ''
   try {
+    localStorage.removeItem(TOKEN_KEY)
     sessionStorage.removeItem(TOKEN_KEY)
   } catch {
     // nada que borrar

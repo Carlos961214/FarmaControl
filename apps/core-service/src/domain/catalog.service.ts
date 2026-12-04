@@ -35,7 +35,23 @@ export interface ProductoInput {
   aLaVenta?: boolean;
   motivoApagado?: MotivoApagado | null;
   imagenUrl?: string | null;
+  /** Venta bajo fórmula médica */
+  requiereFormula?: boolean;
+  /** Control especial (FNE): implica venta con fórmula */
+  controlEspecial?: boolean;
   principios: PrincipioInput[];
+}
+
+/** Un medicamento de control especial siempre se vende con fórmula. */
+function marcasFormula(dto: {
+  requiereFormula?: boolean;
+  controlEspecial?: boolean;
+}) {
+  const control = dto.controlEspecial === true;
+  return {
+    control_especial: control,
+    requiere_formula: control || dto.requiereFormula === true,
+  };
 }
 
 @Injectable()
@@ -117,6 +133,7 @@ export class CatalogService {
       motivo_apagado: (dto.aLaVenta ?? true) ? null : dto.motivoApagado,
       motivo_apagado_detalle: null,
       imagen_url: dto.imagenUrl ?? null,
+      ...marcasFormula(dto),
       principios: { data: principios },
     };
 
@@ -182,6 +199,8 @@ export class CatalogService {
           : actual.motivo_apagado,
       imagenUrl:
         dto.imagenUrl !== undefined ? dto.imagenUrl : actual.imagen_url,
+      requiereFormula: dto.requiereFormula ?? actual.requiere_formula,
+      controlEspecial: dto.controlEspecial ?? actual.control_especial,
       principios:
         dto.principios ??
         actual.principios.map((p) => ({
@@ -208,6 +227,7 @@ export class CatalogService {
       a_la_venta: merged.aLaVenta,
       motivo_apagado: merged.aLaVenta ? null : merged.motivoApagado,
       imagen_url: merged.imagenUrl ?? null,
+      ...marcasFormula(merged),
     };
     if (dto.activo !== undefined) set.activo = dto.activo;
 

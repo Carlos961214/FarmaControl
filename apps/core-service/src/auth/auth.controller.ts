@@ -1,10 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  Post,
-} from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
 import { Public, Roles } from './auth.guards';
 import { AuthService } from './auth.service';
 import { UsuarioActual } from './usuario-actual.decorator';
@@ -17,8 +11,14 @@ export class AuthController {
   @Public()
   @Post('login')
   @HttpCode(200)
-  login(@Body() body: { usuario?: string; password?: string }) {
-    return this.auth.login(body?.usuario ?? '', body?.password ?? '');
+  login(
+    @Body() body: { usuario?: string; password?: string; recordar?: boolean },
+  ) {
+    return this.auth.login(
+      body?.usuario ?? '',
+      body?.password ?? '',
+      body?.recordar === true,
+    );
   }
 
   @Get('me')

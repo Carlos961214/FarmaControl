@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ApiError } from '../common/api-error';
-import { diasEntre, hoyISO, sumarDias } from '../common/fechas';
+import { diasEntre, hoyISO, inicioDia } from '../common/fechas';
 import {
   configuracionDto,
   loteDto,
@@ -60,7 +60,7 @@ export class InicioService {
         incidente(where: { estado: { _eq: "abierto" } }) { ${INCIDENTE_FIELDS} }
         configuracion(where: { id: { _eq: 1 } }) { id nombre_drogueria dias_aviso_vencimiento dias_cuarentena dias_plazo_separacion dias_escalar_admin stock_minimo_defecto }
       }`,
-      { desde: `${hoy}T00:00:00` },
+      { desde: inicioDia(hoy) },
     );
     const config = data.configuracion[0];
     if (!config) throw new Error('Falta la fila de configuración.');
@@ -68,9 +68,7 @@ export class InicioService {
 
     const productos = data.producto.map((p) => productoDto(p, config));
     const lotes = data.producto.flatMap((p) =>
-      (p.lotes ?? []).map((l) =>
-        loteDto(l, cfg, p.nombre_comercial),
-      ),
+      (p.lotes ?? []).map((l) => loteDto(l, cfg, p.nombre_comercial)),
     );
     const lotesPorVencer = lotes
       .filter((l) => l.aviso && l.cantidad > 0)
@@ -128,7 +126,8 @@ export class InicioService {
               ? `${l.cantidad} cajas · vencido en la farmacia`
               : `${l.cantidad} cajas · a más tardar ${l.devolverAMasTardar}`,
           loteId: l.id,
-          diasAtraso: l.estado === 'vencido' ? Math.max(0, -l.diasRestantes) : 0,
+          diasAtraso:
+            l.estado === 'vencido' ? Math.max(0, -l.diasRestantes) : 0,
         });
       }
       for (const i of data.incidente) {
@@ -165,9 +164,7 @@ export class InicioService {
       }`,
       { rol: usuario.rol },
     );
-    const items = data.notificacion.map((n) =>
-      notificacionDto(n, usuario.sub),
-    );
+    const items = data.notificacion.map((n) => notificacionDto(n, usuario.sub));
     return {
       sinLeer: items.filter((n) => !n.leida).length,
       items,
@@ -215,9 +212,7 @@ export class InicioService {
       { rol: usuario.rol, usuarioId: usuario.sub },
     );
     const ids = data.notificacion
-      .filter(
-        (n) => !n.lecturas.some((l) => l.usuario_id === usuario.sub),
-      )
+      .filter((n) => !n.lecturas.some((l) => l.usuario_id === usuario.sub))
       .map((n) => n.id);
     if (!ids.length) return;
     await this.hasura.mutate(
@@ -240,7 +235,12 @@ export class InicioService {
   async avisosDeStock() {
     const config = await this.datos.configuracion();
     const data = await this.hasura.query<{
-      producto: { id: string; nombre_comercial: string; stock_minimo: number; lotes: LoteRow[] }[];
+      producto: {
+        id: string;
+        nombre_comercial: string;
+        stock_minimo: number;
+        lotes: LoteRow[];
+      }[];
     }>(
       `query AvisosStock {
         producto(where: { activo: { _eq: true } }) {

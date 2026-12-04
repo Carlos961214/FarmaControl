@@ -24,6 +24,8 @@ function Svg({ size = 20, children, ...resto }: P) {
 
 export const IcInicio = (p: P) => <Svg {...p}><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" /></Svg>
 export const IcInventario = (p: P) => <Svg {...p}><path d="m12 4 8 4.5-8 4.5-8-4.5zM4 12.5l8 4.5 8-4.5M4 16.5l8 4.5 8-4.5" /></Svg>
+export const IcTermometro = (p: P) => <Svg {...p}><path d="M10 13.5V5a2 2 0 0 1 4 0v8.5a4 4 0 1 1-4 0z" /><path d="M12 9v6.5" /><path d="M17 6h2.5M17 9.5h2.5" /></Svg>
+export const IcLibro = (p: P) => <Svg {...p}><path d="M5 4.5h10.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z" /><path d="M5 18a2 2 0 0 1 2-2h10.5M9 8.5h5M9 11.5h5" /></Svg>
 export const IcHistorial = (p: P) => <Svg {...p}><circle cx="12" cy="12" r="8" /><path d="M12 8v4l2.5 2" /></Svg>
 export const IcCuarentena = (p: P) => <Svg {...p}><path d="M12 3.5 5 6v5.5c0 4.3 3 7.7 7 8.9 4-1.2 7-4.6 7-8.9V6z" /><path d="M12 9v3.5M12 15.5v.5" /></Svg>
 export const IcAjustes = (p: P) => <Svg {...p}><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></Svg>

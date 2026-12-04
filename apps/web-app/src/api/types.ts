@@ -98,6 +98,10 @@ export interface Producto {
   motivoApagado: MotivoApagado | null
   imagenUrl: string | null
   activo: boolean
+  /** Venta bajo fórmula médica */
+  requiereFormula: boolean
+  /** Medicamento de control especial (FNE): fórmula con todos los datos y libro oficial */
+  controlEspecial: boolean
   principios: PrincipioEnProducto[]
 }
 
@@ -131,6 +135,12 @@ export interface Movimiento {
   motivo: string | null
   usuarioId: string
   ventaId?: string | null
+  /** Datos del lote y el producto que manda el servidor (sirven aunque el lote ya no esté en memoria) */
+  producto?: string | null
+  productoId?: string | null
+  lote?: string | null
+  responsable?: string | null
+  ventaNumero?: number | null
 }
 
 export interface VentaDetalle {
@@ -149,6 +159,15 @@ export interface Venta {
   medioPago: MedioPago
   total: number
   detalles: VentaDetalle[]
+  formula?: {
+    tipo: 'ordinaria' | 'control_especial'
+    numero: string | null
+    fechaFormula: string | null
+    pacienteNombre: string | null
+    pacienteDocumento: string | null
+    medicoNombre: string | null
+    medicoRegistro: string | null
+  } | null
 }
 
 export interface Devolucion {
@@ -179,7 +198,7 @@ export interface Incidente {
 
 export type TipoNotificacion =
   | 'vence_pronto' | 'cuarentena' | 'sin_separar' | 'devolucion_pendiente'
-  | 'vencido' | 'stock_bajo' | 'sin_stock' | 'faltante'
+  | 'vencido' | 'stock_bajo' | 'sin_stock' | 'faltante' | 'ambiente_fuera_rango'
 
 export interface Notificacion {
   id: string
@@ -198,6 +217,14 @@ export interface Configuracion {
   diasPlazoSeparacion: number
   diasEscalarAdmin: number
   stockMinimoDefecto: number
+  /** Rangos del termohigrómetro: °C y % de humedad relativa */
+  tempAmbienteMin: number
+  tempAmbienteMax: number
+  humedadMin: number
+  humedadMax: number
+  usaNevera: boolean
+  tempNeveraMin: number
+  tempNeveraMax: number
 }
 
 export class ApiError extends Error {
@@ -218,4 +245,57 @@ export interface LecturaLote {
   transcripcion: string
   lotes: { valor: string; confianza: ConfianzaLectura }[]
   vencimientos: { texto: string; fecha: string; solo_mes: boolean; confianza: ConfianzaLectura }[]
+}
+
+export type AreaAmbiental = 'ambiente' | 'nevera'
+
+/** Lectura del termohigrómetro o del termómetro de la nevera. */
+export interface RegistroAmbiental {
+  id: string
+  fecha: string
+  area: AreaAmbiental
+  temperatura: number
+  humedad: number | null
+  fueraRango: boolean
+  accionCorrectiva: string | null
+  usuarioId: string
+  responsable: string | null
+}
+
+export interface MovimientoLibro {
+  id: string
+  fecha: string
+  tipo: TipoMovimiento
+  lote: string
+  vence: string
+  entrada: number
+  salida: number
+  saldo: number
+  documento: string | null
+  motivo: string | null
+  responsable: string | null
+  comprobante: number | null
+  formula: {
+    numero: string | null
+    fecha: string | null
+    paciente: string | null
+    documentoPaciente: string | null
+    medico: string | null
+    registroMedico: string | null
+  } | null
+}
+
+/** Libro oficial de un medicamento de control especial en un periodo. */
+export interface LibroControl {
+  id: string
+  nombre: string
+  registroInvima: string
+  laboratorio: string
+  principios: string
+  saldoAnterior: number
+  entradas: number
+  salidas: number
+  saldoFinal: number
+  formulas: number
+  movimientos: MovimientoLibro[]
 }

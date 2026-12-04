@@ -3,7 +3,7 @@ import * as api from '../api/store'
 import { ApiError, type MotivoAjuste } from '../api/types'
 import { Cantidad, Panel, Tag, Tile, Vacio } from '../components/ui'
 import { IcAlerta, IcBandera, IcChequeo } from '../components/iconos'
-import { fecha, fechaHora, hoyISO } from '../utils/formato'
+import { fecha, fechaHora, hoyISO, toISODate } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
 
 export default function Ajustes() {
@@ -17,7 +17,10 @@ export default function Ajustes() {
   const [conteo, setConteo] = useState<Record<string, number>>({})
   const contado = (id: string, sistema: number) => conteo[id] ?? sistema
   const diferencias = lotes.filter((l) => contado(l.id, l.cantidad) !== l.cantidad)
-  const actaNum = `AC-${String(15 + db.movimientos.filter((m) => m.tipo === 'ajuste').length - 1).padStart(3, '0')}`
+  // Número de acta por día: no depende de cuántos ajustes hay en memoria
+  const hoyActa = hoyISO()
+  const ajustesHoy = db.movimientos.filter((m) => m.tipo === 'ajuste' && toISODate(new Date(m.fecha)) === hoyActa).length
+  const actaNum = `AC-${hoyActa.replace(/-/g, '')}-${String(ajustesHoy + 1).padStart(2, '0')}`
 
   const [loteId, setLoteId] = useState('')
   const [tipo, setTipo] = useState<'faltante' | 'sobrante'>('faltante')

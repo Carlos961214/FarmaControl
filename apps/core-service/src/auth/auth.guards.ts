@@ -9,6 +9,10 @@ import { JwtService } from '@nestjs/jwt';
 import type { Request } from 'express';
 import { ApiError } from '../common/api-error';
 import type { Rol } from '../common/types';
+import { HasuraService } from '../hasura/hasura.service';
+
+/** Cada cuánto se vuelve a confirmar en la base que el usuario sigue activo y con su rol. */
+const VIGENCIA_ESTADO_MS = 60 * 1000;
 
 export interface SesionJwt {
   sub: string;
@@ -31,10 +35,37 @@ export const Roles = (...roles: Rol[]) => SetMetadata(ROLES, roles);
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
+  /** usuarioId → estado leído de la base y cuándo */
+  private readonly estados = new Map<
+    string,
+    { activo: boolean; rol: Rol | null; leido: number }
+  >();
+
   constructor(
     private readonly jwt: JwtService,
     private readonly reflector: Reflector,
+    private readonly hasura: HasuraService,
   ) {}
+
+  /**
+   * Con sesiones de varios días, desactivar a alguien o cambiarle el rol debe surtir
+   * efecto ya: se confirma en la base (con un caché corto para no consultar cada petición).
+   */
+  private async estado(usuarioId: string, ahora = Date.now()) {
+    const guardado = this.estados.get(usuarioId);
+    if (guardado && ahora - guardado.leido < VIGENCIA_ESTADO_MS)
+      return guardado;
+    const data = await this.hasura.query<{
+      usuario_by_pk: { activo: boolean; rol: Rol } | null;
+    }>(`query Estado($id: uuid!) { usuario_by_pk(id: $id) { activo rol } }`, {
+      id: usuarioId,
+    });
+    const u = data.usuario_by_pk;
+    const nuevo = { activo: !!u?.activo, rol: u?.rol ?? null, leido: ahora };
+    if (this.estados.size > 500) this.estados.clear();
+    this.estados.set(usuarioId, nuevo);
+    return nuevo;
+  }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const publico = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, [
@@ -57,6 +88,16 @@ export class JwtAuthGuard implements CanActivate {
         'La sesión venció. Ingresa de nuevo.',
       );
     }
+    const estado = await this.estado(req.user.sub);
+    if (!estado.activo || estado.rol !== req.user.rol) {
+      throw new ApiError(
+        401,
+        'SESION_REVOCADA',
+        estado.activo
+          ? 'Tu rol cambió. Ingresa de nuevo.'
+          : 'Tu usuario fue desactivado.',
+      );
+    }
     return true;
   }
 }
@@ -75,11 +116,7 @@ export class RolesGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<RequestConUsuario>();
     const rol = req.user?.rol;
     if (!rol || !roles.includes(rol)) {
-      throw new ApiError(
-        403,
-        'SIN_PERMISO',
-        'Tu rol no permite esta acción.',
-      );
+      throw new ApiError(403, 'SIN_PERMISO', 'Tu rol no permite esta acción.');
     }
     return true;
   }

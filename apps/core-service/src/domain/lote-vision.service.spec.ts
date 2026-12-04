@@ -1,5 +1,6 @@
 import { ConfigService } from '@nestjs/config';
 import { GeminiOcrService, normalizarLote } from './gemini-ocr.service';
+import type { HasuraService } from '../hasura/hasura.service';
 import { LoteVisionService, MAX_LECTURAS_LOTE } from './lote-vision.service';
 
 const jpeg = () => ({ buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) });
@@ -18,7 +19,17 @@ function servicio() {
   const gemini = new GeminiOcrService(
     new ConfigService({ GEMINI_API_KEY: 'k' }),
   );
-  return new LoteVisionService(gemini);
+  // Cupo compartido simulado: cuenta por (usuario, bucket) como la función de la base
+  const cuentas = new Map<string, number>();
+  const hasura = {
+    mutate: jest.fn((_q: string, v: { u: string; b: string; l: number }) => {
+      const k = `${v.u}|${v.b}`;
+      const n = (cuentas.get(k) ?? 0) + 1;
+      cuentas.set(k, n);
+      return Promise.resolve({ consume_rate_limit: [{ allowed: n <= v.l }] });
+    }),
+  };
+  return new LoteVisionService(gemini, hasura as unknown as HasuraService);
 }
 
 describe('normalizarLote', () => {
@@ -116,6 +127,19 @@ describe('LoteVisionService', () => {
       codigo: 'LIMITE_LECTURAS_LOTE',
     });
     await expect(s.leer('u2', jpeg())).resolves.toBeDefined();
+  });
+
+  it('si el cupo compartido no responde, no llama a la IA', async () => {
+    const fetchMock = jest.spyOn(globalThis, 'fetch');
+    const gemini = new GeminiOcrService(
+      new ConfigService({ GEMINI_API_KEY: 'k' }),
+    );
+    const hasura = { mutate: jest.fn().mockResolvedValue({}) };
+    const s = new LoteVisionService(gemini, hasura as unknown as HasuraService);
+    await expect(s.leer('u1', jpeg())).rejects.toMatchObject({
+      codigo: 'LIMITE_ANALISIS_NO_DISPONIBLE',
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('una respuesta con forma inválida da un error claro', async () => {

@@ -37,6 +37,14 @@ export function configuracionDto(c: ConfiguracionRow) {
     diasPlazoSeparacion: c.dias_plazo_separacion,
     diasEscalarAdmin: c.dias_escalar_admin,
     stockMinimoDefecto: c.stock_minimo_defecto,
+    // Rangos de temperatura (°C) y humedad relativa (%) del termohigrómetro
+    tempAmbienteMin: num(c.temp_ambiente_min ?? 15),
+    tempAmbienteMax: num(c.temp_ambiente_max ?? 30),
+    humedadMin: num(c.humedad_min ?? 35),
+    humedadMax: num(c.humedad_max ?? 70),
+    usaNevera: c.usa_nevera ?? true,
+    tempNeveraMin: num(c.temp_nevera_min ?? 2),
+    tempNeveraMax: num(c.temp_nevera_max ?? 8),
   };
 }
 
@@ -44,13 +52,18 @@ export function itemCatalogoDto(i: ItemCatalogoRow) {
   return { id: i.id, nombre: i.nombre, activo: i.activo };
 }
 
-export function stockDe(lotes: Pick<LoteRow, 'cantidad' | 'estado' | 'retenido'>[]) {
-  const sum = (f: (l: Pick<LoteRow, 'cantidad' | 'estado' | 'retenido'>) => boolean) =>
-    lotes.filter(f).reduce((s, l) => s + l.cantidad, 0);
+export function stockDe(
+  lotes: Pick<LoteRow, 'cantidad' | 'estado' | 'retenido'>[],
+) {
+  const sum = (
+    f: (l: Pick<LoteRow, 'cantidad' | 'estado' | 'retenido'>) => boolean,
+  ) => lotes.filter(f).reduce((s, l) => s + l.cantidad, 0);
   return {
     disponibles: sum((l) => l.estado === 'disponible' && !l.retenido),
     enCuarentena: sum((l) => l.estado === 'cuarentena'),
-    total: sum((l) => ['disponible', 'cuarentena', 'vencido'].includes(l.estado)),
+    total: sum((l) =>
+      ['disponible', 'cuarentena', 'vencido'].includes(l.estado),
+    ),
   };
 }
 
@@ -75,7 +88,10 @@ export function loteDto(
     separadoEn: l.separado_en,
     separadoPor: l.separado_por,
     cuarentenaDesde: l.cuarentena_desde,
-    devolverAMasTardar: sumarDias(l.fecha_vencimiento, -config.diasEscalarAdmin),
+    devolverAMasTardar: sumarDias(
+      l.fecha_vencimiento,
+      -config.diasEscalarAdmin,
+    ),
   };
 }
 
@@ -104,6 +120,8 @@ export function productoDto(p: ProductoRow, config: ConfiguracionRow) {
     motivoApagadoDetalle: p.motivo_apagado_detalle,
     imagenUrl: p.imagen_url,
     activo: p.activo,
+    requiereFormula: p.requiere_formula ?? false,
+    controlEspecial: p.control_especial ?? false,
     principios: (p.principios ?? []).map((x) => ({
       principioActivoId: x.principio_activo.id,
       nombre: x.principio_activo.nombre,
@@ -111,7 +129,9 @@ export function productoDto(p: ProductoRow, config: ConfiguracionRow) {
       unidad: x.unidad,
     })),
     stock: s,
-    lotes: lotes.map((l) => loteDto(l, configuracionDto(config), p.nombre_comercial)),
+    lotes: lotes.map((l) =>
+      loteDto(l, configuracionDto(config), p.nombre_comercial),
+    ),
   };
 }
 
@@ -144,6 +164,17 @@ export function ventaDto(v: VentaRow) {
     usuarioId: v.usuario_id,
     medioPago: v.medio_pago,
     total: num(v.total),
+    formula: v.formula
+      ? {
+          tipo: v.formula.tipo,
+          numero: v.formula.numero,
+          fechaFormula: v.formula.fecha_formula,
+          pacienteNombre: v.formula.paciente_nombre,
+          pacienteDocumento: v.formula.paciente_documento,
+          medicoNombre: v.formula.medico_nombre,
+          medicoRegistro: v.formula.medico_registro,
+        }
+      : null,
     detalles: (v.detalles ?? []).map((d) => ({
       id: d.id,
       productoId: d.producto_id,

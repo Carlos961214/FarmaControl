@@ -56,7 +56,25 @@ export default function Usuarios() {
     ['Plazo para separar un lote en cuarentena', null, 'diasPlazoSeparacion', 'día'],
     ['Avisar al administrador si no se ha devuelto y faltan', null, 'diasEscalarAdmin', 'días'],
     ['Stock mínimo por defecto', null, 'stockMinimoDefecto', 'cajas'],
+    ['Temperatura mínima del área', null, 'tempAmbienteMin', '°C'],
+    ['Temperatura máxima del área', null, 'tempAmbienteMax', '°C'],
+    ['Humedad relativa mínima', null, 'humedadMin', '%'],
+    ['Humedad relativa máxima', null, 'humedadMax', '%'],
+    ...(cfg.usaNevera ? ([
+      ['Temperatura mínima de la nevera', null, 'tempNeveraMin', '°C'],
+      ['Temperatura máxima de la nevera', null, 'tempNeveraMax', '°C'],
+    ] as [string, React.ReactNode, keyof typeof cfg, string][]) : []),
   ]
+
+  const nevera = (
+    <label className="recordar" style={{ marginBottom: 12 }}>
+      <input type="checkbox" checked={cfg.usaNevera} onChange={(e) => setCfg((x) => ({ ...x, usaNevera: e.target.checked }))} />
+      <span>
+        La droguería tiene nevera (cadena de frío)
+        <small>Se pide la lectura de la nevera en la mañana y en la tarde.</small>
+      </span>
+    </label>
+  )
 
   const alternar = (u: (typeof db.usuarios)[number]) => {
     void api.cambiarActivo(u.id, !u.activo)
@@ -158,6 +176,7 @@ export default function Usuarios() {
               </label>
             ))}
             <div style={{ padding: 14 }}>
+              {nevera}
               {errorCfg && <div role="alert" className="msg ba" style={{ marginBottom: 12 }}><IcAlerta size={18} /><span>{errorCfg}</span></div>}
               <button type="button" className="b p m-full" onClick={() => void guardarCfg()}>Guardar cambios</button>
             </div>
@@ -254,6 +273,7 @@ export default function Usuarios() {
             </table>
           </div>
           <div style={{ padding: '12px 16px', borderTop: '1px solid var(--bd2)' }}>
+            {nevera}
             {errorCfg && <div role="alert" className="msg ba" style={{ marginBottom: 12 }}><IcAlerta size={18} /><span>{errorCfg}</span></div>}
             <button type="button" className="b s" onClick={() => void guardarCfg()}>Guardar cambios</button>
           </div>

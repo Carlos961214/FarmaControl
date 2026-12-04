@@ -1,5 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { ApiError } from '../common/api-error';
+import { HasuraService } from '../hasura/hasura.service';
 import { GeminiOcrService, type LecturaLoteGemini } from './gemini-ocr.service';
 import type { FotoSubida } from './box-vision.service';
 
@@ -7,7 +8,7 @@ import type { FotoSubida } from './box-vision.service';
 export const MAX_FOTO_LOTE_BYTES = 2 * 1024 * 1024;
 /** Al recibir un pedido se leen muchos lotes seguidos: cupo propio, aparte del de cajas. */
 export const MAX_LECTURAS_LOTE = 150;
-const VENTANA_MS = 15 * 60 * 1000;
+const VENTANA_SEGUNDOS = 15 * 60;
 
 function esImagen(buffer: Buffer): boolean {
   const jpeg = buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
@@ -17,13 +18,10 @@ function esImagen(buffer: Buffer): boolean {
 
 @Injectable()
 export class LoteVisionService {
-  /**
-   * Cupo en memoria por instancia: frena abusos sin tocar la base de datos.
-   * El límite real del proveedor (429) se informa al usuario igual que en el análisis de cajas.
-   */
-  private readonly usos = new Map<string, number[]>();
-
-  constructor(private readonly gemini: GeminiOcrService) {}
+  constructor(
+    private readonly gemini: GeminiOcrService,
+    private readonly hasura: HasuraService,
+  ) {}
 
   async leer(
     usuarioId: string,
@@ -50,7 +48,7 @@ export class LoteVisionService {
         'Formato no compatible. Usa la cámara de la app (JPEG) o una foto JPEG o PNG.',
       );
     }
-    this.consumir(usuarioId);
+    await this.consumir(usuarioId);
     const inicio = Date.now();
     const lectura = await this.gemini.leerLoteVencimiento(foto);
     // Solo tiempos y conteos, nunca el contenido leído
@@ -66,18 +64,35 @@ export class LoteVisionService {
     return lectura;
   }
 
-  private consumir(usuarioId: string, ahora = Date.now()): void {
-    const recientes = (this.usos.get(usuarioId) ?? []).filter(
-      (t) => ahora - t < VENTANA_MS,
+  /**
+   * Cupo compartido entre todas las instancias del servidor (tabla rate_limit en la base
+   * de datos): el contador es exacto aunque Vercel levante varias copias en paralelo.
+   */
+  private async consumir(usuarioId: string): Promise<void> {
+    const r = await this.hasura.mutate<{
+      consume_rate_limit: { allowed: boolean }[];
+    }>(
+      `mutation CupoLote($u: uuid!, $b: String!, $l: Int!, $v: Int!) {
+        consume_rate_limit(args: { p_user_id: $u, p_bucket: $b, p_limit: $l, p_window_seconds: $v }) {
+          allowed
+        }
+      }`,
+      { u: usuarioId, b: 'lote', l: MAX_LECTURAS_LOTE, v: VENTANA_SEGUNDOS },
     );
-    if (recientes.length >= MAX_LECTURAS_LOTE) {
+    const permitido = r.consume_rate_limit?.[0]?.allowed;
+    if (typeof permitido !== 'boolean') {
+      throw new ApiError(
+        HttpStatus.SERVICE_UNAVAILABLE,
+        'LIMITE_ANALISIS_NO_DISPONIBLE',
+        'No se pudo validar el límite de lecturas. Intenta de nuevo o escribe el lote.',
+      );
+    }
+    if (!permitido) {
       throw new ApiError(
         HttpStatus.TOO_MANY_REQUESTS,
         'LIMITE_LECTURAS_LOTE',
         'Hiciste muchas lecturas seguidas. Espera unos minutos o escribe el lote.',
       );
     }
-    recientes.push(ahora);
-    this.usos.set(usuarioId, recientes);
   }
 }

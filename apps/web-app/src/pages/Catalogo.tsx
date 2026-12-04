@@ -1,3 +1,4 @@
+import { EtiquetaDispensacion } from '../components/EtiquetaDispensacion'
 import { useState } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { Dialog, DialogActions, DialogContent, DialogTitle, Snackbar } from '@mui/material'
@@ -93,6 +94,7 @@ export default function Catalogo() {
                   {p.principios.map((x) => (
                     <span className="pi" key={x.nombre}>{x.nombre} {String(x.concentracion).replace('.', ',')} {x.unidad}</span>
                   ))}
+                  <EtiquetaDispensacion p={p} />
                 </div>
 
                 <div className="m-cat-cifras">
@@ -189,6 +191,7 @@ export default function Catalogo() {
                     {p.principios.map((x) => (
                       <span className="pi" key={x.nombre}>{x.nombre} {String(x.concentracion).replace('.', ',')} {x.unidad}</span>
                     ))}
+                    <EtiquetaDispensacion p={p} />
                   </td>
                   <td data-label="Registro INVIMA">
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -313,3 +316,4 @@ export default function Catalogo() {
     </>
   )
 }
+

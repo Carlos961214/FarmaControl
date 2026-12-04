@@ -18,6 +18,7 @@ const colorAviso: Record<Notificacion['tipo'], string> = {
   stock_bajo: '#2C6DB0',
   faltante: '#2C6DB0',
   vence_pronto: '#A3A6A3',
+  ambiente_fuera_rango: '#B3261E',
 }
 
 export default function AppLayout() {
@@ -216,7 +217,7 @@ function Usuario({ movil }: { movil: boolean }) {
           </div>
         )}
         {usuario.rol === 'auxiliar' && <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); nav('/modo') }}>Cambiar de modo</MenuItem>}
-        <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); void api.recargar() }}>Recargar datos del servidor</MenuItem>
+        <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); void api.recargar(true) }}>Recargar datos del servidor</MenuItem>
         {movil && (
           <MenuItem sx={{ minHeight: 44, color: 'error.main', gap: 1.25 }} onClick={() => { setAnchor(null); salir(); nav('/ingreso') }}>
             <IcSalir size={18} />Cerrar sesión
@@ -233,7 +234,7 @@ function BarraInferior() {
   const [mas, setMas] = useState(false)
   const todos = itemsNav.filter((i) => i.roles.includes(usuario.rol))
   // Caben cinco botones; si hay más secciones, la quinta es «Más» con el resto
-  const visibles = todos.length > 5 ? todos.filter((i) => !i.proximamente).slice(0, 4) : todos.slice(0, 5)
+  const visibles = todos.length > 5 ? todos.filter((i) => !i.proximamente && !i.enMas).slice(0, 4) : todos.slice(0, 5)
   const resto = todos.filter((i) => !visibles.includes(i))
   const corta = (t: string) => ({ 'Registrar entrada': 'Entrada', 'Ajustes y conteo': 'Ajustes', 'Usuarios y ajustes': 'Usuarios' }[t] ?? t)
   const enResto = resto.some((i) => loc.pathname.startsWith(i.ruta))

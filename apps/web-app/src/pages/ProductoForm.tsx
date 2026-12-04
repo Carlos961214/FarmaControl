@@ -162,6 +162,8 @@ export default function ProductoForm() {
     invimaVigente: existente?.invimaVigente ?? null,
     aLaVenta: existente?.aLaVenta ?? true,
     motivoApagado: (existente?.motivoApagado ?? 'retiro_laboratorio') as MotivoApagado,
+    requiereFormula: existente?.requiereFormula ?? false,
+    controlEspecial: existente?.controlEspecial ?? false,
   }))
   const [principios, setPrincipios] = useState<PrincipioEnProducto[]>(existente?.principios ?? [{ nombre: '', concentracion: 0, unidad: 'mg' }])
   const [error, setError] = useState<string | null>(null)
@@ -230,6 +232,9 @@ export default function ProductoForm() {
       precioVenta: Number(f.precioVenta || 0),
       aLaVenta: f.aLaVenta,
       motivoApagado: f.aLaVenta ? null : f.motivoApagado,
+      // Control especial implica fórmula médica
+      requiereFormula: f.requiereFormula || f.controlEspecial,
+      controlEspecial: f.controlEspecial,
       imagenUrl: imagen,
       principios: principios.map((p) => ({ ...p, nombre: p.nombre.trim().toLowerCase() })),
     }
@@ -529,6 +534,38 @@ export default function ProductoForm() {
                   <span className="h">Se muestra al vender: «Producto apagado: no vender».</span>
                 </label>
               )}
+            </div>
+          </Panel>
+
+          <Panel titulo="Dispensación" subtitulo="Lo que se exige al vender este producto">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+                <button
+                  type="button" role="switch" aria-checked={f.requiereFormula || f.controlEspecial} aria-label="Venta bajo fórmula médica"
+                  className={f.requiereFormula || f.controlEspecial ? 'tg on' : 'tg no'} style={{ marginTop: 2 }}
+                  disabled={f.controlEspecial}
+                  onClick={() => set('requiereFormula', !f.requiereFormula)}
+                />
+                <div style={{ flex: 1 }}>
+                  <b style={{ fontWeight: 500 }}>Venta bajo fórmula médica</b>
+                  <div className="mu" style={{ fontSize: 12.5 }}>
+                    Al vender se pide confirmar que el cliente presentó la fórmula (antibióticos, antihipertensivos y demás medicamentos con receta).
+                  </div>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+                <button
+                  type="button" role="switch" aria-checked={f.controlEspecial} aria-label="Medicamento de control especial"
+                  className={f.controlEspecial ? 'tg on' : 'tg no'} style={{ marginTop: 2 }}
+                  onClick={() => set('controlEspecial', !f.controlEspecial)}
+                />
+                <div style={{ flex: 1 }}>
+                  <b style={{ fontWeight: 500 }}>Medicamento de control especial</b>
+                  <div className="mu" style={{ fontSize: 12.5 }}>
+                    Monopolio del Estado o sujeto a control del Fondo Nacional de Estupefacientes. Al vender se registran la fórmula, el paciente y el médico, y cada movimiento queda en el libro oficial.
+                  </div>
+                </div>
+              </div>
             </div>
           </Panel>
 
