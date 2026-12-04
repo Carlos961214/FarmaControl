@@ -76,3 +76,17 @@ export const barrer = keyframes`
   30%  { opacity: 1 }
   to   { transform: translateX(330%) skewX(-18deg); opacity: 0 }
 `
+
+/* ───────── Salida: bienvenida tras iniciar sesión ───────── */
+export const expandir = keyframes`
+  from { clip-path: circle(0% at var(--x, 50%) var(--y, 80%)) }
+  to   { clip-path: circle(150% at var(--x, 50%) var(--y, 80%)) }
+`
+export const llenar = keyframes`
+  from { transform: scaleX(0) }
+  to   { transform: scaleX(1) }
+`
+export const latido = keyframes`
+  0%, 100% { transform: scale(1) }
+  50%      { transform: scale(1.06) }
+`
