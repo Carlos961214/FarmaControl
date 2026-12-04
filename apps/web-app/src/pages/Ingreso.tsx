@@ -20,9 +20,9 @@ import {
 } from '../components/ingreso/movimiento'
 
 /** Todo el contenido del formulario entra después de que el panel termina de deslizarse. */
-const T = 1.2
-const entra = (retardo: number) => ({ animation: `${subir} .7s ${curvaSuave} ${retardo}s both` })
-const entraForm = (retardo: number) => entra(T + retardo)
+const T = 0.75
+const entra = (retardo: number) => ({ animation: `${subir} .5s ${curvaSuave} ${retardo}s both` })
+const entraForm = (retardo: number) => entra(T + retardo * 0.7)
 
 const TITULAR = [
   { t: 'Gestiona' }, { t: 'tu', br: true },
@@ -74,7 +74,7 @@ export default function Ingreso() {
       const u = await ingresar(usuario, password, recordar)
       const reducir = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       const r = botonRef.current?.getBoundingClientRect()
-      const ms = reducir ? 0 : 2200
+      const ms = reducir ? 0 : 1500
       if (ms) {
         setEntrando({ nombre: u.nombre, x: r ? r.left + r.width / 2 : window.innerWidth / 2, y: r ? r.top + r.height / 2 : window.innerHeight / 2, ms })
         await new Promise((ok) => setTimeout(ok, ms))
@@ -122,23 +122,23 @@ export default function Ingreso() {
         <Arcos />
 
         {/* Halo de luz al aparecer el logo */}
-        <Box aria-hidden="true" sx={{ position: 'absolute', top: { xs: 62, md: '36%' }, left: { xs: 62, md: 'calc(9% + 42px)' }, width: 260, height: 260, borderRadius: '50%', border: '2px solid rgba(61,235,176,.55)', boxShadow: '0 0 60px rgba(61,235,176,.4)', animation: `${halo} 1.6s ${curvaSuave} .25s both`, pointerEvents: 'none' }} />
+        <Box aria-hidden="true" sx={{ position: 'absolute', top: { xs: 62, md: '36%' }, left: { xs: 62, md: 'calc(9% + 42px)' }, width: 260, height: 260, borderRadius: '50%', border: '2px solid rgba(61,235,176,.55)', boxShadow: '0 0 60px rgba(61,235,176,.4)', animation: `${halo} 1.1s ${curvaSuave} .15s both`, pointerEvents: 'none' }} />
         {/* Destello que cruza el héroe */}
-        <Box aria-hidden="true" sx={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '30%', background: 'linear-gradient(90deg, transparent, rgba(255,255,255,.10), transparent)', animation: `${barrer} 1.6s ease-in-out .7s both`, pointerEvents: 'none' }} />
+        <Box aria-hidden="true" sx={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '30%', background: 'linear-gradient(90deg, transparent, rgba(255,255,255,.10), transparent)', animation: `${barrer} 1.1s ease-in-out .4s both`, pointerEvents: 'none' }} />
 
         <Stack direction="row" sx={{ position: 'relative', alignItems: 'center', gap: { xs: 1.75, md: 3 } }}>
           <Box
             sx={{
               flex: 'none', height: { xs: 52, md: 92 }, width: { xs: 52, md: 92 },
               '& path, & .pix': { transformBox: 'fill-box', transformOrigin: 'center' },
-              '& path': { animation: `${logoA} .9s ${curvaSuave} .1s both` },
-              '& .pix': { animation: `${logoB} .7s ${curvaSuave} .55s both` },
+              '& path': { animation: `${logoA} .6s ${curvaSuave} .05s both` },
+              '& .pix': { animation: `${logoB} .45s ${curvaSuave} .3s both` },
             }}
           >
             <LogoF />
           </Box>
-          <Box aria-hidden="true" sx={{ width: '1px', alignSelf: 'stretch', my: { xs: 0.5, md: 1 }, background: 'linear-gradient(transparent, rgba(255,255,255,.4), transparent)', transformOrigin: 'center', animation: `${creceY} .7s ${curvaSuave} .6s both` }} />
-          <Typography sx={{ fontSize: { xs: 29, md: 'clamp(38px, 3.9vw, 62px)' }, fontWeight: 700, letterSpacing: '-.04em', lineHeight: 1, animation: `${revelar} .9s ${curvaSuave} .7s both` }}>
+          <Box aria-hidden="true" sx={{ width: '1px', alignSelf: 'stretch', my: { xs: 0.5, md: 1 }, background: 'linear-gradient(transparent, rgba(255,255,255,.4), transparent)', transformOrigin: 'center', animation: `${creceY} .45s ${curvaSuave} .35s both` }} />
+          <Typography sx={{ fontSize: { xs: 29, md: 'clamp(38px, 3.9vw, 62px)' }, fontWeight: 700, letterSpacing: '-.04em', lineHeight: 1, animation: `${revelar} .6s ${curvaSuave} .4s both` }}>
             Farma<Box component="span" sx={{ color: '#2CE6B4' }}>Control</Box>
           </Typography>
         </Stack>
@@ -158,7 +158,7 @@ export default function Ingreso() {
                 sx={{
                   display: 'inline-block',
                   color: w.verde ? '#2CE6B4' : 'inherit', fontWeight: w.verde ? 700 : 'inherit',
-                  animation: `${palabra} .8s ${curvaSuave} ${1.05 + i * 0.09}s both`,
+                  animation: `${palabra} .55s ${curvaSuave} ${0.65 + i * 0.06}s both`,
                 }}
               >
                 {w.t}
@@ -168,8 +168,8 @@ export default function Ingreso() {
           ))}
         </Typography>
 
-        <Box aria-hidden="true" sx={{ position: 'relative', width: { xs: 56, md: 76 }, height: 3, borderRadius: 2, transformOrigin: 'left', animation: `${creceX} .7s ${curvaSuave} 1.75s both`, background: '#2CE6B4', mt: { xs: 2.25, md: 3.5 }, boxShadow: '0 0 14px rgba(44,230,180,.7)' }} />
-        <Typography sx={{ ...entra(1.95), position: 'relative', mt: { xs: 1.75, md: 2.75 }, fontSize: { xs: 15, md: 'clamp(16px, 1.45vw, 22px)' }, color: '#C4D8DA', letterSpacing: '.01em' }}>
+        <Box aria-hidden="true" sx={{ position: 'relative', width: { xs: 56, md: 76 }, height: 3, borderRadius: 2, transformOrigin: 'left', animation: `${creceX} .45s ${curvaSuave} 1.1s both`, background: '#2CE6B4', mt: { xs: 2.25, md: 3.5 }, boxShadow: '0 0 14px rgba(44,230,180,.7)' }} />
+        <Typography sx={{ ...entra(1.2), position: 'relative', mt: { xs: 1.75, md: 2.75 }, fontSize: { xs: 15, md: 'clamp(16px, 1.45vw, 22px)' }, color: '#C4D8DA', letterSpacing: '.01em' }}>
           Control. Eficiencia. Tranquilidad.
         </Typography>
       </Box>
@@ -180,7 +180,7 @@ export default function Ingreso() {
         sx={{
           position: 'relative', overflow: 'hidden',
           mt: { xs: '-34px', md: 0 },
-          animation: { xs: `${panelAbajo} 1s ${curvaSuave} .7s both`, md: `${panelDerecha} 1.05s ${curvaSuave} .65s both` },
+          animation: { xs: `${panelAbajo} .7s ${curvaSuave} .4s both`, md: `${panelDerecha} .75s ${curvaSuave} .4s both` },
           borderRadius: { xs: '36px 36px 0 0', md: 0 },
           borderTopLeftRadius: { md: '7.5vw 50%' },
           borderBottomLeftRadius: { md: '7.5vw 50%' },
