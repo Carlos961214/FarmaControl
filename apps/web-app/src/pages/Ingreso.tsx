@@ -1,24 +1,36 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { IcAlerta, IcOjo, IcOjoTachado, Marca } from '../components/iconos'
+import {
+  Alert, Box, Button, Checkbox, CircularProgress, Chip, Collapse, Divider, FormControlLabel,
+  IconButton, InputAdornment, Link, Stack, TextField, Typography,
+} from '@mui/material'
+import ArrowForwardRounded from '@mui/icons-material/ArrowForwardRounded'
+import LockOutlined from '@mui/icons-material/LockOutlined'
+import PersonOutline from '@mui/icons-material/PersonOutlineRounded'
+import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined'
+import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined'
 import { useAuth } from '../auth/AuthContext'
 import { rutaInicial } from '../layout/nav'
 import { ApiError } from '../api/types'
+import LogoF from '../components/ingreso/LogoF'
+import Arcos from '../components/ingreso/Arcos'
+import { brillo, sacudir, sinMovimiento, subir } from '../components/ingreso/movimiento'
 
-const puntos = [
-  ['Código de barras', 'reconoce el producto al instante'],
-  ['FEFO obligatorio', 'sale primero lo que vence antes'],
-  ['Cuarentena a 30 días', 'nada se vence en la farmacia'],
-]
+const entra = (retardo: number) => ({ animation: `${subir} .7s cubic-bezier(.2,.8,.2,1) ${retardo}s both` })
 
-// Franjas del código de barras decorativo del mockup: [x, ancho].
-const franjas: [number, number][] = [
-  [0, 4.08], [8.16, 4.08], [24.47, 8.16], [36.7, 4.08], [48.93, 8.16], [65.24, 4.08], [77.48, 4.08],
-  [89.71, 8.16], [101.94, 16.31], [122.33, 4.08], [134.56, 12.23], [150.87, 4.08], [159.03, 8.16],
-  [179.42, 4.08], [187.57, 4.08], [195.73, 4.08], [203.88, 4.08], [224.27, 4.08], [232.43, 4.08],
-  [248.74, 4.08], [260.97, 4.08], [281.36, 8.16], [293.59, 8.16], [309.9, 8.16], [322.14, 4.08],
-  [330.29, 12.23], [350.68, 4.08], [366.99, 4.08], [379.22, 12.23], [395.53, 4.08], [407.77, 4.08], [415.92, 4.08],
-]
+const campo = {
+  '& .MuiOutlinedInput-root': {
+    borderRadius: 999,
+    background: '#fff',
+    pl: 0.75,
+    transition: 'box-shadow .2s',
+    '& fieldset': { borderColor: '#DDE6E4' },
+    '&:hover fieldset': { borderColor: '#B7CDC7' },
+    '&.Mui-focused': { boxShadow: '0 0 0 4px rgba(30,156,122,.16)' },
+    '&.Mui-focused fieldset': { borderColor: '#13A07C', borderWidth: 1.5 },
+  },
+  '& .MuiInputBase-input': { py: { xs: 1.75, md: 2 }, fontSize: 16, '&::placeholder': { color: '#6B7F84', opacity: 1 } },
+}
 
 export default function Ingreso() {
   const { ingresar } = useAuth()
@@ -27,8 +39,12 @@ export default function Ingreso() {
   const [password, setPassword] = useState('')
   const [recordar, setRecordar] = useState(false)
   const [verClave, setVerClave] = useState(false)
+  const [mayus, setMayus] = useState(false)
   const [error, setError] = useState('')
+  const [ayuda, setAyuda] = useState(false)
+  const [sacude, setSacude] = useState(0)
   const [cargando, setCargando] = useState(false)
+  const claveRef = useRef<HTMLInputElement>(null)
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault()
@@ -40,117 +56,226 @@ export default function Ingreso() {
       nav(rutaInicial(u.rol), { replace: true })
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'No se pudo ingresar.')
+      setSacude((n) => n + 1)
     } finally {
       setCargando(false)
     }
   }
 
+  const teclas = (e: KeyboardEvent) => setMayus(e.getModifierState?.('CapsLock') ?? false)
+  const esDesktop = typeof window !== 'undefined' && window.matchMedia('(min-width: 900px)').matches
+
   return (
-    <div className="ing-page" style={{ minHeight: '100vh', display: 'flex', flexWrap: 'wrap', background: '#fff' }}>
-      <section className="ing-hero" style={{ flex: '1 1 420px', background: '#14323A', color: '#DCE7E8', padding: '44px 56px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 40, position: 'relative', overflow: 'hidden' }}>
-        <div style={{ position: 'absolute', right: -40, bottom: -30, opacity: 0.07, pointerEvents: 'none' }}>
-          <svg width="420" height="260" viewBox="0 0 420 260" aria-hidden="true" fill="#BFE8DA" shapeRendering="crispEdges">
-            {franjas.map(([x, w]) => <rect key={x} x={x} y="0" width={w} height="260" />)}
-          </svg>
-        </div>
+    <Box
+      sx={{
+        minHeight: '100dvh',
+        display: 'grid',
+        gridTemplateColumns: { xs: 'minmax(0,1fr)', md: '55fr 45fr' },
+        gridTemplateRows: { xs: 'auto 1fr', md: '1fr' },
+        background: 'linear-gradient(150deg, #0B4A47 0%, #052B2D 45%, #031C20 100%)',
+        ...sinMovimiento,
+      }}
+    >
+      {/* ───────── HÉROE ───────── */}
+      <Box
+        component="section"
+        sx={{
+          position: 'relative', overflow: 'hidden', color: '#fff',
+          display: 'flex', flexDirection: 'column', justifyContent: 'center',
+          px: { xs: 3.25, md: '9%' },
+          pt: { xs: 'max(34px, env(safe-area-inset-top))', md: 6 },
+          pb: { xs: 8.5, md: 6 },
+          minHeight: { xs: 0, md: '100dvh' },
+        }}
+      >
+        <Arcos />
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, position: 'relative' }}>
-          <Marca />
-          <b style={{ fontSize: 16, fontWeight: 600, color: '#fff' }}>FarmaControl</b>
-        </div>
+        <Stack direction="row" sx={{ position: 'relative', alignItems: 'center', gap: { xs: 1.75, md: 3 }, ...entra(0) }}>
+          <Box sx={{ flex: 'none', height: { xs: 54, md: 104 }, width: { xs: 43, md: 83 } }}><LogoF /></Box>
+          <Box aria-hidden="true" sx={{ width: '1px', alignSelf: 'stretch', my: { xs: 0.5, md: 1 }, background: 'linear-gradient(transparent, rgba(255,255,255,.35), transparent)' }} />
+          <Typography sx={{ fontSize: { xs: 29, md: 'clamp(38px, 3.9vw, 62px)' }, fontWeight: 700, letterSpacing: '-.04em', lineHeight: 1 }}>
+            Farma<Box component="span" sx={{ color: '#2CE6B4' }}>Control</Box>
+          </Typography>
+        </Stack>
 
-        <div style={{ position: 'relative', maxWidth: 440, display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <span className="mono" style={{ color: '#7FD8BC', fontSize: 12 }}>INVENTARIO POR LOTE Y VENCIMIENTO</span>
-          <h1 style={{ fontSize: 38, lineHeight: 1.1, fontWeight: 600, letterSpacing: '-.03em', color: '#fff' }}>
-            Cada caja con su lote.<br />Cada lote a tiempo.
-          </h1>
-          <p className="ing-txt" style={{ fontSize: 15, lineHeight: 1.6, color: '#A9BFC2' }}>
-            Lee el código de la caja y FarmaControl decide qué sale primero, avisa lo que está por vencer y separa lo que ya no se puede dispensar.
-          </p>
-        </div>
+        <Typography
+          component="h1"
+          sx={{
+            ...entra(0.12), position: 'relative', color: '#fff',
+            mt: { xs: 3.25, md: 7 }, fontWeight: 600, letterSpacing: '-.035em', lineHeight: 1.08,
+            fontSize: { xs: 30, md: 'clamp(32px, 3.45vw, 58px)' }, maxWidth: 680,
+          }}
+        >
+          Gestiona tu{' '}
+          <Box component="br" sx={{ display: { xs: 'none', md: 'inline' } }} />
+          inventario farmacéutico{' '}
+          <Box component="br" sx={{ display: { xs: 'none', md: 'inline' } }} />
+          <Box component="span" sx={{ color: '#2CE6B4', fontWeight: 700 }}>en tiempo real</Box>
+        </Typography>
 
-        <div className="ing-pts" style={{ position: 'relative', display: 'flex', gap: 28, flexWrap: 'wrap', fontSize: 13, color: '#A9BFC2', borderTop: '1px solid #2B4B53', paddingTop: 18 }}>
-          {puntos.map(([t, d]) => (
-            <span key={t}><b style={{ color: '#fff', fontWeight: 500 }}>{t}</b><br />{d}</span>
-          ))}
-        </div>
-      </section>
+        <Box aria-hidden="true" sx={{ ...entra(0.2), position: 'relative', width: { xs: 56, md: 76 }, height: 3, borderRadius: 2, background: '#2CE6B4', mt: { xs: 2.25, md: 3.5 }, boxShadow: '0 0 14px rgba(44,230,180,.7)' }} />
+        <Typography sx={{ ...entra(0.28), position: 'relative', mt: { xs: 1.75, md: 2.75 }, fontSize: { xs: 15, md: 'clamp(16px, 1.45vw, 22px)' }, color: '#C4D8DA', letterSpacing: '.01em' }}>
+          Control. Eficiencia. Tranquilidad.
+        </Typography>
+      </Box>
 
-      <section className="ing-form" style={{ flex: '1 1 420px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '48px 24px', background: '#fff' }}>
-        <form onSubmit={enviar} style={{ width: '100%', maxWidth: 360, display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 6 }}>
-            <h1 style={{ fontSize: 24 }}>Ingresa a tu cuenta</h1>
-            <p className="mu" style={{ fontSize: 14 }}>Verás solo las funciones de tu rol.</p>
-          </div>
+      {/* ───────── FORMULARIO ───────── */}
+      <Box
+        component="section"
+        sx={{
+          position: 'relative', overflow: 'hidden',
+          mt: { xs: '-34px', md: 0 },
+          borderRadius: { xs: '36px 36px 0 0', md: 0 },
+          borderTopLeftRadius: { md: '7.5vw 50%' },
+          borderBottomLeftRadius: { md: '7.5vw 50%' },
+          background: 'linear-gradient(160deg, #F7FBFA 0%, #FFFFFF 55%, #EEF7F4 100%)',
+          display: 'grid', placeItems: { xs: 'start center', md: 'center' },
+          px: { xs: 2.5, md: 6 }, pt: { xs: 3.5, md: 6 }, pb: { xs: 4, md: 6 },
+          '&::before': { content: '""', position: 'absolute', top: '-12%', right: '-14%', width: '46%', aspectRatio: '1', borderRadius: '50%', background: 'radial-gradient(circle, rgba(167,235,214,.55), transparent 68%)' },
+          '&::after': { content: '""', position: 'absolute', bottom: '-16%', right: '-10%', width: '42%', aspectRatio: '1', borderRadius: '50%', background: 'radial-gradient(circle, rgba(190,228,255,.45), transparent 68%)' },
+        }}
+      >
+        <Box
+          key={sacude}
+          component="form"
+          onSubmit={enviar}
+          noValidate
+          sx={{
+            position: 'relative', zIndex: 1, width: '100%', maxWidth: 440,
+            background: { xs: 'transparent', md: '#fff' },
+            borderRadius: '34px',
+            p: { xs: 0.5, md: 4.5 },
+            boxShadow: { xs: 'none', md: '0 34px 70px -30px rgba(7,59,52,.38), 0 0 0 1px rgba(7,59,52,.04)' },
+            animation: error && sacude ? `${sacudir} .45s ease` : `${subir} .7s cubic-bezier(.2,.8,.2,1) .1s both`,
+          }}
+        >
+          <Typography component="h2" sx={{ ...entra(0.16), fontSize: { xs: 30, md: 38 }, fontWeight: 800, letterSpacing: '-.045em', color: '#0A2A30', lineHeight: 1.1 }}>
+            Inicia sesión
+          </Typography>
+          <Typography sx={{ ...entra(0.2), mt: 1, fontSize: { xs: 15, md: 16.5 }, color: '#566C71' }}>
+            Accede a tu cuenta de FarmaControl
+          </Typography>
 
-          <label className="fl">
-            Usuario
-            <input type="text" value={usuario} autoComplete="username" autoFocus onChange={(e) => setUsuario(e.target.value)} />
-          </label>
+          <Stack spacing={{ xs: 1.5, md: 2 }} sx={{ mt: { xs: 3, md: 3.75 } }}>
+            <TextField
+              placeholder="Usuario o correo electrónico"
+              value={usuario}
+              onChange={(e) => setUsuario(e.target.value)}
+              autoComplete="username"
+              autoFocus={esDesktop}
+              fullWidth
+              sx={{ ...campo, ...entra(0.28) }}
+              slotProps={{
+                htmlInput: { 'aria-label': 'Usuario o correo electrónico', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false },
+                input: { startAdornment: <InputAdornment position="start" sx={{ ml: 1.25 }}><PersonOutline sx={{ color: '#0A2A30' }} /></InputAdornment> },
+              }}
+            />
+            <TextField
+              placeholder="Contraseña"
+              type={verClave ? 'text' : 'password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              onKeyDown={teclas}
+              onKeyUp={teclas}
+              onBlur={() => setMayus(false)}
+              autoComplete="current-password"
+              inputRef={claveRef}
+              fullWidth
+              sx={{ ...campo, ...entra(0.34) }}
+              slotProps={{
+                htmlInput: { 'aria-label': 'Contraseña', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false },
+                input: {
+                  startAdornment: <InputAdornment position="start" sx={{ ml: 1.25 }}><LockOutlined sx={{ color: '#0A2A30' }} /></InputAdornment>,
+                  endAdornment: (
+                    <InputAdornment position="end" sx={{ mr: 0.5 }}>
+                      <IconButton
+                        aria-label={verClave ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                        aria-pressed={verClave}
+                        onClick={() => setVerClave((v) => !v)}
+                        onMouseDown={(e) => e.preventDefault()}
+                        sx={{ color: '#0A2A30' }}
+                      >
+                        {verClave ? <VisibilityOutlined /> : <VisibilityOffOutlined />}
+                      </IconButton>
+                    </InputAdornment>
+                  ),
+                },
+              }}
+            />
+          </Stack>
 
-          <label className="fl">
-            <span style={{ display: 'flex', justifyContent: 'space-between' }}>
-              Contraseña
-              <span className="mu" style={{ fontWeight: 400 }}>El administrador la restablece</span>
-            </span>
-            <span className="clave">
-              <input
-                type={verClave ? 'text' : 'password'}
-                value={password}
-                autoComplete="current-password"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-              <button
-                type="button"
-                className="ojo"
-                aria-label={verClave ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                aria-pressed={verClave}
-                onClick={() => setVerClave((v) => !v)}
-              >
-                {verClave ? <IcOjoTachado size={19} /> : <IcOjo size={19} />}
-              </button>
-            </span>
-          </label>
+          <Collapse in={mayus}>
+            <Typography sx={{ mt: 1, ml: 2, fontSize: 13, color: '#B8761A' }}>Bloq Mayús está activado</Typography>
+          </Collapse>
+          <Collapse in={!!error}>
+            <Alert severity="error" variant="outlined" sx={{ mt: 1.5, borderRadius: '18px', alignItems: 'center' }}>{error}</Alert>
+          </Collapse>
 
-          {error && (
-            <div role="alert" className="msg ba">
-              <IcAlerta size={18} />
-              <span>{error}</span>
-            </div>
+          <Stack direction="row" sx={{ ...entra(0.4), mt: 1.25, alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+            <FormControlLabel
+              sx={{ m: 0, '& .MuiCheckbox-root': { p: 0.75, mr: 0.5, color: '#7C8F93', '&.Mui-checked': { color: '#0E8F70' } } }}
+              control={<Checkbox checked={recordar} onChange={(e) => setRecordar(e.target.checked)} />}
+              label={<Typography sx={{ fontSize: { xs: 13.5, md: 14 }, fontWeight: 500, color: '#0A2A30', whiteSpace: 'nowrap' }}>Mantener sesión iniciada</Typography>}
+            />
+            <Link component="button" type="button" underline="hover" onClick={() => setAyuda((v) => !v)} sx={{ fontSize: { xs: 13, md: 13.5 }, fontWeight: 500, color: '#0E8F70', textAlign: 'right', lineHeight: 1.25 }}>
+              ¿Olvidaste tu contraseña?
+            </Link>
+          </Stack>
+          <Collapse in={ayuda}>
+            <Alert severity="info" variant="outlined" sx={{ mt: 1, borderRadius: '18px' }}>
+              Pídele al administrador que restablezca tu contraseña.
+            </Alert>
+          </Collapse>
+          {recordar && (
+            <Typography sx={{ mt: 0.25, ml: 4.25, fontSize: 12, color: '#7A9094', lineHeight: 1.4 }}>
+              7 días. Úsalo solo en el celular o computador de la droguería.
+            </Typography>
           )}
 
-          <label className="recordar">
-            <input type="checkbox" checked={recordar} onChange={(e) => setRecordar(e.target.checked)} />
-            <span>
-              Mantener la sesión abierta en este equipo
-              <small>7 días. Úsalo solo en el celular o computador de la droguería.</small>
-            </span>
-          </label>
+          <Button
+            type="submit"
+            variant="contained"
+            fullWidth
+            disabled={cargando}
+            endIcon={cargando ? undefined : <ArrowForwardRounded />}
+            sx={{
+              ...entra(0.46),
+              mt: 2.5, height: 58, borderRadius: 999, fontSize: 17, fontWeight: 700, textTransform: 'none',
+              position: 'relative', overflow: 'hidden',
+              background: 'linear-gradient(135deg, #0E8F70 0%, #0A6E5A 60%, #08574A 100%)',
+              boxShadow: '0 16px 30px -14px rgba(8,87,74,.8)',
+              transition: 'transform .2s, box-shadow .2s',
+              '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 20px 34px -14px rgba(8,87,74,.9)' },
+              '&:active': { transform: 'scale(.99)' },
+              '&::after': { content: '""', position: 'absolute', top: 0, bottom: 0, width: '34%', background: 'linear-gradient(90deg, transparent, rgba(255,255,255,.3), transparent)', transform: 'translateX(-120%) skewX(-18deg)' },
+              '&:hover::after': { animation: `${brillo} .9s ease` },
+              '&.Mui-disabled': { color: '#fff', background: 'linear-gradient(135deg, #5DBBA2, #4A9C86)' },
+            }}
+          >
+            {cargando ? <CircularProgress size={24} thickness={5} sx={{ color: '#fff' }} aria-label="Ingresando" /> : 'Ingresar'}
+          </Button>
 
-          <button type="submit" className="b p lg" style={{ width: '100%', marginTop: 4 }} disabled={cargando}>
-            {cargando ? 'Ingresando…' : 'Ingresar'}
-          </button>
+          <Divider sx={{ ...entra(0.52), my: 2, fontSize: 13, color: '#566C71' }}>o</Divider>
 
-          <div className="otros" aria-label="Otras formas de ingresar">
-            <div className="otros-sep"><span>o ingresa con tu correo corporativo</span></div>
-            <button type="button" className="otro" disabled aria-disabled="true">
-              <LogoGoogle /> Continuar con Google <small>Próximamente</small>
-            </button>
-            <button type="button" className="otro" disabled aria-disabled="true">
-              <LogoMicrosoft /> Continuar con Microsoft <small>Próximamente</small>
-            </button>
-          </div>
-
-          <p className="mu" style={{ fontSize: 12.5, textAlign: 'center' }}>Droguería San Rafael · FarmaControl</p>
-          <p className="mu" style={{ fontSize: 12, textAlign: 'center', marginTop: -10 }}>
-            Demo: <b>apineda</b> · <b>cfonseca</b> · <b>arueda</b> — la contraseña está en el README.
-          </p>
-        </form>
-      </section>
-    </div>
+          <Button
+            variant="outlined"
+            fullWidth
+            disabled
+            startIcon={<LogoGoogle />}
+            sx={{
+              ...entra(0.58),
+              height: 54, borderRadius: 999, textTransform: 'none', fontSize: { xs: 14.5, md: 15.5 }, fontWeight: 600, whiteSpace: 'nowrap', px: 1.5,
+              borderColor: '#B9C5C7', borderWidth: 1.5,
+              '&.Mui-disabled': { color: '#0A2A30', borderColor: '#C9D4D5', borderWidth: 1.5, background: '#fff' },
+              '&.Mui-disabled .MuiButton-startIcon': { opacity: 0.8 },
+            }}
+          >
+            Continuar con Google
+            <Chip label="Próximamente" size="small" sx={{ ml: 1, height: 20, fontSize: 10.5, fontWeight: 700, background: '#EAF3F0', color: '#1E5A4A' }} />
+          </Button>
+        </Box>
+      </Box>
+    </Box>
   )
 }
 
@@ -161,15 +286,6 @@ function LogoGoogle() {
       <path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.3 5.7c4.3-4 6.8-9.9 6.8-17.2z" />
       <path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z" />
       <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.3-5.7c-2 1.4-4.6 2.3-8.6 2.3-6.3 0-11.6-4-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z" />
-    </svg>
-  )
-}
-
-function LogoMicrosoft() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 23 23" aria-hidden="true">
-      <path fill="#F25022" d="M1 1h10v10H1z" /><path fill="#7FBA00" d="M12 1h10v10H12z" />
-      <path fill="#00A4EF" d="M1 12h10v10H1z" /><path fill="#FFB900" d="M12 12h10v10H12z" />
     </svg>
   )
 }
