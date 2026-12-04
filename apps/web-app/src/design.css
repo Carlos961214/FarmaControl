@@ -514,3 +514,15 @@ main{max-width:none}
 .recordar { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; cursor: pointer; }
 .recordar input { width: 20px; height: 20px; margin-top: 1px; accent-color: var(--pr); flex: none; }
 .recordar small { display: block; color: var(--mu); font-size: 12.5px; margin-top: 2px; }
+
+/* Ingreso: ver contraseña y otras formas de ingresar (próximamente) */
+.clave{position:relative;display:block}
+.clave input{padding-right:44px}
+.clave .ojo{position:absolute;right:2px;top:0;height:100%;width:42px;display:grid;place-items:center;border:0;background:none;color:var(--mu);cursor:pointer;border-radius:6px}
+.clave .ojo:hover{color:var(--tx)}
+.clave .ojo:focus-visible{outline:2px solid var(--pr);outline-offset:-2px}
+.otros{display:flex;flex-direction:column;gap:10px;margin-top:2px}
+.otros-sep{display:flex;align-items:center;gap:10px;color:var(--mu);font-size:12px}
+.otros-sep::before,.otros-sep::after{content:"";flex:1;height:1px;background:var(--bd)}
+.otro{display:flex;align-items:center;justify-content:center;gap:10px;height:44px;border:1px solid var(--bd);border-radius:8px;background:#fff;font:500 14px 'Geist',sans-serif;color:var(--tx);opacity:.6;cursor:not-allowed;position:relative}
+.otro small{font-size:11px;font-weight:600;color:var(--wa);background:var(--wab);border:1px solid var(--wal);border-radius:999px;padding:1px 8px}
