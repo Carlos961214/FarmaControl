@@ -515,3 +515,21 @@ main{max-width:none}
 .recordar{display:flex;gap:10px;align-items:flex-start;font-size:14px;cursor:pointer}
 .recordar input{width:20px;height:20px;margin-top:1px;accent-color:var(--pr);flex:none}
 .recordar small{display:block;color:var(--mu);font-size:12.5px;margin-top:2px}
+
+/* Menú lateral por bloques plegables */
+.rail .gr{margin-top:6px}
+.rail .gh{position:relative;display:flex;align-items:center;gap:12px;width:calc(100% - 16px);height:34px;margin:0 8px;padding:0 8px 0 10px;border:0;border-radius:6px;background:transparent;color:#6F9497;font-family:inherit;font-size:11.5px;font-weight:600;letter-spacing:0;white-space:nowrap;cursor:pointer;text-align:left}
+.rail .gh:hover{color:#B5D2D3;background:rgba(255,255,255,.04)}
+.rail .gh .gi{flex:none;display:grid;place-items:center;width:20px;height:20px;color:#7FD6B8}.rail .gh .gi svg{width:18px;height:18px}.rail .gh:hover .gi{color:#B8F0DD}
+.rail .gh .gt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rail .gh .chev{display:grid;place-items:center;transition:opacity .12s,transform .2s}
+.rail .gh[aria-expanded="false"] .chev{transform:rotate(-90deg)}
+.rail .gh .gp{position:absolute;left:28px;top:6px;width:6px;height:6px;border-radius:50%;background:#FF6B6B;box-shadow:0 0 0 2px #14323A;transition:opacity .12s}
+.rail nav:hover .gh .gp{opacity:0}
+.rail .gb{display:grid;grid-template-rows:0fr;transition:grid-template-rows .22s cubic-bezier(.2,.8,.2,1)}
+.rail .gb.open{grid-template-rows:1fr}
+.rail .gb>div{min-height:0;overflow:hidden;transition:visibility .22s}
+.rail .gb:not(.open)>div{visibility:hidden}
+@media (prefers-reduced-motion:reduce){.rail .gb,.rail .gh .chev{transition:none}}
+
+.rail nav:hover{width:268px}
