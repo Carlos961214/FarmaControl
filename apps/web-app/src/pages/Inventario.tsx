@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import FotoProducto from '../components/FotoProducto'
+import { infoFoto } from '../components/fotoInfo'
 import * as api from '../api/store'
 import type { Lote, Producto } from '../api/types'
 import { DiasChip, EstadoLoteTag, Panel, Tag, Tile, Vacio, Vence } from '../components/ui'
@@ -197,7 +198,7 @@ export default function Inventario() {
                     <td>
                       <div className="pc">
                         {p.imagenUrl
-                          ? <FotoProducto src={p.imagenUrl} nombre={p.nombreComercial} />
+                          ? <FotoProducto src={p.imagenUrl} nombre={p.nombreComercial} info={infoFoto(p)} />
                           : <Tile texto={p.nombreComercial} />}
                         <div>
                           <b>{p.nombreComercial}</b>
@@ -372,7 +373,7 @@ function Kardex({ producto, cerrar }: { producto: Producto; cerrar: () => void }
           <section className="m-card m-ficha">
             <div className="m-row">
               {producto.imagenUrl
-                ? <FotoProducto src={producto.imagenUrl} nombre={producto.nombreComercial} size={52} />
+                ? <FotoProducto src={producto.imagenUrl} nombre={producto.nombreComercial} size={52} info={infoFoto(producto)} />
                 : <Tile texto={producto.nombreComercial} />}
               <div className="m-row-tx">
                 <b className="m-ficha-n">{producto.nombreComercial}</b>
@@ -484,7 +485,7 @@ function Kardex({ producto, cerrar }: { producto: Producto; cerrar: () => void }
       >
         <div className="dh">
           {producto.imagenUrl
-            ? <FotoProducto src={producto.imagenUrl} nombre={producto.nombreComercial} size={56} />
+            ? <FotoProducto src={producto.imagenUrl} nombre={producto.nombreComercial} size={56} info={infoFoto(producto)} />
             : <Tile texto={producto.nombreComercial} />}
           <div style={{ flex: '1 1 360px', minWidth: 0 }}>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
