@@ -2,17 +2,21 @@ import type { ReactNode } from 'react'
 import {
   IcAjustes, IcCaja, IcCatalogo, IcCuarentena, IcDataMatrix, IcEscanear, IcHistorial, IcInicio, IcInventario, IcLibro, IcTermometro, IcUsuarios,
 } from '../components/iconos'
+import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined'
+import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined'
+import VerifiedUserOutlined from '@mui/icons-material/VerifiedUserOutlined'
+import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined'
 import type { Rol } from '../api/types'
 
 export type GrupoId = 'inicio' | 'operacion' | 'inventario' | 'normativa' | 'administracion'
 
 /** Bloques del menú lateral: cada uno se puede abrir y cerrar. «inicio» va suelto, sin encabezado. */
-export const grupos: { id: GrupoId; etiqueta: string }[] = [
+export const grupos: { id: GrupoId; etiqueta: string; icono?: ReactNode }[] = [
   { id: 'inicio', etiqueta: 'Inicio' },
-  { id: 'operacion', etiqueta: 'Ventas e ingresos' },
-  { id: 'inventario', etiqueta: 'Inventario' },
-  { id: 'normativa', etiqueta: 'Documentación reglamentaria' },
-  { id: 'administracion', etiqueta: 'Administración' },
+  { id: 'operacion', etiqueta: 'Ventas e ingresos', icono: <StorefrontOutlined /> },
+  { id: 'inventario', etiqueta: 'Inventario', icono: <Inventory2Outlined /> },
+  { id: 'normativa', etiqueta: 'Documentación reglamentaria', icono: <VerifiedUserOutlined /> },
+  { id: 'administracion', etiqueta: 'Administración', icono: <AdminPanelSettingsOutlined /> },
 ]
 
 export interface ItemNav {
@@ -28,6 +32,7 @@ export interface ItemNav {
   contador?: 'cuarentena' | 'faltantes'
 }
 
+export const iconoGrupo = (id: GrupoId) => grupos.find((g) => g.id === id)?.icono
 export const etiquetaGrupo = (id: GrupoId) => grupos.find((g) => g.id === id)?.etiqueta ?? ''
 
 const todos: Rol[] = ['auxiliar', 'regente', 'administrador']
