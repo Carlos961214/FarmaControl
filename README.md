@@ -84,6 +84,32 @@ hasura metadata apply
 
 Las migraciones son aditivas: se pueden aplicar antes de publicar el código nuevo.
 
+## Interfaz
+
+- **Aplicación instalable (PWA)**: pensada primero para el celular, con barra inferior y la sección «Más»;
+  en computador usa un menú lateral.
+- **Inicio de sesión**: pantalla con animación de entrada (se apaga si el equipo tiene activada la opción
+  de reducir movimiento), ojito para ver la contraseña, «Mantener sesión iniciada» y animación de
+  bienvenida al entrar. Los botones de Google y Microsoft aparecen como *Próximamente*.
+- **Menú lateral por bloques** (se abren y se cierran; recuerda lo que dejaste abierto): *Ventas e ingresos*
+  (Vender, Registrar entrada), *Inventario* (Inventario, Historial, Cuarentena, Ajustes y conteo),
+  *Documentación reglamentaria* (Control especial, Temperatura y humedad) y *Administración* (Catálogo,
+  Usuarios y ajustes). Cada persona ve solo lo que su rol permite.
+- **Foto del producto**: al tocar la miniatura sube una hoja inferior con la foto y los datos clave
+  (laboratorio, EAN, registro INVIMA); desde ahí se abre a pantalla completa con zoom.
+
+## Lectura con cámara
+
+- **Vender**: escáner de código de barras con la cámara y despacho siempre por FEFO (primero vence,
+  primero sale).
+- **Registrar entrada**: lectura de lote y fecha de vencimiento con la cámara o por voz, y análisis de
+  la caja (nombre, principio activo, registro INVIMA, EAN) con Gemini. El servidor valida lo que devuelve
+  el modelo y limita el uso de forma compartida entre instancias.
+- Variables opcionales del core-service: `GEMINI_API_KEY`, `GEMINI_MODEL` (análisis de la caja),
+  `GEMINI_MODEL_LOTE` (lectura de lote; un modelo ligero como `gemini-2.5-flash-lite` responde más rápido),
+  `GEMINI_TIMEOUT_MS` y `GEMINI_THINKING_BUDGET`. Tras cambiar una variable en Vercel hay que volver a
+  desplegar para que se aplique.
+
 ## Funciones regulatorias
 
 - **Fórmula médica**: en el catálogo cada producto puede marcarse como *venta bajo fórmula* o *control

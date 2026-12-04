@@ -7,7 +7,7 @@ export default function Arcos() {
   return (
     <Box aria-hidden="true" sx={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
       <Box sx={{ position: 'absolute', inset: 0, background: 'radial-gradient(900px 520px at 8% 0%, rgba(20,170,130,.38), transparent 62%), radial-gradient(700px 480px at 70% 108%, rgba(20,170,130,.34), transparent 64%)' }} />
-      <Box component="svg" width="100%" height="100%" viewBox="0 0 1000 800" preserveAspectRatio="xMidYMid slice" sx={{ position: 'absolute', inset: 0, '& path': { strokeDasharray: 1, animation: `${dibujar} 2.2s cubic-bezier(.22,1,.36,1) .25s both` } }}>
+      <Box component="svg" width="100%" height="100%" viewBox="0 0 1000 800" preserveAspectRatio="xMidYMid slice" sx={{ position: 'absolute', inset: 0, '& path': { strokeDasharray: 1, animation: `${dibujar} 1.4s cubic-bezier(.22,1,.36,1) .1s both` } }}>
         <defs>
           <linearGradient id="ar-a" x1="0" y1="1" x2="1" y2="0">
             <stop offset="0" stopColor="#3DEBB0" stopOpacity="0" />
