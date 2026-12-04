@@ -114,17 +114,17 @@ export default function Ingreso() {
         <Stack direction="row" sx={{ position: 'relative', alignItems: 'center', gap: { xs: 1.75, md: 3 } }}>
           <Box
             sx={{
-              flex: 'none', height: { xs: 54, md: 104 }, width: { xs: 43, md: 83 },
-              '& path': { transformBox: 'fill-box', transformOrigin: 'center' },
-              '& path:nth-of-type(1)': { animation: `${logoA} .9s ${curvaSuave} .1s both` },
-              '& path:nth-of-type(2)': { animation: `${logoB} .9s ${curvaSuave} .45s both` },
+              flex: 'none', height: { xs: 52, md: 92 }, width: { xs: 52, md: 92 },
+              '& path, & .pix': { transformBox: 'fill-box', transformOrigin: 'center' },
+              '& path': { animation: `${logoA} .9s ${curvaSuave} .1s both` },
+              '& .pix': { animation: `${logoB} .7s ${curvaSuave} .55s both` },
             }}
           >
             <LogoF />
           </Box>
           <Box aria-hidden="true" sx={{ width: '1px', alignSelf: 'stretch', my: { xs: 0.5, md: 1 }, background: 'linear-gradient(transparent, rgba(255,255,255,.4), transparent)', transformOrigin: 'center', animation: `${creceY} .7s ${curvaSuave} .6s both` }} />
           <Typography sx={{ fontSize: { xs: 29, md: 'clamp(38px, 3.9vw, 62px)' }, fontWeight: 700, letterSpacing: '-.04em', lineHeight: 1, animation: `${revelar} .9s ${curvaSuave} .7s both` }}>
-            Farma<Box component="span" sx={{ color: '#2CE6B4', textShadow: '0 0 24px rgba(44,230,180,.45)' }}>Control</Box>
+            Farma<Box component="span" sx={{ color: '#2CE6B4' }}>Control</Box>
           </Typography>
         </Stack>
 
