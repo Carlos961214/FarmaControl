@@ -40,7 +40,12 @@ const campo = {
     '&.Mui-focused': { boxShadow: '0 0 0 4px rgba(30,156,122,.16)' },
     '&.Mui-focused fieldset': { borderColor: '#13A07C', borderWidth: 1.5 },
   },
-  '& .MuiInputBase-input': { py: { xs: 1.75, md: 2 }, fontSize: 16, '&::placeholder': { color: '#6B7F84', opacity: 1 } },
+  '& .MuiInputBase-input': {
+    py: { xs: 1.75, md: 2 }, pl: 1.5, pr: 1.5, fontSize: 16, borderRadius: 999,
+    '&::placeholder': { color: '#6B7F84', opacity: 1 },
+    // El autocompletado del navegador pintaba un recuadro azul pegado al texto.
+    '&:-webkit-autofill': { WebkitBoxShadow: '0 0 0 100px #fff inset', WebkitTextFillColor: '#0A2A30', caretColor: '#0A2A30', borderRadius: 999 },
+  },
 }
 
 export default function Ingreso() {
