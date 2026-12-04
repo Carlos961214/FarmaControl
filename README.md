@@ -71,3 +71,37 @@ npm run dev:web    # http://localhost:5173
 ```
 
 La app sigue el flujo `web-app → core-service → Hasura → Neon`. Si la conexión está lista, inicia sesión con uno de los usuarios semilla; las pantallas cargarán los datos desde la base de datos.
+
+## Actualizar una instalación existente
+
+Cada cambio de base de datos viene como una migración nueva en `infra/hasura/migrations`. Antes de
+desplegar una versión nueva, aplica desde `infra/hasura` (contra la instancia de producción):
+
+```powershell
+hasura migrate apply --database-name default
+hasura metadata apply
+```
+
+Las migraciones son aditivas: se pueden aplicar antes de publicar el código nuevo.
+
+## Funciones regulatorias
+
+- **Fórmula médica**: en el catálogo cada producto puede marcarse como *venta bajo fórmula* o *control
+  especial*. Al vender, la venta bajo fórmula pide confirmar que se vio la fórmula; el control especial
+  exige número y fecha de la fórmula, paciente con documento, médico y registro profesional. El servidor
+  lo valida: no se puede cobrar sin esos datos.
+- **Control especial** (regente y administrador): libro oficial por medicamento con saldo anterior, cada
+  entrada y dispensación con su fórmula, y saldo; informe mensual (saldo anterior, entradas, salidas, saldo
+  final, fórmulas). Se descarga en CSV o se imprime.
+- **Temperatura y humedad**: registro de mañana y tarde del área de almacenamiento y de la nevera, con
+  rangos configurables en *Usuarios y ajustes*. Fuera de rango exige acción correctiva y avisa al regente y
+  al administrador. Inicio recuerda las lecturas pendientes del día.
+
+## Operación
+
+- **Sesión**: «Mantener la sesión abierta en este equipo» deja la sesión 7 días (si no, 8 horas y se
+  cierra con la pestaña). Desactivar a un usuario o cambiarle el rol cierra sus sesiones en menos de un minuto.
+- **Respaldos**: copia diaria verificada y cifrada con GitHub Actions; ver `infra/respaldo/README.md`
+  para configurar los secretos y restaurar.
+- **Datos**: la app descarga solo lo reciente y luego únicamente los cambios; el historial y el kardex
+  completos se consultan paginados en el servidor, así que la app no se vuelve lenta con los años.

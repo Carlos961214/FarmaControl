@@ -1,4 +1,4 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { Roles } from '../auth/auth.guards';
 import { UsuarioActual } from '../auth/usuario-actual.decorator';
 import type { SesionJwt } from '../auth/auth.guards';
@@ -8,10 +8,13 @@ import { DatosService } from '../domain/datos.service';
 export class SyncController {
   constructor(private readonly datos: DatosService) {}
 
-  /** Foto completa de la base para que la web-app pinte sus pantallas. */
+  /**
+   * Datos para que la web-app pinte sus pantallas. Sin `desde`, carga completa;
+   * con `desde` (el `cursor` de la respuesta anterior), solo lo que cambió.
+   */
   @Get()
   @Roles('auxiliar', 'regente', 'administrador')
-  snapshot(@UsuarioActual() sesion: SesionJwt) {
-    return this.datos.snapshot(sesion);
+  snapshot(@UsuarioActual() sesion: SesionJwt, @Query('desde') desde?: string) {
+    return this.datos.snapshot(sesion, desde);
   }
 }

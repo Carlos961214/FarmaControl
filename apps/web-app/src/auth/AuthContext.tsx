@@ -1,10 +1,11 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Usuario } from '../api/types'
 import * as api from '../api/store'
+import { almacenSesion } from '../api/client'
 
 interface AuthValue {
   usuario: Usuario | null
-  ingresar: (usuario: string, password: string) => Promise<Usuario>
+  ingresar: (usuario: string, password: string, recordar?: boolean) => Promise<Usuario>
   salir: () => void
 }
 
@@ -13,7 +14,7 @@ const CLAVE = 'farmacontrol.sesion'
 
 function leerSesion(): Usuario | null {
   try {
-    const s = sessionStorage.getItem(CLAVE)
+    const s = almacenSesion()?.getItem(CLAVE)
     return s ? (JSON.parse(s) as Usuario) : null
   } catch {
     return null
@@ -22,8 +23,9 @@ function leerSesion(): Usuario | null {
 
 function guardarSesion(usuario: Usuario | null) {
   try {
-    if (usuario) sessionStorage.setItem(CLAVE, JSON.stringify(usuario))
-    else sessionStorage.removeItem(CLAVE)
+    localStorage.removeItem(CLAVE)
+    sessionStorage.removeItem(CLAVE)
+    if (usuario) almacenSesion()?.setItem(CLAVE, JSON.stringify(usuario))
   } catch {
     // sin almacenamiento: la sesión dura mientras la pestaña esté abierta
   }
@@ -57,8 +59,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('farmacontrol:sesion-expirada', expirada)
   }, [])
 
-  const ingresar = async (u: string, p: string) => {
-    const user = await api.login(u, p)
+  const ingresar = async (u: string, p: string, recordar = false) => {
+    const user = await api.login(u, p, recordar)
     setUsuario(user)
     guardarSesion(user)
     return user

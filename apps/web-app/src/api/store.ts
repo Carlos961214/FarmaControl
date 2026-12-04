@@ -1,12 +1,13 @@
 // Caché local hidratada desde el core-service. Las pantallas leen de aquí de
-// forma síncrona y las mutaciones van al API; después de cada cambio se vuelve
-// a pedir la foto completa para mantener todo cuadrado.
+// forma síncrona y las mutaciones van al API. La primera carga trae lo vigente y lo
+// reciente; después solo se piden los cambios (cursor), así el volumen no crece con
+// los años de historia. El historial completo se consulta paginado al servidor.
 import { useSyncExternalStore } from 'react'
 import { borrarToken, guardarToken, hayToken, http } from './client'
 import {
   ApiError, type Configuracion, type Devolucion, type Faltante, type Incidente, type ItemCatalogo, type LecturaLote, type Lote,
   type MedioPago, type MotivoAjuste, type MotivoApagado, type Movimiento, type Notificacion, type Producto, type Rol,
-  type   Stock, type TipoMovimiento, type UnidadContenido, type Usuario, type Venta, type DatosProductoAnalizado,
+  type Stock, type TipoMovimiento, type AreaAmbiental, type LibroControl, type RegistroAmbiental, type UnidadContenido, type Usuario, type Venta, type DatosProductoAnalizado,
 } from './types'
 import { diasRestantes, hoyISO, signo, sumarDias } from '../utils/formato'
 
@@ -26,6 +27,8 @@ export interface Db {
 }
 
 interface Snapshot {
+  completo?: boolean
+  cursor?: string
   usuarios: Usuario[]
   formas: ItemCatalogo[]
   presentaciones: ItemCatalogo[]
@@ -47,6 +50,13 @@ const CONFIG_BASE: Configuracion = {
   diasPlazoSeparacion: 1,
   diasEscalarAdmin: 15,
   stockMinimoDefecto: 10,
+  tempAmbienteMin: 15,
+  tempAmbienteMax: 30,
+  humedadMin: 35,
+  humedadMax: 70,
+  usaNevera: true,
+  tempNeveraMin: 2,
+  tempNeveraMax: 8,
 }
 
 const vacio = (): Db => ({
@@ -84,41 +94,102 @@ export function useDb(): Db {
   return db
 }
 
+const normalizarProducto = (p: Snapshot['productos'][number]): Producto => ({
+  ...p,
+  formaId: p.formaId ?? p.formaFarmaceuticaId ?? '',
+  requiereFormula: p.requiereFormula ?? false,
+  controlEspecial: p.controlEspecial ?? false,
+})
+
+/** Reemplaza por id lo que llegó y agrega lo nuevo. */
+function unir<T extends { id: string }>(actual: T[], nuevos: T[] | undefined): T[] {
+  if (!nuevos?.length) return actual
+  const porId = new Map(actual.map((x) => [x.id, x]))
+  for (const n of nuevos) porId.set(n.id, n)
+  return [...porId.values()]
+}
+
+/** Lo reciente basta para las pantallas; lo anterior se consulta paginado. */
+const MAX_MOVIMIENTOS = 3000
+const MAX_VENTAS = 1000
+
 function aplicar(s: Snapshot) {
-  db = {
-    usuarios: s.usuarios ?? [],
-    formas: s.formas ?? [],
-    presentaciones: s.presentaciones ?? [],
-    productos: (s.productos ?? []).map((p) => ({
-      ...p,
-      formaId: p.formaId ?? p.formaFarmaceuticaId ?? '',
-    })),
-    lotes: s.lotes ?? [],
-    movimientos: s.movimientos ?? [],
-    ventas: s.ventas ?? [],
-    devoluciones: s.devoluciones ?? [],
-    faltantes: s.faltantes ?? [],
-    incidentes: s.incidentes ?? [],
-    notificaciones: s.notificaciones ?? [],
-    configuracion: s.configuracion ?? { ...CONFIG_BASE },
+  if (s.completo === false) {
+    const movimientos = unir(db.movimientos, s.movimientos)
+      .sort((a, b) => b.fecha.localeCompare(a.fecha))
+      .slice(0, MAX_MOVIMIENTOS)
+    const ventas = unir(db.ventas, s.ventas)
+      .sort((a, b) => b.numero - a.numero)
+      .slice(0, MAX_VENTAS)
+    db = {
+      usuarios: unir(db.usuarios, s.usuarios),
+      formas: s.formas ?? db.formas,
+      presentaciones: s.presentaciones ?? db.presentaciones,
+      productos: unir(db.productos, (s.productos ?? []).map(normalizarProducto)),
+      lotes: unir(db.lotes, s.lotes),
+      movimientos,
+      ventas,
+      devoluciones: unir(db.devoluciones, s.devoluciones),
+      faltantes: unir(db.faltantes, s.faltantes),
+      incidentes: unir(db.incidentes, s.incidentes),
+      notificaciones: s.notificaciones ?? db.notificaciones,
+      configuracion: s.configuracion ?? db.configuracion,
+    }
+  } else {
+    db = {
+      usuarios: s.usuarios ?? [],
+      formas: s.formas ?? [],
+      presentaciones: s.presentaciones ?? [],
+      productos: (s.productos ?? []).map(normalizarProducto),
+      lotes: s.lotes ?? [],
+      movimientos: s.movimientos ?? [],
+      ventas: s.ventas ?? [],
+      devoluciones: s.devoluciones ?? [],
+      faltantes: s.faltantes ?? [],
+      incidentes: s.incidentes ?? [],
+      notificaciones: s.notificaciones ?? [],
+      configuracion: { ...CONFIG_BASE, ...s.configuracion },
+    }
   }
+  cursor = s.cursor ?? null
   cambio()
 }
 
 let recargaEnCurso: Promise<void> | null = null
+let cursor: string | null = null
 
-/** Vuelve a pedir la foto completa al core-service. */
-export function recargar(): Promise<void> {
+/**
+ * Trae del core-service lo que cambió desde la última consulta (o todo, la primera
+ * vez o con `completa`).
+ */
+export function recargar(completa = false): Promise<void> {
   if (!hayToken()) return Promise.resolve()
   if (!recargaEnCurso) {
+    const ruta = !completa && cursor ? `/sync?desde=${encodeURIComponent(cursor)}` : '/sync'
     recargaEnCurso = http
-      .get<Snapshot>('/sync')
+      .get<Snapshot>(ruta)
       .then(aplicar)
       .finally(() => {
         recargaEnCurso = null
       })
   }
   return recargaEnCurso
+}
+
+/** Mantiene los datos al día entre varios equipos (otra caja, el regente) sin recargar todo. */
+let vigilancia = 0
+function vigilarCambios() {
+  if (vigilancia || typeof window === 'undefined') return
+  const alVolver = () => { if (document.visibilityState === 'visible') void recargar().catch(() => {}) }
+  document.addEventListener('visibilitychange', alVolver)
+  vigilancia = window.setInterval(() => {
+    if (document.visibilityState === 'visible') void recargar().catch(() => {})
+  }, 60_000)
+}
+
+function dejarDeVigilar() {
+  window.clearInterval(vigilancia)
+  vigilancia = 0
 }
 
 const id = () => Math.random().toString(36).slice(2, 10)
@@ -218,14 +289,16 @@ export function notificacionesDe(rol: Rol) {
 
 // ───────────── Autenticación ─────────────
 
-export async function login(nombreUsuario: string, password: string): Promise<Usuario> {
+export async function login(nombreUsuario: string, password: string, recordar = false): Promise<Usuario> {
   const r = await http.post<{ accessToken: string; usuario: Usuario }>('/auth/login', {
     usuario: nombreUsuario.trim().toLowerCase(),
     password,
+    recordar,
   })
-  guardarToken(r.accessToken)
+  guardarToken(r.accessToken, recordar)
   try {
-    await recargar()
+    await recargar(true)
+    vigilarCambios()
   } catch (e) {
     borrarToken()
     throw e
@@ -238,16 +311,20 @@ export async function restaurarSesion(): Promise<Usuario | null> {
   if (!hayToken()) return null
   try {
     const u = await http.get<Usuario>('/auth/me')
-    await recargar()
+    await recargar(true)
+    vigilarCambios()
     return u
-  } catch {
-    cerrarSesion()
+  } catch (e) {
+    // Solo una sesión vencida o revocada la borra; sin conexión se conserva para reintentar
+    if (e instanceof ApiError && e.statusCode === 401) cerrarSesion()
     return null
   }
 }
 
 export function cerrarSesion() {
   borrarToken()
+  dejarDeVigilar()
+  cursor = null
   db = vacio()
   cambio()
 }
@@ -281,8 +358,19 @@ export function escanear(ean: string, cantidadEnCarrito: number): Escaneo {
 }
 
 /** POST /ventas: el core reasigna lotes por FEFO y escribe el kardex. */
-export async function crearVenta(items: { productoId: string; cantidad: number }[], medioPago: MedioPago): Promise<Venta> {
-  const venta = await http.post<Venta>('/ventas', { items, medioPago })
+/** Fórmula médica de la venta (ver Vender). */
+export interface FormulaVenta {
+  verificada?: boolean
+  numero?: string
+  fechaFormula?: string
+  pacienteNombre?: string
+  pacienteDocumento?: string
+  medicoNombre?: string
+  medicoRegistro?: string
+}
+
+export async function crearVenta(items: { productoId: string; cantidad: number }[], medioPago: MedioPago, formula?: FormulaVenta): Promise<Venta> {
+  const venta = await http.post<Venta>('/ventas', { items, medioPago, ...(formula ? { formula } : {}) })
   await recargar()
   return venta
 }
@@ -447,6 +535,42 @@ export async function marcarTodasLeidas(rol: Rol, uid: string): Promise<void> {
   cambio()
 }
 
+// ───────────── Historial completo (paginado en el servidor) ─────────────
+
+export interface PaginaHistorial {
+  entradas: number
+  salidas: number
+  ajustes: number
+  devoluciones: number
+  total: number
+  porPagina: number
+  items: Movimiento[]
+}
+
+export function historial(f: {
+  productoId?: string; usuarioId?: string; tipo?: TipoMovimiento | ''; desde: string; hasta: string; pagina: number
+}): Promise<PaginaHistorial> {
+  const q = new URLSearchParams({ desde: f.desde, hasta: f.hasta, pagina: String(f.pagina) })
+  if (f.productoId) q.set('productoId', f.productoId)
+  if (f.usuarioId) q.set('usuarioId', f.usuarioId)
+  if (f.tipo) q.set('tipo', f.tipo)
+  return http.get<PaginaHistorial>(`/movimientos?${q}`)
+}
+
+export interface Kardex {
+  saldoInicial: number
+  entradas: number
+  salidas: number
+  saldoFinal: number
+  movimientos: Movimiento[]
+}
+
+export function kardex(productoId: string, desde: string, hasta: string, loteId?: string | null): Promise<Kardex> {
+  const q = new URLSearchParams({ desde, hasta })
+  if (loteId) q.set('loteId', loteId)
+  return http.get<Kardex>(`/productos/${productoId}/kardex?${q}`)
+}
+
 export const etiquetaMovimiento: Record<TipoMovimiento, string> = {
   entrada: 'Entrada',
   salida: 'Salida',
@@ -465,3 +589,29 @@ export function hoy() {
 // Compatibilidad con utilidades que generaban ids locales.
 void id
 void ahora
+
+// ───────────── Regulatorio ─────────────
+
+export async function registrarAmbiental(d: {
+  area: AreaAmbiental
+  temperatura: number
+  humedad?: number | null
+  accionCorrectiva?: string
+}): Promise<RegistroAmbiental> {
+  const r = await http.post<RegistroAmbiental>('/ambiente', d)
+  // El aviso de fuera de rango llega como notificación
+  if (r.fueraRango) void recargar().catch(() => {})
+  return r
+}
+
+export function registrosAmbientales(desde: string, hasta: string) {
+  return http.get<{ desde: string; hasta: string; registros: RegistroAmbiental[] }>(
+    `/ambiente?desde=${encodeURIComponent(desde)}&hasta=${encodeURIComponent(hasta)}`,
+  )
+}
+
+export function libroControlEspecial(desde: string, hasta: string, productoId?: string) {
+  const q = new URLSearchParams({ desde, hasta })
+  if (productoId) q.set('productoId', productoId)
+  return http.get<{ desde: string; hasta: string; productos: LibroControl[] }>(`/control-especial/libro?${q}`)
+}

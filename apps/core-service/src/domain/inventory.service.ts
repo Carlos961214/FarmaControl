@@ -1,18 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { ApiError } from '../common/api-error';
-import { hoyISO, sumarDias } from '../common/fechas';
+import { inicioDia, sumarDias } from '../common/fechas';
 import {
   configuracionDto,
   loteDto,
   movimientoDto,
   num,
   productoDto,
-  stockDe,
 } from '../common/mappers';
 import type {
   LoteRow,
   MovimientoRow,
-  ProductoRow,
   TipoMovimiento,
 } from '../common/types';
 import { HasuraService } from '../hasura/hasura.service';
@@ -94,8 +92,8 @@ export class InventoryService {
       );
     }
     const ids = loteId
-      ? producto.lotes.filter((l) => l.id === loteId).map((l) => l.id)
-      : producto.lotes.map((l) => l.id);
+      ? (producto.lotes ?? []).filter((l) => l.id === loteId).map((l) => l.id)
+      : (producto.lotes ?? []).map((l) => l.id);
     if (!ids.length) {
       return {
         saldoInicial: 0,
@@ -107,13 +105,18 @@ export class InventoryService {
     }
 
     const [antes, periodo] = await Promise.all([
-      this.hasura.query<{ movimiento: MovimientoRow[] }>(
+      // Solo la suma: no hace falta traer años de movimientos para el saldo inicial
+      this.hasura.query<{
+        movimiento_aggregate: {
+          aggregate: { sum: { cantidad: number | null } };
+        };
+      }>(
         `query Antes($ids: [uuid!]!, $desde: timestamptz!) {
-          movimiento(where: { lote_id: { _in: $ids }, fecha: { _lt: $desde } }) {
-            cantidad
+          movimiento_aggregate(where: { lote_id: { _in: $ids }, fecha: { _lt: $desde } }) {
+            aggregate { sum { cantidad } }
           }
         }`,
-        { ids, desde },
+        { ids, desde: inicioDia(desde) },
       ),
       this.hasura.query<{ movimiento: MovimientoRow[] }>(
         `query Periodo($ids: [uuid!]!, $desde: timestamptz!, $hasta: timestamptz!) {
@@ -122,11 +125,11 @@ export class InventoryService {
             order_by: { fecha: asc }
           ) { ${MOVIMIENTO_FIELDS} }
         }`,
-        { ids, desde, hasta: `${sumarDias(hasta, 1)}T00:00:00` },
+        { ids, desde: inicioDia(desde), hasta: inicioDia(sumarDias(hasta, 1)) },
       ),
     ]);
 
-    const saldoInicial = antes.movimiento.reduce((s, m) => s + m.cantidad, 0);
+    const saldoInicial = num(antes.movimiento_aggregate.aggregate.sum.cantidad);
     const entradas = periodo.movimiento
       .filter((m) => m.cantidad > 0)
       .reduce((s, m) => s + m.cantidad, 0);
@@ -161,8 +164,8 @@ export class InventoryService {
     if (params.tipo) where.tipo = { _eq: params.tipo };
     if (params.desde || params.hasta) {
       const fecha: Record<string, unknown> = {};
-      if (params.desde) fecha._gte = params.desde;
-      if (params.hasta) fecha._lt = `${sumarDias(params.hasta, 1)}T00:00:00`;
+      if (params.desde) fecha._gte = inicioDia(params.desde);
+      if (params.hasta) fecha._lt = inicioDia(sumarDias(params.hasta, 1));
       where.fecha = fecha;
     }
 
@@ -180,6 +183,7 @@ export class InventoryService {
         entradas: { aggregate: { sum: { cantidad: number | null } } };
         salidas: { aggregate: { sum: { cantidad: number | null } } };
         ajustes: { aggregate: { sum: { cantidad: number | null } } };
+        devoluciones: { aggregate: { sum: { cantidad: number | null } } };
       }>(
         `query Totales($where: movimiento_bool_exp!) {
           total: movimiento_aggregate(where: $where) { aggregate { count } }
@@ -192,6 +196,9 @@ export class InventoryService {
           ajustes: movimiento_aggregate(where: { _and: [$where, { tipo: { _eq: "ajuste" } }] }) {
             aggregate { sum { cantidad } }
           }
+          devoluciones: movimiento_aggregate(where: { _and: [$where, { tipo: { _eq: "devolucion" } }] }) {
+            aggregate { sum { cantidad } }
+          }
         }`,
         { where },
       ),
@@ -201,7 +208,9 @@ export class InventoryService {
       entradas: num(agregados.entradas.aggregate.sum.cantidad),
       salidas: num(agregados.salidas.aggregate.sum.cantidad),
       ajustes: num(agregados.ajustes.aggregate.sum.cantidad),
+      devoluciones: num(agregados.devoluciones.aggregate.sum.cantidad),
       total: agregados.total.aggregate.count,
+      porPagina,
       items: items.movimiento.map(movimientoDto),
     };
   }

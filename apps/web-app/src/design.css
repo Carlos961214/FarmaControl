@@ -426,6 +426,11 @@ tr.off td{opacity:.55}
   .MuiDialog-paper{position:static!important;width:100%!important;max-width:none!important;max-height:none!important;margin:0!important;box-shadow:none!important;transform:none!important}
   .MuiDialogTitle-root,.MuiDialogActions-root{display:none!important}
   .MuiDialogContent-root{overflow:visible!important;padding:0!important}
+  /* Planillas regulatorias (temperatura, libro de control especial) */
+  .planilla,.planilla *{visibility:visible!important}
+  .planilla{position:absolute!important;left:0;top:0;width:100%!important}
+  .planilla .no-print{display:none!important}
+  .planilla .tbl{overflow:visible!important}
   #comprobante{position:static!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
 }
 
@@ -504,3 +509,8 @@ main{max-width:none}
 .pf-foto figcaption small{color:var(--mu)}
 .pf-foto-x{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(20,50,58,.78);color:#fff;font-size:18px;line-height:1;cursor:pointer;display:grid;place-items:center}
 .pf-foto-x:focus-visible{outline:2px solid var(--pr);outline-offset:2px}
+
+/* Ingreso: mantener la sesión abierta */
+.recordar { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; cursor: pointer; }
+.recordar input { width: 20px; height: 20px; margin-top: 1px; accent-color: var(--pr); flex: none; }
+.recordar small { display: block; color: var(--mu); font-size: 12.5px; margin-top: 2px; }

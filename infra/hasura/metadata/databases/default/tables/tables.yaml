@@ -44,6 +44,8 @@
   object_relationships:
     - name: usuario
       using: { foreign_key_constraint_on: usuario_id }
+    - name: formula
+      using: { foreign_key_constraint_on: { column: venta_id, table: { name: formula_medica, schema: public } } }
   array_relationships:
     - name: detalles
       using: { foreign_key_constraint_on: { column: venta_id, table: { name: venta_detalle, schema: public } } }
@@ -91,3 +93,12 @@
 - table: { name: notificacion_leida, schema: public }
 - table: { name: v_stock_producto, schema: public }
 - table: { name: ocr_rate_limit, schema: public }
+- table: { name: rate_limit, schema: public }
+- table: { name: formula_medica, schema: public }
+  object_relationships:
+    - name: venta
+      using: { foreign_key_constraint_on: venta_id }
+- table: { name: registro_ambiental, schema: public }
+  object_relationships:
+    - name: usuario
+      using: { foreign_key_constraint_on: usuario_id }

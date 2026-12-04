@@ -28,6 +28,8 @@ tags:
   - name: Cuarentena
   - name: Ajustes
   - name: Administración
+  - name: Regulatorio
+  - name: Sincronización
 
 paths:
   /health:
@@ -65,6 +67,7 @@ paths:
               properties:
                 usuario: { type: string, example: apineda }
                 password: { type: string, format: password }
+                recordar: { type: boolean, default: false, description: 'Mantener la sesión abierta en este equipo: token de 7 días en vez de 8 horas' }
       responses:
         '200':
           description: Sesión iniciada
@@ -73,7 +76,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  accessToken: { type: string, description: JWT válido por 8 horas }
+                  accessToken: { type: string, description: 'JWT válido por 8 horas (7 días con `recordar`). Cada petición confirma, con un caché de 60 s, que el usuario sigue activo y con el mismo rol; si no, responde 401 `SESION_REVOCADA`.' }
                   usuario: { $ref: '#/components/schemas/Usuario' }
         '401':
           description: Usuario o contraseña incorrectos, o usuario desactivado
@@ -623,12 +626,16 @@ paths:
                     properties:
                       productoId: { type: string, format: uuid }
                       cantidad: { type: integer, minimum: 1 }
+                formula: { $ref: '#/components/schemas/FormulaInput' }
       responses:
         '201':
           description: Venta registrada
           content: { application/json: { schema: { $ref: '#/components/schemas/Venta' } } }
         '409':
           description: Algún producto quedó bloqueado o sin saldo (`STOCK_INSUFICIENTE`, `PRODUCTO_APAGADO`, ...)
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '422':
+          description: Falta o está incompleta la fórmula médica (`FORMULA_REQUERIDA`, `FORMULA_NO_VERIFICADA`, `FORMULA_INCOMPLETA`, `FORMULA_FECHA_FUTURA`)
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
     get:
       tags: [Ventas]
@@ -898,6 +905,95 @@ paths:
           description: Guardada
           content: { application/json: { schema: { $ref: '#/components/schemas/Configuracion' } } }
         '422': { $ref: '#/components/responses/Validacion' }
+  /sync:
+    get:
+      tags: [Sincronización]
+      summary: Datos para la app (completos o solo cambios)
+      description: |
+        Sin `desde` devuelve la carga completa liviana: catálogo, lotes activos (y cerrados en los últimos 180 días),
+        movimientos y ventas de los últimos 7 días. Con `desde` (el `cursor` de la respuesta anterior) devuelve solo
+        lo que cambió; si el cursor tiene más de 3 días responde la carga completa (`completo: true`).
+        La historia antigua se consulta paginada en `/movimientos` y `/productos/{id}/kardex`.
+      operationId: sincronizar
+      x-roles: [auxiliar, regente, administrador]
+      parameters:
+        - { name: desde, in: query, schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: Datos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  completo: { type: boolean }
+                  cursor: { type: string, format: date-time }
+  /ambiente:
+    post:
+      tags: [Regulatorio]
+      summary: Registrar temperatura y humedad
+      description: |
+        Lectura del termohigrómetro del área de almacenamiento (temperatura y humedad) o del termómetro de la nevera.
+        Si queda fuera del rango configurado exige `accionCorrectiva` y avisa al regente y al administrador.
+        Los registros son inmutables.
+      operationId: registrarAmbiental
+      x-roles: [auxiliar, regente, administrador]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [area, temperatura]
+              properties:
+                area: { type: string, enum: [ambiente, nevera] }
+                temperatura: { type: number, example: 24.5 }
+                humedad: { type: [number, 'null'], description: Obligatoria para el ambiente, example: 55 }
+                accionCorrectiva: { type: string, maxLength: 500 }
+      responses:
+        '201':
+          description: Registrado
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistroAmbiental' } } }
+        '422':
+          description: Datos inválidos o falta la acción correctiva (`ACCION_CORRECTIVA_REQUERIDA`)
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    get:
+      tags: [Regulatorio]
+      summary: Planilla de temperatura y humedad
+      operationId: listarAmbiental
+      x-roles: [auxiliar, regente, administrador]
+      parameters:
+        - { name: desde, in: query, description: Por defecto 30 días antes de hasta, schema: { type: string, format: date } }
+        - { name: hasta, in: query, description: Por defecto hoy, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Registros, del más reciente al más antiguo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  desde: { type: string, format: date }
+                  hasta: { type: string, format: date }
+                  registros: { type: array, items: { $ref: '#/components/schemas/RegistroAmbiental' } }
+  /control-especial/libro:
+    get:
+      tags: [Regulatorio]
+      summary: Libro oficial de medicamentos de control especial
+      description: |
+        Por cada producto marcado como de control especial: saldo anterior al periodo y cada entrada, dispensación,
+        ajuste o devolución con su saldo; en las ventas, la fórmula (número, fecha, paciente, documento, médico y
+        registro profesional). Con un mes completo sirve como informe mensual (saldo anterior, entradas, salidas, saldo final).
+      operationId: libroControlEspecial
+      x-roles: [regente, administrador]
+      parameters:
+        - { name: desde, in: query, required: true, schema: { type: string, format: date } }
+        - { name: hasta, in: query, required: true, schema: { type: string, format: date } }
+        - { name: productoId, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Libro por producto
+        '422': { $ref: '#/components/responses/Validacion' }
 
 components:
   securitySchemes:
@@ -986,6 +1082,8 @@ components:
         motivoApagado: { type: [string, 'null'], enum: [retiro_laboratorio, alerta_sanitaria, revision_calidad, otro, null] }
         imagenUrl: { type: [string, 'null'] }
         activo: { type: boolean }
+        requiereFormula: { type: boolean, description: Venta bajo fórmula médica }
+        controlEspecial: { type: boolean, description: 'Control especial (FNE): fórmula completa y libro oficial; implica requiereFormula' }
         principios: { type: array, items: { $ref: '#/components/schemas/PrincipioEnProducto' } }
         stock:
           type: object
@@ -1011,6 +1109,8 @@ components:
         aLaVenta: { type: boolean, default: true }
         motivoApagado: { type: string, enum: [retiro_laboratorio, alerta_sanitaria, revision_calidad, otro] }
         imagenUrl: { type: string }
+        requiereFormula: { type: boolean, default: false }
+        controlEspecial: { type: boolean, default: false }
         principios: { type: array, minItems: 1, items: { $ref: '#/components/schemas/PrincipioEnProducto' } }
     ProductoPatch:
       type: object
@@ -1029,7 +1129,33 @@ components:
         motivoApagado: { type: [string, 'null'], enum: [retiro_laboratorio, alerta_sanitaria, revision_calidad, otro, null] }
         imagenUrl: { type: string }
         activo: { type: boolean }
+        requiereFormula: { type: boolean }
+        controlEspecial: { type: boolean }
         principios: { type: array, minItems: 1, items: { $ref: '#/components/schemas/PrincipioEnProducto' } }
+    FormulaInput:
+      type: object
+      description: |
+        Obligatoria si algún producto requiere fórmula. Venta bajo fórmula: basta `verificada: true`.
+        Control especial: número, fecha (no futura), paciente, documento, médico y registro profesional.
+      properties:
+        verificada: { type: boolean }
+        numero: { type: string, maxLength: 60 }
+        fechaFormula: { type: string, format: date }
+        pacienteNombre: { type: string }
+        pacienteDocumento: { type: string, maxLength: 30 }
+        medicoNombre: { type: string }
+        medicoRegistro: { type: string, maxLength: 40 }
+    RegistroAmbiental:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        fecha: { type: string, format: date-time }
+        area: { type: string, enum: [ambiente, nevera] }
+        temperatura: { type: number }
+        humedad: { type: [number, 'null'] }
+        fueraRango: { type: boolean }
+        accionCorrectiva: { type: [string, 'null'] }
+        responsable: { type: [string, 'null'] }
     EvidenciaCampo:
       type: object
       required: [valor, texto_original, fuente, confianza, estado, bounding_box]
@@ -1118,6 +1244,16 @@ components:
         vendedor: { type: string }
         medioPago: { $ref: '#/components/schemas/MedioPago' }
         total: { type: number, example: 13000 }
+        formula:
+          type: [object, 'null']
+          properties:
+            tipo: { type: string, enum: [ordinaria, control_especial] }
+            numero: { type: [string, 'null'] }
+            fechaFormula: { type: [string, 'null'], format: date }
+            pacienteNombre: { type: [string, 'null'] }
+            pacienteDocumento: { type: [string, 'null'] }
+            medicoNombre: { type: [string, 'null'] }
+            medicoRegistro: { type: [string, 'null'] }
         detalles:
           type: array
           items:
@@ -1144,7 +1280,7 @@ components:
       type: object
       properties:
         id: { type: string, format: uuid }
-        tipo: { type: string, enum: [vence_pronto, cuarentena, sin_separar, devolucion_pendiente, vencido, stock_bajo, sin_stock, faltante] }
+        tipo: { type: string, enum: [vence_pronto, cuarentena, sin_separar, devolucion_pendiente, vencido, stock_bajo, sin_stock, faltante, ambiente_fuera_rango] }
         titulo: { type: string }
         detalle: { type: string }
         productoId: { type: [string, 'null'], format: uuid }
@@ -1161,3 +1297,10 @@ components:
         diasPlazoSeparacion: { type: integer, minimum: 1, example: 1 }
         diasEscalarAdmin: { type: integer, minimum: 1, maximum: 30, example: 15 }
         stockMinimoDefecto: { type: integer, minimum: 0, example: 10 }
+        tempAmbienteMin: { type: number, example: 15 }
+        tempAmbienteMax: { type: number, example: 30 }
+        humedadMin: { type: number, example: 35 }
+        humedadMax: { type: number, example: 70 }
+        usaNevera: { type: boolean, example: true }
+        tempNeveraMin: { type: number, example: 2 }
+        tempNeveraMax: { type: number, example: 8 }

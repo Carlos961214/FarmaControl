@@ -17,6 +17,8 @@ const Historial = lazy(() => import('./pages/Historial'))
 const Cuarentena = lazy(() => import('./pages/Cuarentena'))
 const Ajustes = lazy(() => import('./pages/Ajustes'))
 const Usuarios = lazy(() => import('./pages/Usuarios'))
+const Ambiente = lazy(() => import('./pages/Ambiente'))
+const ControlEspecial = lazy(() => import('./pages/ControlEspecial'))
 
 function rolesDe(ruta: string): Rol[] {
   return itemsNav.find((i) => i.ruta === ruta)?.roles ?? []
@@ -61,6 +63,8 @@ export default function App() {
               <Route path="/catalogo" element={<Protegida ruta="/catalogo"><Catalogo /></Protegida>} />
               <Route path="/catalogo/nuevo" element={<Protegida ruta="/catalogo"><ProductoForm /></Protegida>} />
               <Route path="/catalogo/:id" element={<Protegida ruta="/catalogo"><ProductoForm /></Protegida>} />
+              <Route path="/ambiente" element={<Ambiente />} />
+              <Route path="/control-especial" element={<Protegida ruta="/control-especial"><ControlEspecial /></Protegida>} />
               <Route path="/usuarios" element={<Protegida ruta="/usuarios"><Usuarios /></Protegida>} />
             </Route>
             <Route path="*" element={<Raiz />} />

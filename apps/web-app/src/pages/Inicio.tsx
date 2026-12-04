@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
 import { Snackbar } from '@mui/material'
 import { useUsuario } from '../auth/AuthContext'
@@ -6,7 +6,7 @@ import * as api from '../api/store'
 import { ApiError } from '../api/types'
 import { DiasChip, Encabezado, Indicadores, KpiMovil, Mono, Panel, Tag, Tile, Vacio, Vence } from '../components/ui'
 import { IcCaja, IcChequeo, IcChevronDerecha, IcCuarentena, IcEscanear, IcHistorial, IcInventario, IcReloj } from '../components/iconos'
-import { diasEntre, diasRestantes, fecha, fechaLarga, hora, hoyISO, toISODate } from '../utils/formato'
+import { diasEntre, diasRestantes, fecha, fechaLarga, hora, hoyISO, sumarDias, toISODate } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
 
 export default function Inicio() {
@@ -15,6 +15,7 @@ export default function Inicio() {
   const movil = useMovil()
   const [mensaje, setMensaje] = useState<string | null>(null)
   const hoy = hoyISO()
+  const lecturasPendientes = useLecturasPendientes(hoy, db.configuracion.usaNevera)
   const saludo = new Date().getHours() < 12 ? 'Buenos días' : new Date().getHours() < 19 ? 'Buenas tardes' : 'Buenas noches'
 
   const activos = db.productos.filter((p) => p.activo)
@@ -44,6 +45,16 @@ export default function Inicio() {
         },
       })
     }
+  }
+  if (lecturasPendientes.length) {
+    tareas.push({
+      clave: 'ambiente',
+      inicial: 'Temperatura',
+      titulo: <>Registrar temperatura y humedad</>,
+      detalle: `Falta la lectura de ${lecturasPendientes.join(' y ')}.`,
+      atraso: 0,
+      accion: { texto: 'Registrar lectura', ruta: '/ambiente' },
+    })
   }
   if (usuario.rol !== 'auxiliar') {
     for (const f of db.faltantes.filter((x) => x.estado === 'abierto')) {
@@ -284,4 +295,36 @@ export default function Inicio() {
       </div>
     </>
   )
+}
+
+/** Lecturas de temperatura y humedad que faltan hoy en la jornada actual (y la mañana, si ya es tarde). */
+function useLecturasPendientes(hoy: string, usaNevera: boolean): string[] {
+  const [pendientes, setPendientes] = useState<string[]>([])
+  useEffect(() => {
+    let vigente = true
+    const revisar = () => {
+      // Un día de margen: el día del servidor (Colombia) y el del dispositivo pueden diferir
+      api.registrosAmbientales(sumarDias(hoy, -1), hoy)
+        .then(({ registros: todos }) => {
+          if (!vigente) return
+          const registros = todos.filter((r) => toISODate(new Date(r.fecha)) === hoy)
+          const hora = new Date().getHours()
+          const jornadas: ('manana' | 'tarde')[] = hora < 12 ? ['manana'] : ['manana', 'tarde']
+          const areas: ('ambiente' | 'nevera')[] = usaNevera ? ['ambiente', 'nevera'] : ['ambiente']
+          const de = (iso: string) => (new Date(iso).getHours() < 12 ? 'manana' : 'tarde')
+          const faltan: string[] = []
+          for (const j of jornadas) {
+            for (const a of areas) {
+              if (!registros.some((r) => r.area === a && de(r.fecha) === j)) faltan.push(`${a === 'nevera' ? 'la nevera' : 'el ambiente'} en la ${j === 'manana' ? 'mañana' : 'tarde'}`)
+            }
+          }
+          setPendientes(faltan)
+        })
+        .catch(() => { if (vigente) setPendientes([]) })
+    }
+    revisar()
+    const id = window.setInterval(revisar, 10 * 60 * 1000)
+    return () => { vigente = false; window.clearInterval(id) }
+  }, [hoy, usaNevera])
+  return pendientes
 }

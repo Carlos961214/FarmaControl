@@ -52,12 +52,12 @@ export function crearDemo(): DemoDb {
       { id: 'e6', nombre: 'Ampolla', activo: true },
     ],
     productos: [
-      { id: 'p1', nombreComercial: 'Analgesil 500', formaId: 'f1', presentacionId: 'e1', contenido: 10, contenidoUnidad: 'und', laboratorio: 'Laboratorio Andino', registroInvima: '2019M-0012345', invimaVigente: true, ean: '07701234567897', stockMinimo: 10, precioVenta: 6500, aLaVenta: true, motivoApagado: null, imagenUrl: null, activo: true, principios: [{ nombre: 'acetaminofén', concentracion: 500, unidad: 'mg' }] },
-      { id: 'p2', nombreComercial: 'Presiocard Plus', formaId: 'f1', presentacionId: 'e1', contenido: 30, contenidoUnidad: 'und', laboratorio: 'Cardiofarma', registroInvima: '2020M-0045678', invimaVigente: true, ean: '07702345678908', stockMinimo: 5, precioVenta: 38900, aLaVenta: false, motivoApagado: 'retiro_laboratorio', imagenUrl: null, activo: true, principios: [{ nombre: 'losartán', concentracion: 50, unidad: 'mg' }, { nombre: 'hidroclorotiazida', concentracion: 12.5, unidad: 'mg' }] },
-      { id: 'p3', nombreComercial: 'Ibufen 400', formaId: 'f1', presentacionId: 'e1', contenido: 10, contenidoUnidad: 'und', laboratorio: 'Laboratorio Andino', registroInvima: '2018M-0098765', invimaVigente: true, ean: '07703456789019', stockMinimo: 10, precioVenta: 7800, aLaVenta: true, motivoApagado: null, imagenUrl: null, activo: true, principios: [{ nombre: 'ibuprofeno', concentracion: 400, unidad: 'mg' }] },
-      { id: 'p4', nombreComercial: 'Amoxidal 500', formaId: 'f2', presentacionId: 'e1', contenido: 12, contenidoUnidad: 'und', laboratorio: 'Genéricos del Valle', registroInvima: '2017M-0076543', invimaVigente: true, ean: '07704567890120', stockMinimo: 10, precioVenta: 14200, aLaVenta: true, motivoApagado: null, imagenUrl: null, activo: true, principios: [{ nombre: 'amoxicilina', concentracion: 500, unidad: 'mg' }] },
-      { id: 'p5', nombreComercial: 'Gastrol 20', formaId: 'f2', presentacionId: 'e1', contenido: 14, contenidoUnidad: 'und', laboratorio: 'Genéricos del Valle', registroInvima: '2021M-0034567', invimaVigente: true, ean: '07705678901231', stockMinimo: 5, precioVenta: 12500, aLaVenta: true, motivoApagado: null, imagenUrl: null, activo: true, principios: [{ nombre: 'omeprazol', concentracion: 20, unidad: 'mg' }] },
-      { id: 'p6', nombreComercial: 'Loratin 10', formaId: 'f1', presentacionId: 'e1', contenido: 10, contenidoUnidad: 'und', laboratorio: 'Alergia Pharma', registroInvima: '2016M-0023456', invimaVigente: false, ean: '07706789012342', stockMinimo: 5, precioVenta: 9300, aLaVenta: true, motivoApagado: null, imagenUrl: null, activo: true, principios: [{ nombre: 'loratadina', concentracion: 10, unidad: 'mg' }] },
+      { id: 'p1', nombreComercial: 'Analgesil 500', formaId: 'f1', presentacionId: 'e1', contenido: 10, contenidoUnidad: 'und', laboratorio: 'Laboratorio Andino', registroInvima: '2019M-0012345', invimaVigente: true, ean: '07701234567897', stockMinimo: 10, precioVenta: 6500, aLaVenta: true, motivoApagado: null, imagenUrl: null, activo: true, requiereFormula: false, controlEspecial: false, principios: [{ nombre: 'acetaminofén', concentracion: 500, unidad: 'mg' }] },
+      { id: 'p2', nombreComercial: 'Presiocard Plus', formaId: 'f1', presentacionId: 'e1', contenido: 30, contenidoUnidad: 'und', laboratorio: 'Cardiofarma', registroInvima: '2020M-0045678', invimaVigente: true, ean: '07702345678908', stockMinimo: 5, precioVenta: 38900, aLaVenta: false, motivoApagado: 'retiro_laboratorio', imagenUrl: null, activo: true, requiereFormula: false, controlEspecial: false, principios: [{ nombre: 'losartán', concentracion: 50, unidad: 'mg' }, { nombre: 'hidroclorotiazida', concentracion: 12.5, unidad: 'mg' }] },
+      { id: 'p3', nombreComercial: 'Ibufen 400', formaId: 'f1', presentacionId: 'e1', contenido: 10, contenidoUnidad: 'und', laboratorio: 'Laboratorio Andino', registroInvima: '2018M-0098765', invimaVigente: true, ean: '07703456789019', stockMinimo: 10, precioVenta: 7800, aLaVenta: true, motivoApagado: null, imagenUrl: null, activo: true, requiereFormula: false, controlEspecial: false, principios: [{ nombre: 'ibuprofeno', concentracion: 400, unidad: 'mg' }] },
+      { id: 'p4', nombreComercial: 'Amoxidal 500', formaId: 'f2', presentacionId: 'e1', contenido: 12, contenidoUnidad: 'und', laboratorio: 'Genéricos del Valle', registroInvima: '2017M-0076543', invimaVigente: true, ean: '07704567890120', stockMinimo: 10, precioVenta: 14200, aLaVenta: true, motivoApagado: null, imagenUrl: null, activo: true, requiereFormula: false, controlEspecial: false, principios: [{ nombre: 'amoxicilina', concentracion: 500, unidad: 'mg' }] },
+      { id: 'p5', nombreComercial: 'Gastrol 20', formaId: 'f2', presentacionId: 'e1', contenido: 14, contenidoUnidad: 'und', laboratorio: 'Genéricos del Valle', registroInvima: '2021M-0034567', invimaVigente: true, ean: '07705678901231', stockMinimo: 5, precioVenta: 12500, aLaVenta: true, motivoApagado: null, imagenUrl: null, activo: true, requiereFormula: false, controlEspecial: false, principios: [{ nombre: 'omeprazol', concentracion: 20, unidad: 'mg' }] },
+      { id: 'p6', nombreComercial: 'Loratin 10', formaId: 'f1', presentacionId: 'e1', contenido: 10, contenidoUnidad: 'und', laboratorio: 'Alergia Pharma', registroInvima: '2016M-0023456', invimaVigente: false, ean: '07706789012342', stockMinimo: 5, precioVenta: 9300, aLaVenta: true, motivoApagado: null, imagenUrl: null, activo: true, requiereFormula: false, controlEspecial: false, principios: [{ nombre: 'loratadina', concentracion: 10, unidad: 'mg' }] },
     ],
     lotes: [
       { id: 'l1', productoId: 'p1', codigo: 'L2301', fechaVencimiento: sumarDias(hoy, 167), cantidad: 10, estado: 'disponible', cuarentenaDesde: null, separadoEn: null, separadoPor: null, retenido: false },
@@ -109,6 +109,13 @@ export function crearDemo(): DemoDb {
       diasPlazoSeparacion: 1,
       diasEscalarAdmin: 15,
       stockMinimoDefecto: 10,
+      tempAmbienteMin: 15,
+      tempAmbienteMax: 30,
+      humedadMin: 35,
+      humedadMax: 70,
+      usaNevera: true,
+      tempNeveraMin: 2,
+      tempNeveraMax: 8,
     },
   }
 }

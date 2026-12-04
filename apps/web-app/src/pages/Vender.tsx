@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEven
 import { useNavigate } from 'react-router-dom'
 import {
   Alert, AlertTitle, AppBar, Avatar as MuiAvatar, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
-  Divider, IconButton, InputAdornment, Paper, Stack, TextField, ToggleButton, ToggleButtonGroup, Toolbar,
+  Checkbox, Divider, FormControlLabel, IconButton, InputAdornment, Paper, Stack, TextField, ToggleButton, ToggleButtonGroup, Toolbar,
   Tooltip, Typography,
 } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
@@ -11,8 +11,9 @@ import { useAuth, useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { ApiError, type MedioPago, type Producto, type Venta } from '../api/types'
 import type { ResultadoLectura } from '../components/EscanerCamara'
+import { EtiquetaDispensacion } from '../components/EtiquetaDispensacion'
 import { IcBandera, IcBasura, IcBuscar, IcCamara, IcCerrar, IcChequeo, IcDocumento, IcImprimir, IcInventario, IcSalir, Marca } from '../components/iconos'
-import { cop, fecha, fechaHora } from '../utils/formato'
+import { cop, fecha, fechaHora, hoyISO } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
 import { precalentarLector } from '../utils/lectorRapido'
 
@@ -49,6 +50,16 @@ function montosRapidos(total: number): number[] {
 
 const soloDigitos = (v: string) => v.replace(/\D/g, '')
 
+const FORMULA_VACIA: api.FormulaVenta = { verificada: false }
+const CAMPOS_CONTROL: [keyof Omit<api.FormulaVenta, 'verificada'>, string][] = [
+  ['numero', 'N.º de fórmula'],
+  ['fechaFormula', 'Fecha de la fórmula'],
+  ['pacienteNombre', 'Nombre del paciente'],
+  ['pacienteDocumento', 'Documento del paciente'],
+  ['medicoNombre', 'Nombre del médico'],
+  ['medicoRegistro', 'Registro profesional del médico'],
+]
+
 export default function Vender() {
   const usuario = useUsuario()
   const { salir } = useAuth()
@@ -69,6 +80,7 @@ export default function Vender() {
   const [comprobante, setComprobante] = useState<Venta | null>(null)
   const [confirmarVaciar, setConfirmarVaciar] = useState(false)
   const [camara, setCamara] = useState(() => window.matchMedia('(max-width: 900px)').matches)
+  const [formula, setFormula] = useState<api.FormulaVenta>(FORMULA_VACIA)
   const buscador = useRef<HTMLInputElement>(null)
 
   const lineas = orden.filter((pid) => carrito[pid]).map((pid) => ({ pid, p: api.producto(pid), n: carrito[pid] }))
@@ -77,7 +89,13 @@ export default function Vender() {
   const montoRecibido = Number(recibido || 0)
   const faltaEfectivo = medio === 'efectivo' && recibido !== '' && montoRecibido < total
   const cambio = medio === 'efectivo' && recibido !== '' && montoRecibido >= total ? montoRecibido - total : null
-  const puedeCobrar = nCajas > 0 && !procesando && !faltaEfectivo
+  // Fórmula médica: control especial exige todos los datos; venta bajo fórmula, confirmar que se vio
+  const conControl = lineas.filter((l) => l.p.controlEspecial).map((l) => l.p.nombreComercial)
+  const conFormula = lineas.filter((l) => l.p.requiereFormula || l.p.controlEspecial).map((l) => l.p.nombreComercial)
+  const faltaFormula = conControl.length
+    ? CAMPOS_CONTROL.some(([k]) => !String(formula[k] ?? '').trim()) || (!!formula.fechaFormula && formula.fechaFormula > hoyISO())
+    : conFormula.length > 0 && !formula.verificada
+  const puedeCobrar = nCajas > 0 && !procesando && !faltaEfectivo && !faltaFormula
 
   const sugerencias = useMemo(() => {
     const q = consulta.trim()
@@ -191,8 +209,13 @@ export default function Vender() {
     if (!puedeCobrar) return
     setProcesando(true)
     try {
-      const venta = await api.crearVenta(lineas.map((l) => ({ productoId: l.pid, cantidad: l.n })), medio)
+      const venta = await api.crearVenta(
+        lineas.map((l) => ({ productoId: l.pid, cantidad: l.n })),
+        medio,
+        conFormula.length ? { ...formula, verificada: conControl.length ? true : formula.verificada } : undefined,
+      )
       setExito({ venta, cambio })
+      setFormula(FORMULA_VACIA)
       setCarrito({})
       setOrden([])
       setRecibido('')
@@ -252,8 +275,54 @@ export default function Vender() {
   const inicial = usuario.nombre.trim().charAt(0).toUpperCase()
   const resumenCarrito = `${lineas.length} ${lineas.length === 1 ? 'producto' : 'productos'} · ${cop(total)}`
 
+  const campoFormula = (k: keyof Omit<api.FormulaVenta, 'verificada'>, etiqueta: string, extra?: { type?: string; inputMode?: 'numeric' }) => (
+    <TextField
+      key={k}
+      size="small"
+      label={etiqueta}
+      type={extra?.type ?? 'text'}
+      value={formula[k] ?? ''}
+      onChange={(e) => setFormula((f) => ({ ...f, [k]: e.target.value }))}
+      slotProps={{ inputLabel: extra?.type === 'date' ? { shrink: true } : undefined, htmlInput: { inputMode: extra?.inputMode, max: extra?.type === 'date' ? hoyISO() : undefined } }}
+      required={conControl.length > 0}
+    />
+  )
+
+  const panelFormula = conFormula.length > 0 && (
+    <Box sx={{ border: 1, borderColor: conControl.length ? '#E5B8B0' : '#BFD3EA', bgcolor: conControl.length ? '#FDF3F1' : '#F1F6FC', borderRadius: 2.5, p: 1.5 }}>
+      <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#14323A' }}>
+        {conControl.length ? 'Fórmula de control especial' : 'Venta bajo fórmula médica'}
+      </Typography>
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
+        {conControl.length
+          ? `${conControl.join(', ')}: escribe los datos de la fórmula. Quedan en el libro oficial; guarda la fórmula física.`
+          : `${conFormula.join(', ')}: pide la fórmula al cliente antes de entregar.`}
+      </Typography>
+      {conControl.length > 0 ? (
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.25 }}>
+          {CAMPOS_CONTROL.map(([k, etiqueta]) =>
+            campoFormula(k, etiqueta, k === 'fechaFormula' ? { type: 'date' } : k === 'pacienteDocumento' ? { inputMode: 'numeric' } : undefined))}
+        </Box>
+      ) : (
+        <Stack spacing={1}>
+          <FormControlLabel
+            control={<Checkbox checked={!!formula.verificada} onChange={(e) => setFormula((f) => ({ ...f, verificada: e.target.checked }))} />}
+            label={<Typography variant="body2" sx={{ fontWeight: 600 }}>Vi la fórmula médica vigente</Typography>}
+          />
+          {formula.verificada && (
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.25 }}>
+              {campoFormula('numero', 'N.º de fórmula (opcional)')}
+              {campoFormula('medicoNombre', 'Médico (opcional)')}
+            </Box>
+          )}
+        </Stack>
+      )}
+    </Box>
+  )
+
   const panelPago = (
     <Stack spacing={1.5}>
+      {panelFormula}
       <Typography variant="overline" sx={{ fontWeight: 700, color: 'text.secondary', lineHeight: 1.6 }}>Medio de pago</Typography>
       <ToggleButtonGroup
         exclusive
@@ -472,7 +541,7 @@ export default function Vender() {
                 startIcon={<IcChequeo size={18} />}
                 sx={{ minHeight: 56, borderRadius: 2.5, fontSize: 17, fontWeight: 800 }}
               >
-                {procesando ? 'Registrando…' : nCajas ? `Cobrar ${cop(total)}` : 'Agrega productos'}
+                {procesando ? 'Registrando…' : !nCajas ? 'Agrega productos' : faltaFormula ? 'Falta la fórmula médica' : `Cobrar ${cop(total)}`}
               </Button>
               <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>
                 Las cajas salen del lote que vence primero (FEFO). Se genera un comprobante interno; no es factura electrónica DIAN.
@@ -504,7 +573,7 @@ export default function Vender() {
             onClick={() => void cobrar()}
             sx={{ minHeight: 52, borderRadius: 3.5, px: 3, fontSize: 16, fontWeight: 800 }}
           >
-            {procesando ? 'Registrando…' : 'Cobrar'}
+            {procesando ? 'Registrando…' : faltaFormula ? 'Falta fórmula' : 'Cobrar'}
           </Button>
         </Box>
       )}
@@ -597,7 +666,7 @@ function LineaVenta({ producto: p, cantidad, destacada, cambiar, reportarFaltant
     <Box component="li" sx={{ px: { xs: 1.75, sm: 2.25 }, py: 1.5, borderTop: 1, borderColor: 'divider', '&:first-of-type': { borderTop: 0 }, bgcolor: destacada ? '#F3F9F6' : 'transparent', transition: 'background-color .6s' }}>
       <Stack direction="row" sx={{ gap: 1.5, alignItems: 'flex-start' }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700, lineHeight: 1.3 }}>{p.nombreComercial}</Typography>
+          <Typography variant="subtitle2" sx={{ fontWeight: 700, lineHeight: 1.3 }}>{p.nombreComercial} <EtiquetaDispensacion p={p} /></Typography>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
             {api.textoPresentacion(p)} · {cop(p.precioVenta)} c/u
           </Typography>

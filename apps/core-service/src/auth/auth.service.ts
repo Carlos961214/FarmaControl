@@ -20,7 +20,7 @@ export class AuthService {
     private readonly config: ConfigService,
   ) {}
 
-  async login(usuario: string, password: string) {
+  async login(usuario: string, password: string, recordar = false) {
     const login = (usuario ?? '').trim().toLowerCase();
     if (!login || !password) {
       throw new ApiError(
@@ -70,7 +70,11 @@ export class AuthService {
       rol: row.rol,
     };
     return {
-      accessToken: await this.jwt.signAsync(payload),
+      // «Recordarme» en un equipo propio: 7 días; si no, una jornada (8 h)
+      accessToken: await this.jwt.signAsync(payload, {
+        expiresIn: recordar ? '7d' : '8h',
+      }),
+      recordar,
       usuario: usuarioDto({ ...row, ultimo_ingreso: ahora }),
     };
   }

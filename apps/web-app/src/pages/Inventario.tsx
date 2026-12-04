@@ -5,7 +5,7 @@ import * as api from '../api/store'
 import type { Lote, Producto } from '../api/types'
 import { DiasChip, EstadoLoteTag, Panel, Tag, Tile, Vacio, Vence } from '../components/ui'
 import { IcBuscar, IcCerrar, IcChevronDerecha, IcChevronIzquierda, IcDescargar, IcDocumento, IcImprimir } from '../components/iconos'
-import { cop, fecha, fechaHora, hoyISO, iniciales, sumarDias, toISODate } from '../utils/formato'
+import { cop, fecha, fechaHora, hoyISO, iniciales, sumarDias } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
 
 type Filtro = 'todos' | 'con_aviso' | 'en_cuarentena'
@@ -277,15 +277,31 @@ function Kardex({ producto, cerrar }: { producto: Producto; cerrar: () => void }
   const ordenFefo = api.lotesFefo(producto.id).map((l) => l.id)
   const elegido = todosLotes.find((l) => l.id === loteId)
 
-  const idsLotes = loteId ? [loteId] : todosLotes.map((l) => l.id)
-  const todos = db.movimientos.filter((m) => idsLotes.includes(m.loteId)).sort((a, b) => a.fecha.localeCompare(b.fecha))
-  const dia = (iso: string) => toISODate(new Date(iso))
-  const antes = todos.filter((m) => dia(m.fecha) < desde)
-  const periodo = todos.filter((m) => dia(m.fecha) >= desde && dia(m.fecha) <= hasta)
-  const kIni = antes.reduce((sum, m) => sum + m.cantidad, 0)
-  const kIn = periodo.filter((m) => m.cantidad > 0).reduce((sum, m) => sum + m.cantidad, 0)
-  const kOut = periodo.filter((m) => m.cantidad < 0).reduce((sum, m) => sum - m.cantidad, 0)
-  const kFin = kIni + kIn - kOut
+  // El kardex completo se consulta al servidor: la app solo guarda los movimientos recientes
+  const [datosKardex, setDatosKardex] = useState<api.Kardex | null>(null)
+  const [cargandoKardex, setCargandoKardex] = useState(false)
+  const [errorKardex, setErrorKardex] = useState<string | null>(null)
+  const rangoValido = !!desde && !!hasta && desde <= hasta
+  const movimientosNuevos = db.movimientos.filter((m) => m.productoId === producto.id).length
+  useEffect(() => {
+    if (!rangoValido) return
+    let vigente = true
+    setCargandoKardex(true)
+    setErrorKardex(null)
+    api.kardex(producto.id, desde, hasta, loteId)
+      .then((k) => { if (vigente) setDatosKardex(k) })
+      .catch((e: Error) => { if (vigente) setErrorKardex(e.message) })
+      .finally(() => { if (vigente) setCargandoKardex(false) })
+    return () => { vigente = false }
+    // Se vuelve a pedir cuando llegan movimientos nuevos de este producto
+  }, [producto.id, desde, hasta, loteId, rangoValido, movimientosNuevos])
+
+  const codigoLote = (m: { loteId: string; lote?: string | null }) => m.lote ?? db.lotes.find((l) => l.id === m.loteId)?.codigo ?? '—'
+  const periodo = datosKardex?.movimientos ?? []
+  const kIni = datosKardex?.saldoInicial ?? 0
+  const kIn = datosKardex?.entradas ?? 0
+  const kOut = datosKardex?.salidas ?? 0
+  const kFin = datosKardex?.saldoFinal ?? 0
   let saldo = kIni
   const cronologico = periodo.map((m) => {
     saldo += m.cantidad
@@ -297,7 +313,7 @@ function Kardex({ producto, cerrar }: { producto: Producto; cerrar: () => void }
   const exportar = () => {
     const cab = ['Fecha y hora', 'Movimiento', 'Lote', 'Documento o motivo', 'Responsable', 'Entrada', 'Salida', 'Saldo']
     const rows = cronologico.map(({ m, saldo: sl }) => [
-      fechaHora(m.fecha), api.etiquetaMovimiento[m.tipo], api.lote(m.loteId).codigo, [m.documento, m.motivo].filter(Boolean).join(' · '),
+      fechaHora(m.fecha), api.etiquetaMovimiento[m.tipo], codigoLote(m), [m.documento, m.motivo].filter(Boolean).join(' · '),
       api.usuario(m.usuarioId)?.nombre ?? '', m.cantidad > 0 ? m.cantidad : '', m.cantidad < 0 ? -m.cantidad : '', sl,
     ])
     const csv = [cab, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n')
@@ -426,11 +442,11 @@ function Kardex({ producto, cerrar }: { producto: Producto; cerrar: () => void }
                 <div className="fin"><span>Saldo final</span><b className="num">{kFin}</b></div>
               </div>
               {filas.length === 0 ? (
-                <div className="m-vacio plano"><span>No hay movimientos en este periodo.</span></div>
+                <div className="m-vacio plano"><span>{!rangoValido ? 'La fecha inicial debe ser anterior a la final.' : errorKardex ?? (cargandoKardex ? 'Cargando kardex…' : 'No hay movimientos en este periodo.')}</span></div>
               ) : (
                 <ol className="m-movs">
                   {filas.map(({ m, saldo: sl }) => {
-                    const quien = api.usuario(m.usuarioId)?.nombre ?? '—'
+                    const quien = m.responsable ?? api.usuario(m.usuarioId)?.nombre ?? '—'
                     return (
                       <li key={m.id} className="m-mov">
                         <div className="m-mov-a">
@@ -439,7 +455,7 @@ function Kardex({ producto, cerrar }: { producto: Producto; cerrar: () => void }
                         </div>
                         <p className="m-mov-doc">{[m.documento, m.motivo].filter(Boolean).join(' · ') || 'Sin documento'}</p>
                         <div className="m-mov-b">
-                          <span>{fechaHora(m.fecha)}{!elegido && <> · <span className="mono">{api.lote(m.loteId).codigo}</span></>}</span>
+                          <span>{fechaHora(m.fecha)}{!elegido && <> · <span className="mono">{codigoLote(m)}</span></>}</span>
                           <span>Saldo <b className="num">{sl}</b></span>
                         </div>
                         <div className="whs m-mov-who"><span style={{ background: colorDe(quien) }}>{iniciales(quien)}</span>{quien}</div>
@@ -551,12 +567,12 @@ function Kardex({ producto, cerrar }: { producto: Producto; cerrar: () => void }
                 </thead>
                 <tbody>
                   {filas.map(({ m, saldo: sl }) => {
-                    const quien = api.usuario(m.usuarioId)?.nombre ?? '—'
+                    const quien = m.responsable ?? api.usuario(m.usuarioId)?.nombre ?? '—'
                     return (
                       <tr key={m.id}>
                         <td>{fechaHora(m.fecha)}</td>
                         <td className="tipo"><span className={`t ${chipMovimiento[m.tipo] ?? 'mu'}`}>{api.etiquetaMovimiento[m.tipo]}</span></td>
-                        {!elegido && <td className="mono" data-label="Lote">{api.lote(m.loteId).codigo}</td>}
+                        {!elegido && <td className="mono" data-label="Lote">{codigoLote(m)}</td>}
                         <td className="full" data-label="Documento o motivo" style={{ whiteSpace: 'normal', minWidth: 180 }}>{[m.documento, m.motivo].filter(Boolean).join(' · ')}</td>
                         <td data-label="Responsable">
                           <div className="whs">
@@ -571,7 +587,7 @@ function Kardex({ producto, cerrar }: { producto: Producto; cerrar: () => void }
                   })}
                 </tbody>
               </table>
-              {filas.length === 0 && <Vacio>No hay movimientos en este periodo.</Vacio>}
+              {filas.length === 0 && <Vacio>{!rangoValido ? 'La fecha inicial debe ser anterior a la final.' : errorKardex ?? (cargandoKardex ? 'Cargando kardex…' : 'No hay movimientos en este periodo.')}</Vacio>}
             </div>
           </Panel>
 

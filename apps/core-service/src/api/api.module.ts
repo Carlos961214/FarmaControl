@@ -6,6 +6,7 @@ import { CuarentenaController } from './cuarentena.controller';
 import { EntradasController } from './entradas.controller';
 import { InicioController } from './inicio.controller';
 import { InventoryController } from './inventory.controller';
+import { RegulatorioController } from './regulatorio.controller';
 import { SyncController } from './sync.controller';
 import { VentasController } from './ventas.controller';
 
@@ -19,6 +20,7 @@ import { VentasController } from './ventas.controller';
     CuarentenaController,
     InicioController,
     AdminController,
+    RegulatorioController,
     SyncController,
   ],
 })

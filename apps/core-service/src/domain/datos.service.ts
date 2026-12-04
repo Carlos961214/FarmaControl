@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { hoyISO, sumarDias } from '../common/fechas';
+import { hoyISO, inicioDia, sumarDias } from '../common/fechas';
 import {
   configuracionDto,
   devolucionDto,
@@ -29,13 +29,18 @@ import type {
 import type { SesionJwt } from '../auth/auth.guards';
 import { HasuraService } from '../hasura/hasura.service';
 
-export const PRODUCTO_FIELDS = `
+/** Campos del producto sin sus lotes (la sincronización manda los lotes aparte). */
+export const PRODUCTO_BASE_FIELDS = `
   id nombre_comercial contenido contenido_unidad laboratorio registro_invima
   invima_vigente ean stock_minimo precio_venta a_la_venta motivo_apagado
-  motivo_apagado_detalle imagen_url activo
+  motivo_apagado_detalle imagen_url activo requiere_formula control_especial
   forma_farmaceutica { id nombre activo }
   presentacion { id nombre activo }
   principios { concentracion unidad principio_activo { id nombre } }
+`;
+
+export const PRODUCTO_FIELDS = `
+  ${PRODUCTO_BASE_FIELDS}
   lotes(order_by: { fecha_vencimiento: asc }) {
     id producto_id codigo fecha_vencimiento cantidad estado
     cuarentena_desde separado_en separado_por retenido
@@ -53,6 +58,10 @@ export const MOVIMIENTO_FIELDS = `
 export const VENTA_FIELDS = `
   id numero fecha usuario_id medio_pago total
   usuario { id nombre }
+  formula {
+    tipo numero fecha_formula paciente_nombre paciente_documento
+    medico_nombre medico_registro
+  }
   detalles {
     id producto_id lote_id cantidad precio_unitario subtotal
     producto { nombre_comercial }
@@ -85,7 +94,26 @@ export const NOTIFICACION_FIELDS = `
 export const CONFIGURACION_FIELDS = `
   id nombre_drogueria dias_aviso_vencimiento dias_cuarentena
   dias_plazo_separacion dias_escalar_admin stock_minimo_defecto
+  temp_ambiente_min temp_ambiente_max humedad_min humedad_max
+  usa_nevera temp_nevera_min temp_nevera_max
 `;
+
+const LOTE_SYNC_FIELDS = `
+  id producto_id codigo fecha_vencimiento cantidad estado
+  cuarentena_desde separado_en separado_por retenido
+  producto { id nombre_comercial stock_minimo }
+`;
+
+/** Días de movimientos y ventas que viajan en la primera carga; lo anterior se consulta paginado. */
+export const DIAS_RECIENTES = 7;
+/** Lotes agotados o devueltos hace más de esto ya no viajan (siguen en el historial). */
+const DIAS_LOTES_CERRADOS = 180;
+/** Las consultas por cambios se solapan este margen para no perder escrituras en curso. */
+const MARGEN_CAMBIOS_MS = 2 * 60 * 1000;
+/** Un cursor más viejo que esto pide la carga completa. */
+const MAX_EDAD_CURSOR_MS = 3 * 24 * 60 * 60 * 1000;
+/** Las tareas de vencimiento y avisos corren como mucho una vez por minuto al sincronizar. */
+const INTERVALO_MANTENIMIENTO_MS = 60 * 1000;
 
 export const USUARIO_FIELDS = `
   id nombre usuario rol activo debe_cambiar_password ultimo_ingreso
@@ -109,12 +137,24 @@ interface SyncData {
 @Injectable()
 export class DatosService {
   private mantenimientoEnCurso: Promise<void> | null = null;
+  private ultimoMantenimiento = 0;
   private readonly snapshotsEnCurso = new Map<string, Promise<SyncData>>();
 
   constructor(private readonly hasura: HasuraService) {}
 
-  /** Comparte tareas de mantenimiento y snapshots entre peticiones concurrentes. */
-  async prepararMantenimiento(): Promise<void> {
+  /**
+   * Comparte tareas de mantenimiento y snapshots entre peticiones concurrentes.
+   * Con `siHaceFalta` no repite el trabajo si ya corrió hace menos de un minuto
+   * (las operaciones que cambian existencias actualizan sus avisos por su cuenta).
+   */
+  async prepararMantenimiento(siHaceFalta = false): Promise<void> {
+    if (
+      siHaceFalta &&
+      !this.mantenimientoEnCurso &&
+      Date.now() - this.ultimoMantenimiento < INTERVALO_MANTENIMIENTO_MS
+    ) {
+      return;
+    }
     if (this.mantenimientoEnCurso) {
       await this.mantenimientoEnCurso;
       return;
@@ -128,6 +168,7 @@ export class DatosService {
 
     try {
       await trabajo;
+      this.ultimoMantenimiento = Date.now();
     } finally {
       if (this.mantenimientoEnCurso === trabajo) {
         this.mantenimientoEnCurso = null;
@@ -329,7 +370,7 @@ export class DatosService {
       `query Stock {
         producto(where: { activo: { _eq: true } }) {
           id nombre_comercial stock_minimo activo
-          lotes { cantidad estado retenido }
+          lotes(where: { estado: { _eq: "disponible" }, cantidad: { _gt: 0 } }) { cantidad estado retenido }
         }
         notificacion(where: { resuelta: { _eq: false }, tipo: { _in: ["stock_bajo", "sin_stock"] } }) {
           id tipo producto_id rol_destino
@@ -342,11 +383,7 @@ export class DatosService {
     const crear: Record<string, unknown>[] = [];
     const cerrar: string[] = [];
 
-    const buscarAbierta = (
-      tipo: string,
-      productoId: string,
-      rol: string,
-    ) =>
+    const buscarAbierta = (tipo: string, productoId: string, rol: string) =>
       abiertas.find(
         (n) =>
           n.tipo === tipo &&
@@ -417,7 +454,11 @@ export class DatosService {
   ): Promise<void> {
     if (!objetos.length) return;
     const existentes = await this.hasura.query<{
-      notificacion: { tipo: string; rol_destino: string; lote_id: string | null }[];
+      notificacion: {
+        tipo: string;
+        rol_destino: string;
+        lote_id: string | null;
+      }[];
     }>(
       `query AvisosExistentes($lotes: [uuid!]!) {
         notificacion(where: {
@@ -433,8 +474,7 @@ export class DatosService {
       ),
     );
     const nuevos = objetos.filter(
-      (o) =>
-        !claves.has(`${o.tipo}|${o.rol_destino}|${o.lote_id}`),
+      (o) => !claves.has(`${o.tipo}|${o.rol_destino}|${o.lote_id}`),
     );
     if (!nuevos.length) return;
     await this.hasura.mutate(
@@ -445,56 +485,47 @@ export class DatosService {
     );
   }
 
-  /** Todo lo que la web-app necesita para pintar sus pantallas desde el servidor. */
-  async snapshot(usuario: SesionJwt) {
-    await this.prepararMantenimiento();
+  /**
+   * Todo lo que la web-app necesita para pintar sus pantallas.
+   * Sin `desde` es la carga completa (lo vigente y lo reciente). Con `desde` (el cursor
+   * de la respuesta anterior) solo trae lo que cambió: así el volumen no crece con los
+   * años de historia. El historial completo se consulta paginado (/movimientos, kardex).
+   */
+  async snapshot(usuario: SesionJwt, desde?: string) {
+    await this.prepararMantenimiento(true);
+    const cursor = new Date().toISOString();
+    const momento = desde ? Date.parse(desde) : NaN;
+    const porCambios =
+      Number.isFinite(momento) &&
+      Date.now() - momento < MAX_EDAD_CURSOR_MS &&
+      momento <= Date.now() + MARGEN_CAMBIOS_MS;
 
-    let dataPromise = this.snapshotsEnCurso.get(usuario.rol);
-    if (!dataPromise) {
-      dataPromise = this.hasura.query<SyncData>(
-        `query Sync($rol: String!) {
-          producto(order_by: { nombre_comercial: asc }) { ${PRODUCTO_FIELDS} }
-          lote(order_by: { fecha_vencimiento: asc }) {
-            id producto_id codigo fecha_vencimiento cantidad estado
-            cuarentena_desde separado_en separado_por retenido
-            producto { id nombre_comercial stock_minimo }
-          }
-          movimiento(order_by: { fecha: desc }, limit: 500) { ${MOVIMIENTO_FIELDS} }
-          venta(order_by: { numero: desc }, limit: 200) { ${VENTA_FIELDS} }
-          devolucion(order_by: { fecha: desc }, limit: 100) { ${DEVOLUCION_FIELDS} }
-          faltante(order_by: { reportado_en: desc }, limit: 100) { ${FALTANTE_FIELDS} }
-          incidente(order_by: { abierto_en: desc }, limit: 100) { ${INCIDENTE_FIELDS} }
-          notificacion(
-            where: { resuelta: { _eq: false }, rol_destino: { _eq: $rol } },
-            order_by: { creada_en: desc }
-          ) { ${NOTIFICACION_FIELDS} }
-          usuario(order_by: { nombre: asc }) { ${USUARIO_FIELDS} }
-          configuracion(where: { id: { _eq: 1 } }) { ${CONFIGURACION_FIELDS} }
-          forma_farmaceutica(order_by: { nombre: asc }) { id nombre activo }
-          presentacion(order_by: { nombre: asc }) { id nombre activo }
-        }`,
-        { rol: usuario.rol },
-      );
-      this.snapshotsEnCurso.set(usuario.rol, dataPromise);
-      const limpiar = () => {
-        if (this.snapshotsEnCurso.get(usuario.rol) === dataPromise) {
-          this.snapshotsEnCurso.delete(usuario.rol);
-        }
-      };
-      void dataPromise.then(limpiar, limpiar);
-    }
-    const data = await dataPromise;
+    const data = porCambios
+      ? await this.consultaCambios(
+          usuario.rol,
+          new Date(momento - MARGEN_CAMBIOS_MS).toISOString(),
+        )
+      : await this.consultaCompleta(usuario.rol);
+    await this.completarLotes(data);
 
     const config = data.configuracion[0];
     if (!config) throw new Error('Falta la fila de configuración.');
+    const cfg = configuracionDto(config);
 
     return {
+      completo: !porCambios,
+      cursor,
       usuarios: data.usuario.map(usuarioDto),
       formas: data.forma_farmaceutica.map(itemCatalogoDto),
       presentaciones: data.presentacion.map(itemCatalogoDto),
-      productos: data.producto.map((p) => productoDto(p, config)),
+      // Sin lotes anidados: van en `lotes` una sola vez
+      productos: data.producto.map((p) => {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { lotes, stock, ...resto } = productoDto(p, config);
+        return resto;
+      }),
       lotes: data.lote.map((l) =>
-        loteDto(l, configuracionDto(config), l.producto?.nombre_comercial),
+        loteDto(l, cfg, l.producto?.nombre_comercial),
       ),
       movimientos: data.movimiento.map(movimientoDto),
       ventas: data.venta.map(ventaDto),
@@ -504,7 +535,109 @@ export class DatosService {
       notificaciones: data.notificacion.map((n) =>
         notificacionDto(n, usuario.sub),
       ),
-      configuracion: configuracionDto(config),
+      configuracion: cfg,
     };
+  }
+
+  private consultaCompleta(rol: string): Promise<SyncData> {
+    let promesa = this.snapshotsEnCurso.get(rol);
+    if (promesa) return promesa;
+    const hoy = hoyISO();
+    promesa = this.hasura.query<SyncData>(
+      `query Sync($rol: String!, $recientes: timestamptz!, $lotesCerrados: timestamptz!) {
+        producto(order_by: { nombre_comercial: asc }) { ${PRODUCTO_BASE_FIELDS} }
+        lote(
+          where: { _or: [
+            { estado: { _in: ["disponible", "cuarentena", "vencido"] } },
+            { cantidad: { _gt: 0 } },
+            { updated_at: { _gte: $lotesCerrados } },
+            { faltantes: { estado: { _eq: "abierto" } } }
+          ] },
+          order_by: { fecha_vencimiento: asc }
+        ) { ${LOTE_SYNC_FIELDS} }
+        movimiento(where: { fecha: { _gte: $recientes } }, order_by: { fecha: desc }, limit: 2000) { ${MOVIMIENTO_FIELDS} }
+        venta(where: { fecha: { _gte: $recientes } }, order_by: { numero: desc }, limit: 500) { ${VENTA_FIELDS} }
+        devolucion(order_by: { fecha: desc }, limit: 100) { ${DEVOLUCION_FIELDS} }
+        faltante(
+          where: { _or: [{ estado: { _eq: "abierto" } }, { reportado_en: { _gte: $recientes } }] },
+          order_by: { reportado_en: desc }
+        ) { ${FALTANTE_FIELDS} }
+        incidente(
+          where: { _or: [{ estado: { _eq: "abierto" } }, { abierto_en: { _gte: $lotesCerrados } }] },
+          order_by: { abierto_en: desc }
+        ) { ${INCIDENTE_FIELDS} }
+        notificacion(
+          where: { resuelta: { _eq: false }, rol_destino: { _eq: $rol } },
+          order_by: { creada_en: desc }
+        ) { ${NOTIFICACION_FIELDS} }
+        usuario(order_by: { nombre: asc }) { ${USUARIO_FIELDS} }
+        configuracion(where: { id: { _eq: 1 } }) { ${CONFIGURACION_FIELDS} }
+        forma_farmaceutica(order_by: { nombre: asc }) { id nombre activo }
+        presentacion(order_by: { nombre: asc }) { id nombre activo }
+      }`,
+      {
+        rol,
+        recientes: inicioDia(sumarDias(hoy, -DIAS_RECIENTES)),
+        lotesCerrados: inicioDia(sumarDias(hoy, -DIAS_LOTES_CERRADOS)),
+      },
+    );
+    this.snapshotsEnCurso.set(rol, promesa);
+    const limpiar = () => {
+      if (this.snapshotsEnCurso.get(rol) === promesa) {
+        this.snapshotsEnCurso.delete(rol);
+      }
+    };
+    void promesa.then(limpiar, limpiar);
+    return promesa;
+  }
+
+  private consultaCambios(rol: string, desde: string): Promise<SyncData> {
+    return this.hasura.query<SyncData>(
+      `query SyncCambios($rol: String!, $desde: timestamptz!) {
+        producto(where: { updated_at: { _gt: $desde } }) { ${PRODUCTO_BASE_FIELDS} }
+        lote(where: { updated_at: { _gt: $desde } }) { ${LOTE_SYNC_FIELDS} }
+        movimiento(where: { fecha: { _gt: $desde } }, order_by: { fecha: desc }, limit: 2000) { ${MOVIMIENTO_FIELDS} }
+        venta(where: { fecha: { _gt: $desde } }, order_by: { numero: desc }, limit: 500) { ${VENTA_FIELDS} }
+        devolucion(where: { fecha: { _gt: $desde } }) { ${DEVOLUCION_FIELDS} }
+        faltante(where: { _or: [{ reportado_en: { _gt: $desde } }, { resuelto_en: { _gt: $desde } }] }) { ${FALTANTE_FIELDS} }
+        incidente(where: { _or: [{ abierto_en: { _gt: $desde } }, { cerrado_en: { _gt: $desde } }] }) { ${INCIDENTE_FIELDS} }
+        notificacion(
+          where: { resuelta: { _eq: false }, rol_destino: { _eq: $rol } },
+          order_by: { creada_en: desc }
+        ) { ${NOTIFICACION_FIELDS} }
+        usuario(where: { updated_at: { _gt: $desde } }) { ${USUARIO_FIELDS} }
+        configuracion(where: { id: { _eq: 1 } }) { ${CONFIGURACION_FIELDS} }
+        forma_farmaceutica(order_by: { nombre: asc }) { id nombre activo }
+        presentacion(order_by: { nombre: asc }) { id nombre activo }
+      }`,
+      { rol, desde },
+    );
+  }
+
+  /**
+   * Los movimientos, ventas, faltantes, incidentes y devoluciones que viajan apuntan a
+   * lotes: si alguno de esos lotes no vino (cerrado hace tiempo), se agrega, para que la
+   * app siempre encuentre el lote de lo que muestra.
+   */
+  private async completarLotes(data: SyncData): Promise<void> {
+    const tengo = new Set(data.lote.map((l) => l.id));
+    const faltan = new Set<string>();
+    const ver = (id: string | null | undefined) => {
+      if (id && !tengo.has(id)) faltan.add(id);
+    };
+    data.movimiento.forEach((m) => ver(m.lote_id));
+    data.venta.forEach((v) => v.detalles?.forEach((d) => ver(d.lote_id)));
+    data.devolucion.forEach((d) => ver(d.lote_id));
+    data.faltante.forEach((f) => ver(f.lote_id));
+    data.incidente.forEach((i) => ver(i.lote_id));
+    data.notificacion.forEach((n) => ver(n.lote_id));
+    if (!faltan.size) return;
+    const extra = await this.hasura.query<{ lote: LoteRow[] }>(
+      `query LotesReferidos($ids: [uuid!]!) {
+        lote(where: { id: { _in: $ids } }) { ${LOTE_SYNC_FIELDS} }
+      }`,
+      { ids: [...faltan] },
+    );
+    data.lote.push(...extra.lote);
   }
 }

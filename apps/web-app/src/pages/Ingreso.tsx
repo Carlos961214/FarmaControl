@@ -25,6 +25,7 @@ export default function Ingreso() {
   const nav = useNavigate()
   const [usuario, setUsuario] = useState('')
   const [password, setPassword] = useState('')
+  const [recordar, setRecordar] = useState(false)
   const [error, setError] = useState('')
   const [cargando, setCargando] = useState(false)
 
@@ -34,7 +35,7 @@ export default function Ingreso() {
     setCargando(true)
     setError('')
     try {
-      const u = await ingresar(usuario, password)
+      const u = await ingresar(usuario, password, recordar)
       nav(rutaInicial(u.rol), { replace: true })
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'No se pudo ingresar.')
@@ -100,6 +101,14 @@ export default function Ingreso() {
               <span>{error}</span>
             </div>
           )}
+
+          <label className="recordar">
+            <input type="checkbox" checked={recordar} onChange={(e) => setRecordar(e.target.checked)} />
+            <span>
+              Mantener la sesión abierta en este equipo
+              <small>7 días. Úsalo solo en el celular o computador de la droguería.</small>
+            </span>
+          </label>
 
           <button type="submit" className="b p lg" style={{ width: '100%', marginTop: 4 }} disabled={cargando}>
             {cargando ? 'Ingresando…' : 'Ingresar'}
