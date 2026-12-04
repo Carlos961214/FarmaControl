@@ -26,3 +26,53 @@ export const sinMovimiento = {
     '& *, & *::before, & *::after': { animation: 'none !important', transition: 'none !important' },
   },
 }
+
+/* ───────── Entrada de la pantalla ───────── */
+const CURVA = 'cubic-bezier(.22,1,.36,1)'
+export const curvaSuave = CURVA
+
+export const dibujar = keyframes`
+  from { stroke-dashoffset: 1 }
+  to   { stroke-dashoffset: 0 }
+`
+export const palabra = keyframes`
+  from { opacity: 0; transform: translate3d(0, .55em, 0); filter: blur(6px) }
+  to   { opacity: 1; transform: none; filter: blur(0) }
+`
+export const revelar = keyframes`
+  from { clip-path: inset(0 100% 0 0); opacity: .2 }
+  to   { clip-path: inset(0 0 0 0); opacity: 1 }
+`
+export const creceX = keyframes`
+  from { transform: scaleX(0) }
+  to   { transform: scaleX(1) }
+`
+export const creceY = keyframes`
+  from { transform: scaleY(0) }
+  to   { transform: scaleY(1) }
+`
+export const halo = keyframes`
+  0%   { transform: translate(-50%, -50%) scale(.2); opacity: .9 }
+  100% { transform: translate(-50%, -50%) scale(5); opacity: 0 }
+`
+export const logoA = keyframes`
+  from { opacity: 0; transform: translate3d(-14px, -18px, 0) scale(.9) }
+  to   { opacity: 1; transform: none }
+`
+export const logoB = keyframes`
+  from { opacity: 0; transform: translate3d(18px, 6px, 0) scale(.85) }
+  to   { opacity: 1; transform: none }
+`
+export const panelDerecha = keyframes`
+  from { transform: translate3d(105%, 0, 0) }
+  to   { transform: none }
+`
+export const panelAbajo = keyframes`
+  from { transform: translate3d(0, 105%, 0) }
+  to   { transform: none }
+`
+export const barrer = keyframes`
+  from { transform: translateX(-130%) skewX(-18deg); opacity: 0 }
+  30%  { opacity: 1 }
+  to   { transform: translateX(330%) skewX(-18deg); opacity: 0 }
+`
