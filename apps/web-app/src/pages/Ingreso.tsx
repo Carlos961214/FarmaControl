@@ -14,9 +14,20 @@ import { rutaInicial } from '../layout/nav'
 import { ApiError } from '../api/types'
 import LogoF from '../components/ingreso/LogoF'
 import Arcos from '../components/ingreso/Arcos'
-import { brillo, sacudir, sinMovimiento, subir } from '../components/ingreso/movimiento'
+import {
+  brillo, barrer, creceX, creceY, curvaSuave, halo, logoA, logoB, palabra, panelAbajo, panelDerecha, revelar, sinMovimiento, subir,
+} from '../components/ingreso/movimiento'
 
-const entra = (retardo: number) => ({ animation: `${subir} .7s cubic-bezier(.2,.8,.2,1) ${retardo}s both` })
+/** Todo el contenido del formulario entra después de que el panel termina de deslizarse. */
+const T = 1.2
+const entra = (retardo: number) => ({ animation: `${subir} .7s ${curvaSuave} ${retardo}s both` })
+const entraForm = (retardo: number) => entra(T + retardo)
+
+const TITULAR = [
+  { t: 'Gestiona' }, { t: 'tu', br: true },
+  { t: 'inventario' }, { t: 'farmacéutico', br: true },
+  { t: 'en', verde: true }, { t: 'tiempo', verde: true }, { t: 'real', verde: true },
+]
 
 const campo = {
   '& .MuiOutlinedInput-root': {
@@ -42,9 +53,9 @@ export default function Ingreso() {
   const [mayus, setMayus] = useState(false)
   const [error, setError] = useState('')
   const [ayuda, setAyuda] = useState(false)
-  const [sacude, setSacude] = useState(0)
   const [cargando, setCargando] = useState(false)
   const claveRef = useRef<HTMLInputElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault()
@@ -56,7 +67,12 @@ export default function Ingreso() {
       nav(rutaInicial(u.rol), { replace: true })
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'No se pudo ingresar.')
-      setSacude((n) => n + 1)
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        formRef.current?.animate(
+          [{ transform: 'none' }, { transform: 'translateX(-9px)' }, { transform: 'translateX(8px)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }],
+          { duration: 450, easing: 'ease' },
+        )
+      }
     } finally {
       setCargando(false)
     }
@@ -90,31 +106,55 @@ export default function Ingreso() {
       >
         <Arcos />
 
-        <Stack direction="row" sx={{ position: 'relative', alignItems: 'center', gap: { xs: 1.75, md: 3 }, ...entra(0) }}>
-          <Box sx={{ flex: 'none', height: { xs: 54, md: 104 }, width: { xs: 43, md: 83 } }}><LogoF /></Box>
-          <Box aria-hidden="true" sx={{ width: '1px', alignSelf: 'stretch', my: { xs: 0.5, md: 1 }, background: 'linear-gradient(transparent, rgba(255,255,255,.35), transparent)' }} />
-          <Typography sx={{ fontSize: { xs: 29, md: 'clamp(38px, 3.9vw, 62px)' }, fontWeight: 700, letterSpacing: '-.04em', lineHeight: 1 }}>
-            Farma<Box component="span" sx={{ color: '#2CE6B4' }}>Control</Box>
+        {/* Halo de luz al aparecer el logo */}
+        <Box aria-hidden="true" sx={{ position: 'absolute', top: { xs: 62, md: '36%' }, left: { xs: 62, md: 'calc(9% + 42px)' }, width: 260, height: 260, borderRadius: '50%', border: '2px solid rgba(61,235,176,.55)', boxShadow: '0 0 60px rgba(61,235,176,.4)', animation: `${halo} 1.6s ${curvaSuave} .25s both`, pointerEvents: 'none' }} />
+        {/* Destello que cruza el héroe */}
+        <Box aria-hidden="true" sx={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '30%', background: 'linear-gradient(90deg, transparent, rgba(255,255,255,.10), transparent)', animation: `${barrer} 1.6s ease-in-out .7s both`, pointerEvents: 'none' }} />
+
+        <Stack direction="row" sx={{ position: 'relative', alignItems: 'center', gap: { xs: 1.75, md: 3 } }}>
+          <Box
+            sx={{
+              flex: 'none', height: { xs: 54, md: 104 }, width: { xs: 43, md: 83 },
+              '& path': { transformBox: 'fill-box', transformOrigin: 'center' },
+              '& path:nth-of-type(1)': { animation: `${logoA} .9s ${curvaSuave} .1s both` },
+              '& path:nth-of-type(2)': { animation: `${logoB} .9s ${curvaSuave} .45s both` },
+            }}
+          >
+            <LogoF />
+          </Box>
+          <Box aria-hidden="true" sx={{ width: '1px', alignSelf: 'stretch', my: { xs: 0.5, md: 1 }, background: 'linear-gradient(transparent, rgba(255,255,255,.4), transparent)', transformOrigin: 'center', animation: `${creceY} .7s ${curvaSuave} .6s both` }} />
+          <Typography sx={{ fontSize: { xs: 29, md: 'clamp(38px, 3.9vw, 62px)' }, fontWeight: 700, letterSpacing: '-.04em', lineHeight: 1, animation: `${revelar} .9s ${curvaSuave} .7s both` }}>
+            Farma<Box component="span" sx={{ color: '#2CE6B4', textShadow: '0 0 24px rgba(44,230,180,.45)' }}>Control</Box>
           </Typography>
         </Stack>
 
         <Typography
           component="h1"
           sx={{
-            ...entra(0.12), position: 'relative', color: '#fff',
+            position: 'relative', color: '#fff',
             mt: { xs: 3.25, md: 7 }, fontWeight: 600, letterSpacing: '-.035em', lineHeight: 1.08,
             fontSize: { xs: 30, md: 'clamp(32px, 3.45vw, 58px)' }, maxWidth: 680,
           }}
         >
-          Gestiona tu{' '}
-          <Box component="br" sx={{ display: { xs: 'none', md: 'inline' } }} />
-          inventario farmacéutico{' '}
-          <Box component="br" sx={{ display: { xs: 'none', md: 'inline' } }} />
-          <Box component="span" sx={{ color: '#2CE6B4', fontWeight: 700 }}>en tiempo real</Box>
+          {TITULAR.map((w, i) => (
+            <Box key={w.t + i} component="span" sx={{ display: 'inline', whiteSpace: 'normal' }}>
+              <Box
+                component="span"
+                sx={{
+                  display: 'inline-block',
+                  color: w.verde ? '#2CE6B4' : 'inherit', fontWeight: w.verde ? 700 : 'inherit',
+                  animation: `${palabra} .8s ${curvaSuave} ${1.05 + i * 0.09}s both`,
+                }}
+              >
+                {w.t}
+              </Box>{' '}
+              {w.br && <Box component="br" sx={{ display: { xs: 'none', md: 'inline' } }} />}
+            </Box>
+          ))}
         </Typography>
 
-        <Box aria-hidden="true" sx={{ ...entra(0.2), position: 'relative', width: { xs: 56, md: 76 }, height: 3, borderRadius: 2, background: '#2CE6B4', mt: { xs: 2.25, md: 3.5 }, boxShadow: '0 0 14px rgba(44,230,180,.7)' }} />
-        <Typography sx={{ ...entra(0.28), position: 'relative', mt: { xs: 1.75, md: 2.75 }, fontSize: { xs: 15, md: 'clamp(16px, 1.45vw, 22px)' }, color: '#C4D8DA', letterSpacing: '.01em' }}>
+        <Box aria-hidden="true" sx={{ position: 'relative', width: { xs: 56, md: 76 }, height: 3, borderRadius: 2, transformOrigin: 'left', animation: `${creceX} .7s ${curvaSuave} 1.75s both`, background: '#2CE6B4', mt: { xs: 2.25, md: 3.5 }, boxShadow: '0 0 14px rgba(44,230,180,.7)' }} />
+        <Typography sx={{ ...entra(1.95), position: 'relative', mt: { xs: 1.75, md: 2.75 }, fontSize: { xs: 15, md: 'clamp(16px, 1.45vw, 22px)' }, color: '#C4D8DA', letterSpacing: '.01em' }}>
           Control. Eficiencia. Tranquilidad.
         </Typography>
       </Box>
@@ -125,6 +165,7 @@ export default function Ingreso() {
         sx={{
           position: 'relative', overflow: 'hidden',
           mt: { xs: '-34px', md: 0 },
+          animation: { xs: `${panelAbajo} 1s ${curvaSuave} .7s both`, md: `${panelDerecha} 1.05s ${curvaSuave} .65s both` },
           borderRadius: { xs: '36px 36px 0 0', md: 0 },
           borderTopLeftRadius: { md: '7.5vw 50%' },
           borderBottomLeftRadius: { md: '7.5vw 50%' },
@@ -136,8 +177,8 @@ export default function Ingreso() {
         }}
       >
         <Box
-          key={sacude}
           component="form"
+          ref={formRef}
           onSubmit={enviar}
           noValidate
           sx={{
@@ -146,13 +187,12 @@ export default function Ingreso() {
             borderRadius: '34px',
             p: { xs: 0.5, md: 4.5 },
             boxShadow: { xs: 'none', md: '0 34px 70px -30px rgba(7,59,52,.38), 0 0 0 1px rgba(7,59,52,.04)' },
-            animation: error && sacude ? `${sacudir} .45s ease` : `${subir} .7s cubic-bezier(.2,.8,.2,1) .1s both`,
           }}
         >
-          <Typography component="h2" sx={{ ...entra(0.16), fontSize: { xs: 30, md: 38 }, fontWeight: 800, letterSpacing: '-.045em', color: '#0A2A30', lineHeight: 1.1 }}>
+          <Typography component="h2" sx={{ ...entraForm(0.16), fontSize: { xs: 30, md: 38 }, fontWeight: 800, letterSpacing: '-.045em', color: '#0A2A30', lineHeight: 1.1 }}>
             Inicia sesión
           </Typography>
-          <Typography sx={{ ...entra(0.2), mt: 1, fontSize: { xs: 15, md: 16.5 }, color: '#566C71' }}>
+          <Typography sx={{ ...entraForm(0.2), mt: 1, fontSize: { xs: 15, md: 16.5 }, color: '#566C71' }}>
             Accede a tu cuenta de FarmaControl
           </Typography>
 
@@ -164,7 +204,7 @@ export default function Ingreso() {
               autoComplete="username"
               autoFocus={esDesktop}
               fullWidth
-              sx={{ ...campo, ...entra(0.28) }}
+              sx={{ ...campo, ...entraForm(0.28) }}
               slotProps={{
                 htmlInput: { 'aria-label': 'Usuario o correo electrónico', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false },
                 input: { startAdornment: <InputAdornment position="start" sx={{ ml: 1.25 }}><PersonOutline sx={{ color: '#0A2A30' }} /></InputAdornment> },
@@ -181,7 +221,7 @@ export default function Ingreso() {
               autoComplete="current-password"
               inputRef={claveRef}
               fullWidth
-              sx={{ ...campo, ...entra(0.34) }}
+              sx={{ ...campo, ...entraForm(0.34) }}
               slotProps={{
                 htmlInput: { 'aria-label': 'Contraseña', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false },
                 input: {
@@ -211,7 +251,7 @@ export default function Ingreso() {
             <Alert severity="error" variant="outlined" sx={{ mt: 1.5, borderRadius: '18px', alignItems: 'center' }}>{error}</Alert>
           </Collapse>
 
-          <Stack direction="row" sx={{ ...entra(0.4), mt: 1.25, alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+          <Stack direction="row" sx={{ ...entraForm(0.4), mt: 1.25, alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
             <FormControlLabel
               sx={{ m: 0, '& .MuiCheckbox-root': { p: 0.75, mr: 0.5, color: '#7C8F93', '&.Mui-checked': { color: '#0E8F70' } } }}
               control={<Checkbox checked={recordar} onChange={(e) => setRecordar(e.target.checked)} />}
@@ -239,7 +279,7 @@ export default function Ingreso() {
             disabled={cargando}
             endIcon={cargando ? undefined : <ArrowForwardRounded />}
             sx={{
-              ...entra(0.46),
+              ...entraForm(0.46),
               mt: 2.5, height: 58, borderRadius: 999, fontSize: 17, fontWeight: 700, textTransform: 'none',
               position: 'relative', overflow: 'hidden',
               background: 'linear-gradient(135deg, #0E8F70 0%, #0A6E5A 60%, #08574A 100%)',
@@ -255,7 +295,7 @@ export default function Ingreso() {
             {cargando ? <CircularProgress size={24} thickness={5} sx={{ color: '#fff' }} aria-label="Ingresando" /> : 'Ingresar'}
           </Button>
 
-          <Divider sx={{ ...entra(0.52), my: 2, fontSize: 13, color: '#566C71' }}>o</Divider>
+          <Divider sx={{ ...entraForm(0.52), my: 2, fontSize: 13, color: '#566C71' }}>o</Divider>
 
           <Button
             variant="outlined"
@@ -263,7 +303,7 @@ export default function Ingreso() {
             disabled
             startIcon={<LogoGoogle />}
             sx={{
-              ...entra(0.58),
+              ...entraForm(0.58),
               height: 54, borderRadius: 999, textTransform: 'none', fontSize: { xs: 14.5, md: 15.5 }, fontWeight: 600, whiteSpace: 'nowrap', px: 1.5,
               borderColor: '#B9C5C7', borderWidth: 1.5,
               '&.Mui-disabled': { color: '#0A2A30', borderColor: '#C9D4D5', borderWidth: 1.5, background: '#fff' },
