@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { Dialog, DialogActions, DialogContent, DialogTitle, Snackbar } from '@mui/material'
 import FotoProducto from '../components/FotoProducto'
+import { infoFoto } from '../components/fotoInfo'
 import * as api from '../api/store'
 import { MOTIVOS_APAGADO } from '../api/store'
 import { ApiError, type MotivoApagado, type Producto } from '../api/types'
@@ -79,7 +80,7 @@ export default function Catalogo() {
               <article key={p.id} className={`m-prod m-cat${p.activo ? '' : ' off'}`}>
                 <div className="m-row">
                   {p.imagenUrl
-                    ? <FotoProducto src={p.imagenUrl} nombre={p.nombreComercial} size={44} />
+                    ? <FotoProducto src={p.imagenUrl} nombre={p.nombreComercial} size={44} info={infoFoto(p)} />
                     : <Tile texto={p.nombreComercial} />}
                   <div className="m-row-tx">
                     <b>{p.nombreComercial}</b>
@@ -179,7 +180,7 @@ export default function Catalogo() {
                   <td>
                     <div className="pc">
                       {p.imagenUrl
-                        ? <FotoProducto src={p.imagenUrl} nombre={p.nombreComercial} />
+                        ? <FotoProducto src={p.imagenUrl} nombre={p.nombreComercial} info={infoFoto(p)} />
                         : <Tile texto={p.nombreComercial} />}
                       <div>
                         <b>{p.nombreComercial}</b>
