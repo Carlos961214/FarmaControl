@@ -13,6 +13,7 @@ import { useAuth } from '../auth/AuthContext'
 import { rutaInicial } from '../layout/nav'
 import { ApiError } from '../api/types'
 import LogoF from '../components/ingreso/LogoF'
+import Bienvenida from '../components/ingreso/Bienvenida'
 import Arcos from '../components/ingreso/Arcos'
 import {
   brillo, barrer, creceX, creceY, curvaSuave, halo, logoA, logoB, palabra, panelAbajo, panelDerecha, revelar, sinMovimiento, subir,
@@ -61,6 +62,8 @@ export default function Ingreso() {
   const [cargando, setCargando] = useState(false)
   const claveRef = useRef<HTMLInputElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
+  const botonRef = useRef<HTMLButtonElement>(null)
+  const [entrando, setEntrando] = useState<{ nombre: string; x: number; y: number; ms: number } | null>(null)
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault()
@@ -69,6 +72,13 @@ export default function Ingreso() {
     setError('')
     try {
       const u = await ingresar(usuario, password, recordar)
+      const reducir = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      const r = botonRef.current?.getBoundingClientRect()
+      const ms = reducir ? 0 : 2200
+      if (ms) {
+        setEntrando({ nombre: u.nombre, x: r ? r.left + r.width / 2 : window.innerWidth / 2, y: r ? r.top + r.height / 2 : window.innerHeight / 2, ms })
+        await new Promise((ok) => setTimeout(ok, ms))
+      }
       nav(rutaInicial(u.rol), { replace: true })
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'No se pudo ingresar.')
@@ -279,6 +289,7 @@ export default function Ingreso() {
 
           <Button
             type="submit"
+            ref={botonRef}
             variant="contained"
             fullWidth
             disabled={cargando}
@@ -320,6 +331,7 @@ export default function Ingreso() {
           </Button>
         </Box>
       </Box>
+      {entrando && <Bienvenida {...entrando} />}
     </Box>
   )
 }
