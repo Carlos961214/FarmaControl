@@ -14,19 +14,19 @@ import { IcChequeo, IcChevronDerecha } from '../components/iconos'
 import { diasEntre, diasRestantes, fecha, fechaLarga, hora, hoyISO, sumarDias, toISODate } from '../utils/formato'
 import { etiquetaJornada, horaInicio, jornadaDe, jornadasDe } from '../utils/jornadas'
 
-const INK = '#0F2A31'
-const MENTA = '#3DEBB0'
+const INK = '#082B22'
+const MENTA = '#7FE8BD'
 const CURVA = 'cubic-bezier(.22,1,.36,1)'
 const entrar = keyframes`from { opacity: 0; transform: translate3d(0, 14px, 0) } to { opacity: 1; transform: none }`
 /** Cada sección con su color, para reconocerla de un vistazo sin leer. */
 const COLORES: Record<string, { fondo: string; texto: string; chip: string; borde?: string }> = {
-  '/vender': { fondo: MENTA, texto: '#06281F', chip: 'rgba(6,40,31,.12)' },
-  '/entrada': { fondo: INK, texto: '#fff', chip: 'rgba(255,255,255,.14)' },
-  '/ambiente': { fondo: '#F3E4C4', texto: '#4A3410', chip: 'rgba(74,52,16,.12)' },
-  '/inventario': { fondo: '#FFFFFF', texto: INK, chip: 'rgba(15,42,49,.08)', borde: '#D5DEDA' },
-  '/cuarentena': { fondo: '#F6D6CD', texto: '#6B1F14', chip: 'rgba(107,31,20,.12)' },
-  '/control-especial': { fondo: '#DCE9EC', texto: INK, chip: 'rgba(15,42,49,.1)' },
-  defecto: { fondo: '#FFFFFF', texto: INK, chip: 'rgba(15,42,49,.08)', borde: '#D5DEDA' },
+  '/vender': { fondo: '#14674A', texto: '#fff', chip: 'rgba(255,255,255,.16)' },
+  '/entrada': { fondo: '#0B3D2E', texto: '#fff', chip: 'rgba(255,255,255,.14)' },
+  '/ambiente': { fondo: '#1D7F5B', texto: '#fff', chip: 'rgba(255,255,255,.16)' },
+  '/inventario': { fondo: '#F3F8F4', texto: INK, chip: 'rgba(8,43,34,.08)', borde: '#B9CFC2' },
+  '/cuarentena': { fondo: '#2E5B47', texto: '#fff', chip: 'rgba(255,255,255,.14)' },
+  '/control-especial': { fondo: '#CFE3D6', texto: INK, chip: 'rgba(8,43,34,.1)' },
+  defecto: { fondo: '#F3F8F4', texto: INK, chip: 'rgba(8,43,34,.08)', borde: '#B9CFC2' },
 }
 
 export default function Inicio() {
@@ -128,6 +128,10 @@ export default function Inicio() {
 
   const grande = principales[0]?.ruta === '/vender'
   const hayAlerta = tareas.length > 0
+  useEffect(() => {
+    document.body.classList.add('ini-fondo')
+    return () => document.body.classList.remove('ini-fondo')
+  }, [])
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2.5, md: 3.5 }, maxWidth: 1040, mx: 'auto', pb: 2 }}>
@@ -179,7 +183,7 @@ export default function Inicio() {
       <Box component="section" aria-label="¿Qué quieres hacer?">
         <Typography component="h2" sx={{ display: 'flex', alignItems: 'baseline', gap: 1.25, mb: 1.5, fontSize: { xs: 22, md: 26 }, fontWeight: 700, letterSpacing: '-.025em', color: INK }}>
           ¿Qué hacemos hoy?
-          <Box component="span" sx={{ flex: 1, height: '1px', bgcolor: '#C9D6D1', alignSelf: 'center' }} />
+          <Box component="span" sx={{ flex: 1, height: '1px', bgcolor: '#9DBBAA', alignSelf: 'center' }} />
         </Typography>
         <Box
           sx={{
@@ -203,7 +207,8 @@ export default function Inicio() {
                   borderRadius: esGrande ? '30px 30px 30px 8px' : n % 2 ? '24px 24px 8px 24px' : '24px 8px 24px 24px',
                   animation: `${entrar} .5s ${CURVA} ${0.12 + n * 0.06}s both`,
                   transition: 'transform .18s cubic-bezier(.22,1,.36,1), box-shadow .2s',
-                  '&:hover': { transform: 'translateY(-3px)', boxShadow: '0 14px 28px -14px rgba(15,42,49,.45)' },
+                  '&, &:hover, &:visited': { color: c.texto },
+                  '&:hover': { transform: 'translateY(-3px)', boxShadow: '0 14px 28px -14px rgba(8,43,34,.55)' },
                   '&:active': { transform: 'scale(.975)' },
                   '& .gran': { transition: 'transform .35s cubic-bezier(.22,1,.36,1)' },
                   '&:hover .gran': { transform: 'translate(-4px, -4px) rotate(-6deg) scale(1.06)' },
@@ -241,12 +246,12 @@ export default function Inicio() {
             onClick={() => setHoja('secciones')}
             sx={{
               mt: { xs: 1.25, md: 1.75 }, width: '100%', justifyContent: 'space-between', px: 2.5, py: 1.75, borderRadius: 999,
-              border: `1.5px dashed ${INK}55`, color: INK, fontSize: 15, fontWeight: 600,
-              transition: 'background .2s', '&:hover': { bgcolor: '#E4ECE8' }, '&:active': { transform: 'scale(.99)' },
+              border: `1.5px dashed ${INK}66`, color: INK, fontSize: 15, fontWeight: 600,
+              transition: 'background .2s', '&:hover': { bgcolor: '#DDEAE1' }, '&:active': { transform: 'scale(.99)' },
             }}
           >
             Todas las secciones
-            <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: .75, fontSize: 12.5, fontWeight: 500, color: '#5B6F6A' }}>
+            <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: .75, fontSize: 12.5, fontWeight: 500, color: '#4D6B5E' }}>
               {restantes.length} más <NorthEastRounded sx={{ fontSize: 17, color: INK }} />
             </Box>
           </ButtonBase>
@@ -255,7 +260,7 @@ export default function Inicio() {
 
       {/* Resumen en tira editorial */}
       <Box component="section" aria-label="Resumen" sx={{ animation: `${entrar} .5s ${CURVA} .5s both` }}>
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }, borderTop: `2px solid ${INK}`, borderBottom: `1px solid ${INK}`, bgcolor: '#FBFAF6' }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }, borderTop: `2px solid ${INK}`, borderBottom: `1px solid ${INK}`, bgcolor: '#F4F9F5' }}>
           {[
             { id: 'inv', etiqueta: 'Cajas en inventario', valor: totalCajas, nota: `${activos.length} productos`, color: INK },
             { id: 'vencer', etiqueta: 'Por vencer', valor: porVencer.length, nota: `en ${aviso} días o menos`, color: porVencer.length ? '#B26A00' : INK },
@@ -268,12 +273,12 @@ export default function Inicio() {
               {...(d.id === 'inv' ? { to: '/inventario' } : { onClick: () => setHoja(d.id as 'vencer' | 'cuarentena' | 'actividad') })}
               sx={{
                 display: 'flex', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', px: { xs: 1.75, md: 2.5 }, py: { xs: 1.75, md: 2.25 },
-                borderLeft: { xs: k % 2 ? '1px solid #CFD8D3' : 'none', md: k ? '1px solid #CFD8D3' : 'none' },
-                borderTop: { xs: k > 1 ? '1px solid #CFD8D3' : 'none', md: 'none' },
-                transition: 'background .2s', '&:hover': { bgcolor: '#F1EEE4' }, '&:active': { bgcolor: '#EBE7DA' },
+                borderLeft: { xs: k % 2 ? '1px solid #B9CFC2' : 'none', md: k ? '1px solid #B9CFC2' : 'none' },
+                borderTop: { xs: k > 1 ? '1px solid #B9CFC2' : 'none', md: 'none' },
+                transition: 'background .2s', '&:hover': { bgcolor: '#E6F0E9' }, '&:active': { bgcolor: '#DCE9E0' },
               }}
             >
-              <Typography component="span" sx={{ fontSize: 11, fontWeight: 600, letterSpacing: '.12em', textTransform: 'uppercase', color: '#5B6F6A' }}>{d.etiqueta}</Typography>
+              <Typography component="span" sx={{ fontSize: 11, fontWeight: 600, letterSpacing: '.12em', textTransform: 'uppercase', color: '#4D6B5E' }}>{d.etiqueta}</Typography>
               <Typography component="span" sx={{ fontSize: { xs: 40, md: 52 }, fontWeight: 600, letterSpacing: '-.04em', lineHeight: 1.05, color: d.color, fontVariantNumeric: 'tabular-nums' }}>{d.valor}</Typography>
               <Typography component="span" sx={{ fontSize: 12.5, color: '#6B706D' }}>{d.nota}</Typography>
             </ButtonBase>
