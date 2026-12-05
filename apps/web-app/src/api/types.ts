@@ -250,10 +250,25 @@ export interface LecturaLote {
 export type AreaAmbiental = 'ambiente' | 'nevera'
 
 /** Lectura del termohigrómetro o del termómetro de la nevera. */
+/** Nevera o área con nombre propio y su rango (la humedad solo aplica a las áreas). */
+export interface ZonaAmbiental {
+  id: string
+  nombre: string
+  tipo: AreaAmbiental
+  tempMin: number
+  tempMax: number
+  humedadMin: number | null
+  humedadMax: number | null
+  activa: boolean
+  orden: number
+}
+
 export interface RegistroAmbiental {
   id: string
   fecha: string
   area: AreaAmbiental
+  zonaId: string | null
+  zona: string | null
   temperatura: number
   humedad: number | null
   fueraRango: boolean

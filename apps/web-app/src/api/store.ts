@@ -7,7 +7,7 @@ import { borrarToken, guardarToken, hayToken, http } from './client'
 import {
   ApiError, type Configuracion, type Devolucion, type Faltante, type Incidente, type ItemCatalogo, type LecturaLote, type Lote,
   type MedioPago, type MotivoAjuste, type MotivoApagado, type Movimiento, type Notificacion, type Producto, type Rol,
-  type Stock, type TipoMovimiento, type AreaAmbiental, type LibroControl, type RegistroAmbiental, type UnidadContenido, type Usuario, type Venta, type DatosProductoAnalizado,
+  type Stock, type TipoMovimiento, type ZonaAmbiental, type LibroControl, type RegistroAmbiental, type UnidadContenido, type Usuario, type Venta, type DatosProductoAnalizado,
 } from './types'
 import { diasRestantes, hoyISO, signo, sumarDias } from '../utils/formato'
 
@@ -597,8 +597,29 @@ void ahora
 
 // ───────────── Regulatorio ─────────────
 
+export type DatosZona = {
+  nombre: string
+  tipo: 'ambiente' | 'nevera'
+  tempMin: number
+  tempMax: number
+  humedadMin?: number | null
+  humedadMax?: number | null
+}
+
+export async function zonasAmbientales(todas = false) {
+  return (await http.get<{ zonas: ZonaAmbiental[] }>(`/ambiente/zonas${todas ? '?todas=1' : ''}`)).zonas
+}
+
+export function crearZona(d: DatosZona) {
+  return http.post<ZonaAmbiental>('/ambiente/zonas', d)
+}
+
+export function actualizarZona(id: string, d: Partial<Omit<DatosZona, 'tipo'>> & { activa?: boolean }) {
+  return http.patch<ZonaAmbiental>(`/ambiente/zonas/${id}`, d)
+}
+
 export async function registrarAmbiental(d: {
-  area: AreaAmbiental
+  zonaId: string
   temperatura: number
   humedad?: number | null
   accionCorrectiva?: string
