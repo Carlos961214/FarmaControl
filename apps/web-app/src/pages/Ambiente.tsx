@@ -3,7 +3,7 @@ import { Snackbar } from '@mui/material'
 import * as api from '../api/store'
 import type { ApiError, RegistroAmbiental, ZonaAmbiental } from '../api/types'
 import { useUsuario } from '../auth/AuthContext'
-import { Indicadores, Panel, Tag, Vacio } from '../components/ui'
+import { Panel, Tag, Vacio } from '../components/ui'
 import { IcAlerta, IcTermometro } from '../components/iconos'
 import { descargarPlanilla } from '../utils/planillaAmbiental'
 import { fechaHora, hoyISO, sumarDias, toISODate } from '../utils/formato'
@@ -118,104 +118,139 @@ export default function Ambiente() {
   const falta = (z: string, j: 'manana' | 'tarde') => !deHoy.some((r) => r.zonaId === z && jornada(r.fecha) === j)
   const fueraPeriodo = registros.filter((r) => r.fueraRango).length
 
+  const dia = (z: ZonaAmbiental, j: 'manana' | 'tarde') => (falta(z.id, j) ? 'pend' : 'ok')
+  const [verZonas, setVerZonas] = useState(false)
+  const fmtMes = (() => {
+    const [y, m] = mesPdf.split('-').map(Number)
+    return y && m ? new Date(y, m - 1, 1).toLocaleDateString('es-CO', { month: 'long', year: 'numeric' }) : ''
+  })()
+
   return (
-    <div className="planilla">
+    <div className="planilla amb">
       <div className="hd">
         <div>
           <h1>Temperatura y humedad</h1>
-          <p>Registro diario de condiciones de almacenamiento: mañana y tarde. Los registros no se modifican ni se borran.</p>
+          <p>Registro diario de las neveras y áreas, mañana y tarde. Los registros no se modifican ni se borran.</p>
         </div>
       </div>
 
-      <Indicadores
-        items={[
-          ...activas.map((z) => ({
-            etiqueta: z.nombre,
-            valor: (
-              <span style={{ fontSize: 14, fontWeight: 600, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                {(['manana', 'tarde'] as const).map((j) => (
-                  <span key={j} style={{ color: falta(z.id, j) ? 'var(--ba)' : 'var(--ok)' }}>
-                    {j === 'manana' ? 'Mañana' : 'Tarde'}: {falta(z.id, j) ? 'pendiente' : 'registrada'}
-                  </span>
-                ))}
-              </span>
-            ),
-          })),
-          { etiqueta: 'Fuera de rango en el periodo', valor: fueraPeriodo ? <span style={{ color: 'var(--ba)' }}>{fueraPeriodo}</span> : 0 },
-        ]}
-      />
+      {/* Estado de hoy: una tarjeta por zona; al tocarla se elige para registrar */}
+      <section className="no-print" aria-label="Estado de hoy">
+        <div className="amb-zonas">
+          {activas.map((z) => {
+            const sel = zona?.id === z.id
+            return (
+              <button key={z.id} type="button" className={`amb-z${sel ? ' sel' : ''}`} aria-pressed={sel} onClick={() => { setZonaId(z.id); setError(null) }}>
+                <span className="amb-zh">
+                  <span className={`amb-ic ${z.tipo}`}><IcTermometro size={16} /></span>
+                  <span className="amb-zn">{z.nombre}</span>
+                </span>
+                <span className="amb-zr">
+                  {z.tipo === 'nevera' ? 'Nevera' : 'Área'} · {uno(z.tempMin)}–{uno(z.tempMax)} °C
+                  {z.tipo === 'ambiente' && z.humedadMin !== null && ` · ${uno(z.humedadMin)}–${uno(z.humedadMax ?? 0)} %`}
+                </span>
+                <span className="amb-js">
+                  {(['manana', 'tarde'] as const).map((j) => (
+                    <span key={j} className={`amb-j ${dia(z, j)}`}>
+                      <i aria-hidden="true">{dia(z, j) === 'ok' ? '✓' : '•'}</i>
+                      {j === 'manana' ? 'Mañana' : 'Tarde'}
+                    </span>
+                  ))}
+                </span>
+              </button>
+            )
+          })}
+          <div className={`amb-z amb-res${fueraPeriodo ? ' mal' : ''}`}>
+            <span className="amb-zr">Fuera de rango</span>
+            <b>{fueraPeriodo}</b>
+            <span className="amb-zr">en las fechas del registro</span>
+          </div>
+        </div>
+      </section>
 
-      <div className="no-print"><Panel titulo="Nueva lectura" subtitulo={!zona ? 'Crea una zona para empezar.' : esNevera
-        ? `${zona.nombre}: ${uno(tMin)} a ${uno(tMax)} °C`
-        : `${zona.nombre}: ${uno(tMin)} a ${uno(tMax)} °C · humedad ${uno(hMin)} a ${uno(hMax)} %`}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 560 }}>
-          {activas.length > 1 && (
-            <div className="seg" role="group" aria-label="Zona de la lectura" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {activas.map((z) => (
-                <button key={z.id} type="button" className={zona?.id === z.id ? 'b p' : 'b s'} aria-pressed={zona?.id === z.id} onClick={() => { setZonaId(z.id); setError(null) }}>
-                  {z.nombre}
-                </button>
-              ))}
+      <div className="amb-grid no-print">
+        <Panel
+          titulo="Nueva lectura"
+          subtitulo={!zona ? 'Crea una zona para empezar.' : <>Zona: <b>{zona.nombre}</b></>}
+        >
+          <div className="amb-form">
+            <div className="amb-campos">
+              <label className={tFuera ? 'fl err' : 'fl'}>
+                Temperatura (°C)
+                <input type="text" inputMode="decimal" value={temp} placeholder={esNevera ? '5' : '24'} onChange={(e) => setTemp(decimal(e.target.value).slice(0, 5))} />
+                {zona && <span className="h">{tFuera ? 'Fuera del rango ' : 'Rango '}{uno(tMin)}–{uno(tMax)} °C</span>}
+              </label>
+              {zona && !esNevera && (
+                <label className={hFuera ? 'fl err' : 'fl'}>
+                  Humedad relativa (%)
+                  <input type="text" inputMode="decimal" value={hum} placeholder="55" onChange={(e) => setHum(decimal(e.target.value).slice(0, 5))} />
+                  <span className="h">{hFuera ? 'Fuera del rango ' : 'Rango '}{uno(hMin)}–{uno(hMax)} %</span>
+                </label>
+              )}
             </div>
-          )}
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            <label className={tFuera ? 'fl err' : 'fl'} style={{ flex: '1 1 160px' }}>
-              Temperatura (°C)
-              <input type="text" inputMode="decimal" value={temp} placeholder={esNevera ? '5' : '24'} onChange={(e) => setTemp(decimal(e.target.value).slice(0, 5))} />
-              {tFuera && <span className="h">Fuera del rango {uno(tMin)}–{uno(tMax)} °C</span>}
-            </label>
-            {zona && !esNevera && (
-              <label className={hFuera ? 'fl err' : 'fl'} style={{ flex: '1 1 160px' }}>
-                Humedad relativa (%)
-                <input type="text" inputMode="decimal" value={hum} placeholder="55" onChange={(e) => setHum(decimal(e.target.value).slice(0, 5))} />
-                {hFuera && <span className="h">Fuera del rango {uno(hMin)}–{uno(hMax)} %</span>}
+            {fuera && (
+              <label className="fl">
+                Acción correctiva (obligatoria)
+                <textarea rows={2} value={accion} maxLength={500} placeholder="Ej.: se encendió el aire acondicionado y se avisó al regente" onChange={(e) => setAccion(e.target.value)} />
+                <span className="h">Queda en el registro y se avisa al regente y al administrador.</span>
               </label>
             )}
-          </div>
-          {fuera && (
-            <label className="fl">
-              Acción correctiva (obligatoria)
-              <textarea rows={2} value={accion} maxLength={500} placeholder="Ej.: se encendió el aire acondicionado y se avisó al regente" onChange={(e) => setAccion(e.target.value)} />
-              <span className="h">Queda en el registro y se avisa al regente y al administrador.</span>
-            </label>
-          )}
-          {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
-          <div>
-            <button type="button" className="b p" disabled={!valido || guardando} onClick={() => void registrar()}>
+            {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
+            <button type="button" className="b p amb-reg" disabled={!valido || guardando} onClick={() => void registrar()}>
               <IcTermometro size={16} /> {guardando ? 'Registrando…' : 'Registrar lectura'}
             </button>
           </div>
-        </div>
-      </Panel></div>
+        </Panel>
 
-      {puedeZonas && (
-        <div className="no-print" style={{ marginTop: 18 }}>
-          <ZonasPanel zonas={zonas} onCambio={() => setZonasVersion((v) => v + 1)} onMsg={setMsg} />
-        </div>
-      )}
+        <div className="amb-lado">
+          <Panel titulo="Planilla mensual" subtitulo="PDF en el formato oficial, llenado con las lecturas del mes. Una hoja por zona.">
+            <div className="amb-pdf">
+              <input type="month" aria-label="Mes de la planilla" value={mesPdf} onChange={(e) => setMesPdf(e.target.value)} className="selbtn" />
+              <button type="button" className="b p" disabled={generando || !mesPdf} onClick={bajarPdf}>
+                {generando ? 'Generando…' : `Descargar ${fmtMes}`}
+              </button>
+            </div>
+          </Panel>
 
-      <div className="no-print" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', margin: '18px 0 10px' }}>
-        <span className="b s sm" style={{ gap: 7 }}>
-          <input type="date" aria-label="Desde" value={desde} onChange={(e) => setDesde(e.target.value)} className="selbtn" />
-          –
-          <input type="date" aria-label="Hasta" value={hasta} onChange={(e) => setHasta(e.target.value)} className="selbtn" />
-        </span>
-        {zonas.length > 1 && (
-          <select aria-label="Filtrar por zona" className="selbtn b s sm" value={filtroZona} onChange={(e) => setFiltroZona(e.target.value)}>
-            <option value="">Todas las zonas</option>
-            {zonas.map((z) => <option key={z.id} value={z.id}>{z.nombre}{z.activa ? '' : ' (desactivada)'}</option>)}
-          </select>
-        )}
-        <button type="button" className="b g sm" onClick={() => window.print()}>Imprimir planilla</button>
-        <span className="b s sm" style={{ gap: 7, marginLeft: 'auto' }}>
-          <input type="month" aria-label="Mes de la planilla" value={mesPdf} onChange={(e) => setMesPdf(e.target.value)} className="selbtn" />
-          <button type="button" className="b p sm" disabled={generando || !mesPdf} onClick={bajarPdf}>
-            {generando ? 'Generando…' : 'Descargar PDF mensual'}
-          </button>
-        </span>
+          {puedeZonas && (
+            <Panel
+              titulo="Zonas"
+              subtitulo={`${activas.length} ${activas.length === 1 ? 'activa' : 'activas'} · neveras y áreas con su rango`}
+              acciones={<button type="button" className="b s sm" aria-expanded={verZonas} onClick={() => setVerZonas((v) => !v)}>{verZonas ? 'Ocultar' : 'Administrar'}</button>}
+              sinPadding
+            >
+              {verZonas && (
+                <div className="pb">
+                  <ZonasPanel zonas={zonas} onCambio={() => setZonasVersion((v) => v + 1)} onMsg={setMsg} />
+                </div>
+              )}
+            </Panel>
+          )}
+        </div>
       </div>
 
-      <Panel sinPadding>
+      <Panel
+        className="amb-reg-pn"
+        titulo="Registros"
+        subtitulo="Del más reciente al más antiguo"
+        acciones={(
+          <div className="amb-filtros no-print">
+            <span className="b s sm" style={{ gap: 7 }}>
+              <input type="date" aria-label="Desde" value={desde} onChange={(e) => setDesde(e.target.value)} className="selbtn" />
+              –
+              <input type="date" aria-label="Hasta" value={hasta} onChange={(e) => setHasta(e.target.value)} className="selbtn" />
+            </span>
+            {zonas.length > 1 && (
+              <select aria-label="Filtrar por zona" className="selbtn b s sm" value={filtroZona} onChange={(e) => setFiltroZona(e.target.value)}>
+                <option value="">Todas las zonas</option>
+                {zonas.map((z) => <option key={z.id} value={z.id}>{z.nombre}{z.activa ? '' : ' (desactivada)'}</option>)}
+              </select>
+            )}
+            <button type="button" className="b g sm" onClick={() => window.print()}>Imprimir</button>
+          </div>
+        )}
+        sinPadding
+      >
         <div className="tbl">
           <table className="tarj">
             <thead>
@@ -298,7 +333,7 @@ function ZonasPanel({ zonas, onCambio, onMsg }: { zonas: ZonaAmbiental[]; onCamb
   })
 
   return (
-    <Panel titulo="Zonas de temperatura" subtitulo="Agrega todas las neveras y áreas que controlas, cada una con su nombre y su rango. Cada zona tiene su propia hoja en el PDF mensual.">
+    <>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 640 }}>
         {zonas.map((z) => (
           <div key={z.id} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', opacity: z.activa ? 1 : 0.6 }}>
@@ -347,6 +382,6 @@ function ZonasPanel({ zonas, onCambio, onMsg }: { zonas: ZonaAmbiental[]; onCamb
         )}
         {!b && error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
       </div>
-    </Panel>
+    </>
   )
 }
