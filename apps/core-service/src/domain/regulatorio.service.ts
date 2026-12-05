@@ -1,6 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { ApiError } from '../common/api-error';
-import { hoyISO, inicioDia, sumarDias } from '../common/fechas';
+import {
+  horaColombia,
+  hoyISO,
+  inicioDia,
+  sumarDias,
+  ZONA_COLOMBIA,
+} from '../common/fechas';
 import { num } from '../common/mappers';
 import { HasuraService } from '../hasura/hasura.service';
 import { DatosService } from './datos.service';
@@ -17,10 +23,11 @@ export interface ZonaRow {
   humedad_max: string | number | null;
   activa: boolean;
   orden: number;
+  creada_en?: string;
 }
 
 export const ZONA_FIELDS =
-  'id nombre tipo temp_min temp_max humedad_min humedad_max activa orden';
+  'id nombre tipo temp_min temp_max humedad_min humedad_max activa orden creada_en';
 
 export function zonaDto(z: ZonaRow) {
   return {
@@ -33,6 +40,7 @@ export function zonaDto(z: ZonaRow) {
     humedadMax: z.humedad_max === null ? null : num(z.humedad_max),
     activa: z.activa,
     orden: z.orden,
+    creadaEn: z.creada_en ?? null,
   };
 }
 
@@ -42,6 +50,9 @@ interface RegistroRow {
   area: AreaAmbiental;
   zona_id?: string | null;
   zona?: { nombre: string } | null;
+  registrado_en?: string;
+  tardio?: boolean;
+  motivo_tardio?: string | null;
   temperatura: string | number;
   humedad: string | number | null;
   fuera_rango: boolean;
@@ -51,7 +62,7 @@ interface RegistroRow {
 }
 
 export const REGISTRO_FIELDS = `
-  id fecha area zona_id temperatura humedad fuera_rango accion_correctiva usuario_id
+  id fecha registrado_en tardio motivo_tardio area zona_id temperatura humedad fuera_rango accion_correctiva usuario_id
   zona { nombre }
   usuario { nombre }
 `;
@@ -61,6 +72,9 @@ export function registroDto(r: RegistroRow) {
     id: r.id,
     fecha: r.fecha,
     area: r.area,
+    registradoEn: r.registrado_en ?? r.fecha,
+    tardio: r.tardio ?? false,
+    motivoTardio: r.motivo_tardio ?? null,
     zonaId: r.zona_id ?? null,
     zona: r.zona?.nombre ?? null,
     temperatura: num(r.temperatura),
@@ -92,6 +106,20 @@ export function fueraDeRango(
     }
   }
   return fuera;
+}
+
+export type Jornada = 'manana' | 'tarde' | 'noche';
+
+/** Hora (Colombia) desde la que corresponde cada jornada y hora tipo con la que se guarda. */
+const INICIO_JORNADA = { manana: 5, tarde: 12, noche: 20 } as const;
+const HORA_TIPO = { manana: 9, tarde: 15, noche: 21 } as const;
+
+/** Misma regla que la de la app: sin 24 h, mañana antes de las 12 y tarde desde las 12. */
+export function jornadaDeHora(hora: number, opera24h: boolean): Jornada {
+  if (!opera24h) return hora < 12 ? 'manana' : 'tarde';
+  if (hora >= 5 && hora < 12) return 'manana';
+  if (hora >= 12 && hora < 20) return 'tarde';
+  return 'noche';
 }
 
 const decimal = (v: unknown): number | null => {
@@ -299,6 +327,10 @@ export class RegulatorioService {
       temperatura?: unknown;
       humedad?: unknown;
       accionCorrectiva?: string;
+      /** Lectura tardía: día (YYYY-MM-DD) y jornada que se olvidó tomar */
+      fecha?: string;
+      jornada?: string;
+      motivoTardio?: string;
     },
     usuarioId: string,
   ) {
@@ -319,6 +351,80 @@ export class RegulatorioService {
       );
     }
     const area = zona.tipo;
+
+    // Lectura tardía (se olvidó tomar en su momento): se guarda en su día y jornada, pero queda
+    // marcada y con el momento real en que se registró.
+    let fechaLectura: string | undefined;
+    let motivoTardio: string | null = null;
+    if (dto.fecha !== undefined || dto.jornada !== undefined) {
+      const config = await this.datos.configuracion();
+      const jornada = dto.jornada as Jornada;
+      if (!fechaValida(dto.fecha) || !(jornada in INICIO_JORNADA)) {
+        throw new ApiError(
+          422,
+          'TARDIA_INVALIDA',
+          'Indica el día y la jornada de la lectura que olvidaste.',
+        );
+      }
+      if (jornada === 'noche' && !config.opera_24h) {
+        throw new ApiError(
+          422,
+          'JORNADA_INVALIDA',
+          'La droguería no toma la lectura de la noche.',
+        );
+      }
+      const hoy = hoyISO();
+      if (dto.fecha! > hoy || dto.fecha! < sumarDias(hoy, -90)) {
+        throw new ApiError(
+          422,
+          'FECHA_FUERA_DE_PLAZO',
+          'Solo se pueden registrar lecturas de hoy y de los últimos 90 días.',
+        );
+      }
+      const inicio =
+        config.opera_24h || jornada !== 'manana' ? INICIO_JORNADA[jornada] : 0;
+      if (dto.fecha === hoy && horaColombia() < inicio) {
+        throw new ApiError(
+          422,
+          'JORNADA_FUTURA',
+          'Esa jornada todavía no empieza.',
+        );
+      }
+      motivoTardio = dto.motivoTardio?.trim().slice(0, 300) || null;
+      if (!motivoTardio || motivoTardio.length < 5) {
+        throw new ApiError(
+          422,
+          'MOTIVO_REQUERIDO',
+          'Escribe por qué no se tomó a tiempo (por ejemplo: se olvidó, no había personal).',
+        );
+      }
+      const dia = await this.hasura.query<{
+        registro_ambiental: { fecha: string }[];
+      }>(
+        `query Dia($zona: uuid!, $desde: timestamptz!, $hasta: timestamptz!) {
+          registro_ambiental(where: { zona_id: { _eq: $zona }, fecha: { _gte: $desde, _lt: $hasta } }) { fecha }
+        }`,
+        {
+          zona: zona.id,
+          desde: inicioDia(dto.fecha!),
+          hasta: inicioDia(sumarDias(dto.fecha!, 1)),
+        },
+      );
+      if (
+        dia.registro_ambiental.some(
+          (r) =>
+            jornadaDeHora(horaColombia(new Date(r.fecha)), config.opera_24h) ===
+            jornada,
+        )
+      ) {
+        throw new ApiError(
+          409,
+          'LECTURA_YA_REGISTRADA',
+          'Esa jornada ya tiene una lectura registrada.',
+        );
+      }
+      fechaLectura = `${dto.fecha}T${String(HORA_TIPO[jornada]).padStart(2, '0')}:00:00${ZONA_COLOMBIA}`;
+    }
     const temperatura = decimal(dto.temperatura);
     if (
       temperatura === null ||
@@ -379,6 +485,9 @@ export class RegulatorioService {
         obj: {
           area,
           zona_id: zona.id,
+          ...(fechaLectura
+            ? { fecha: fechaLectura, tardio: true, motivo_tardio: motivoTardio }
+            : {}),
           temperatura,
           humedad,
           fuera_rango: fuera.length > 0,
@@ -399,7 +508,11 @@ export class RegulatorioService {
             tipo: 'ambiente_fuera_rango',
             rol_destino: rol,
             titulo: `${lugar} fuera de rango`,
-            detalle: `${fuera.join(' y ')}. Acción: ${accion}`.slice(0, 500),
+            detalle:
+              `${fechaLectura ? `Lectura tardía del ${dto.fecha}. ` : ''}${fuera.join(' y ')}. Acción: ${accion}`.slice(
+                0,
+                500,
+              ),
           })),
         },
       );
