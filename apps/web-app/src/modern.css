@@ -67,3 +67,19 @@ tbody tr:hover td{background:#F7FAF8}
   .b.sm{height:34px;border-radius:11px}
   .pn{border-radius:20px}
 }
+
+/* Barra inferior: «Vender» al centro, elevado y resaltado */
+@media (max-width:900px){
+  .bnav{overflow:visible}
+  .bnav .bn-ic svg{width:24px;height:24px;fill:currentColor}
+  .bnav .bn-c{position:relative}
+  .bnav .bn-c .bn-ic{width:62px;height:62px;border-radius:50%;margin-top:-30px;margin-bottom:0;
+    background:linear-gradient(155deg,#27A072 0%,#14674A 55%,#0B3D2E 100%);color:#fff;
+    border:4px solid #fff;box-shadow:0 10px 22px -6px rgba(15,82,56,.65),inset 0 1px 0 rgba(255,255,255,.3);
+    transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s}
+  .bnav .bn-c .bn-ic svg{width:29px;height:29px}
+  .bnav .bn-c span{font-weight:700;color:#0B3D2E;margin-top:2px}
+  .bnav .bn-c.on .bn-ic,.bnav .bn-c .bn-ic{background:linear-gradient(155deg,#27A072 0%,#14674A 55%,#0B3D2E 100%);color:#fff}
+  .bnav .bn-c.on .bn-ic{box-shadow:0 0 0 4px rgba(20,103,74,.18),0 10px 22px -6px rgba(15,82,56,.7),inset 0 1px 0 rgba(255,255,255,.3)}
+  .bnav .bn-c:active .bn-ic{transform:scale(.93)}
+}
