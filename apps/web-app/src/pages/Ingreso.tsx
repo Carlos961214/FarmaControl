@@ -21,6 +21,10 @@ import {
 
 /** Todo el contenido del formulario entra después de que el panel termina de deslizarse. */
 const T = 0.75
+/** Celulares de poca altura: todo se compacta para que la pantalla de ingreso no necesite desplazarse. */
+const CORTO = '@media (max-width: 899.95px) and (max-height: 780px)'
+const MUY_CORTO = '@media (max-width: 899.95px) and (max-height: 690px)'
+
 const entra = (retardo: number) => ({ animation: `${subir} .5s ${curvaSuave} ${retardo}s both` })
 const entraForm = (retardo: number) => entra(T + retardo * 0.7)
 
@@ -99,17 +103,48 @@ export default function Ingreso() {
   return (
     <Box
       sx={{
-        minHeight: '100dvh',
+        minHeight: { md: '100dvh' },
+        height: { xs: '100dvh', md: 'auto' },
+        overflowY: { xs: 'auto', md: 'visible' }, // solo se desplaza si la pantalla es diminuta
         display: 'grid',
         gridTemplateColumns: { xs: 'minmax(0,1fr)', md: '55fr 45fr' },
-        gridTemplateRows: { xs: 'auto 1fr', md: '1fr' },
+        gridTemplateRows: { xs: 'auto minmax(0, 1fr)', md: '1fr' },
         background: 'linear-gradient(150deg, #0B4A47 0%, #052B2D 45%, #031C20 100%)',
+        [CORTO]: {
+          '& .lg-hero': { pt: '18px', pb: '52px', gap: 0 },
+          '& .lg-h1': { fontSize: 26, mt: 1.75 },
+          '& .lg-line': { mt: 1.25 },
+          '& .lg-tag': { mt: 1, fontSize: 14 },
+          '& .lg-marca': { transform: 'scale(.88)', transformOrigin: 'left center' },
+          '& .lg-lado': { pt: 2.75, pb: 2 },
+          '& .lg-form h2': { fontSize: 25 },
+          '& .lg-campos': { mt: 2 },
+          '& .lg-form .MuiInputBase-input': { py: 1.45 },
+          '& .lg-btn': { height: 50, mt: 1.5, fontSize: 16 },
+          '& .lg-div': { my: 1.25 },
+          '& .lg-goo': { height: 46 },
+          '& .lg-legal': { mt: 1.5, fontSize: 11.5, lineHeight: 1.5 },
+        },
+        [MUY_CORTO]: {
+          '& .lg-hero': { pt: '12px', pb: '44px' },
+          '& .lg-h1': { fontSize: 22, mt: 1.25 },
+          '& .lg-line, & .lg-tag': { display: 'none' },
+          '& .lg-marca': { transform: 'scale(.78)' },
+          '& .lg-lado': { pt: 2.25 },
+          '& .lg-form h2': { fontSize: 22 },
+          '& .lg-sub': { display: 'none' },
+          '& .lg-campos': { mt: 1.5 },
+          '& .lg-form .MuiInputBase-input': { py: 1.2 },
+          '& .lg-btn': { height: 46, mt: 1 },
+          '& .lg-goo': { height: 42 },
+        },
         ...sinMovimiento,
       }}
     >
       {/* ───────── HÉROE ───────── */}
       <Box
         component="section"
+        className="lg-hero"
         sx={{
           position: 'relative', overflow: 'hidden', color: '#fff',
           display: 'flex', flexDirection: 'column', justifyContent: 'center',
@@ -123,7 +158,7 @@ export default function Ingreso() {
 
         {/* Halo de luz al aparecer el logo */}
         <Box aria-hidden="true" sx={{ position: 'absolute', top: { xs: 62, md: '36%' }, left: { xs: 62, md: 'calc(9% + 42px)' }, width: 260, height: 260, borderRadius: '50%', border: '2px solid rgba(61,235,176,.55)', opacity: 0, willChange: 'transform, opacity', animation: `${halo} 1.1s ${curvaSuave} .15s both`, pointerEvents: 'none' }} />
-        <Stack direction="row" sx={{ position: 'relative', alignItems: 'center', gap: { xs: 1.75, md: 3 } }}>
+        <Stack direction="row" className="lg-marca" sx={{ position: 'relative', alignItems: 'center', gap: { xs: 1.75, md: 3 } }}>
           <Box
             sx={{
               flex: 'none', height: { xs: 52, md: 92 }, width: { xs: 52, md: 92 },
@@ -142,6 +177,7 @@ export default function Ingreso() {
 
         <Typography
           component="h1"
+          className="lg-h1"
           sx={{
             position: 'relative', color: '#fff',
             mt: { xs: 3.25, md: 7 }, fontWeight: 600, letterSpacing: '-.035em', lineHeight: 1.08,
@@ -165,8 +201,8 @@ export default function Ingreso() {
           ))}
         </Typography>
 
-        <Box aria-hidden="true" sx={{ position: 'relative', width: { xs: 56, md: 76 }, height: 3, borderRadius: 2, transformOrigin: 'left', animation: `${creceX} .45s ${curvaSuave} 1.1s both`, background: '#2CE6B4', mt: { xs: 2.25, md: 3.5 }, boxShadow: '0 0 14px rgba(44,230,180,.7)' }} />
-        <Typography sx={{ ...entra(1.2), position: 'relative', mt: { xs: 1.75, md: 2.75 }, fontSize: { xs: 15, md: 'clamp(16px, 1.45vw, 22px)' }, color: '#C4D8DA', letterSpacing: '.01em' }}>
+        <Box aria-hidden="true" className="lg-line" sx={{ position: 'relative', width: { xs: 56, md: 76 }, height: 3, borderRadius: 2, transformOrigin: 'left', animation: `${creceX} .45s ${curvaSuave} 1.1s both`, background: '#2CE6B4', mt: { xs: 2.25, md: 3.5 }, boxShadow: '0 0 14px rgba(44,230,180,.7)' }} />
+        <Typography className="lg-tag" sx={{ ...entra(1.2), position: 'relative', mt: { xs: 1.75, md: 2.75 }, fontSize: { xs: 15, md: 'clamp(16px, 1.45vw, 22px)' }, color: '#C4D8DA', letterSpacing: '.01em' }}>
           Control. Eficiencia. Tranquilidad.
         </Typography>
       </Box>
@@ -174,6 +210,7 @@ export default function Ingreso() {
       {/* ───────── FORMULARIO ───────── */}
       <Box
         component="section"
+        className="lg-lado"
         sx={{
           position: 'relative', overflow: 'hidden',
           mt: { xs: '-34px', md: 0 },
@@ -183,7 +220,7 @@ export default function Ingreso() {
           borderTopLeftRadius: { md: '7.5vw 50%' },
           borderBottomLeftRadius: { md: '7.5vw 50%' },
           background: 'linear-gradient(160deg, #F7FBFA 0%, #FFFFFF 55%, #EEF7F4 100%)',
-          display: 'grid', placeItems: { xs: 'start center', md: 'center' },
+          display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', placeItems: { xs: 'start center', md: 'center' },
           px: { xs: 2.5, md: 6 }, pt: { xs: 3.5, md: 6 }, pb: { xs: 4, md: 6 },
           '&::before': { content: '""', position: 'absolute', top: '-12%', right: '-14%', width: '46%', aspectRatio: '1', borderRadius: '50%', background: 'radial-gradient(circle, rgba(167,235,214,.55), transparent 68%)' },
           '&::after': { content: '""', position: 'absolute', bottom: '-16%', right: '-10%', width: '42%', aspectRatio: '1', borderRadius: '50%', background: 'radial-gradient(circle, rgba(190,228,255,.45), transparent 68%)' },
@@ -191,6 +228,7 @@ export default function Ingreso() {
       >
         <Box
           component="form"
+          className="lg-form"
           ref={formRef}
           onSubmit={enviar}
           noValidate
@@ -205,11 +243,11 @@ export default function Ingreso() {
           <Typography component="h2" sx={{ ...entraForm(0.16), fontSize: { xs: 30, md: 38 }, fontWeight: 800, letterSpacing: '-.045em', color: '#0A2A30', lineHeight: 1.1 }}>
             Inicia sesión
           </Typography>
-          <Typography sx={{ ...entraForm(0.2), mt: 1, fontSize: { xs: 15, md: 16.5 }, color: '#566C71' }}>
+          <Typography className="lg-sub" sx={{ ...entraForm(0.2), mt: 1, fontSize: { xs: 15, md: 16.5 }, color: '#566C71' }}>
             Accede a tu cuenta de FarmaControl
           </Typography>
 
-          <Stack spacing={{ xs: 1.5, md: 2 }} sx={{ mt: { xs: 3, md: 3.75 } }}>
+          <Stack className="lg-campos" spacing={{ xs: 1.5, md: 2 }} sx={{ mt: { xs: 3, md: 3.75 } }}>
             <TextField
               placeholder="Usuario o correo electrónico"
               value={usuario}
@@ -268,7 +306,7 @@ export default function Ingreso() {
             <FormControlLabel
               sx={{ m: 0, '& .MuiCheckbox-root': { p: 0.75, mr: 0.5, color: '#7C8F93', '&.Mui-checked': { color: '#0E8F70' } } }}
               control={<Checkbox checked={recordar} onChange={(e) => setRecordar(e.target.checked)} />}
-              label={<Typography sx={{ fontSize: { xs: 13.5, md: 14 }, fontWeight: 500, color: '#0A2A30', whiteSpace: 'nowrap' }}>Mantener sesión iniciada</Typography>}
+              label={<Typography sx={{ fontSize: { xs: 13.5, md: 14 }, fontWeight: 500, color: '#0A2A30', whiteSpace: 'nowrap', '@media (max-width: 359.95px)': { whiteSpace: 'normal', fontSize: 12.5, lineHeight: 1.25 } }}>Mantener sesión iniciada</Typography>}
             />
             <Link component="button" type="button" underline="hover" onClick={() => setAyuda((v) => !v)} sx={{ fontSize: { xs: 13, md: 13.5 }, fontWeight: 500, color: '#0E8F70', textAlign: 'right', lineHeight: 1.25 }}>
               ¿Olvidaste tu contraseña?
@@ -287,6 +325,7 @@ export default function Ingreso() {
 
           <Button
             type="submit"
+            className="lg-btn"
             ref={botonRef}
             variant="contained"
             fullWidth
@@ -309,9 +348,10 @@ export default function Ingreso() {
             {cargando ? <CircularProgress size={24} thickness={5} sx={{ color: '#fff' }} aria-label="Ingresando" /> : 'Ingresar'}
           </Button>
 
-          <Divider sx={{ ...entraForm(0.52), my: 2, fontSize: 13, color: '#566C71' }}>o</Divider>
+          <Divider className="lg-div" sx={{ ...entraForm(0.52), my: 2, fontSize: 13, color: '#566C71' }}>o</Divider>
 
           <Button
+            className="lg-goo"
             variant="outlined"
             fullWidth
             disabled
@@ -328,7 +368,7 @@ export default function Ingreso() {
             <Chip label="Próximamente" size="small" sx={{ ml: 1, height: 20, fontSize: 10.5, fontWeight: 700, background: '#EAF3F0', color: '#1E5A4A' }} />
           </Button>
 
-          <Typography sx={{ ...entraForm(0.7), mt: 2.5, fontSize: 12.5, lineHeight: 1.6, color: '#6B7F84', textAlign: 'center' }}>
+          <Typography className="lg-legal" sx={{ ...entraForm(0.7), mt: 2.5, fontSize: 12.5, lineHeight: 1.6, color: '#6B7F84', textAlign: 'center' }}>
             Al ingresar aceptas los{' '}
             <Link component={RouterLink} to="/terminos" underline="always" sx={{ color: '#0E8F70', fontWeight: 600 }}>Términos y condiciones</Link>
             {' '}y la{' '}
