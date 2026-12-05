@@ -23,11 +23,13 @@ const COLORES: Record<string, { fondo: string; texto: string; chip: string; bord
   '/vender': { fondo: '#14674A', texto: '#fff', chip: 'rgba(255,255,255,.16)' },
   '/entrada': { fondo: '#0B3D2E', texto: '#fff', chip: 'rgba(255,255,255,.14)' },
   '/ambiente': { fondo: '#1D7F5B', texto: '#fff', chip: 'rgba(255,255,255,.16)' },
-  '/inventario': { fondo: '#F3F8F4', texto: INK, chip: 'rgba(8,43,34,.08)', borde: '#B9CFC2' },
+  '/inventario': { fondo: '#0F5238', texto: '#fff', chip: 'rgba(255,255,255,.14)' },
   '/cuarentena': { fondo: '#2E5B47', texto: '#fff', chip: 'rgba(255,255,255,.14)' },
-  '/control-especial': { fondo: '#CFE3D6', texto: INK, chip: 'rgba(8,43,34,.1)' },
-  defecto: { fondo: '#F3F8F4', texto: INK, chip: 'rgba(8,43,34,.08)', borde: '#B9CFC2' },
+  '/control-especial': { fondo: '#1A6B53', texto: '#fff', chip: 'rgba(255,255,255,.15)' },
+  defecto: { fondo: '#0F5238', texto: '#fff', chip: 'rgba(255,255,255,.14)' },
 }
+/** Puntos finos que se dibujan sobre el color de cada botón. */
+const PUNTOS = 'radial-gradient(rgba(255,255,255,.2) 1.2px, transparent 1.6px)'
 
 export default function Inicio() {
   const usuario = useUsuario()
@@ -128,10 +130,6 @@ export default function Inicio() {
 
   const grande = principales[0]?.ruta === '/vender'
   const hayAlerta = tareas.length > 0
-  useEffect(() => {
-    document.body.classList.add('ini-fondo')
-    return () => document.body.classList.remove('ini-fondo')
-  }, [])
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2.5, md: 3.5 }, maxWidth: 1040, mx: 'auto', pb: 2 }}>
@@ -203,12 +201,12 @@ export default function Inicio() {
                   position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'stretch', textAlign: 'left',
                   p: { xs: 2, md: 2.5 }, minHeight: { xs: esGrande ? 168 : 136, md: esGrande ? 300 : 142 },
                   gridColumn: { xs: esGrande ? 'span 2' : 'auto', md: esGrande ? 'span 2' : 'auto' }, gridRow: { md: esGrande ? 'span 2' : 'auto' },
-                  bgcolor: c.fondo, color: c.texto, border: c.borde ? `1px solid ${c.borde}` : 'none',
+                  bgcolor: c.fondo, backgroundImage: PUNTOS, backgroundSize: '16px 16px', color: c.texto, border: c.borde ? `1px solid ${c.borde}` : 'none',
                   borderRadius: esGrande ? '30px 30px 30px 8px' : n % 2 ? '24px 24px 8px 24px' : '24px 8px 24px 24px',
                   animation: `${entrar} .5s ${CURVA} ${0.12 + n * 0.06}s both`,
                   transition: 'transform .18s cubic-bezier(.22,1,.36,1), box-shadow .2s',
                   '&, &:hover, &:visited': { color: c.texto },
-                  '&:hover': { transform: 'translateY(-3px)', boxShadow: '0 14px 28px -14px rgba(8,43,34,.55)' },
+                  '&:hover': { transform: 'translateY(-3px)', boxShadow: '0 14px 28px -14px rgba(8,43,34,.6)' },
                   '&:active': { transform: 'scale(.975)' },
                   '& .gran': { transition: 'transform .35s cubic-bezier(.22,1,.36,1)' },
                   '&:hover .gran': { transform: 'translate(-4px, -4px) rotate(-6deg) scale(1.06)' },
@@ -246,13 +244,13 @@ export default function Inicio() {
             onClick={() => setHoja('secciones')}
             sx={{
               mt: { xs: 1.25, md: 1.75 }, width: '100%', justifyContent: 'space-between', px: 2.5, py: 1.75, borderRadius: 999,
-              border: `1.5px dashed ${INK}66`, color: INK, fontSize: 15, fontWeight: 600,
-              transition: 'background .2s', '&:hover': { bgcolor: '#DDEAE1' }, '&:active': { transform: 'scale(.99)' },
+              bgcolor: '#0B3D2E', backgroundImage: PUNTOS, backgroundSize: '16px 16px', color: '#fff', border: 'none', fontSize: 15, fontWeight: 600,
+              transition: 'background .2s', '&:hover': { bgcolor: '#0F4A38' }, '&:active': { transform: 'scale(.99)' },
             }}
           >
             Todas las secciones
-            <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: .75, fontSize: 12.5, fontWeight: 500, color: '#4D6B5E' }}>
-              {restantes.length} más <NorthEastRounded sx={{ fontSize: 17, color: INK }} />
+            <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: .75, fontSize: 12.5, fontWeight: 500, color: 'rgba(255,255,255,.75)' }}>
+              {restantes.length} más <NorthEastRounded sx={{ fontSize: 17, color: '#fff' }} />
             </Box>
           </ButtonBase>
         )}
@@ -260,12 +258,12 @@ export default function Inicio() {
 
       {/* Resumen en tira editorial */}
       <Box component="section" aria-label="Resumen" sx={{ animation: `${entrar} .5s ${CURVA} .5s both` }}>
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }, borderTop: `2px solid ${INK}`, borderBottom: `1px solid ${INK}`, bgcolor: '#F4F9F5' }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }, borderRadius: '24px 8px 24px 24px', overflow: 'hidden', bgcolor: INK, backgroundImage: PUNTOS, backgroundSize: '16px 16px' }}>
           {[
-            { id: 'inv', etiqueta: 'Cajas en inventario', valor: totalCajas, nota: `${activos.length} productos`, color: INK },
-            { id: 'vencer', etiqueta: 'Por vencer', valor: porVencer.length, nota: `en ${aviso} días o menos`, color: porVencer.length ? '#B26A00' : INK },
-            { id: 'cuarentena', etiqueta: 'En cuarentena', valor: cuarentena.length, nota: cuarentena.length ? 'no se pueden vender' : 'todo disponible', color: cuarentena.length ? '#B3261E' : INK },
-            { id: 'actividad', etiqueta: 'Salidas hoy', valor: salidasHoy, nota: 'cajas', color: INK },
+            { id: 'inv', etiqueta: 'Cajas en inventario', valor: totalCajas, nota: `${activos.length} productos`, color: MENTA },
+            { id: 'vencer', etiqueta: 'Por vencer', valor: porVencer.length, nota: `en ${aviso} días o menos`, color: porVencer.length ? '#F5C451' : MENTA },
+            { id: 'cuarentena', etiqueta: 'En cuarentena', valor: cuarentena.length, nota: cuarentena.length ? 'no se pueden vender' : 'todo disponible', color: cuarentena.length ? '#FF9C8F' : MENTA },
+            { id: 'actividad', etiqueta: 'Salidas hoy', valor: salidasHoy, nota: 'cajas', color: MENTA },
           ].map((d, k) => (
             <ButtonBase
               key={d.id}
@@ -273,14 +271,14 @@ export default function Inicio() {
               {...(d.id === 'inv' ? { to: '/inventario' } : { onClick: () => setHoja(d.id as 'vencer' | 'cuarentena' | 'actividad') })}
               sx={{
                 display: 'flex', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', px: { xs: 1.75, md: 2.5 }, py: { xs: 1.75, md: 2.25 },
-                borderLeft: { xs: k % 2 ? '1px solid #B9CFC2' : 'none', md: k ? '1px solid #B9CFC2' : 'none' },
-                borderTop: { xs: k > 1 ? '1px solid #B9CFC2' : 'none', md: 'none' },
-                transition: 'background .2s', '&:hover': { bgcolor: '#E6F0E9' }, '&:active': { bgcolor: '#DCE9E0' },
+                borderLeft: { xs: k % 2 ? '1px solid rgba(255,255,255,.16)' : 'none', md: k ? '1px solid rgba(255,255,255,.16)' : 'none' },
+                borderTop: { xs: k > 1 ? '1px solid rgba(255,255,255,.16)' : 'none', md: 'none' },
+                transition: 'background .2s', '&:hover': { bgcolor: 'rgba(255,255,255,.07)' }, '&:active': { bgcolor: 'rgba(255,255,255,.12)' },
               }}
             >
-              <Typography component="span" sx={{ fontSize: 11, fontWeight: 600, letterSpacing: '.12em', textTransform: 'uppercase', color: '#4D6B5E' }}>{d.etiqueta}</Typography>
+              <Typography component="span" sx={{ fontSize: 11, fontWeight: 600, letterSpacing: '.12em', textTransform: 'uppercase', color: 'rgba(255,255,255,.7)' }}>{d.etiqueta}</Typography>
               <Typography component="span" sx={{ fontSize: { xs: 40, md: 52 }, fontWeight: 600, letterSpacing: '-.04em', lineHeight: 1.05, color: d.color, fontVariantNumeric: 'tabular-nums' }}>{d.valor}</Typography>
-              <Typography component="span" sx={{ fontSize: 12.5, color: '#6B706D' }}>{d.nota}</Typography>
+              <Typography component="span" sx={{ fontSize: 12.5, color: 'rgba(255,255,255,.65)' }}>{d.nota}</Typography>
             </ButtonBase>
           ))}
         </Box>
