@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Snackbar } from '@mui/material'
+import { Dialog, DialogContent, DialogTitle, IconButton, Snackbar } from '@mui/material'
 import * as api from '../api/store'
 import type { ApiError, RegistroAmbiental, ZonaAmbiental } from '../api/types'
 import { useUsuario } from '../auth/AuthContext'
@@ -24,6 +24,7 @@ export default function Ambiente() {
   const puedeZonas = usuario.rol !== 'auxiliar'
   const [zonas, setZonas] = useState<ZonaAmbiental[]>([])
   const [zonaId, setZonaId] = useState<string | null>(null)
+  const [abierto, setAbierto] = useState(false)
   const [filtroZona, setFiltroZona] = useState('')
   const [zonasVersion, setZonasVersion] = useState(0)
   const [temp, setTemp] = useState('')
@@ -104,6 +105,7 @@ export default function Ambiente() {
       const r = await api.registrarAmbiental({ zonaId: zona.id, temperatura: t, humedad: esNevera ? null : h, accionCorrectiva: accion.trim() || undefined })
       setMsg(r.fueraRango ? 'Lectura registrada fuera de rango. Se avisó al regente.' : 'Lectura registrada.')
       setTemp(''); setHum(''); setAccion('')
+      setAbierto(false)
       setVersion((v) => v + 1)
     } catch (e) {
       setError((e as ApiError).message)
@@ -140,7 +142,7 @@ export default function Ambiente() {
           {activas.map((z) => {
             const sel = zona?.id === z.id
             return (
-              <button key={z.id} type="button" className={`amb-z${sel ? ' sel' : ''}`} aria-pressed={sel} onClick={() => { setZonaId(z.id); setError(null) }}>
+              <button key={z.id} type="button" className={`amb-z${sel ? ' sel' : ''}`} aria-pressed={sel} onClick={() => { setZonaId(z.id); setError(null); setAbierto(true) }}>
                 <span className="amb-zh">
                   <span className={`amb-ic ${z.tipo}`}><IcTermometro size={16} /></span>
                   <span className="amb-zn">{z.nombre}</span>
@@ -169,40 +171,7 @@ export default function Ambiente() {
       </section>
 
       <div className="amb-grid no-print">
-        <Panel
-          titulo="Nueva lectura"
-          subtitulo={!zona ? 'Crea una zona para empezar.' : <>Zona: <b>{zona.nombre}</b></>}
-        >
-          <div className="amb-form">
-            <div className="amb-campos">
-              <label className={tFuera ? 'fl err' : 'fl'}>
-                Temperatura (°C)
-                <input type="text" inputMode="decimal" value={temp} placeholder={esNevera ? '5' : '24'} onChange={(e) => setTemp(decimal(e.target.value).slice(0, 5))} />
-                {zona && <span className="h">{tFuera ? 'Fuera del rango ' : 'Rango '}{uno(tMin)}–{uno(tMax)} °C</span>}
-              </label>
-              {zona && !esNevera && (
-                <label className={hFuera ? 'fl err' : 'fl'}>
-                  Humedad relativa (%)
-                  <input type="text" inputMode="decimal" value={hum} placeholder="55" onChange={(e) => setHum(decimal(e.target.value).slice(0, 5))} />
-                  <span className="h">{hFuera ? 'Fuera del rango ' : 'Rango '}{uno(hMin)}–{uno(hMax)} %</span>
-                </label>
-              )}
-            </div>
-            {fuera && (
-              <label className="fl">
-                Acción correctiva (obligatoria)
-                <textarea rows={2} value={accion} maxLength={500} placeholder="Ej.: se encendió el aire acondicionado y se avisó al regente" onChange={(e) => setAccion(e.target.value)} />
-                <span className="h">Queda en el registro y se avisa al regente y al administrador.</span>
-              </label>
-            )}
-            {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
-            <button type="button" className="b p amb-reg" disabled={!valido || guardando} onClick={() => void registrar()}>
-              <IcTermometro size={16} /> {guardando ? 'Registrando…' : 'Registrar lectura'}
-            </button>
-          </div>
-        </Panel>
-
-        <div className="amb-lado">
+        <>
           <Panel titulo="Planilla mensual" subtitulo="PDF en el formato oficial, llenado con las lecturas del mes. Una hoja por zona.">
             <div className="amb-pdf">
               <input type="month" aria-label="Mes de la planilla" value={mesPdf} onChange={(e) => setMesPdf(e.target.value)} className="selbtn" />
@@ -226,7 +195,7 @@ export default function Ambiente() {
               )}
             </Panel>
           )}
-        </div>
+        </>
       </div>
 
       <Panel
@@ -276,6 +245,54 @@ export default function Ambiente() {
           {cargando && registros.length === 0 && <Vacio>Cargando…</Vacio>}
         </div>
       </Panel>
+
+
+      <Dialog
+        open={abierto && !!zona}
+        onClose={() => !guardando && setAbierto(false)}
+        fullWidth
+        maxWidth="xs"
+        slotProps={{ paper: { sx: { borderRadius: '18px', m: 2, width: 'calc(100% - 32px)' } } }}
+      >
+        <DialogTitle sx={{ pr: 7, pb: 0.5 }}>
+          <span className="amb-dt">{zona?.nombre}</span>
+          <span className="amb-ds">
+            {esNevera ? 'Nevera' : 'Área'} · {uno(tMin)}–{uno(tMax)} °C{!esNevera && ` · humedad ${uno(hMin)}–${uno(hMax)} %`}
+          </span>
+          <IconButton aria-label="Cerrar" onClick={() => setAbierto(false)} sx={{ position: 'absolute', right: 10, top: 10 }}>
+            <span aria-hidden="true" style={{ fontSize: 22, lineHeight: 1 }}>×</span>
+          </IconButton>
+        </DialogTitle>
+        <DialogContent sx={{ pt: '14px !important' }}>
+          <div className="amb-form">
+            <div className="amb-campos">
+              <label className={tFuera ? 'fl err' : 'fl'}>
+                Temperatura (°C)
+                <input type="text" inputMode="decimal" value={temp} placeholder={esNevera ? '5' : '24'} onChange={(e) => setTemp(decimal(e.target.value).slice(0, 5))} />
+                {zona && <span className="h">{tFuera ? 'Fuera del rango ' : 'Rango '}{uno(tMin)}–{uno(tMax)} °C</span>}
+              </label>
+              {zona && !esNevera && (
+                <label className={hFuera ? 'fl err' : 'fl'}>
+                  Humedad relativa (%)
+                  <input type="text" inputMode="decimal" value={hum} placeholder="55" onChange={(e) => setHum(decimal(e.target.value).slice(0, 5))} />
+                  <span className="h">{hFuera ? 'Fuera del rango ' : 'Rango '}{uno(hMin)}–{uno(hMax)} %</span>
+                </label>
+              )}
+            </div>
+            {fuera && (
+              <label className="fl">
+                Acción correctiva (obligatoria)
+                <textarea rows={2} value={accion} maxLength={500} placeholder="Ej.: se encendió el aire acondicionado y se avisó al regente" onChange={(e) => setAccion(e.target.value)} />
+                <span className="h">Queda en el registro y se avisa al regente y al administrador.</span>
+              </label>
+            )}
+            {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
+            <button type="button" className="b p amb-reg" disabled={!valido || guardando} onClick={() => void registrar()}>
+              <IcTermometro size={16} /> {guardando ? 'Registrando…' : 'Registrar lectura'}
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Snackbar open={!!msg} autoHideDuration={3500} onClose={() => setMsg(null)} message={msg} />
     </div>
