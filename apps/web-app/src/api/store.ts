@@ -521,6 +521,20 @@ export async function cambiarActivo(uid: string, activo: boolean): Promise<void>
   await recargar()
 }
 
+/** Cambia un ajuste al instante en pantalla y lo guarda en segundo plano; si falla, lo devuelve. */
+export async function guardarConfiguracionRapido(c: Partial<Configuracion>): Promise<void> {
+  const antes = db.configuracion
+  db = { ...db, configuracion: { ...antes, ...c } }
+  cambio()
+  try {
+    await http.put('/configuracion', c)
+  } catch (e) {
+    db = { ...db, configuracion: antes }
+    cambio()
+    throw e
+  }
+}
+
 export async function guardarConfiguracion(c: Partial<Configuracion>): Promise<void> {
   await http.put('/configuracion', c)
   await recargar()

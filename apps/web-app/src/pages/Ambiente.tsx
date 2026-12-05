@@ -423,7 +423,7 @@ function ZonasPanel({ zonas, opera24h, esAdmin, onCambio, onMsg }: { zonas: Zona
             disabled={!esAdmin}
             onChange={(e) => {
               setError(null)
-              api.guardarConfiguracion({ opera24h: e.target.checked })
+              api.guardarConfiguracionRapido({ opera24h: e.target.checked })
                 .then(() => onMsg(e.target.checked ? 'Ahora se toma la temperatura en la mañana, la tarde y la noche.' : 'Ahora se toma la temperatura en la mañana y la tarde.'))
                 .catch((err: ApiError) => setError(err.message))
             }}
