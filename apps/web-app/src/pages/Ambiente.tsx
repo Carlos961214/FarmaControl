@@ -182,18 +182,17 @@ export default function Ambiente() {
           </Panel>
 
           {puedeZonas && (
-            <Panel
-              titulo="Zonas"
-              subtitulo={`${activas.length} ${activas.length === 1 ? 'activa' : 'activas'} · neveras y áreas con su rango`}
-              acciones={<button type="button" className="b s sm" aria-expanded={verZonas} onClick={() => setVerZonas((v) => !v)}>{verZonas ? 'Ocultar' : 'Administrar'}</button>}
-              sinPadding
-            >
-              {verZonas && (
-                <div className="pb">
-                  <ZonasPanel zonas={zonas} onCambio={() => setZonasVersion((v) => v + 1)} onMsg={setMsg} />
+            <div className="amb-zp" role="button" tabIndex={0} aria-label="Administrar zonas" onClick={() => setVerZonas(true)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setVerZonas(true) } }}>
+              <Panel
+                titulo="Zonas"
+                subtitulo={`${activas.length} ${activas.length === 1 ? 'activa' : 'activas'} · neveras y áreas con su rango`}
+                acciones={<span className="b s sm">Administrar</span>}
+              >
+                <div className="amb-chips">
+                  {zonas.map((z) => <span key={z.id} className={`amb-chip${z.activa ? '' : ' off'}`}>{z.nombre}</span>)}
                 </div>
-              )}
-            </Panel>
+              </Panel>
+            </div>
           )}
         </>
       </div>
@@ -291,6 +290,26 @@ export default function Ambiente() {
               <IcTermometro size={16} /> {guardando ? 'Registrando…' : 'Registrar lectura'}
             </button>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={verZonas}
+        onClose={() => setVerZonas(false)}
+        fullWidth
+        maxWidth="sm"
+        scroll="paper"
+        slotProps={{ paper: { sx: { borderRadius: '18px', m: 2, width: 'calc(100% - 32px)' } } }}
+      >
+        <DialogTitle sx={{ pr: 7, pb: 0.5 }}>
+          <span className="amb-dt">Zonas de temperatura</span>
+          <span className="amb-ds">Agrega tus neveras y áreas, ponles nombre y define el rango de cada una. Cada zona tiene su hoja en el PDF mensual.</span>
+          <IconButton aria-label="Cerrar" onClick={() => setVerZonas(false)} sx={{ position: 'absolute', right: 10, top: 10 }}>
+            <span aria-hidden="true" style={{ fontSize: 22, lineHeight: 1 }}>×</span>
+          </IconButton>
+        </DialogTitle>
+        <DialogContent sx={{ pt: '14px !important' }}>
+          <ZonasPanel zonas={zonas} onCambio={() => setZonasVersion((v) => v + 1)} onMsg={setMsg} />
         </DialogContent>
       </Dialog>
 
