@@ -2,7 +2,7 @@
 export default function LogoF() {
   const id = 'lf-g'
   return (
-    <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true" style={{ display: 'block', filter: 'drop-shadow(0 8px 22px rgba(46,230,184,.35))' }}>
+    <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true" style={{ display: 'block' }}>
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#5FE0B4" />
