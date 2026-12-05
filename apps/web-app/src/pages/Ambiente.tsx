@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Snackbar } from '@mui/material'
 import * as api from '../api/store'
-import type { ApiError, AreaAmbiental, RegistroAmbiental } from '../api/types'
+import type { ApiError, RegistroAmbiental, ZonaAmbiental } from '../api/types'
+import { useUsuario } from '../auth/AuthContext'
 import { Indicadores, Panel, Tag, Vacio } from '../components/ui'
 import { IcAlerta, IcTermometro } from '../components/iconos'
 import { descargarPlanilla } from '../utils/planillaAmbiental'
@@ -19,7 +20,12 @@ function jornada(iso: string): 'manana' | 'tarde' {
 export default function Ambiente() {
   const db = api.useDb()
   const c = db.configuracion
-  const [area, setArea] = useState<AreaAmbiental>('ambiente')
+  const usuario = useUsuario()
+  const puedeZonas = usuario.rol !== 'auxiliar'
+  const [zonas, setZonas] = useState<ZonaAmbiental[]>([])
+  const [zonaId, setZonaId] = useState<string | null>(null)
+  const [filtroZona, setFiltroZona] = useState('')
+  const [zonasVersion, setZonasVersion] = useState(0)
   const [temp, setTemp] = useState('')
   const [hum, setHum] = useState('')
   const [accion, setAccion] = useState('')
@@ -43,17 +49,11 @@ export default function Ambiente() {
       const [y, m] = mesPdf.split('-').map(Number)
       const ini = `${mesPdf}-01`
       const fin = `${mesPdf}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`
-      const areasPdf: AreaAmbiental[] = c.usaNevera ? ['ambiente', 'nevera'] : ['ambiente']
       const datos = await api.registrosAmbientales(ini, fin)
-      await descargarPlanilla({
-        mes: mesPdf,
-        config: c,
-        areas: areasPdf,
-        registros: {
-          ambiente: datos.registros.filter((r) => r.area === 'ambiente'),
-          nevera: datos.registros.filter((r) => r.area === 'nevera'),
-        },
-      })
+      // Una hoja por zona activa y por cada zona desactivada que tenga lecturas ese mes
+      const conLecturas = new Set(datos.registros.map((r) => r.zonaId))
+      const hojas = zonas.filter((z) => z.activa || conLecturas.has(z.id))
+      await descargarPlanilla({ mes: mesPdf, nombreDrogueria: c.nombreDrogueria, zonas: hojas, registros: datos.registros })
       setMsg('Planilla descargada.')
     } catch (e) {
       setError((e as Error).message || 'No se pudo generar el PDF.')
@@ -61,6 +61,14 @@ export default function Ambiente() {
       setGenerando(false)
     }
   }
+
+  useEffect(() => {
+    let vigente = true
+    api.zonasAmbientales(true)
+      .then((z) => { if (vigente) setZonas(z) })
+      .catch((e: ApiError) => { if (vigente) setErrorLista(e.message) })
+    return () => { vigente = false }
+  }, [zonasVersion])
 
   useEffect(() => {
     if (!desde || !hasta || desde > hasta) return
@@ -74,20 +82,26 @@ export default function Ambiente() {
     return () => { vigente = false }
   }, [desde, hasta, version])
 
-  const [tMin, tMax] = area === 'nevera' ? [c.tempNeveraMin, c.tempNeveraMax] : [c.tempAmbienteMin, c.tempAmbienteMax]
+  const activas = zonas.filter((z) => z.activa)
+  const zona = activas.find((z) => z.id === zonaId) ?? activas[0] ?? null
+  const esNevera = zona?.tipo === 'nevera'
+  const tMin = zona?.tempMin ?? 0
+  const tMax = zona?.tempMax ?? 0
+  const hMin = zona?.humedadMin ?? 0
+  const hMax = zona?.humedadMax ?? 100
   const t = num(temp)
   const h = num(hum)
-  const tFuera = t !== null && !Number.isNaN(t) && (t < tMin || t > tMax)
-  const hFuera = area === 'ambiente' && h !== null && !Number.isNaN(h) && (h < c.humedadMin || h > c.humedadMax)
+  const tFuera = !!zona && t !== null && !Number.isNaN(t) && (t < tMin || t > tMax)
+  const hFuera = !!zona && !esNevera && h !== null && !Number.isNaN(h) && (h < hMin || h > hMax)
   const fuera = tFuera || hFuera
-  const valido = t !== null && !Number.isNaN(t) && (area === 'nevera' || (h !== null && !Number.isNaN(h))) && (!fuera || accion.trim().length > 0)
+  const valido = !!zona && t !== null && !Number.isNaN(t) && (esNevera || (h !== null && !Number.isNaN(h))) && (!fuera || accion.trim().length > 0)
 
   const registrar = async () => {
-    if (!valido || t === null) return
+    if (!valido || t === null || !zona) return
     setError(null)
     setGuardando(true)
     try {
-      const r = await api.registrarAmbiental({ area, temperatura: t, humedad: area === 'ambiente' ? h : null, accionCorrectiva: accion.trim() || undefined })
+      const r = await api.registrarAmbiental({ zonaId: zona.id, temperatura: t, humedad: esNevera ? null : h, accionCorrectiva: accion.trim() || undefined })
       setMsg(r.fueraRango ? 'Lectura registrada fuera de rango. Se avisó al regente.' : 'Lectura registrada.')
       setTemp(''); setHum(''); setAccion('')
       setVersion((v) => v + 1)
@@ -101,8 +115,7 @@ export default function Ambiente() {
   // Lecturas de hoy por jornada y área
   const hoy = hoyISO()
   const deHoy = registros.filter((r) => toISODate(new Date(r.fecha)) === hoy)
-  const falta = (a: AreaAmbiental, j: 'manana' | 'tarde') => !deHoy.some((r) => r.area === a && jornada(r.fecha) === j)
-  const areas: AreaAmbiental[] = c.usaNevera ? ['ambiente', 'nevera'] : ['ambiente']
+  const falta = (z: string, j: 'manana' | 'tarde') => !deHoy.some((r) => r.zonaId === z && jornada(r.fecha) === j)
   const fueraPeriodo = registros.filter((r) => r.fueraRango).length
 
   return (
@@ -116,23 +129,31 @@ export default function Ambiente() {
 
       <Indicadores
         items={[
-          ...areas.flatMap((a) => (['manana', 'tarde'] as const).map((j) => ({
-            etiqueta: `${a === 'nevera' ? 'Nevera' : 'Ambiente'} · ${j === 'manana' ? 'mañana' : 'tarde'}`,
-            valor: falta(a, j) ? <span style={{ color: 'var(--ba)' }}>Pendiente</span> : <span style={{ color: 'var(--ok)' }}>Registrada</span>,
-          }))),
+          ...activas.map((z) => ({
+            etiqueta: z.nombre,
+            valor: (
+              <span style={{ fontSize: 14, fontWeight: 600, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                {(['manana', 'tarde'] as const).map((j) => (
+                  <span key={j} style={{ color: falta(z.id, j) ? 'var(--ba)' : 'var(--ok)' }}>
+                    {j === 'manana' ? 'Mañana' : 'Tarde'}: {falta(z.id, j) ? 'pendiente' : 'registrada'}
+                  </span>
+                ))}
+              </span>
+            ),
+          })),
           { etiqueta: 'Fuera de rango en el periodo', valor: fueraPeriodo ? <span style={{ color: 'var(--ba)' }}>{fueraPeriodo}</span> : 0 },
         ]}
       />
 
-      <div className="no-print"><Panel titulo="Nueva lectura" subtitulo={area === 'nevera'
-        ? `Rango de la nevera: ${uno(c.tempNeveraMin)} a ${uno(c.tempNeveraMax)} °C`
-        : `Rango: ${uno(c.tempAmbienteMin)} a ${uno(c.tempAmbienteMax)} °C · humedad ${uno(c.humedadMin)} a ${uno(c.humedadMax)} %`}>
+      <div className="no-print"><Panel titulo="Nueva lectura" subtitulo={!zona ? 'Crea una zona para empezar.' : esNevera
+        ? `${zona.nombre}: ${uno(tMin)} a ${uno(tMax)} °C`
+        : `${zona.nombre}: ${uno(tMin)} a ${uno(tMax)} °C · humedad ${uno(hMin)} a ${uno(hMax)} %`}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 560 }}>
-          {c.usaNevera && (
-            <div className="seg" role="group" aria-label="Lugar de la lectura" style={{ display: 'flex', gap: 8 }}>
-              {(['ambiente', 'nevera'] as const).map((a) => (
-                <button key={a} type="button" className={area === a ? 'b p' : 'b s'} aria-pressed={area === a} onClick={() => { setArea(a); setError(null) }}>
-                  {a === 'ambiente' ? 'Área de almacenamiento' : 'Nevera (cadena de frío)'}
+          {activas.length > 1 && (
+            <div className="seg" role="group" aria-label="Zona de la lectura" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {activas.map((z) => (
+                <button key={z.id} type="button" className={zona?.id === z.id ? 'b p' : 'b s'} aria-pressed={zona?.id === z.id} onClick={() => { setZonaId(z.id); setError(null) }}>
+                  {z.nombre}
                 </button>
               ))}
             </div>
@@ -140,14 +161,14 @@ export default function Ambiente() {
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
             <label className={tFuera ? 'fl err' : 'fl'} style={{ flex: '1 1 160px' }}>
               Temperatura (°C)
-              <input type="text" inputMode="decimal" value={temp} placeholder={area === 'nevera' ? '5' : '24'} onChange={(e) => setTemp(decimal(e.target.value).slice(0, 5))} />
+              <input type="text" inputMode="decimal" value={temp} placeholder={esNevera ? '5' : '24'} onChange={(e) => setTemp(decimal(e.target.value).slice(0, 5))} />
               {tFuera && <span className="h">Fuera del rango {uno(tMin)}–{uno(tMax)} °C</span>}
             </label>
-            {area === 'ambiente' && (
+            {zona && !esNevera && (
               <label className={hFuera ? 'fl err' : 'fl'} style={{ flex: '1 1 160px' }}>
                 Humedad relativa (%)
                 <input type="text" inputMode="decimal" value={hum} placeholder="55" onChange={(e) => setHum(decimal(e.target.value).slice(0, 5))} />
-                {hFuera && <span className="h">Fuera del rango {uno(c.humedadMin)}–{uno(c.humedadMax)} %</span>}
+                {hFuera && <span className="h">Fuera del rango {uno(hMin)}–{uno(hMax)} %</span>}
               </label>
             )}
           </div>
@@ -167,12 +188,24 @@ export default function Ambiente() {
         </div>
       </Panel></div>
 
+      {puedeZonas && (
+        <div className="no-print" style={{ marginTop: 18 }}>
+          <ZonasPanel zonas={zonas} onCambio={() => setZonasVersion((v) => v + 1)} onMsg={setMsg} />
+        </div>
+      )}
+
       <div className="no-print" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', margin: '18px 0 10px' }}>
         <span className="b s sm" style={{ gap: 7 }}>
           <input type="date" aria-label="Desde" value={desde} onChange={(e) => setDesde(e.target.value)} className="selbtn" />
           –
           <input type="date" aria-label="Hasta" value={hasta} onChange={(e) => setHasta(e.target.value)} className="selbtn" />
         </span>
+        {zonas.length > 1 && (
+          <select aria-label="Filtrar por zona" className="selbtn b s sm" value={filtroZona} onChange={(e) => setFiltroZona(e.target.value)}>
+            <option value="">Todas las zonas</option>
+            {zonas.map((z) => <option key={z.id} value={z.id}>{z.nombre}{z.activa ? '' : ' (desactivada)'}</option>)}
+          </select>
+        )}
         <button type="button" className="b g sm" onClick={() => window.print()}>Imprimir planilla</button>
         <span className="b s sm" style={{ gap: 7, marginLeft: 'auto' }}>
           <input type="month" aria-label="Mes de la planilla" value={mesPdf} onChange={(e) => setMesPdf(e.target.value)} className="selbtn" />
@@ -186,13 +219,13 @@ export default function Ambiente() {
         <div className="tbl">
           <table className="tarj">
             <thead>
-              <tr><th>Fecha y hora</th><th>Lugar</th><th className="r">Temperatura</th><th className="r">Humedad</th><th>Estado</th><th>Acción correctiva</th><th>Responsable</th></tr>
+              <tr><th>Fecha y hora</th><th>Zona</th><th className="r">Temperatura</th><th className="r">Humedad</th><th>Estado</th><th>Acción correctiva</th><th>Responsable</th></tr>
             </thead>
             <tbody>
-              {registros.map((r) => (
+              {registros.filter((r) => !filtroZona || r.zonaId === filtroZona).map((r) => (
                 <tr key={r.id}>
                   <td className="mu">{fechaHora(r.fecha)}</td>
-                  <td data-label="Lugar">{r.area === 'nevera' ? 'Nevera' : 'Ambiente'}</td>
+                  <td data-label="Zona">{r.zona ?? (r.area === 'nevera' ? 'Nevera' : 'Ambiente')}</td>
                   <td className="r" data-label="Temperatura">{uno(r.temperatura)} °C</td>
                   <td className="r" data-label="Humedad">{r.humedad === null ? '—' : `${uno(r.humedad)} %`}</td>
                   <td data-label="Estado"><Tag tono={r.fueraRango ? 'ba' : 'ok'}>{r.fueraRango ? 'Fuera de rango' : 'En rango'}</Tag></td>
@@ -211,5 +244,109 @@ export default function Ambiente() {
 
       <Snackbar open={!!msg} autoHideDuration={3500} onClose={() => setMsg(null)} message={msg} />
     </div>
+  )
+}
+
+interface Borrador { id?: string; nombre: string; tipo: 'ambiente' | 'nevera'; tMin: string; tMax: string; hMin: string; hMax: string }
+const vacio = (tipo: 'ambiente' | 'nevera'): Borrador =>
+  tipo === 'nevera'
+    ? { nombre: '', tipo, tMin: '2', tMax: '8', hMin: '', hMax: '' }
+    : { nombre: '', tipo, tMin: '15', tMax: '25', hMin: '50', hMax: '70' }
+
+/** Alta, nombre y rango de cada nevera o área de almacenamiento. */
+function ZonasPanel({ zonas, onCambio, onMsg }: { zonas: ZonaAmbiental[]; onCambio: () => void; onMsg: (m: string) => void }) {
+  const [b, setB] = useState<Borrador | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [guardando, setGuardando] = useState(false)
+
+  const guardar = async () => {
+    if (!b) return
+    setError(null)
+    const tMin = num(b.tMin), tMax = num(b.tMax), hMin = num(b.hMin), hMax = num(b.hMax)
+    if (!b.nombre.trim()) return setError('Escribe el nombre de la zona.')
+    if (tMin === null || tMax === null || Number.isNaN(tMin) || Number.isNaN(tMax) || tMin >= tMax) return setError('La temperatura mínima debe ser menor que la máxima.')
+    if (b.tipo === 'ambiente' && (hMin === null || hMax === null || Number.isNaN(hMin) || Number.isNaN(hMax) || hMin >= hMax)) return setError('La humedad mínima debe ser menor que la máxima.')
+    setGuardando(true)
+    try {
+      const datos = { nombre: b.nombre.trim(), tempMin: tMin, tempMax: tMax, ...(b.tipo === 'ambiente' ? { humedadMin: hMin, humedadMax: hMax } : {}) }
+      if (b.id) await api.actualizarZona(b.id, datos)
+      else await api.crearZona({ ...datos, tipo: b.tipo })
+      onMsg(b.id ? 'Zona actualizada.' : 'Zona creada.')
+      setB(null)
+      onCambio()
+    } catch (e) {
+      setError((e as ApiError).message)
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  const alternar = async (z: ZonaAmbiental) => {
+    setError(null)
+    try {
+      await api.actualizarZona(z.id, { activa: !z.activa })
+      onMsg(z.activa ? `«${z.nombre}» desactivada. Sus lecturas anteriores se conservan.` : `«${z.nombre}» activada.`)
+      onCambio()
+    } catch (e) {
+      setError((e as ApiError).message)
+    }
+  }
+
+  const campo = (k: 'nombre' | 'tMin' | 'tMax' | 'hMin' | 'hMax') => ({
+    value: b?.[k] ?? '',
+    onChange: (e: { target: { value: string } }) => setB((x) => (x ? { ...x, [k]: k === 'nombre' ? e.target.value.slice(0, 60) : decimal(e.target.value).slice(0, 5) } : x)),
+  })
+
+  return (
+    <Panel titulo="Zonas de temperatura" subtitulo="Agrega todas las neveras y áreas que controlas, cada una con su nombre y su rango. Cada zona tiene su propia hoja en el PDF mensual.">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 640 }}>
+        {zonas.map((z) => (
+          <div key={z.id} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', opacity: z.activa ? 1 : 0.6 }}>
+            <div style={{ flex: '1 1 220px', minWidth: 0 }}>
+              <strong>{z.nombre}</strong>{!z.activa && <span className="mu"> · desactivada</span>}
+              <div className="mu" style={{ fontSize: 12.5 }}>
+                {z.tipo === 'nevera' ? 'Nevera' : 'Área'} · {uno(z.tempMin)} a {uno(z.tempMax)} °C
+                {z.tipo === 'ambiente' && z.humedadMin !== null && ` · humedad ${uno(z.humedadMin)} a ${uno(z.humedadMax ?? 0)} %`}
+              </div>
+            </div>
+            <button type="button" className="b s sm" onClick={() => { setError(null); setB({ id: z.id, nombre: z.nombre, tipo: z.tipo, tMin: String(z.tempMin), tMax: String(z.tempMax), hMin: z.humedadMin === null ? '' : String(z.humedadMin), hMax: z.humedadMax === null ? '' : String(z.humedadMax) }) }}>Editar</button>
+            <button type="button" className="b g sm" onClick={() => void alternar(z)}>{z.activa ? 'Desactivar' : 'Activar'}</button>
+          </div>
+        ))}
+
+        {!b && (
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" className="b p sm" onClick={() => { setError(null); setB(vacio('nevera')) }}>+ Agregar nevera</button>
+            <button type="button" className="b s sm" onClick={() => { setError(null); setB(vacio('ambiente')) }}>+ Agregar área</button>
+          </div>
+        )}
+
+        {b && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 14, border: '1px solid var(--bd, #d9e2dc)', borderRadius: 12 }}>
+            <strong>{b.id ? 'Editar zona' : b.tipo === 'nevera' ? 'Nueva nevera' : 'Nueva área'}</strong>
+            <label className="fl">
+              Nombre
+              <input type="text" {...campo('nombre')} placeholder={b.tipo === 'nevera' ? 'Ej.: Nevera 2 – vacunas' : 'Ej.: Bodega, Vitrina, Mostrador'} />
+            </label>
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+              <label className="fl" style={{ flex: '1 1 120px' }}>Temperatura mínima (°C)<input type="text" inputMode="decimal" {...campo('tMin')} /></label>
+              <label className="fl" style={{ flex: '1 1 120px' }}>Temperatura máxima (°C)<input type="text" inputMode="decimal" {...campo('tMax')} /></label>
+            </div>
+            {b.tipo === 'ambiente' && (
+              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                <label className="fl" style={{ flex: '1 1 120px' }}>Humedad mínima (%)<input type="text" inputMode="decimal" {...campo('hMin')} /></label>
+                <label className="fl" style={{ flex: '1 1 120px' }}>Humedad máxima (%)<input type="text" inputMode="decimal" {...campo('hMax')} /></label>
+              </div>
+            )}
+            {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" className="b p" disabled={guardando} onClick={() => void guardar()}>{guardando ? 'Guardando…' : 'Guardar zona'}</button>
+              <button type="button" className="b s" onClick={() => setB(null)}>Cancelar</button>
+            </div>
+          </div>
+        )}
+        {!b && error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
+      </div>
+    </Panel>
   )
 }

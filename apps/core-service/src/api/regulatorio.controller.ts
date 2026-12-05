@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { Roles } from '../auth/auth.guards';
 import { UsuarioActual } from '../auth/usuario-actual.decorator';
 import type { SesionJwt } from '../auth/auth.guards';
@@ -14,7 +22,7 @@ export class RegulatorioController {
   registrar(
     @Body()
     body: {
-      area?: string;
+      zonaId?: string;
       temperatura?: unknown;
       humedad?: unknown;
       accionCorrectiva?: string;
@@ -22,6 +30,28 @@ export class RegulatorioController {
     @UsuarioActual() sesion: SesionJwt,
   ) {
     return this.regulatorio.registrarAmbiental(body ?? {}, sesion.sub);
+  }
+
+  /** Neveras y áreas con nombre y rango propio. */
+  @Get('ambiente/zonas')
+  @Roles('auxiliar', 'regente', 'administrador')
+  zonas(@Query('todas') todas?: string) {
+    return this.regulatorio.zonasDto(todas === '1');
+  }
+
+  @Post('ambiente/zonas')
+  @Roles('regente', 'administrador')
+  crearZona(@Body() body: Record<string, unknown>) {
+    return this.regulatorio.crearZona(body ?? {});
+  }
+
+  @Patch('ambiente/zonas/:id')
+  @Roles('regente', 'administrador')
+  actualizarZona(
+    @Param('id') id: string,
+    @Body() body: Record<string, unknown>,
+  ) {
+    return this.regulatorio.actualizarZona(id, body ?? {});
   }
 
   @Get('ambiente')

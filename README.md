@@ -127,10 +127,11 @@ operar con datos reales.
 - **Control especial** (regente y administrador): libro oficial por medicamento con saldo anterior, cada
   entrada y dispensación con su fórmula, y saldo; informe mensual (saldo anterior, entradas, salidas, saldo
   final, fórmulas). Se descarga en CSV o se imprime.
-- **Temperatura y humedad**: registro de mañana y tarde del área de almacenamiento y de la nevera, con
-  rangos configurables en *Usuarios y ajustes*. Fuera de rango exige acción correctiva y avisa al regente y
+- **Temperatura y humedad**: registro de mañana y tarde por *zona*. Puedes agregar todas las neveras y áreas
+  que necesites, ponerles nombre y definir el rango de cada una (regente y administrador, panel *Zonas de
+  temperatura*); una zona desactivada conserva sus lecturas. Fuera de rango exige acción correctiva y avisa al regente y
   al administrador. Inicio recuerda las lecturas pendientes del día.
-  *Descargar PDF mensual* genera la planilla horizontal (día y jornada AM/PM, gráfica de puntos, «Tomado por»,
+  *Descargar PDF mensual* genera la planilla horizontal, una hoja por zona (día y jornada AM/PM, gráfica de puntos, «Tomado por»,
   especificaciones y hoja de acciones correctivas), llenada sola con las lecturas del mes; el código y la
   versión del formato se ajustan en `src/utils/planillaAmbiental.ts`.
 

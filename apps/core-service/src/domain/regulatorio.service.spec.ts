@@ -1,25 +1,47 @@
-import type { ConfiguracionRow } from '../common/types';
-import { fueraDeRango, RegulatorioService } from './regulatorio.service';
+import {
+  fueraDeRango,
+  RegulatorioService,
+  type ZonaRow,
+} from './regulatorio.service';
 import type { DatosService } from './datos.service';
 import type { HasuraService } from '../hasura/hasura.service';
 
-const config = {
-  temp_ambiente_min: 15,
-  temp_ambiente_max: 30,
+const ambiente: ZonaRow = {
+  id: 'z-amb',
+  nombre: 'Área de almacenamiento',
+  tipo: 'ambiente',
+  temp_min: 15,
+  temp_max: 30,
   humedad_min: 35,
   humedad_max: 70,
-  usa_nevera: true,
-  temp_nevera_min: 2,
-  temp_nevera_max: 8,
-} as unknown as ConfiguracionRow;
+  activa: true,
+  orden: 0,
+};
+const nevera: ZonaRow = {
+  id: 'z-nev',
+  nombre: 'Nevera 1',
+  tipo: 'nevera',
+  temp_min: 2,
+  temp_max: 8,
+  humedad_min: null,
+  humedad_max: null,
+  activa: true,
+  orden: 1,
+};
+const apagada: ZonaRow = {
+  ...nevera,
+  id: 'z-off',
+  nombre: 'Nevera vieja',
+  activa: false,
+};
 
 describe('fueraDeRango', () => {
   it('detecta temperatura y humedad fuera de rango', () => {
-    expect(fueraDeRango(config, 'ambiente', 24, 55)).toEqual([]);
-    expect(fueraDeRango(config, 'ambiente', 30, 70)).toEqual([]);
-    expect(fueraDeRango(config, 'ambiente', 31.5, 75)).toHaveLength(2);
-    expect(fueraDeRango(config, 'nevera', 9, null)[0]).toContain('2–8');
-    expect(fueraDeRango(config, 'nevera', 5, null)).toEqual([]);
+    expect(fueraDeRango(ambiente, 24, 55)).toEqual([]);
+    expect(fueraDeRango(ambiente, 30, 70)).toEqual([]);
+    expect(fueraDeRango(ambiente, 31.5, 75)).toHaveLength(2);
+    expect(fueraDeRango(nevera, 9, null)[0]).toContain('2–8');
+    expect(fueraDeRango(nevera, 5, null)).toEqual([]);
   });
 });
 
@@ -39,17 +61,18 @@ describe('RegulatorioService.registrarAmbiental', () => {
           : { insert_notificacion: { affected_rows: 2 } },
       ),
     );
-    const hasura = { mutate } as unknown as HasuraService;
-    const datos = {
-      configuracion: () => Promise.resolve(config),
-    } as unknown as DatosService;
+    const query = jest.fn(() =>
+      Promise.resolve({ zona_ambiental: [ambiente, nevera, apagada] }),
+    );
+    const hasura = { mutate, query } as unknown as HasuraService;
+    const datos = {} as unknown as DatosService;
     return { s: new RegulatorioService(hasura, datos), mutate };
   }
 
   it('en rango: guarda sin avisar', async () => {
     const { s, mutate } = servicio();
     const r = await s.registrarAmbiental(
-      { area: 'ambiente', temperatura: '24,5', humedad: 50 },
+      { zonaId: 'z-amb', temperatura: '24,5', humedad: 50 },
       'u1',
     );
     expect(r).toMatchObject({
@@ -63,13 +86,13 @@ describe('RegulatorioService.registrarAmbiental', () => {
   it('fuera de rango exige acción correctiva y avisa a regente y administrador', async () => {
     const { s, mutate } = servicio();
     await expect(
-      s.registrarAmbiental({ area: 'nevera', temperatura: 11 }, 'u1'),
+      s.registrarAmbiental({ zonaId: 'z-nev', temperatura: 11 }, 'u1'),
     ).rejects.toMatchObject({ codigo: 'ACCION_CORRECTIVA_REQUERIDA' });
     expect(mutate).not.toHaveBeenCalled();
 
     const r = await s.registrarAmbiental(
       {
-        area: 'nevera',
+        zonaId: 'z-nev',
         temperatura: 11,
         accionCorrectiva: 'Se pasó a otra nevera',
       },
@@ -84,21 +107,27 @@ describe('RegulatorioService.registrarAmbiental', () => {
       'administrador',
     ]);
     expect(aviso.objects[0].tipo).toBe('ambiente_fuera_rango');
+    expect((aviso.objects[0] as unknown as { titulo: string }).titulo).toBe(
+      'Nevera 1 fuera de rango',
+    );
   });
 
   it('el ambiente exige humedad y valida valores', async () => {
     const { s } = servicio();
     await expect(
-      s.registrarAmbiental({ area: 'ambiente', temperatura: 22 }, 'u1'),
+      s.registrarAmbiental({ zonaId: 'z-amb', temperatura: 22 }, 'u1'),
     ).rejects.toMatchObject({ codigo: 'HUMEDAD_INVALIDA' });
     await expect(
       s.registrarAmbiental(
-        { area: 'ambiente', temperatura: 'abc', humedad: 50 },
+        { zonaId: 'z-amb', temperatura: 'abc', humedad: 50 },
         'u1',
       ),
     ).rejects.toMatchObject({ codigo: 'TEMPERATURA_INVALIDA' });
     await expect(
-      s.registrarAmbiental({ area: 'sotano', temperatura: 20 }, 'u1'),
-    ).rejects.toMatchObject({ codigo: 'AREA_INVALIDA' });
+      s.registrarAmbiental({ zonaId: 'otra', temperatura: 20 }, 'u1'),
+    ).rejects.toMatchObject({ codigo: 'ZONA_INVALIDA' });
+    await expect(
+      s.registrarAmbiental({ zonaId: 'z-off', temperatura: 5 }, 'u1'),
+    ).rejects.toMatchObject({ codigo: 'ZONA_INACTIVA' });
   });
 });

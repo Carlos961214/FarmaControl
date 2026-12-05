@@ -933,7 +933,7 @@ paths:
       tags: [Regulatorio]
       summary: Registrar temperatura y humedad
       description: |
-        Lectura del termohigrómetro del área de almacenamiento (temperatura y humedad) o del termómetro de la nevera.
+        Lectura de una zona (nevera o área con nombre propio). Las áreas piden temperatura y humedad; las neveras, solo temperatura.
         Si queda fuera del rango configurado exige `accionCorrectiva` y avisa al regente y al administrador.
         Los registros son inmutables.
       operationId: registrarAmbiental
@@ -944,9 +944,9 @@ paths:
           application/json:
             schema:
               type: object
-              required: [area, temperatura]
+              required: [zonaId, temperatura]
               properties:
-                area: { type: string, enum: [ambiente, nevera] }
+                zonaId: { type: string, format: uuid, description: Zona activa (ver /ambiente/zonas) }
                 temperatura: { type: number, example: 24.5 }
                 humedad: { type: [number, 'null'], description: Obligatoria para el ambiente, example: 55 }
                 accionCorrectiva: { type: string, maxLength: 500 }
@@ -976,6 +976,70 @@ paths:
                   desde: { type: string, format: date }
                   hasta: { type: string, format: date }
                   registros: { type: array, items: { $ref: '#/components/schemas/RegistroAmbiental' } }
+  /ambiente/zonas:
+    get:
+      tags: [Regulatorio]
+      summary: Neveras y áreas de temperatura
+      operationId: listarZonasAmbientales
+      x-roles: [auxiliar, regente, administrador]
+      parameters:
+        - { name: todas, in: query, description: "1 para incluir las desactivadas", schema: { type: string } }
+      responses:
+        '200':
+          description: Zonas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  zonas: { type: array, items: { $ref: '#/components/schemas/ZonaAmbiental' } }
+    post:
+      tags: [Regulatorio]
+      summary: Crear una nevera o un área
+      operationId: crearZonaAmbiental
+      x-roles: [regente, administrador]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre, tipo, tempMin, tempMax]
+              properties:
+                nombre: { type: string, maxLength: 60, example: Nevera 2 – vacunas }
+                tipo: { type: string, enum: [ambiente, nevera] }
+                tempMin: { type: number }
+                tempMax: { type: number }
+                humedadMin: { type: number, description: Obligatoria para las áreas }
+                humedadMax: { type: number }
+      responses:
+        '201': { description: Creada, content: { application/json: { schema: { $ref: '#/components/schemas/ZonaAmbiental' } } } }
+        '409': { description: Ya existe una zona con ese nombre (`ZONA_REPETIDA`), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /ambiente/zonas/{id}:
+    patch:
+      tags: [Regulatorio]
+      summary: Renombrar, cambiar el rango o desactivar una zona
+      description: Una zona desactivada conserva sus lecturas. Siempre debe quedar al menos una zona activa.
+      operationId: actualizarZonaAmbiental
+      x-roles: [regente, administrador]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre: { type: string, maxLength: 60 }
+                tempMin: { type: number }
+                tempMax: { type: number }
+                humedadMin: { type: number }
+                humedadMax: { type: number }
+                activa: { type: boolean }
+      responses:
+        '200': { description: Actualizada, content: { application/json: { schema: { $ref: '#/components/schemas/ZonaAmbiental' } } } }
+        '404': { description: No existe, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /control-especial/libro:
     get:
       tags: [Regulatorio]
@@ -1145,12 +1209,26 @@ components:
         pacienteDocumento: { type: string, maxLength: 30 }
         medicoNombre: { type: string }
         medicoRegistro: { type: string, maxLength: 40 }
+    ZonaAmbiental:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        nombre: { type: string }
+        tipo: { type: string, enum: [ambiente, nevera] }
+        tempMin: { type: number }
+        tempMax: { type: number }
+        humedadMin: { type: [number, 'null'] }
+        humedadMax: { type: [number, 'null'] }
+        activa: { type: boolean }
+        orden: { type: integer }
     RegistroAmbiental:
       type: object
       properties:
         id: { type: string, format: uuid }
         fecha: { type: string, format: date-time }
         area: { type: string, enum: [ambiente, nevera] }
+        zonaId: { type: [string, 'null'], format: uuid }
+        zona: { type: [string, 'null'], description: Nombre de la zona }
         temperatura: { type: number }
         humedad: { type: [number, 'null'] }
         fueraRango: { type: boolean }
