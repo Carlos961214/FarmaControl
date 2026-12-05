@@ -607,3 +607,23 @@ main{max-width:none}
 .amb-fd .full{grid-column:1/-1}
 .amb-todos{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:48px;border:0;border-top:1px solid var(--bd2);background:none;font:600 13.5px inherit;font-family:inherit;color:var(--pr);cursor:pointer;border-radius:0 0 10px 10px}
 .amb-todos:hover{background:var(--prs)}
+
+/* ───────── Animaciones de temperatura (rápidas, solo transform/opacity) ───────── */
+@keyframes ambSube{from{opacity:0;transform:translate3d(0,12px,0)}to{opacity:1;transform:none}}
+@keyframes ambPop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+@keyframes ambAbre{from{opacity:0;transform:translate3d(0,-6px,0)}to{opacity:1;transform:none}}
+.amb-z{animation:ambPop .32s cubic-bezier(.22,1,.36,1) both;will-change:transform}
+.amb-zonas>:nth-child(1){animation-delay:.02s}.amb-zonas>:nth-child(2){animation-delay:.07s}.amb-zonas>:nth-child(3){animation-delay:.12s}
+.amb-zonas>:nth-child(4){animation-delay:.17s}.amb-zonas>:nth-child(5){animation-delay:.22s}.amb-zonas>:nth-child(n+6){animation-delay:.27s}
+.amb-z:active{transform:scale(.97)}
+.amb-grid .pn,.amb-reg-pn{animation:ambSube .38s cubic-bezier(.22,1,.36,1) .18s both}
+.amb-fd{animation:ambAbre .18s cubic-bezier(.22,1,.36,1) both}
+.amb-fila .amb-fh:active{background:var(--prs)}
+.MuiDialogContent-root>.amb-form>*,.MuiDialogContent-root>*>*{animation:ambSube .3s cubic-bezier(.22,1,.36,1) both}
+.MuiDialogContent-root>.amb-form>:nth-child(1){animation-delay:.08s}.MuiDialogContent-root>.amb-form>:nth-child(2){animation-delay:.13s}
+.MuiDialogContent-root>.amb-form>:nth-child(3){animation-delay:.18s}.MuiDialogContent-root>.amb-form>:nth-child(4){animation-delay:.23s}
+.amb-fila{animation:ambSube .28s cubic-bezier(.22,1,.36,1) both}
+.amb-fila:nth-child(2){animation-delay:.04s}.amb-fila:nth-child(3){animation-delay:.08s}.amb-fila:nth-child(4){animation-delay:.12s}.amb-fila:nth-child(5){animation-delay:.16s}.amb-fila:nth-child(n+6){animation-delay:.2s}
+.amb-todos,.amb .b{transition:transform .12s,background .15s}
+.amb .b:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.amb *{animation:none!important;transition:none!important}}
