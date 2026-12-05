@@ -4,6 +4,7 @@ import * as api from '../api/store'
 import type { ApiError, AreaAmbiental, RegistroAmbiental } from '../api/types'
 import { Indicadores, Panel, Tag, Vacio } from '../components/ui'
 import { IcAlerta, IcTermometro } from '../components/iconos'
+import { descargarPlanilla } from '../utils/planillaAmbiental'
 import { fechaHora, hoyISO, sumarDias, toISODate } from '../utils/formato'
 
 const decimal = (v: string) => v.replace(',', '.').replace(/[^\d.-]/g, '')
@@ -32,6 +33,34 @@ export default function Ambiente() {
   const [cargando, setCargando] = useState(true)
   const [errorLista, setErrorLista] = useState<string | null>(null)
   const [version, setVersion] = useState(0)
+  const [mesPdf, setMesPdf] = useState(() => hoyISO().slice(0, 7))
+  const [generando, setGenerando] = useState(false)
+
+  const bajarPdf = async () => {
+    if (!mesPdf) return
+    setGenerando(true)
+    try {
+      const [y, m] = mesPdf.split('-').map(Number)
+      const ini = `${mesPdf}-01`
+      const fin = `${mesPdf}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`
+      const areasPdf: AreaAmbiental[] = c.usaNevera ? ['ambiente', 'nevera'] : ['ambiente']
+      const datos = await api.registrosAmbientales(ini, fin)
+      await descargarPlanilla({
+        mes: mesPdf,
+        config: c,
+        areas: areasPdf,
+        registros: {
+          ambiente: datos.registros.filter((r) => r.area === 'ambiente'),
+          nevera: datos.registros.filter((r) => r.area === 'nevera'),
+        },
+      })
+      setMsg('Planilla descargada.')
+    } catch (e) {
+      setError((e as Error).message || 'No se pudo generar el PDF.')
+    } finally {
+      setGenerando(false)
+    }
+  }
 
   useEffect(() => {
     if (!desde || !hasta || desde > hasta) return
@@ -145,6 +174,12 @@ export default function Ambiente() {
           <input type="date" aria-label="Hasta" value={hasta} onChange={(e) => setHasta(e.target.value)} className="selbtn" />
         </span>
         <button type="button" className="b g sm" onClick={() => window.print()}>Imprimir planilla</button>
+        <span className="b s sm" style={{ gap: 7, marginLeft: 'auto' }}>
+          <input type="month" aria-label="Mes de la planilla" value={mesPdf} onChange={(e) => setMesPdf(e.target.value)} className="selbtn" />
+          <button type="button" className="b p sm" disabled={generando || !mesPdf} onClick={bajarPdf}>
+            {generando ? 'Generando…' : 'Descargar PDF mensual'}
+          </button>
+        </span>
       </div>
 
       <Panel sinPadding>

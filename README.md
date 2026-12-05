@@ -130,6 +130,9 @@ operar con datos reales.
 - **Temperatura y humedad**: registro de mañana y tarde del área de almacenamiento y de la nevera, con
   rangos configurables en *Usuarios y ajustes*. Fuera de rango exige acción correctiva y avisa al regente y
   al administrador. Inicio recuerda las lecturas pendientes del día.
+  *Descargar PDF mensual* genera la planilla horizontal (día y jornada AM/PM, gráfica de puntos, «Tomado por»,
+  especificaciones y hoja de acciones correctivas), llenada sola con las lecturas del mes; el código y la
+  versión del formato se ajustan en `src/utils/planillaAmbiental.ts`.
 
 ## Operación
 
