@@ -5,7 +5,7 @@ import type { ApiError, RegistroAmbiental, ZonaAmbiental } from '../api/types'
 import { useUsuario } from '../auth/AuthContext'
 import { Panel, Tag, Vacio } from '../components/ui'
 import { IcAlerta, IcTermometro } from '../components/iconos'
-import { etiquetaJornada, jornadaDe, jornadasDe, type Jornada } from '../utils/jornadas'
+import { etiquetaJornada, horaInicio, jornadaDe, jornadasDe, type Jornada } from '../utils/jornadas'
 import { descargarPlanilla } from '../utils/planillaAmbiental'
 import { fechaHora, hoyISO, sumarDias, toISODate } from '../utils/formato'
 
@@ -24,6 +24,10 @@ export default function Ambiente() {
   const [zonas, setZonas] = useState<ZonaAmbiental[]>([])
   const [zonaId, setZonaId] = useState<string | null>(null)
   const [abierto, setAbierto] = useState(false)
+  const [recientes, setRecientes] = useState<RegistroAmbiental[]>([])
+  const [tardia, setTardia] = useState<{ fecha: string; jornada: Jornada } | null>(null)
+  const [otra, setOtra] = useState(false)
+  const [motivo, setMotivo] = useState('')
   const [filtroZona, setFiltroZona] = useState('')
   const [zonasVersion, setZonasVersion] = useState(0)
   const [temp, setTemp] = useState('')
@@ -71,6 +75,14 @@ export default function Ambiente() {
   }, [zonasVersion])
 
   useEffect(() => {
+    let vigente = true
+    api.registrosAmbientales(sumarDias(hoyISO(), -30), hoyISO())
+      .then((r) => { if (vigente) setRecientes(r.registros) })
+      .catch(() => {})
+    return () => { vigente = false }
+  }, [version])
+
+  useEffect(() => {
     if (!desde || !hasta || desde > hasta) return
     let vigente = true
     setCargando(true)
@@ -94,16 +106,16 @@ export default function Ambiente() {
   const tFuera = !!zona && t !== null && !Number.isNaN(t) && (t < tMin || t > tMax)
   const hFuera = !!zona && !esNevera && h !== null && !Number.isNaN(h) && (h < hMin || h > hMax)
   const fuera = tFuera || hFuera
-  const valido = !!zona && t !== null && !Number.isNaN(t) && (esNevera || (h !== null && !Number.isNaN(h))) && (!fuera || accion.trim().length > 0)
+  const valido = !!zona && t !== null && !Number.isNaN(t) && (esNevera || (h !== null && !Number.isNaN(h))) && (!fuera || accion.trim().length > 0) && (!tardia || motivo.trim().length >= 5)
 
   const registrar = async () => {
     if (!valido || t === null || !zona) return
     setError(null)
     setGuardando(true)
     try {
-      const r = await api.registrarAmbiental({ zonaId: zona.id, temperatura: t, humedad: esNevera ? null : h, accionCorrectiva: accion.trim() || undefined })
+      const r = await api.registrarAmbiental({ ...(tardia ? { fecha: tardia.fecha, jornada: tardia.jornada, motivoTardio: motivo.trim() } : {}), zonaId: zona.id, temperatura: t, humedad: esNevera ? null : h, accionCorrectiva: accion.trim() || undefined })
       setMsg(r.fueraRango ? 'Lectura registrada fuera de rango. Se avisó al regente.' : 'Lectura registrada.')
-      setTemp(''); setHum(''); setAccion('')
+      setTemp(''); setHum(''); setAccion(''); setMotivo(''); setTardia(null); setOtra(false)
       setAbierto(false)
       setVersion((v) => v + 1)
     } catch (e) {
@@ -121,6 +133,25 @@ export default function Ambiente() {
   const falta = (z: string, j: Jornada) => !deHoy.some((r) => r.zonaId === z && jornadaDe(r.fecha, opera24h) === j)
   const fueraPeriodo = registros.filter((r) => r.fueraRango).length
 
+  /** Jornadas de los últimos 30 días (y las ya pasadas de hoy) sin lectura, desde que existe la zona. */
+  const faltantesDe = (z: ZonaAmbiental) => {
+    const lect = recientes.filter((r) => r.zonaId === z.id)
+    const primera = lect.reduce((m, r) => { const d = toISODate(new Date(r.fecha)); return d < m ? d : m }, z.creadaEn ? toISODate(new Date(z.creadaEn)) : hoy)
+    const inicio = primera > sumarDias(hoy, -30) ? primera : sumarDias(hoy, -30)
+    const ahora = new Date()
+    const jActual = jornadaDe(ahora.toISOString(), opera24h)
+    const out: { fecha: string; j: Jornada }[] = []
+    for (let d = hoy; d >= inicio; d = sumarDias(d, -1)) {
+      for (const j of [...jornadas].reverse()) {
+        if (d === hoy && jornadas.indexOf(j) >= jornadas.indexOf(jActual)) continue
+        if (d === hoy && opera24h && ahora.getHours() < horaInicio[j]) continue
+        if (!lect.some((r) => toISODate(new Date(r.fecha)) === d && jornadaDe(r.fecha, opera24h) === j)) out.push({ fecha: d, j })
+      }
+    }
+    return out
+  }
+  const faltantes = zona ? faltantesDe(zona) : []
+  const etiquetaDia = (f: string) => (f === hoy ? 'Hoy' : f === sumarDias(hoy, -1) ? 'Ayer' : new Date(`${f}T12:00:00`).toLocaleDateString('es-CO', { day: '2-digit', month: 'short' }))
   const dia = (z: ZonaAmbiental, j: Jornada) => (falta(z.id, j) ? 'pend' : 'ok')
   const [verZonas, setVerZonas] = useState(false)
   const [verTodos, setVerTodos] = useState(false)
@@ -145,7 +176,7 @@ export default function Ambiente() {
           {activas.map((z) => {
             const sel = zona?.id === z.id
             return (
-              <button key={z.id} type="button" className={`amb-z${sel ? ' sel' : ''}`} aria-pressed={sel} onClick={() => { setZonaId(z.id); setError(null); setAbierto(true) }}>
+              <button key={z.id} type="button" className={`amb-z${sel ? ' sel' : ''}`} aria-pressed={sel} onClick={() => { setZonaId(z.id); setError(null); setTardia(null); setOtra(false); setAbierto(true) }}>
                 <span className="amb-zh">
                   <span className={`amb-ic ${z.tipo}`}><IcTermometro size={16} /></span>
                   <span className="amb-zn">{z.nombre}</span>
@@ -162,6 +193,7 @@ export default function Ambiente() {
                     </span>
                   ))}
                 </span>
+                {faltantesDe(z).length > 0 && <span className="amb-atr">{faltantesDe(z).length} {faltantesDe(z).length === 1 ? 'lectura atrasada' : 'lecturas atrasadas'}</span>}
               </button>
             )
           })}
@@ -307,6 +339,42 @@ export default function Ambiente() {
         </DialogTitle>
         <DialogContent sx={{ pt: '14px !important' }}>
           <div className="amb-form">
+            {zona && (faltantes.length > 0 || tardia || otra) && (
+              <div className="amb-falt">
+                <span className="amb-falt-t">¿Se olvidó una lectura? Elige cuál para registrarla</span>
+                <div className="amb-falt-c">
+                  {faltantes.slice(0, 10).map((f) => {
+                    const on = tardia?.fecha === f.fecha && tardia.jornada === f.j
+                    return (
+                      <button key={f.fecha + f.j} type="button" className={`amb-fchip${on ? ' on' : ''}`} aria-pressed={on} onClick={() => { setTardia(on ? null : { fecha: f.fecha, jornada: f.j }); setOtra(false); setError(null) }}>
+                        {etiquetaDia(f.fecha)} · {etiquetaJornada[f.j]}
+                      </button>
+                    )
+                  })}
+                  <button type="button" className={`amb-fchip otra${otra ? ' on' : ''}`} onClick={() => { setOtra((v) => !v); if (!otra) setTardia({ fecha: sumarDias(hoy, -1), jornada: 'manana' }); else setTardia(null) }}>
+                    Otra fecha…
+                  </button>
+                </div>
+                {otra && tardia && (
+                  <div className="amb-otra">
+                    <input type="date" aria-label="Día de la lectura" value={tardia.fecha} min={sumarDias(hoy, -90)} max={hoy} onChange={(e) => e.target.value && setTardia({ ...tardia, fecha: e.target.value })} />
+                    <select aria-label="Jornada" value={tardia.jornada} onChange={(e) => setTardia({ ...tardia, jornada: e.target.value as Jornada })}>
+                      {jornadas.map((j) => <option key={j} value={j}>{etiquetaJornada[j]}</option>)}
+                    </select>
+                  </div>
+                )}
+              </div>
+            )}
+            {tardia && (
+              <div className="amb-tardia" role="note">
+                <b>Lectura tardía · {etiquetaDia(tardia.fecha)} · {etiquetaJornada[tardia.jornada]}</b>
+                <span>Se guarda en su día y jornada, marcada como tardía y con la fecha real en que la registras. Anota solo el valor que realmente se midió.</span>
+                <label className="fl">
+                  ¿Por qué no se tomó a tiempo? (obligatorio)
+                  <input type="text" value={motivo} maxLength={300} placeholder="Ej.: se olvidó, no había personal" onChange={(e) => setMotivo(e.target.value)} />
+                </label>
+              </div>
+            )}
             <div className="amb-campos">
               <label className={tFuera ? 'fl err' : 'fl'}>
                 Temperatura (°C)
@@ -330,7 +398,7 @@ export default function Ambiente() {
             )}
             {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
             <button type="button" className="b p amb-reg" disabled={!valido || guardando} onClick={() => void registrar()}>
-              <IcTermometro size={16} /> {guardando ? 'Registrando…' : 'Registrar lectura'}
+              <IcTermometro size={16} /> {guardando ? 'Registrando…' : tardia ? 'Registrar lectura tardía' : 'Registrar lectura'}
             </button>
           </div>
         </DialogContent>
@@ -498,7 +566,7 @@ function FilaRegistro({ r }: { r: RegistroAmbiental }) {
       <button type="button" className="amb-fh" aria-expanded={abierta} onClick={() => setAbierta((v) => !v)}>
         <span className="amb-fz">
           <b>{r.zona ?? (r.area === 'nevera' ? 'Nevera' : 'Ambiente')}</b>
-          <small>{fecha} · {hora}</small>
+          <small>{fecha} · {hora}{r.tardio ? ' · tardía' : ''}</small>
         </span>
         <span className="amb-fv">
           {uno(r.temperatura)} °C{r.humedad !== null && ` · ${uno(r.humedad)} %`}
@@ -509,6 +577,7 @@ function FilaRegistro({ r }: { r: RegistroAmbiental }) {
         <div className="amb-fd">
           <span><small>Estado</small>{r.fueraRango ? 'Fuera de rango' : 'En rango'}</span>
           <span><small>Responsable</small>{r.responsable ?? '—'}</span>
+          {r.tardio && <span className="full"><small>Registro tardío</small>{r.motivoTardio} · registrado el {new Date(r.registradoEn).toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })}</span>}
           {r.accionCorrectiva && <span className="full"><small>Acción correctiva</small>{r.accionCorrectiva}</span>}
         </div>
       )}

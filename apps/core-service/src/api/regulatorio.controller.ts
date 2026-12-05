@@ -26,6 +26,9 @@ export class RegulatorioController {
       temperatura?: unknown;
       humedad?: unknown;
       accionCorrectiva?: string;
+      fecha?: string;
+      jornada?: string;
+      motivoTardio?: string;
     },
     @UsuarioActual() sesion: SesionJwt,
   ) {
