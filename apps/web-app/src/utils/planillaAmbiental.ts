@@ -3,6 +3,7 @@
 // jornada AM/PM), gráfica de puntos y la fila "Tomado por". Se arma sola con las lecturas.
 import type { jsPDF } from 'jspdf'
 import type { RegistroAmbiental, ZonaAmbiental } from '../api/types'
+import { jornadaDe, jornadasDe } from './jornadas'
 
 /** Datos del encabezado del formato. Ajústalos si tu regente maneja otro código o versión. */
 export const FORMATO = { codigo: 'FR-TH-01', version: '1' }
@@ -19,18 +20,21 @@ export interface OpcionesPlanilla {
   /** Lecturas del mes de todas las zonas */
   registros: RegistroAmbiental[]
   nombreDrogueria: string
+  /** Droguería 24 h: tres columnas por día (mañana, tarde y noche) */
+  opera24h: boolean
 }
 
 interface Celda { r: RegistroAmbiental }
 
 /** Última lectura de cada día y jornada (índice 0-based del día × 2 + jornada). */
-function porColumna(registros: RegistroAmbiental[], y: number, m: number): Map<number, Celda> {
+function porColumna(registros: RegistroAmbiental[], y: number, m: number, opera24h: boolean): Map<number, Celda> {
+  const nj = opera24h ? 3 : 2
   const out = new Map<number, Celda>()
   const orden = [...registros].sort((a, b) => a.fecha.localeCompare(b.fecha))
   for (const r of orden) {
     const f = new Date(r.fecha)
     if (f.getFullYear() !== y || f.getMonth() !== m) continue
-    out.set((f.getDate() - 1) * 2 + (f.getHours() < 12 ? 0 : 1), { r })
+    out.set((f.getDate() - 1) * nj + jornadasDe(opera24h).indexOf(jornadaDe(r.fecha, opera24h)), { r })
   }
   return out
 }
@@ -50,14 +54,16 @@ function hoja(doc: jsPDF, zona: ZonaAmbiental, o: OpcionesPlanilla, anio: number
   const [tMin, tMax] = [zona.tempMin, zona.tempMax]
   const hMinZ = zona.humedadMin ?? 0
   const hMaxZ = zona.humedadMax ?? 100
-  const celdas = porColumna(o.registros.filter((r) => r.zonaId === zona.id), anio, mes0)
+  const celdas = porColumna(o.registros.filter((r) => r.zonaId === zona.id), anio, mes0, o.opera24h)
+  const nj = o.opera24h ? 3 : 2
+  const NC = 31 * nj
   const diasMes = new Date(anio, mes0 + 1, 0).getDate()
 
   // ---- Geometría (mm, carta horizontal 279,4 × 215,9)
   const X0 = 8, X1 = 271.4, Y0 = 8, Y1 = 207.9
   const hEnc = 17, hArea = 7
   const gx = 23 // inicio de la cuadrícula
-  const cw = (X1 - gx) / 62 // ancho de cada jornada
+  const cw = (X1 - gx) / NC // ancho de cada jornada
   const yDia = Y0 + hEnc + hArea
   const yTurno = yDia + 5
   const yPlot = yTurno + 4
@@ -122,21 +128,20 @@ function hoja(doc: jsPDF, zona: ZonaAmbiental, o: OpcionesPlanilla, anio: number
   doc.setFontSize(4.5)
   doc.text('TURNO', gx - 7, yTurno + 2.9, { align: 'center' })
   for (let d = 0; d < 31; d++) {
-    const x = gx + d * 2 * cw
+    const x = gx + d * nj * cw
     const existe = d < diasMes
     doc.setFontSize(6.5)
     doc.setTextColor(existe ? 0 : 150)
-    doc.text(String(d + 1), x + cw, yDia + 3.6, { align: 'center' })
-    doc.setFontSize(4.2)
-    doc.text('AM', x + cw / 2, yTurno + 2.9, { align: 'center' })
-    doc.text('PM', x + cw * 1.5, yTurno + 2.9, { align: 'center' })
+    doc.text(String(d + 1), x + (nj * cw) / 2, yDia + 3.6, { align: 'center' })
+    doc.setFontSize(nj === 3 ? 3.4 : 4.2)
+    ;(nj === 3 ? ['AM', 'PM', 'NO'] : ['AM', 'PM']).forEach((t, k) => doc.text(t, x + cw * (k + 0.5), yTurno + 2.9, { align: 'center' }))
     doc.setTextColor(0)
   }
   doc.setLineWidth(0.15)
   doc.line(gx - 14, yDia, gx - 14, yTurno) // separa «DIA» del resto
-  for (let i = 0; i <= 62; i++) {
+  for (let i = 0; i <= NC; i++) {
     const x = gx + i * cw
-    const par = i % 2 === 0
+    const par = i % nj === 0
     doc.setLineWidth(par ? 0.3 : 0.12)
     doc.line(x, par ? yDia : yTurno, x, Y1 - hEsp)
   }
@@ -167,14 +172,14 @@ function hoja(doc: jsPDF, zona: ZonaAmbiental, o: OpcionesPlanilla, anio: number
     const yv = (v: number) => b.y + b.h - ((Math.min(Math.max(v, b.min), b.max) - b.min) / (b.max - b.min)) * b.h
     // franja de valores aceptables
     doc.setFillColor(226, 245, 232)
-    doc.rect(gx, yv(b.hi), 62 * cw, yv(b.lo) - yv(b.hi), 'F')
+    doc.rect(gx, yv(b.hi), NC * cw, yv(b.lo) - yv(b.hi), 'F')
     // líneas horizontales (1 unidad finas, cada 5 gruesas)
     for (let v = b.min; v <= b.max; v++) {
       const y = yv(v)
       const mayor = v % b.paso === 0
       doc.setLineWidth(mayor ? 0.25 : 0.08)
       doc.setDrawColor(mayor ? 90 : 170)
-      doc.line(gx, y, gx + 62 * cw, y)
+      doc.line(gx, y, gx + NC * cw, y)
       if (mayor) {
         doc.setFontSize(5.5)
         doc.setFont('helvetica', 'bold')
@@ -184,10 +189,10 @@ function hoja(doc: jsPDF, zona: ZonaAmbiental, o: OpcionesPlanilla, anio: number
     }
     doc.setDrawColor(0)
     // líneas verticales por encima de la franja
-    for (let i = 0; i <= 62; i++) {
+    for (let i = 0; i <= NC; i++) {
       const x = gx + i * cw
-      doc.setLineWidth(i % 2 === 0 ? 0.3 : 0.12)
-      doc.setDrawColor(i % 2 === 0 ? 0 : 120)
+      doc.setLineWidth(i % nj === 0 ? 0.3 : 0.12)
+      doc.setDrawColor(i % nj === 0 ? 0 : 120)
       doc.line(x, b.y, x, b.y + b.h)
     }
     doc.setDrawColor(0)
@@ -201,7 +206,7 @@ function hoja(doc: jsPDF, zona: ZonaAmbiental, o: OpcionesPlanilla, anio: number
 
     // puntos y línea de tendencia
     const pts: { x: number; y: number; fuera: boolean }[] = []
-    for (let i = 0; i < diasMes * 2; i++) {
+    for (let i = 0; i < diasMes * nj; i++) {
       const cel = celdas.get(i)
       if (!cel) continue
       const v = b.valor(cel.r)
@@ -228,8 +233,8 @@ function hoja(doc: jsPDF, zona: ZonaAmbiental, o: OpcionesPlanilla, anio: number
   doc.setFont('helvetica', 'bold')
   doc.text(['TOMADO', 'POR'], X0 + 3.1, yTom + hTom - 1.2, { angle: 90, lineHeightFactor: 1.05 })
   doc.setFont('helvetica', 'normal')
-  doc.setFontSize(5)
-  for (let i = 0; i < diasMes * 2; i++) {
+  doc.setFontSize(nj === 3 ? 4 : 5)
+  for (let i = 0; i < diasMes * nj; i++) {
     const cel = celdas.get(i)
     if (!cel) continue
     doc.text(iniciales(cel.r.responsable), gx + (i + 0.5) * cw + 0.8, yTom + hTom - 1.2, { angle: 90 })
