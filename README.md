@@ -110,6 +110,14 @@ Las migraciones son aditivas: se pueden aplicar antes de publicar el código nue
   `GEMINI_TIMEOUT_MS` y `GEMINI_THINKING_BUDGET`. Tras cambiar una variable en Vercel hay que volver a
   desplegar para que se aplique.
 
+## Documentos legales
+
+La app incluye, públicos y enlazados desde el inicio de sesión y el menú de usuario, los **Términos y
+condiciones** (`/terminos`) y la **Política de privacidad y tratamiento de datos personales** (`/privacidad`,
+Ley 1581 de 2012). Los datos del titular (razón social, NIT, dirección, correo de contacto) se editan en
+`apps/web-app/src/pages/legal/datosLegales.ts`: complétalos y haz que un abogado revise los textos antes de
+operar con datos reales.
+
 ## Funciones regulatorias
 
 - **Fórmula médica**: en el catálogo cada producto puede marcarse como *venta bajo fórmula* o *control

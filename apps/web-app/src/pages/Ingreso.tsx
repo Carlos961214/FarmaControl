@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import {
   Alert, Box, Button, Checkbox, CircularProgress, Chip, Collapse, Divider, FormControlLabel,
   IconButton, InputAdornment, Link, Stack, TextField, Typography,
@@ -16,7 +16,7 @@ import LogoF from '../components/ingreso/LogoF'
 import Bienvenida from '../components/ingreso/Bienvenida'
 import Arcos from '../components/ingreso/Arcos'
 import {
-  brillo, barrer, creceX, creceY, curvaSuave, halo, logoA, logoB, palabra, panelAbajo, panelDerecha, revelar, sinMovimiento, subir,
+  brillo, creceX, creceY, curvaSuave, halo, logoA, logoB, palabra, panelAbajo, panelDerecha, revelar, sinMovimiento, subir,
 } from '../components/ingreso/movimiento'
 
 /** Todo el contenido del formulario entra después de que el panel termina de deslizarse. */
@@ -122,10 +122,7 @@ export default function Ingreso() {
         <Arcos />
 
         {/* Halo de luz al aparecer el logo */}
-        <Box aria-hidden="true" sx={{ position: 'absolute', top: { xs: 62, md: '36%' }, left: { xs: 62, md: 'calc(9% + 42px)' }, width: 260, height: 260, borderRadius: '50%', border: '2px solid rgba(61,235,176,.55)', boxShadow: '0 0 60px rgba(61,235,176,.4)', animation: `${halo} 1.1s ${curvaSuave} .15s both`, pointerEvents: 'none' }} />
-        {/* Destello que cruza el héroe */}
-        <Box aria-hidden="true" sx={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '30%', background: 'linear-gradient(90deg, transparent, rgba(255,255,255,.10), transparent)', animation: `${barrer} 1.1s ease-in-out .4s both`, pointerEvents: 'none' }} />
-
+        <Box aria-hidden="true" sx={{ position: 'absolute', top: { xs: 62, md: '36%' }, left: { xs: 62, md: 'calc(9% + 42px)' }, width: 260, height: 260, borderRadius: '50%', border: '2px solid rgba(61,235,176,.55)', opacity: 0, willChange: 'transform, opacity', animation: `${halo} 1.1s ${curvaSuave} .15s both`, pointerEvents: 'none' }} />
         <Stack direction="row" sx={{ position: 'relative', alignItems: 'center', gap: { xs: 1.75, md: 3 } }}>
           <Box
             sx={{
@@ -180,6 +177,7 @@ export default function Ingreso() {
         sx={{
           position: 'relative', overflow: 'hidden',
           mt: { xs: '-34px', md: 0 },
+          willChange: 'transform',
           animation: { xs: `${panelAbajo} .7s ${curvaSuave} .4s both`, md: `${panelDerecha} .75s ${curvaSuave} .4s both` },
           borderRadius: { xs: '36px 36px 0 0', md: 0 },
           borderTopLeftRadius: { md: '7.5vw 50%' },
@@ -329,6 +327,13 @@ export default function Ingreso() {
             Continuar con Google
             <Chip label="Próximamente" size="small" sx={{ ml: 1, height: 20, fontSize: 10.5, fontWeight: 700, background: '#EAF3F0', color: '#1E5A4A' }} />
           </Button>
+
+          <Typography sx={{ ...entraForm(0.7), mt: 2.5, fontSize: 12.5, lineHeight: 1.6, color: '#6B7F84', textAlign: 'center' }}>
+            Al ingresar aceptas los{' '}
+            <Link component={RouterLink} to="/terminos" underline="always" sx={{ color: '#0E8F70', fontWeight: 600 }}>Términos y condiciones</Link>
+            {' '}y la{' '}
+            <Link component={RouterLink} to="/privacidad" underline="always" sx={{ color: '#0E8F70', fontWeight: 600 }}>Política de privacidad</Link>.
+          </Typography>
         </Box>
       </Box>
       {entrando && <Bienvenida {...entrando} />}

@@ -36,12 +36,16 @@ export const dibujar = keyframes`
   to   { stroke-dashoffset: 0 }
 `
 export const palabra = keyframes`
-  from { opacity: 0; transform: translate3d(0, .55em, 0); filter: blur(6px) }
-  to   { opacity: 1; transform: none; filter: blur(0) }
+  from { opacity: 0; transform: translate3d(0, .5em, 0) }
+  to   { opacity: 1; transform: none }
 `
 export const revelar = keyframes`
-  from { clip-path: inset(0 100% 0 0); opacity: .2 }
-  to   { clip-path: inset(0 0 0 0); opacity: 1 }
+  from { opacity: 0; transform: translate3d(-18px, 0, 0) }
+  to   { opacity: 1; transform: none }
+`
+export const aparece = keyframes`
+  from { opacity: 0; transform: scale(1.05) }
+  to   { opacity: 1; transform: none }
 `
 export const creceX = keyframes`
   from { transform: scaleX(0) }
@@ -52,8 +56,8 @@ export const creceY = keyframes`
   to   { transform: scaleY(1) }
 `
 export const halo = keyframes`
-  0%   { transform: translate(-50%, -50%) scale(.2); opacity: .9 }
-  100% { transform: translate(-50%, -50%) scale(5); opacity: 0 }
+  0%   { transform: translate(-50%, -50%) scale(.2); opacity: .8 }
+  100% { transform: translate(-50%, -50%) scale(4); opacity: 0 }
 `
 export const logoA = keyframes`
   from { opacity: 0; transform: translate3d(-14px, -18px, 0) scale(.9) }
@@ -79,8 +83,8 @@ export const barrer = keyframes`
 
 /* ───────── Salida: bienvenida tras iniciar sesión ───────── */
 export const expandir = keyframes`
-  from { clip-path: circle(0% at var(--x, 50%) var(--y, 80%)) }
-  to   { clip-path: circle(150% at var(--x, 50%) var(--y, 80%)) }
+  from { transform: scale(0) }
+  to   { transform: scale(1) }
 `
 export const llenar = keyframes`
   from { transform: scaleX(0) }
@@ -89,4 +93,9 @@ export const llenar = keyframes`
 export const latido = keyframes`
   0%, 100% { transform: scale(1) }
   50%      { transform: scale(1.06) }
+`
+
+export const suave = keyframes`
+  from { opacity: 0 }
+  to   { opacity: 1 }
 `
