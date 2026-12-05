@@ -6,6 +6,7 @@ import App from './App'
 import './design.css'
 import './movil.css'
 import './movil-pro.css'
+import './modern.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
