@@ -122,6 +122,8 @@ export default function Ambiente() {
 
   const dia = (z: ZonaAmbiental, j: 'manana' | 'tarde') => (falta(z.id, j) ? 'pend' : 'ok')
   const [verZonas, setVerZonas] = useState(false)
+  const [verTodos, setVerTodos] = useState(false)
+  const visibles = registros.filter((r) => !filtroZona || r.zonaId === filtroZona)
   const fmtMes = (() => {
     const [y, m] = mesPdf.split('-').map(Number)
     return y && m ? new Date(y, m - 1, 1).toLocaleDateString('es-CO', { month: 'long', year: 'numeric' }) : ''
@@ -198,34 +200,71 @@ export default function Ambiente() {
       </div>
 
       <Panel
-        className="amb-reg-pn"
+        className="amb-reg-pn no-print"
         titulo="Registros"
-        subtitulo="Del más reciente al más antiguo"
-        acciones={(
-          <div className="amb-filtros no-print">
-            <span className="b s sm" style={{ gap: 7 }}>
-              <input type="date" aria-label="Desde" value={desde} onChange={(e) => setDesde(e.target.value)} className="selbtn" />
-              –
-              <input type="date" aria-label="Hasta" value={hasta} onChange={(e) => setHasta(e.target.value)} className="selbtn" />
-            </span>
-            {zonas.length > 1 && (
-              <select aria-label="Filtrar por zona" className="selbtn b s sm" value={filtroZona} onChange={(e) => setFiltroZona(e.target.value)}>
-                <option value="">Todas las zonas</option>
-                {zonas.map((z) => <option key={z.id} value={z.id}>{z.nombre}{z.activa ? '' : ' (desactivada)'}</option>)}
-              </select>
-            )}
-            <button type="button" className="b g sm" onClick={() => window.print()}>Imprimir</button>
-          </div>
-        )}
+        subtitulo={`${visibles.length} ${visibles.length === 1 ? 'lectura' : 'lecturas'}${fueraPeriodo ? ` · ${fueraPeriodo} fuera de rango` : ''}`}
         sinPadding
       >
+        {errorLista && <div role="alert" className="msg ba" style={{ margin: 16 }}>{errorLista}</div>}
+        {!errorLista && !cargando && visibles.length === 0 && <Vacio>No hay lecturas en estas fechas.</Vacio>}
+        {cargando && visibles.length === 0 && <Vacio>Cargando…</Vacio>}
+        <div className="amb-lista">
+          {visibles.slice(0, 3).map((r) => <FilaRegistro key={r.id} r={r} />)}
+        </div>
+        {visibles.length > 0 && (
+          <button type="button" className="amb-todos" onClick={() => setVerTodos(true)}>
+            Ver todos ({visibles.length}) <span aria-hidden="true">›</span>
+          </button>
+        )}
+      </Panel>
+
+      <Dialog
+        open={verTodos}
+        onClose={() => setVerTodos(false)}
+        fullWidth
+        maxWidth="sm"
+        scroll="paper"
+        slotProps={{ paper: { sx: { borderRadius: '18px', m: 2, width: 'calc(100% - 32px)' } } }}
+      >
+        <DialogTitle sx={{ pr: 7, pb: 1 }}>
+          <span className="amb-dt">Registros</span>
+          <span className="amb-ds">Del más reciente al más antiguo · toca una lectura para ver el detalle</span>
+          <IconButton aria-label="Cerrar" onClick={() => setVerTodos(false)} sx={{ position: 'absolute', right: 10, top: 10 }}>
+            <span aria-hidden="true" style={{ fontSize: 22, lineHeight: 1 }}>×</span>
+          </IconButton>
+        </DialogTitle>
+        <div className="amb-filtros" style={{ padding: '0 24px 12px', justifyContent: 'flex-start' }}>
+          <span className="b s sm" style={{ gap: 7 }}>
+            <input type="date" aria-label="Desde" value={desde} onChange={(e) => setDesde(e.target.value)} className="selbtn" />
+            –
+            <input type="date" aria-label="Hasta" value={hasta} onChange={(e) => setHasta(e.target.value)} className="selbtn" />
+          </span>
+          {zonas.length > 1 && (
+            <select aria-label="Filtrar por zona" className="selbtn b s sm" value={filtroZona} onChange={(e) => setFiltroZona(e.target.value)}>
+              <option value="">Todas las zonas</option>
+              {zonas.map((z) => <option key={z.id} value={z.id}>{z.nombre}{z.activa ? '' : ' (desactivada)'}</option>)}
+            </select>
+          )}
+          <button type="button" className="b g sm" onClick={() => { setVerTodos(false); window.setTimeout(() => window.print(), 250) }}>Imprimir</button>
+        </div>
+        <DialogContent dividers sx={{ p: 0 }}>
+          {desde > hasta && <Vacio>La fecha inicial debe ser anterior a la final.</Vacio>}
+          {visibles.length === 0 && desde <= hasta && <Vacio>No hay lecturas en estas fechas.</Vacio>}
+          <div className="amb-lista">
+            {visibles.map((r) => <FilaRegistro key={r.id} r={r} />)}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Solo al imprimir: la planilla completa en tabla */}
+      <div className="solo-print">
         <div className="tbl">
           <table className="tarj">
             <thead>
               <tr><th>Fecha y hora</th><th>Zona</th><th className="r">Temperatura</th><th className="r">Humedad</th><th>Estado</th><th>Acción correctiva</th><th>Responsable</th></tr>
             </thead>
             <tbody>
-              {registros.filter((r) => !filtroZona || r.zonaId === filtroZona).map((r) => (
+              {visibles.map((r) => (
                 <tr key={r.id}>
                   <td className="mu">{fechaHora(r.fecha)}</td>
                   <td data-label="Zona">{r.zona ?? (r.area === 'nevera' ? 'Nevera' : 'Ambiente')}</td>
@@ -243,8 +282,7 @@ export default function Ambiente() {
           {!errorLista && !cargando && registros.length === 0 && <Vacio>No hay lecturas en estas fechas.</Vacio>}
           {cargando && registros.length === 0 && <Vacio>Cargando…</Vacio>}
         </div>
-      </Panel>
-
+      </div>
 
       <Dialog
         open={abierto && !!zona}
@@ -419,5 +457,34 @@ function ZonasPanel({ zonas, onCambio, onMsg }: { zonas: ZonaAmbiental[]; onCamb
         {!b && error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
       </div>
     </>
+  )
+}
+
+/** Una lectura en una línea; al tocarla muestra el detalle. */
+function FilaRegistro({ r }: { r: RegistroAmbiental }) {
+  const [abierta, setAbierta] = useState(false)
+  const d = new Date(r.fecha)
+  const hora = d.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: false })
+  const fecha = d.toLocaleDateString('es-CO', { day: '2-digit', month: 'short' })
+  return (
+    <div className={`amb-fila${abierta ? ' on' : ''}`}>
+      <button type="button" className="amb-fh" aria-expanded={abierta} onClick={() => setAbierta((v) => !v)}>
+        <span className="amb-fz">
+          <b>{r.zona ?? (r.area === 'nevera' ? 'Nevera' : 'Ambiente')}</b>
+          <small>{fecha} · {hora}</small>
+        </span>
+        <span className="amb-fv">
+          {uno(r.temperatura)} °C{r.humedad !== null && ` · ${uno(r.humedad)} %`}
+        </span>
+        <span className={`amb-dot ${r.fueraRango ? 'mal' : 'ok'}`} title={r.fueraRango ? 'Fuera de rango' : 'En rango'} />
+      </button>
+      {abierta && (
+        <div className="amb-fd">
+          <span><small>Estado</small>{r.fueraRango ? 'Fuera de rango' : 'En rango'}</span>
+          <span><small>Responsable</small>{r.responsable ?? '—'}</span>
+          {r.accionCorrectiva && <span className="full"><small>Acción correctiva</small>{r.accionCorrectiva}</span>}
+        </div>
+      )}
+    </div>
   )
 }
