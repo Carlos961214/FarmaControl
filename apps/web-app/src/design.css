@@ -573,3 +573,6 @@ main{max-width:none}
 }
 @media (max-width:380px){.amb-zonas{grid-template-columns:minmax(0,1fr)}}
 .amb-pdf input[type=month]{flex:1 1 100%;width:100%;min-width:0;box-sizing:border-box;height:44px;padding:0 12px;font-size:15px;border:1px solid var(--bd);border-radius:8px;background:#fff}
+.amb-pdf input[type=month]{text-align:center;text-align-last:center}
+.amb-pdf input[type=month]::-webkit-datetime-edit{text-align:center;width:100%}
+.amb-pdf input[type=month]::-webkit-date-and-time-value{text-align:center}
