@@ -572,3 +572,4 @@ main{max-width:none}
   .amb-filtros{justify-content:flex-start}
 }
 @media (max-width:380px){.amb-zonas{grid-template-columns:minmax(0,1fr)}}
+.amb-pdf input[type=month]{flex:1 1 100%;width:100%;min-width:0;box-sizing:border-box;height:44px;padding:0 12px;font-size:15px;border:1px solid var(--bd);border-radius:8px;background:#fff}
