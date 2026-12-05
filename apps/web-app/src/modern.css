@@ -1,0 +1,69 @@
+/* Capa visual moderna: se carga al final y unifica toda la app con la identidad de Inicio
+   (verde profundo, esquinas amplias, sombras suaves). Solo cambia apariencia, no estructura. */
+:root{
+  --bg:#EDF2EF;--bd:#D8E3DD;--bd2:#E6EEE9;--br:#0B3D2E;--pr:#14674A;--prh:#0F5238;--prs:#E2F1EA;--mub:#E9F0EC;
+  --r1:12px;--r2:20px;
+  --sh1:0 1px 2px rgba(8,43,34,.05),0 4px 14px -6px rgba(8,43,34,.10);
+  --sh2:0 2px 4px rgba(8,43,34,.06),0 18px 40px -16px rgba(8,43,34,.28);
+}
+body{background:radial-gradient(900px 420px at 100% -80px,rgba(20,103,74,.10),transparent 70%),var(--bg);background-attachment:fixed}
+h1{font-size:26px;font-weight:700;letter-spacing:-.03em;color:#082B22}
+h2{font-weight:650;letter-spacing:-.01em;color:#0B3D2E}
+.hd p{font-size:14px}
+
+/* Paneles */
+.pn{border-radius:var(--r2);border:1px solid rgba(216,227,221,.9);box-shadow:var(--sh1);overflow:hidden}
+.ph{padding:15px 20px;border-bottom:1px solid var(--bd2);background:linear-gradient(180deg,#fff,#FAFCFB)}
+.ph h2{font-size:15px}
+.pb{padding:20px}
+
+/* Botones */
+.b{border-radius:var(--r1);height:36px;padding:0 15px;font-weight:600;letter-spacing:-.005em;transition:transform .14s cubic-bezier(.22,1,.36,1),box-shadow .2s,background .2s,filter .2s}
+.b:active{transform:scale(.97)}
+.b.p{background:linear-gradient(160deg,#1B7C5A 0%,#14674A 55%,#0D4A35 100%);border-color:#0D4A35;color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 14px -6px rgba(15,82,56,.55)}
+.b.p:hover{filter:brightness(1.08);background:linear-gradient(160deg,#1B7C5A 0%,#14674A 55%,#0D4A35 100%)}
+.b.s{border-color:var(--bd);box-shadow:var(--sh1)}
+.b.s:hover{background:#fff;border-color:#B9CCC2}
+.b.d{background:linear-gradient(160deg,#CC3A2F,#A3261D);border-color:#8E1F18;box-shadow:0 6px 14px -6px rgba(163,38,29,.5)}
+.b.lg{height:44px;padding:0 20px;font-size:14.5px;border-radius:14px}
+.b.sm{height:30px;border-radius:10px}
+
+/* Campos */
+.fl input,.fl select,.fl textarea{border-radius:var(--r1);border-color:#CBDAD2;background:#FBFDFC;transition:border-color .15s,box-shadow .15s,background .15s}
+.fl input:focus,.fl select:focus,.fl textarea:focus{background:#fff;border-color:var(--pr);box-shadow:0 0 0 4px rgba(20,103,74,.14)}
+
+/* Etiquetas y pestañas */
+.t{border-radius:999px;font-weight:600}
+.tabs{gap:6px;border:0;background:var(--mub);padding:4px;border-radius:14px;width:fit-content;max-width:100%;overflow-x:auto}
+.tabs a{border:0;margin:0;border-radius:10px;padding:7px 14px;color:#4B6258}
+.tabs a.on{background:#fff;color:#0B3D2E;box-shadow:var(--sh1)}
+
+/* Tablas */
+th{background:#F4F8F6;text-transform:uppercase;letter-spacing:.06em;font-size:11px;font-weight:650;color:#587066}
+tbody tr:hover td{background:#F7FAF8}
+
+/* Barra superior y lateral */
+.top{background:rgba(255,255,255,.82);-webkit-backdrop-filter:saturate(1.5) blur(14px);backdrop-filter:saturate(1.5) blur(14px);border-bottom:1px solid rgba(216,227,221,.8)}
+.sch{border-radius:12px;background:#F3F7F5}
+.rail nav{background:linear-gradient(180deg,#0B3D2E,#082B22);border-right:0}
+.rail .lg b{color:#fff}.rail .lg small{color:rgba(255,255,255,.6)}
+.rail a,.rail .it{color:rgba(255,255,255,.72);border-radius:12px}
+.rail a:hover,.rail a.on{background:rgba(255,255,255,.12);color:#fff}
+.rail a.on svg{color:#7FE8BD}
+.rail .ct{background:rgba(255,255,255,.14);color:#fff}.rail a.on .ct{background:rgba(255,255,255,.2)}
+.rail hr{border-color:rgba(255,255,255,.12)}
+.rail .pip{box-shadow:0 0 0 2px #0B3D2E}
+.rail .it{color:rgba(255,255,255,.55)}
+.av{box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(20,103,74,.25)}
+
+/* Móvil */
+@media (max-width:900px){
+  .bnav{border-radius:24px 24px 0 0;border-top:0;background:rgba(255,255,255,.92);box-shadow:0 -10px 30px -14px rgba(8,43,34,.35)}
+  .bnav .bn.on{color:#0B3D2E}
+  .bnav .bn.on .bn-ic{background:linear-gradient(160deg,#CFEFE0,#B7E4D0);color:#0F5238}
+  h1{font-size:25px}
+  .b{height:42px;border-radius:14px}
+  .b.sm{height:34px;border-radius:11px}
+  .pn{border-radius:20px}
+}

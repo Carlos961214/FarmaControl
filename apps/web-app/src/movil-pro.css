@@ -1,7 +1,7 @@
 /* ------------------------------------------------------------------
    Rediseño móvil (PWA). Solo aplica por debajo de 900 px, el mismo corte
    del layout. Mantiene la paleta y la tipografía del sistema de diseño
-   (Geist, verde #1E7A62, azul petróleo #14323A) con patrones Material:
+   (Geist, verde #14674A, azul petróleo #14323A) con patrones Material:
    tarjetas de 14 px, objetivos táctiles de 44–48 px y barra inferior
    con indicador en píldora.
    ------------------------------------------------------------------ */
@@ -149,7 +149,7 @@
     background: var(--prs); color: var(--pr);
   }
   .m-acc-b.p {
-    background: linear-gradient(150deg, #23906F 0%, #1E7A62 55%, #186753 100%); border-color: #176450; color: #fff;
+    background: linear-gradient(150deg, #23906F 0%, #14674A 55%, #186753 100%); border-color: #0F5238; color: #fff;
     box-shadow: 0 10px 22px -12px rgba(30, 122, 98, .75), inset 0 1px 0 rgba(255, 255, 255, .18);
   }
   .m-acc-b.p:hover, .m-acc-b.p:active { color: #fff }
@@ -225,7 +225,7 @@
   .m-leyenda { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0 2px; margin-top: -6px; font-size: 12px; color: var(--mu) }
   .m-leyenda span { display: inline-flex; align-items: center; gap: 6px }
   .m-leyenda i { width: 8px; height: 8px; border-radius: 50% }
-  .m-leyenda i.ok { background: #1E7A62 }
+  .m-leyenda i.ok { background: #14674A }
   .m-leyenda i.wa { background: #D08A0E }
   .m-leyenda i.ba { background: #D9483B }
 
@@ -390,7 +390,7 @@
   .m-fab {
     position: fixed; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 35;
     display: inline-flex; align-items: center; gap: 8px; height: 56px; padding: 0 20px 0 16px;
-    border-radius: 18px; background: linear-gradient(150deg, #23906F, #1E7A62 60%, #186753); color: #fff;
+    border-radius: 18px; background: linear-gradient(150deg, #23906F, #14674A 60%, #186753); color: #fff;
     font-size: 15px; font-weight: 600; box-shadow: 0 12px 28px -10px rgba(20, 70, 58, .6), 0 2px 6px rgba(20, 50, 58, .18);
   }
   .m-fab:hover, .m-fab:active { color: #fff }

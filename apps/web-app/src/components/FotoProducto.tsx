@@ -125,7 +125,7 @@ export default function FotoProducto({ src, nombre, size = 40, info }: { src: st
             fullWidth
             variant="contained"
             onClick={() => { setHoja(false); setCompleta(true) }}
-            sx={{ height: 46, borderRadius: 999, textTransform: 'none', fontWeight: 700, fontSize: 15, background: '#1E7A62', '&:hover': { background: '#176450' } }}
+            sx={{ height: 46, borderRadius: 999, textTransform: 'none', fontWeight: 700, fontSize: 15, background: '#14674A', '&:hover': { background: '#0F5238' } }}
           >
             Ver foto completa
           </Button>

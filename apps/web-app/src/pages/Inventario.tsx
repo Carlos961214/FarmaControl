@@ -244,7 +244,7 @@ export default function Inventario() {
   )
 }
 
-const coloresResponsable = ['#1E7A62', '#2C6DB0', '#8F5B00', '#6B4FA0', '#14323A']
+const coloresResponsable = ['#14674A', '#2C6DB0', '#8F5B00', '#6B4FA0', '#14323A']
 function colorDe(nombre: string) {
   return coloresResponsable[[...nombre].reduce((s, ch) => s + ch.charCodeAt(0), 0) % coloresResponsable.length]
 }
@@ -338,7 +338,7 @@ function Kardex({ producto, cerrar }: { producto: Producto; cerrar: () => void }
       >
         <td className="nofull" data-label="Orden" style={{ width: 56 }}>
           {pos >= 0 ? (
-            <span className="t" style={{ background: pos === 0 ? '#1E7A62' : 'var(--mub)', color: pos === 0 ? '#fff' : 'var(--mu)', borderColor: 'transparent', minWidth: 22, justifyContent: 'center' }}>
+            <span className="t" style={{ background: pos === 0 ? '#14674A' : 'var(--mub)', color: pos === 0 ? '#fff' : 'var(--mu)', borderColor: 'transparent', minWidth: 22, justifyContent: 'center' }}>
               {pos + 1}
             </span>
           ) : <span className="mu">—</span>}
