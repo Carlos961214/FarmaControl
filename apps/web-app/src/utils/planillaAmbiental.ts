@@ -259,13 +259,13 @@ function hoja(doc: jsPDF, zona: ZonaAmbiental, o: OpcionesPlanilla, anio: number
 /** Segunda hoja: acciones correctivas de las lecturas fuera de rango. */
 function hojaAcciones(doc: jsPDF, o: OpcionesPlanilla) {
   const filas = o.registros
-    .filter((r) => r.fueraRango)
+    .filter((r) => r.fueraRango || r.tardio)
     .sort((a, b) => a.fecha.localeCompare(b.fecha))
   if (filas.length === 0) return
   doc.addPage('letter', 'l')
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(12)
-  doc.text('Lecturas fuera de rango y acciones correctivas', 14, 18)
+  doc.text('Lecturas fuera de rango, acciones correctivas y registros tardíos', 14, 18)
   doc.setFontSize(8)
   const cols = [14, 48, 82, 108, 130, 215]
   const enc = ['Fecha y hora', 'Zona', 'Temperatura', 'Humedad', 'Acción correctiva', 'Responsable']
@@ -279,7 +279,9 @@ function hojaAcciones(doc: jsPDF, o: OpcionesPlanilla) {
   }
   cabecera()
   for (const r of filas) {
-    const accion = doc.splitTextToSize(r.accionCorrectiva ?? '—', 80) as string[]
+    const reg = new Date(r.registradoEn)
+    const tardio = r.tardio ? `Registro tardío (${r.motivoTardio ?? ''}); registrado el ${String(reg.getDate()).padStart(2, '0')}/${String(reg.getMonth() + 1).padStart(2, '0')}/${reg.getFullYear()} ${String(reg.getHours()).padStart(2, '0')}:${String(reg.getMinutes()).padStart(2, '0')}. ` : ''
+    const accion = doc.splitTextToSize(`${tardio}${r.accionCorrectiva ?? (r.fueraRango ? '—' : '')}`.trim() || '—', 80) as string[]
     if (y + accion.length * 3.8 > 200) { doc.addPage('letter', 'l'); y = 18; cabecera() }
     const f = new Date(r.fecha)
     doc.text(`${String(f.getDate()).padStart(2, '0')}/${String(f.getMonth() + 1).padStart(2, '0')}/${f.getFullYear()} ${String(f.getHours()).padStart(2, '0')}:${String(f.getMinutes()).padStart(2, '0')}`, cols[0], y)

@@ -634,6 +634,9 @@ export function actualizarZona(id: string, d: Partial<Omit<DatosZona, 'tipo'>> &
 }
 
 export async function registrarAmbiental(d: {
+  fecha?: string
+  jornada?: 'manana' | 'tarde' | 'noche'
+  motivoTardio?: string
   zonaId: string
   temperatura: number
   humedad?: number | null

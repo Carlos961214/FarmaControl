@@ -263,6 +263,7 @@ export interface ZonaAmbiental {
   humedadMax: number | null
   activa: boolean
   orden: number
+  creadaEn: string | null
 }
 
 export interface RegistroAmbiental {
@@ -271,6 +272,10 @@ export interface RegistroAmbiental {
   area: AreaAmbiental
   zonaId: string | null
   zona: string | null
+  /** Momento real en que se registró (en una lectura tardía difiere de `fecha`) */
+  registradoEn: string
+  tardio: boolean
+  motivoTardio: string | null
   temperatura: number
   humedad: number | null
   fueraRango: boolean

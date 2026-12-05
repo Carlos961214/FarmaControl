@@ -631,3 +631,15 @@ main{max-width:none}
 .amb-24h input{width:20px;height:20px;margin-top:2px;accent-color:var(--pr);flex:none}
 .amb-24h span{font-weight:600;font-size:14px}
 .amb-24h small{display:block;font-weight:400;font-size:12.5px;color:var(--mu);margin-top:2px}
+.amb-atr{font-size:12px;font-weight:600;color:var(--wa);background:var(--wab);border-radius:8px;padding:3px 9px}
+.amb-falt{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:var(--wab)}
+.amb-falt-t{font-size:12.5px;font-weight:600;color:var(--wa)}
+.amb-falt-c{display:flex;flex-wrap:wrap;gap:6px}
+.amb-fchip{border:1px solid var(--wal);background:#fff;color:var(--wa);border-radius:999px;padding:5px 11px;font:600 12.5px inherit;font-family:inherit;cursor:pointer;transition:background .15s,transform .12s}
+.amb-fchip:active{transform:scale(.96)}
+.amb-fchip.on{background:var(--wa);border-color:var(--wa);color:#fff}
+.amb-fchip.otra{border-style:dashed}
+.amb-otra{display:flex;gap:8px}
+.amb-otra input,.amb-otra select{flex:1;min-width:0;height:42px;border:1px solid var(--bd);border-radius:8px;padding:0 10px;font:inherit;background:#fff}
+.amb-tardia{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:12px;background:var(--inb);border:1px solid var(--inl);font-size:12.5px;color:var(--mu)}
+.amb-tardia b{font-size:13.5px;color:var(--in)}
