@@ -61,11 +61,17 @@ describe('RegulatorioService.registrarAmbiental', () => {
           : { insert_notificacion: { affected_rows: 2 } },
       ),
     );
-    const query = jest.fn(() =>
-      Promise.resolve({ zona_ambiental: [ambiente, nevera, apagada] }),
+    const query = jest.fn((q: string) =>
+      Promise.resolve(
+        q.includes('registro_ambiental')
+          ? { registro_ambiental: [{ fecha: '2026-12-03T14:00:00Z' }] } // 9 a. m. en Colombia
+          : { zona_ambiental: [ambiente, nevera, apagada] },
+      ),
     );
     const hasura = { mutate, query } as unknown as HasuraService;
-    const datos = {} as unknown as DatosService;
+    const datos = {
+      configuracion: () => Promise.resolve({ opera_24h: false }),
+    } as unknown as DatosService;
     return { s: new RegulatorioService(hasura, datos), mutate };
   }
 
@@ -129,5 +135,64 @@ describe('RegulatorioService.registrarAmbiental', () => {
     await expect(
       s.registrarAmbiental({ zonaId: 'z-off', temperatura: 5 }, 'u1'),
     ).rejects.toMatchObject({ codigo: 'ZONA_INACTIVA' });
+  });
+
+  it('lectura tardía: exige motivo, evita duplicados y queda marcada', async () => {
+    const { s: srv, mutate } = servicio();
+    const base = { zonaId: 'z-amb', temperatura: 22, humedad: 55 };
+    await expect(
+      srv.registrarAmbiental(
+        { ...base, fecha: '2026-12-02', jornada: 'tarde' },
+        'u1',
+      ),
+    ).rejects.toMatchObject({ codigo: 'MOTIVO_REQUERIDO' });
+    await expect(
+      srv.registrarAmbiental(
+        {
+          ...base,
+          fecha: '2026-12-03',
+          jornada: 'manana',
+          motivoTardio: 'Se olvidó',
+        },
+        'u1',
+      ),
+    ).rejects.toMatchObject({ codigo: 'LECTURA_YA_REGISTRADA' });
+    await expect(
+      srv.registrarAmbiental(
+        {
+          ...base,
+          fecha: '2026-12-03',
+          jornada: 'noche',
+          motivoTardio: 'Se olvidó',
+        },
+        'u1',
+      ),
+    ).rejects.toMatchObject({ codigo: 'JORNADA_INVALIDA' });
+    await expect(
+      srv.registrarAmbiental(
+        {
+          ...base,
+          fecha: '2099-01-01',
+          jornada: 'tarde',
+          motivoTardio: 'Se olvidó',
+        },
+        'u1',
+      ),
+    ).rejects.toMatchObject({ codigo: 'FECHA_FUERA_DE_PLAZO' });
+    const r = await srv.registrarAmbiental(
+      {
+        ...base,
+        fecha: '2026-12-03',
+        jornada: 'tarde',
+        motivoTardio: 'Se olvidó tomarla',
+      },
+      'u1',
+    );
+    expect(r.tardio).toBe(true);
+    const obj = (
+      mutate.mock.calls[0][1] as unknown as { obj: Record<string, unknown> }
+    ).obj;
+    expect(obj.fecha).toBe('2026-12-03T15:00:00-05:00');
+    expect(obj.motivo_tardio).toBe('Se olvidó tomarla');
   });
 });
