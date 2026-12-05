@@ -2,7 +2,9 @@ import { lazy, Suspense, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { itemsNav, rutaInicial } from './layout/nav'
-import Ingreso from './pages/Ingreso' // sin carga diferida: la animación de entrada empieza al instante
+import Ingreso from './pages/Ingreso'
+const Terminos = lazy(() => import('./pages/legal/Terminos'))
+const Privacidad = lazy(() => import('./pages/legal/Privacidad')) // sin carga diferida: la animación de entrada empieza al instante
 import type { Rol } from './api/types'
 const AppLayout = lazy(() => import('./layout/AppLayout'))
 const Modo = lazy(() => import('./pages/Modo'))
@@ -50,6 +52,8 @@ export default function App() {
         >
           <Routes>
             <Route path="/ingreso" element={<Ingreso />} />
+            <Route path="/terminos" element={<Terminos />} />
+            <Route path="/privacidad" element={<Privacidad />} />
             <Route path="/modo" element={<Protegida><Modo /></Protegida>} />
             <Route path="/vender" element={<Protegida ruta="/vender"><Vender /></Protegida>} />
             <Route element={<Protegida><AppLayout /></Protegida>}>
