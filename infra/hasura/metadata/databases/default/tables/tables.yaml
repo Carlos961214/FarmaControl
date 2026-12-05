@@ -102,3 +102,6 @@
   object_relationships:
     - name: usuario
       using: { foreign_key_constraint_on: usuario_id }
+    - name: zona
+      using: { foreign_key_constraint_on: zona_id }
+- table: { name: zona_ambiental, schema: public }

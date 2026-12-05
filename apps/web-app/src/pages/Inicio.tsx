@@ -15,7 +15,7 @@ export default function Inicio() {
   const movil = useMovil()
   const [mensaje, setMensaje] = useState<string | null>(null)
   const hoy = hoyISO()
-  const lecturasPendientes = useLecturasPendientes(hoy, db.configuracion.usaNevera)
+  const lecturasPendientes = useLecturasPendientes(hoy)
   const saludo = new Date().getHours() < 12 ? 'Buenos días' : new Date().getHours() < 19 ? 'Buenas tardes' : 'Buenas noches'
 
   const activos = db.productos.filter((p) => p.activo)
@@ -298,24 +298,23 @@ export default function Inicio() {
 }
 
 /** Lecturas de temperatura y humedad que faltan hoy en la jornada actual (y la mañana, si ya es tarde). */
-function useLecturasPendientes(hoy: string, usaNevera: boolean): string[] {
+function useLecturasPendientes(hoy: string): string[] {
   const [pendientes, setPendientes] = useState<string[]>([])
   useEffect(() => {
     let vigente = true
     const revisar = () => {
       // Un día de margen: el día del servidor (Colombia) y el del dispositivo pueden diferir
-      api.registrosAmbientales(sumarDias(hoy, -1), hoy)
-        .then(({ registros: todos }) => {
+      Promise.all([api.zonasAmbientales(), api.registrosAmbientales(sumarDias(hoy, -1), hoy)])
+        .then(([zonas, { registros: todos }]) => {
           if (!vigente) return
           const registros = todos.filter((r) => toISODate(new Date(r.fecha)) === hoy)
           const hora = new Date().getHours()
           const jornadas: ('manana' | 'tarde')[] = hora < 12 ? ['manana'] : ['manana', 'tarde']
-          const areas: ('ambiente' | 'nevera')[] = usaNevera ? ['ambiente', 'nevera'] : ['ambiente']
           const de = (iso: string) => (new Date(iso).getHours() < 12 ? 'manana' : 'tarde')
           const faltan: string[] = []
           for (const j of jornadas) {
-            for (const a of areas) {
-              if (!registros.some((r) => r.area === a && de(r.fecha) === j)) faltan.push(`${a === 'nevera' ? 'la nevera' : 'el ambiente'} en la ${j === 'manana' ? 'mañana' : 'tarde'}`)
+            for (const z of zonas) {
+              if (!registros.some((r) => r.zonaId === z.id && de(r.fecha) === j)) faltan.push(`${z.nombre} en la ${j === 'manana' ? 'mañana' : 'tarde'}`)
             }
           }
           setPendientes(faltan)
@@ -325,6 +324,6 @@ function useLecturasPendientes(hoy: string, usaNevera: boolean): string[] {
     revisar()
     const id = window.setInterval(revisar, 10 * 60 * 1000)
     return () => { vigente = false; window.clearInterval(id) }
-  }, [hoy, usaNevera])
+  }, [hoy])
   return pendientes
 }
