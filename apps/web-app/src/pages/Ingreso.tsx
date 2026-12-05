@@ -22,8 +22,10 @@ import {
 /** Todo el contenido del formulario entra después de que el panel termina de deslizarse. */
 const T = 0.75
 /** Celulares de poca altura: todo se compacta para que la pantalla de ingreso no necesite desplazarse. */
-const CORTO = '@media (max-width: 899.95px) and (max-height: 780px)'
-const MUY_CORTO = '@media (max-width: 899.95px) and (max-height: 690px)'
+const CORTO = '@media (max-width: 899.95px) and (max-height: 810px)'
+/** Alturas intermedias (p. ej. 850 px): solo se aprietan un poco los espacios. */
+const MEDIO = '@media (max-width: 899.95px) and (min-height: 811px) and (max-height: 930px)'
+const MUY_CORTO = '@media (max-width: 899.95px) and (max-height: 760px)'
 
 const entra = (retardo: number) => ({ animation: `${subir} .5s ${curvaSuave} ${retardo}s both` })
 const entraForm = (retardo: number) => entra(T + retardo * 0.7)
@@ -110,13 +112,23 @@ export default function Ingreso() {
         gridTemplateColumns: { xs: 'minmax(0,1fr)', md: '55fr 45fr' },
         gridTemplateRows: { xs: 'auto minmax(0, 1fr)', md: '1fr' },
         background: 'linear-gradient(150deg, #0B4A47 0%, #052B2D 45%, #031C20 100%)',
+        [MEDIO]: {
+          '& .lg-hero': { pt: '24px', pb: '56px' },
+          '& .lg-h1': { mt: 2.5 },
+          '& .lg-line': { mt: 1.75 },
+          '& .lg-lado': { pt: 3 },
+          '& .lg-campos': { mt: 2.5 },
+          '& .lg-btn': { height: 54, mt: 2 },
+          '& .lg-div': { my: 1.5 },
+          '& .lg-goo': { height: 50 },
+        },
         [CORTO]: {
           '& .lg-hero': { pt: '18px', pb: '52px', gap: 0 },
           '& .lg-h1': { fontSize: 26, mt: 1.75 },
           '& .lg-line': { mt: 1.25 },
           '& .lg-tag': { mt: 1, fontSize: 14 },
           '& .lg-marca': { transform: 'scale(.88)', transformOrigin: 'left center' },
-          '& .lg-lado': { pt: 2.75, pb: 2 },
+          '& .lg-lado': { pt: 2.5 },
           '& .lg-form h2': { fontSize: 25 },
           '& .lg-campos': { mt: 2 },
           '& .lg-form .MuiInputBase-input': { py: 1.45 },
@@ -221,7 +233,7 @@ export default function Ingreso() {
           borderBottomLeftRadius: { md: '7.5vw 50%' },
           background: 'linear-gradient(160deg, #F7FBFA 0%, #FFFFFF 55%, #EEF7F4 100%)',
           display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', placeItems: { xs: 'start center', md: 'center' },
-          px: { xs: 2.5, md: 6 }, pt: { xs: 3.5, md: 6 }, pb: { xs: 4, md: 6 },
+          px: { xs: 2.5, md: 6 }, pt: { xs: 3.5, md: 6 }, pb: { xs: 'calc(46px + env(safe-area-inset-bottom))', md: 6 },
           '&::before': { content: '""', position: 'absolute', top: '-12%', right: '-14%', width: '46%', aspectRatio: '1', borderRadius: '50%', background: 'radial-gradient(circle, rgba(167,235,214,.55), transparent 68%)' },
           '&::after': { content: '""', position: 'absolute', bottom: '-16%', right: '-10%', width: '42%', aspectRatio: '1', borderRadius: '50%', background: 'radial-gradient(circle, rgba(190,228,255,.45), transparent 68%)' },
         }}
