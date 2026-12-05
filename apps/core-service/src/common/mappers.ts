@@ -43,6 +43,8 @@ export function configuracionDto(c: ConfiguracionRow) {
     humedadMin: num(c.humedad_min ?? 35),
     humedadMax: num(c.humedad_max ?? 70),
     usaNevera: c.usa_nevera ?? true,
+    // Droguería abierta las 24 horas: la temperatura se toma mañana, tarde y noche
+    opera24h: c.opera_24h ?? false,
     tempNeveraMin: num(c.temp_nevera_min ?? 2),
     tempNeveraMax: num(c.temp_nevera_max ?? 8),
   };

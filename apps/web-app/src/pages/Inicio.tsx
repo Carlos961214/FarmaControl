@@ -8,6 +8,7 @@ import { DiasChip, Encabezado, Indicadores, KpiMovil, Mono, Panel, Tag, Tile, Va
 import { IcCaja, IcChequeo, IcChevronDerecha, IcCuarentena, IcEscanear, IcHistorial, IcInventario, IcReloj } from '../components/iconos'
 import { diasEntre, diasRestantes, fecha, fechaLarga, hora, hoyISO, sumarDias, toISODate } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
+import { etiquetaJornada, horaInicio, jornadaDe, jornadasDe } from '../utils/jornadas'
 
 export default function Inicio() {
   const usuario = useUsuario()
@@ -15,7 +16,7 @@ export default function Inicio() {
   const movil = useMovil()
   const [mensaje, setMensaje] = useState<string | null>(null)
   const hoy = hoyISO()
-  const lecturasPendientes = useLecturasPendientes(hoy)
+  const lecturasPendientes = useLecturasPendientes(hoy, db.configuracion.opera24h)
   const saludo = new Date().getHours() < 12 ? 'Buenos días' : new Date().getHours() < 19 ? 'Buenas tardes' : 'Buenas noches'
 
   const activos = db.productos.filter((p) => p.activo)
@@ -298,7 +299,7 @@ export default function Inicio() {
 }
 
 /** Lecturas de temperatura y humedad que faltan hoy en la jornada actual (y la mañana, si ya es tarde). */
-function useLecturasPendientes(hoy: string): string[] {
+function useLecturasPendientes(hoy: string, opera24h: boolean): string[] {
   const [pendientes, setPendientes] = useState<string[]>([])
   useEffect(() => {
     let vigente = true
@@ -309,12 +310,11 @@ function useLecturasPendientes(hoy: string): string[] {
           if (!vigente) return
           const registros = todos.filter((r) => toISODate(new Date(r.fecha)) === hoy)
           const hora = new Date().getHours()
-          const jornadas: ('manana' | 'tarde')[] = hora < 12 ? ['manana'] : ['manana', 'tarde']
-          const de = (iso: string) => (new Date(iso).getHours() < 12 ? 'manana' : 'tarde')
+          const jornadas = jornadasDe(opera24h).filter((j) => (opera24h ? hora >= horaInicio[j] : j === 'manana' || hora >= 12))
           const faltan: string[] = []
           for (const j of jornadas) {
             for (const z of zonas) {
-              if (!registros.some((r) => r.zonaId === z.id && de(r.fecha) === j)) faltan.push(`${z.nombre} en la ${j === 'manana' ? 'mañana' : 'tarde'}`)
+              if (!registros.some((r) => r.zonaId === z.id && jornadaDe(r.fecha, opera24h) === j)) faltan.push(`${z.nombre} en la ${etiquetaJornada[j].toLowerCase()}`)
             }
           }
           setPendientes(faltan)
@@ -324,6 +324,6 @@ function useLecturasPendientes(hoy: string): string[] {
     revisar()
     const id = window.setInterval(revisar, 10 * 60 * 1000)
     return () => { vigente = false; window.clearInterval(id) }
-  }, [hoy])
+  }, [hoy, opera24h])
   return pendientes
 }

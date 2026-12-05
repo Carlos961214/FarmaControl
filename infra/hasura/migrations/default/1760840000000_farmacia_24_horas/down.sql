@@ -1,0 +1,1 @@
+ALTER TABLE configuracion DROP COLUMN IF EXISTS opera_24h;
