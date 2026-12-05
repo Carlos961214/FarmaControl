@@ -29,10 +29,24 @@ const COLORES: Record<string, { fondo: string; texto: string; chip: string; bord
   defecto: { fondo: 'linear-gradient(150deg, #1A7456 0%, #0F5238 55%, #08301F 100%)', texto: '#fff', chip: 'rgba(255,255,255,.15)' },
 }
 /** Capas sobre el degradado de cada botón: puntos finos y un destello de luz en la esquina. */
-const PUNTOS = 'radial-gradient(rgba(255,255,255,.2) 1.2px, transparent 1.6px)'
 const BRILLO = 'radial-gradient(120% 95% at 0% 0%, rgba(255,255,255,.22), transparent 58%)'
-const capas = (degradado: string) => `${PUNTOS}, ${BRILLO}, ${degradado}`
-const TAMANO = '16px 16px, auto, auto'
+const capas = (degradado: string) => `${BRILLO}, ${degradado}`
+const TAMANO = 'auto, auto'
+/**
+ * Semitono (halftone): puntos que crecen hacia los bordes y se pierden en una franja central.
+ * Se dibuja en blanco/negro, se endurece con contrast() y se mezcla con "screen" para que solo
+ * queden puntos claros sobre el degradado del botón.
+ */
+const semitono = (ang: number, paso = 11) => ({
+  position: 'relative' as const,
+  '&::before': {
+    content: '""', position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none',
+    backgroundImage: `radial-gradient(circle, #fff 0%, #000 72%), linear-gradient(${ang}deg, #fff 0%, #000 40%, #000 60%, #fff 100%)`,
+    backgroundSize: `${paso}px ${paso}px, 100% 100%`,
+    backgroundBlendMode: 'multiply', filter: 'contrast(16)', mixBlendMode: 'screen', opacity: .42,
+  },
+  '& > *': { zIndex: 1 },
+})
 
 export default function Inicio() {
   const usuario = useUsuario()
@@ -201,7 +215,8 @@ export default function Inicio() {
                 component={RouterLink}
                 to={it.ruta}
                 sx={{
-                  position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'stretch', textAlign: 'left',
+                  ...semitono(n % 2 ? 215 : 135),
+                  overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'stretch', textAlign: 'left',
                   p: { xs: 2, md: 2.5 }, minHeight: { xs: esGrande ? 168 : 136, md: esGrande ? 300 : 142 },
                   gridColumn: { xs: esGrande ? 'span 2' : 'auto', md: esGrande ? 'span 2' : 'auto' }, gridRow: { md: esGrande ? 'span 2' : 'auto' },
                   backgroundImage: capas(c.fondo), backgroundSize: TAMANO, color: c.texto, border: c.borde ? `1px solid ${c.borde}` : 'none',
@@ -215,7 +230,7 @@ export default function Inicio() {
                   '&:hover .gran': { transform: 'translate(-4px, -4px) rotate(-6deg) scale(1.06)' },
                 }}
               >
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <Box sx={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <Typography component="span" sx={{ fontFamily: "'Geist Mono', monospace", fontSize: 12, letterSpacing: '.06em', opacity: .6 }}>
                     {String(n + 1).padStart(2, '0')}
                   </Typography>
@@ -224,11 +239,11 @@ export default function Inicio() {
                   </Box>
                 </Box>
                 {esGrande && (
-                  <Box className="gran" aria-hidden="true" sx={{ position: 'absolute', right: -14, bottom: 6, opacity: .16, color: c.texto, display: { xs: 'none', md: 'block' } }}>
+                  <Box className="gran" aria-hidden="true" sx={{ position: 'absolute', zIndex: 1, right: -14, bottom: 6, opacity: .16, color: c.texto, display: { xs: 'none', md: 'block' } }}>
                     {cloneElement(it.icono as ReactElement<{ size?: number }>, { size: 230 })}
                   </Box>
                 )}
-                <Box sx={{ position: 'relative' }}>
+                <Box sx={{ position: 'relative', zIndex: 1 }}>
                   {!esGrande && <Box sx={{ mb: 1, display: 'flex', opacity: .85 }}>{cloneElement(it.icono as ReactElement<{ size?: number }>, { size: 26 })}</Box>}
                   <Typography component="span" sx={{ display: 'block', fontSize: esGrande ? { xs: 28, md: 40 } : { xs: 17, md: 19 }, fontWeight: 700, letterSpacing: '-.025em', lineHeight: 1.08 }}>
                     {it.etiqueta}
@@ -246,7 +261,7 @@ export default function Inicio() {
           <ButtonBase
             onClick={() => setHoja('secciones')}
             sx={{
-              mt: { xs: 1.25, md: 1.75 }, width: '100%', justifyContent: 'space-between', px: 2.5, py: 1.75, borderRadius: 999,
+              ...semitono(100, 10), overflow: 'hidden', mt: { xs: 1.25, md: 1.75 }, width: '100%', justifyContent: 'space-between', px: 2.5, py: 1.75, borderRadius: 999,
               backgroundImage: capas('linear-gradient(100deg, #165A45 0%, #0B3D2E 60%, #082B22 100%)'), backgroundSize: TAMANO, color: '#fff', border: 'none', fontSize: 15, fontWeight: 600,
               transition: 'background .2s', '&:hover': { filter: 'brightness(1.12)' }, '&:active': { transform: 'scale(.99)' },
             }}
@@ -261,7 +276,7 @@ export default function Inicio() {
 
       {/* Resumen en tira editorial */}
       <Box component="section" aria-label="Resumen" sx={{ animation: `${entrar} .5s ${CURVA} .5s both` }}>
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }, borderRadius: '24px 8px 24px 24px', overflow: 'hidden', backgroundImage: capas('linear-gradient(120deg, #0F3F31 0%, #082B22 55%, #051C16 100%)'), backgroundSize: TAMANO }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }, borderRadius: '24px 8px 24px 24px', ...semitono(120, 12), overflow: 'hidden', backgroundImage: capas('linear-gradient(120deg, #0F3F31 0%, #082B22 55%, #051C16 100%)'), backgroundSize: TAMANO }}>
           {[
             { id: 'inv', etiqueta: 'Cajas en inventario', valor: totalCajas, nota: `${activos.length} productos`, color: MENTA },
             { id: 'vencer', etiqueta: 'Por vencer', valor: porVencer.length, nota: `en ${aviso} días o menos`, color: porVencer.length ? '#F5C451' : MENTA },
