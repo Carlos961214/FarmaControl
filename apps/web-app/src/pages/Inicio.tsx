@@ -1,15 +1,33 @@
-import { useEffect, useState } from 'react'
+import { cloneElement, useEffect, useState, type ReactElement } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
-import { Snackbar } from '@mui/material'
+import { Box, ButtonBase, Snackbar, Typography } from '@mui/material'
+import { keyframes } from '@mui/material/styles'
+import NorthEastRounded from '@mui/icons-material/NorthEastRounded'
+import Arcos from '../components/ingreso/Arcos'
 import { useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { ApiError } from '../api/types'
 import { DiasChip, Mono, Tag, Tile, Vacio } from '../components/ui'
 import { Hoja } from '../components/Hoja'
 import { etiquetaGrupo, itemsNav } from '../layout/nav'
-import { IcChequeo, IcChevronDerecha, IcCuarentena, IcHistorial, IcInventario, IcReloj } from '../components/iconos'
+import { IcChequeo, IcChevronDerecha } from '../components/iconos'
 import { diasEntre, diasRestantes, fecha, fechaLarga, hora, hoyISO, sumarDias, toISODate } from '../utils/formato'
 import { etiquetaJornada, horaInicio, jornadaDe, jornadasDe } from '../utils/jornadas'
+
+const INK = '#0F2A31'
+const MENTA = '#3DEBB0'
+const CURVA = 'cubic-bezier(.22,1,.36,1)'
+const entrar = keyframes`from { opacity: 0; transform: translate3d(0, 14px, 0) } to { opacity: 1; transform: none }`
+/** Cada sección con su color, para reconocerla de un vistazo sin leer. */
+const COLORES: Record<string, { fondo: string; texto: string; chip: string; borde?: string }> = {
+  '/vender': { fondo: MENTA, texto: '#06281F', chip: 'rgba(6,40,31,.12)' },
+  '/entrada': { fondo: INK, texto: '#fff', chip: 'rgba(255,255,255,.14)' },
+  '/ambiente': { fondo: '#F3E4C4', texto: '#4A3410', chip: 'rgba(74,52,16,.12)' },
+  '/inventario': { fondo: '#FFFFFF', texto: INK, chip: 'rgba(15,42,49,.08)', borde: '#D5DEDA' },
+  '/cuarentena': { fondo: '#F6D6CD', texto: '#6B1F14', chip: 'rgba(107,31,20,.12)' },
+  '/control-especial': { fondo: '#DCE9EC', texto: INK, chip: 'rgba(15,42,49,.1)' },
+  defecto: { fondo: '#FFFFFF', texto: INK, chip: 'rgba(15,42,49,.08)', borde: '#D5DEDA' },
+}
 
 export default function Inicio() {
   const usuario = useUsuario()
@@ -108,63 +126,160 @@ export default function Inicio() {
   }
   const alerta = (ruta: string) => (ruta === '/ambiente' && lecturasPendientes.length > 0) || (ruta === '/cuarentena' && cuarentena.some((l) => !l.separadoEn))
 
-  const datos: { id: 'vencer' | 'cuarentena' | 'actividad'; icono: React.ReactNode; etiqueta: string; valor: number; tono: string }[] = [
-    { id: 'vencer', icono: <IcReloj size={18} />, etiqueta: 'Por vencer', valor: porVencer.length, tono: porVencer.length ? 'wa' : 'ok' },
-    { id: 'cuarentena', icono: <IcCuarentena size={18} />, etiqueta: 'En cuarentena', valor: cuarentena.length, tono: cuarentena.length ? 'ba' : 'ok' },
-    { id: 'actividad', icono: <IcHistorial size={18} />, etiqueta: 'Salidas hoy', valor: salidasHoy, tono: 'in' },
-  ]
+  const grande = principales[0]?.ruta === '/vender'
+  const hayAlerta = tareas.length > 0
 
   return (
-    <div className="ini">
-      <section className="ini-hero">
-        <span className="ey">{fechaLarga()}</span>
-        <h1>{saludo}, {usuario.nombre.split(' ')[0]}</h1>
-      </section>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2.5, md: 3.5 }, maxWidth: 1040, mx: 'auto', pb: 2 }}>
+      {/* Portada: tinta verdosa con los arcos de la marca */}
+      <Box
+        component="header"
+        sx={{
+          position: 'relative', overflow: 'hidden', color: '#fff', bgcolor: INK,
+          borderRadius: { xs: '26px 26px 26px 72px', md: '34px 34px 34px 120px' },
+          px: { xs: 2.5, md: 5 }, pt: { xs: 3, md: 4.5 }, pb: { xs: 3.5, md: 5 },
+          animation: `${entrar} .5s ${CURVA} both`,
+        }}
+      >
+        <Arcos />
+        <Box sx={{ position: 'relative' }}>
+          <Typography component="span" sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: 11.5, fontWeight: 600, letterSpacing: '.16em', textTransform: 'uppercase', color: 'rgba(255,255,255,.7)' }}>
+            <Box component="i" sx={{ width: 22, height: '1.5px', bgcolor: MENTA }} />
+            {fechaLarga()}
+          </Typography>
+          <Typography component="h1" sx={{ mt: 1.5, fontSize: { xs: 17, md: 21 }, fontWeight: 400, color: 'rgba(255,255,255,.82)', lineHeight: 1.1 }}>
+            {saludo},
+          </Typography>
+          <Typography component="p" sx={{ m: 0, fontSize: { xs: 'clamp(46px, 14vw, 64px)', md: 84 }, fontWeight: 700, letterSpacing: '-.04em', lineHeight: 1, color: MENTA }}>
+            {usuario.nombre.split(' ')[0]}
+          </Typography>
 
-      <button type="button" className={`ini-tareas${tareas.length ? ' hay' : ''}`} onClick={() => tareas.length && setHoja('tareas')} disabled={!tareas.length}>
-        <span className="ini-tareas-ic">{tareas.length ? tareas.length : <IcChequeo size={20} />}</span>
-        <span className="ini-tareas-tx">
-          <b>{tareas.length ? `${tareas.length} ${tareas.length === 1 ? 'tarea pendiente' : 'tareas pendientes'}` : 'Todo al día'}</b>
-          <small>{tareas.length ? 'Toca para verlas y resolverlas' : 'No tienes tareas pendientes hoy'}</small>
-        </span>
-        {tareas.length > 0 && <IcChevronDerecha size={18} />}
-      </button>
+          <ButtonBase
+            onClick={() => hayAlerta && setHoja('tareas')}
+            disabled={!hayAlerta}
+            sx={{
+              mt: { xs: 2.5, md: 3.5 }, gap: 1.25, pl: 0.75, pr: 2, py: 0.75, borderRadius: 999, textAlign: 'left',
+              bgcolor: 'rgba(255,255,255,.09)', border: '1px solid rgba(255,255,255,.2)', color: '#fff',
+              transition: 'background .2s, transform .15s', '&:hover': { bgcolor: 'rgba(255,255,255,.16)' }, '&:active': { transform: 'scale(.97)' },
+              '&.Mui-disabled': { color: '#fff' },
+            }}
+          >
+            <Box sx={{ display: 'grid', placeItems: 'center', minWidth: 34, height: 34, borderRadius: 999, bgcolor: hayAlerta ? '#F5C451' : MENTA, color: INK, fontWeight: 700, fontSize: 15 }}>
+              {hayAlerta ? tareas.length : <IcChequeo size={18} />}
+            </Box>
+            <Typography component="span" sx={{ fontSize: 14, fontWeight: 600 }}>
+              {hayAlerta ? (tareas.length === 1 ? 'Una tarea pendiente' : `${tareas.length} tareas pendientes`) : 'Todo al día'}
+            </Typography>
+            {hayAlerta && <NorthEastRounded sx={{ fontSize: 17, opacity: .8 }} />}
+          </ButtonBase>
+        </Box>
+      </Box>
 
-      <section aria-label="¿Qué quieres hacer?">
-        <h2 className="ini-h">¿Qué quieres hacer?</h2>
-        <div className="ini-grid">
-          {principales.map((it) => (
-            <RouterLink key={it.ruta} to={it.ruta} className={`ini-t${it.ruta === '/vender' ? ' p' : ''}`}>
-              <span className="ini-ti">{it.icono}</span>
-              <b>{it.etiqueta}</b>
-              <small className={alerta(it.ruta) ? 'al' : ''}>{subtituloAcceso[it.ruta] ?? ''}</small>
-            </RouterLink>
+      {/* ¿Qué quieres hacer? — mosaico con bloques de color */}
+      <Box component="section" aria-label="¿Qué quieres hacer?">
+        <Typography component="h2" sx={{ display: 'flex', alignItems: 'baseline', gap: 1.25, mb: 1.5, fontSize: { xs: 22, md: 26 }, fontWeight: 700, letterSpacing: '-.025em', color: INK }}>
+          ¿Qué hacemos hoy?
+          <Box component="span" sx={{ flex: 1, height: '1px', bgcolor: '#C9D6D1', alignSelf: 'center' }} />
+        </Typography>
+        <Box
+          sx={{
+            display: 'grid', gap: { xs: 1.25, md: 1.75 },
+            gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: grande ? 'repeat(4, minmax(0, 1fr))' : 'repeat(3, minmax(0, 1fr))' },
+          }}
+        >
+          {principales.map((it, n) => {
+            const c = COLORES[it.ruta] ?? COLORES.defecto
+            const esGrande = grande && n === 0
+            return (
+              <ButtonBase
+                key={it.ruta}
+                component={RouterLink}
+                to={it.ruta}
+                sx={{
+                  position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'stretch', textAlign: 'left',
+                  p: { xs: 2, md: 2.5 }, minHeight: { xs: esGrande ? 168 : 136, md: esGrande ? 300 : 142 },
+                  gridColumn: { xs: esGrande ? 'span 2' : 'auto', md: esGrande ? 'span 2' : 'auto' }, gridRow: { md: esGrande ? 'span 2' : 'auto' },
+                  bgcolor: c.fondo, color: c.texto, border: c.borde ? `1px solid ${c.borde}` : 'none',
+                  borderRadius: esGrande ? '30px 30px 30px 8px' : n % 2 ? '24px 24px 8px 24px' : '24px 8px 24px 24px',
+                  animation: `${entrar} .5s ${CURVA} ${0.12 + n * 0.06}s both`,
+                  transition: 'transform .18s cubic-bezier(.22,1,.36,1), box-shadow .2s',
+                  '&:hover': { transform: 'translateY(-3px)', boxShadow: '0 14px 28px -14px rgba(15,42,49,.45)' },
+                  '&:active': { transform: 'scale(.975)' },
+                  '& .gran': { transition: 'transform .35s cubic-bezier(.22,1,.36,1)' },
+                  '&:hover .gran': { transform: 'translate(-4px, -4px) rotate(-6deg) scale(1.06)' },
+                }}
+              >
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <Typography component="span" sx={{ fontFamily: "'Geist Mono', monospace", fontSize: 12, letterSpacing: '.06em', opacity: .6 }}>
+                    {String(n + 1).padStart(2, '0')}
+                  </Typography>
+                  <Box sx={{ display: 'grid', placeItems: 'center', width: 32, height: 32, borderRadius: 999, bgcolor: c.chip }}>
+                    <NorthEastRounded sx={{ fontSize: 17 }} />
+                  </Box>
+                </Box>
+                {esGrande && (
+                  <Box className="gran" aria-hidden="true" sx={{ position: 'absolute', right: -14, bottom: 6, opacity: .16, color: c.texto, display: { xs: 'none', md: 'block' } }}>
+                    {cloneElement(it.icono as ReactElement<{ size?: number }>, { size: 230 })}
+                  </Box>
+                )}
+                <Box sx={{ position: 'relative' }}>
+                  {!esGrande && <Box sx={{ mb: 1, display: 'flex', opacity: .85 }}>{cloneElement(it.icono as ReactElement<{ size?: number }>, { size: 26 })}</Box>}
+                  <Typography component="span" sx={{ display: 'block', fontSize: esGrande ? { xs: 28, md: 40 } : { xs: 17, md: 19 }, fontWeight: 700, letterSpacing: '-.025em', lineHeight: 1.08 }}>
+                    {it.etiqueta}
+                  </Typography>
+                  <Typography component="span" sx={{ display: 'block', mt: .5, fontSize: 12.5, fontWeight: alerta(it.ruta) ? 700 : 500, opacity: alerta(it.ruta) ? 1 : .72 }}>
+                    {alerta(it.ruta) && <Box component="span" sx={{ display: 'inline-block', width: 7, height: 7, borderRadius: 99, bgcolor: 'currentColor', mr: .75, verticalAlign: 'middle' }} />}
+                    {subtituloAcceso[it.ruta] ?? ''}
+                  </Typography>
+                </Box>
+              </ButtonBase>
+            )
+          })}
+        </Box>
+        {restantes.length > 0 && (
+          <ButtonBase
+            onClick={() => setHoja('secciones')}
+            sx={{
+              mt: { xs: 1.25, md: 1.75 }, width: '100%', justifyContent: 'space-between', px: 2.5, py: 1.75, borderRadius: 999,
+              border: `1.5px dashed ${INK}55`, color: INK, fontSize: 15, fontWeight: 600,
+              transition: 'background .2s', '&:hover': { bgcolor: '#E4ECE8' }, '&:active': { transform: 'scale(.99)' },
+            }}
+          >
+            Todas las secciones
+            <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: .75, fontSize: 12.5, fontWeight: 500, color: '#5B6F6A' }}>
+              {restantes.length} más <NorthEastRounded sx={{ fontSize: 17, color: INK }} />
+            </Box>
+          </ButtonBase>
+        )}
+      </Box>
+
+      {/* Resumen en tira editorial */}
+      <Box component="section" aria-label="Resumen" sx={{ animation: `${entrar} .5s ${CURVA} .5s both` }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }, borderTop: `2px solid ${INK}`, borderBottom: `1px solid ${INK}`, bgcolor: '#FBFAF6' }}>
+          {[
+            { id: 'inv', etiqueta: 'Cajas en inventario', valor: totalCajas, nota: `${activos.length} productos`, color: INK },
+            { id: 'vencer', etiqueta: 'Por vencer', valor: porVencer.length, nota: `en ${aviso} días o menos`, color: porVencer.length ? '#B26A00' : INK },
+            { id: 'cuarentena', etiqueta: 'En cuarentena', valor: cuarentena.length, nota: cuarentena.length ? 'no se pueden vender' : 'todo disponible', color: cuarentena.length ? '#B3261E' : INK },
+            { id: 'actividad', etiqueta: 'Salidas hoy', valor: salidasHoy, nota: 'cajas', color: INK },
+          ].map((d, k) => (
+            <ButtonBase
+              key={d.id}
+              component={d.id === 'inv' ? RouterLink : 'button'}
+              {...(d.id === 'inv' ? { to: '/inventario' } : { onClick: () => setHoja(d.id as 'vencer' | 'cuarentena' | 'actividad') })}
+              sx={{
+                display: 'flex', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', px: { xs: 1.75, md: 2.5 }, py: { xs: 1.75, md: 2.25 },
+                borderLeft: { xs: k % 2 ? '1px solid #CFD8D3' : 'none', md: k ? '1px solid #CFD8D3' : 'none' },
+                borderTop: { xs: k > 1 ? '1px solid #CFD8D3' : 'none', md: 'none' },
+                transition: 'background .2s', '&:hover': { bgcolor: '#F1EEE4' }, '&:active': { bgcolor: '#EBE7DA' },
+              }}
+            >
+              <Typography component="span" sx={{ fontSize: 11, fontWeight: 600, letterSpacing: '.12em', textTransform: 'uppercase', color: '#5B6F6A' }}>{d.etiqueta}</Typography>
+              <Typography component="span" sx={{ fontSize: { xs: 40, md: 52 }, fontWeight: 600, letterSpacing: '-.04em', lineHeight: 1.05, color: d.color, fontVariantNumeric: 'tabular-nums' }}>{d.valor}</Typography>
+              <Typography component="span" sx={{ fontSize: 12.5, color: '#6B706D' }}>{d.nota}</Typography>
+            </ButtonBase>
           ))}
-          {restantes.length > 0 && (
-            <button type="button" className="ini-t mas" onClick={() => setHoja('secciones')}>
-              <span className="ini-ti"><span aria-hidden="true">⋯</span></span>
-              <b>Más secciones</b>
-              <small>{restantes.length} más</small>
-            </button>
-          )}
-        </div>
-      </section>
-
-      <section aria-label="Resumen">
-        <h2 className="ini-h">Resumen</h2>
-        <div className="ini-datos">
-          <RouterLink to="/inventario" className="ini-d">
-            <span className="ini-di"><IcInventario size={18} /></span>
-            <b>{totalCajas}</b><small>Cajas · {activos.length} productos</small>
-          </RouterLink>
-          {datos.map((d) => (
-            <button key={d.id} type="button" className={`ini-d ${d.tono}`} onClick={() => setHoja(d.id)}>
-              <span className="ini-di">{d.icono}</span>
-              <b>{d.valor}</b><small>{d.etiqueta}</small>
-            </button>
-          ))}
-        </div>
-      </section>
+        </Box>
+      </Box>
 
       <Hoja abierta={hoja === 'tareas'} onCerrar={() => setHoja(null)} titulo="Por hacer hoy" subtitulo="Tareas que te asigna el sistema">
         <div className="ini-lista">
@@ -261,7 +376,7 @@ export default function Inicio() {
         </div>
       </Hoja>
       {snackbar}
-    </div>
+    </Box>
   )
 }
 
