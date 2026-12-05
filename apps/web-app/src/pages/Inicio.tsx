@@ -127,10 +127,10 @@ export default function Inicio() {
   // Accesos: lo que este rol puede hacer, en orden de uso. Los primeros van en tarjetas; el resto, en «Todas las secciones».
   const prioridad = ['/vender', '/entrada', '/ambiente', '/inventario', '/cuarentena', '/control-especial', '/historial', '/ajustes', '/catalogo', '/usuarios']
   const permitidos = itemsNav
-    .filter((it) => it.ruta !== '/inicio' && !it.proximamente && it.roles.includes(usuario.rol))
+    .filter((it) => it.ruta !== '/inicio' && it.ruta !== '/vender' && !it.proximamente && it.roles.includes(usuario.rol))
     .sort((a, b) => prioridad.indexOf(a.ruta) - prioridad.indexOf(b.ruta))
-  const principales = permitidos.length > 6 ? permitidos.slice(0, 5) : permitidos
-  const restantes = permitidos.length > 6 ? permitidos.slice(5) : []
+  const principales = permitidos.length > 5 ? permitidos.slice(0, 4) : permitidos
+  const restantes = permitidos.length > 5 ? permitidos.slice(4) : []
   const subtituloAcceso: Record<string, string> = {
     '/vender': 'Escanea y cobra',
     '/entrada': 'Recibir mercancía',
@@ -203,7 +203,7 @@ export default function Inicio() {
         <Box
           sx={{
             display: 'grid', gap: { xs: 1.25, md: 1.75 },
-            gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: grande ? 'repeat(4, minmax(0, 1fr))' : 'repeat(3, minmax(0, 1fr))' },
+            gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
           }}
         >
           {principales.map((it, n) => {
