@@ -52,6 +52,7 @@ export class AdminController {
       diasPlazoSeparacion?: number;
       diasEscalarAdmin?: number;
       stockMinimoDefecto?: number;
+      opera24h?: boolean;
     },
   ) {
     return this.admin.guardarConfiguracion(body);

@@ -55,6 +55,7 @@ const CONFIG_BASE: Configuracion = {
   humedadMin: 35,
   humedadMax: 70,
   usaNevera: true,
+  opera24h: false,
   tempNeveraMin: 2,
   tempNeveraMax: 8,
 }

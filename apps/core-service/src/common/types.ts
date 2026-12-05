@@ -42,6 +42,7 @@ export interface ConfiguracionRow {
   humedad_min: string | number;
   humedad_max: string | number;
   usa_nevera: boolean;
+  opera_24h: boolean;
   temp_nevera_min: string | number;
   temp_nevera_max: string | number;
 }

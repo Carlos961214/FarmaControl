@@ -5,6 +5,7 @@ import type { ApiError, RegistroAmbiental, ZonaAmbiental } from '../api/types'
 import { useUsuario } from '../auth/AuthContext'
 import { Panel, Tag, Vacio } from '../components/ui'
 import { IcAlerta, IcTermometro } from '../components/iconos'
+import { etiquetaJornada, jornadaDe, jornadasDe, type Jornada } from '../utils/jornadas'
 import { descargarPlanilla } from '../utils/planillaAmbiental'
 import { fechaHora, hoyISO, sumarDias, toISODate } from '../utils/formato'
 
@@ -14,11 +15,6 @@ const HOJA = { direction: 'up' as const, easing: { enter: 'cubic-bezier(.22,1,.3
 const decimal = (v: string) => v.replace(',', '.').replace(/[^\d.-]/g, '')
 const num = (v: string) => (v.trim() === '' ? null : Number(decimal(v)))
 const uno = (n: number) => n.toLocaleString('es-CO', { maximumFractionDigits: 1 })
-
-/** Jornada de la lectura: la norma pide al menos una en la mañana y otra en la tarde. */
-function jornada(iso: string): 'manana' | 'tarde' {
-  return new Date(iso).getHours() < 12 ? 'manana' : 'tarde'
-}
 
 export default function Ambiente() {
   const db = api.useDb()
@@ -57,7 +53,7 @@ export default function Ambiente() {
       // Una hoja por zona activa y por cada zona desactivada que tenga lecturas ese mes
       const conLecturas = new Set(datos.registros.map((r) => r.zonaId))
       const hojas = zonas.filter((z) => z.activa || conLecturas.has(z.id))
-      await descargarPlanilla({ mes: mesPdf, nombreDrogueria: c.nombreDrogueria, zonas: hojas, registros: datos.registros })
+      await descargarPlanilla({ mes: mesPdf, opera24h, nombreDrogueria: c.nombreDrogueria, zonas: hojas, registros: datos.registros })
       setMsg('Planilla descargada.')
     } catch (e) {
       setError((e as Error).message || 'No se pudo generar el PDF.')
@@ -120,10 +116,12 @@ export default function Ambiente() {
   // Lecturas de hoy por jornada y área
   const hoy = hoyISO()
   const deHoy = registros.filter((r) => toISODate(new Date(r.fecha)) === hoy)
-  const falta = (z: string, j: 'manana' | 'tarde') => !deHoy.some((r) => r.zonaId === z && jornada(r.fecha) === j)
+  const opera24h = c.opera24h
+  const jornadas = jornadasDe(opera24h)
+  const falta = (z: string, j: Jornada) => !deHoy.some((r) => r.zonaId === z && jornadaDe(r.fecha, opera24h) === j)
   const fueraPeriodo = registros.filter((r) => r.fueraRango).length
 
-  const dia = (z: ZonaAmbiental, j: 'manana' | 'tarde') => (falta(z.id, j) ? 'pend' : 'ok')
+  const dia = (z: ZonaAmbiental, j: Jornada) => (falta(z.id, j) ? 'pend' : 'ok')
   const [verZonas, setVerZonas] = useState(false)
   const [verTodos, setVerTodos] = useState(false)
   const visibles = registros.filter((r) => !filtroZona || r.zonaId === filtroZona)
@@ -157,10 +155,10 @@ export default function Ambiente() {
                   {z.tipo === 'ambiente' && z.humedadMin !== null && ` · ${uno(z.humedadMin)}–${uno(z.humedadMax ?? 0)} %`}
                 </span>
                 <span className="amb-js">
-                  {(['manana', 'tarde'] as const).map((j) => (
+                  {jornadas.map((j) => (
                     <span key={j} className={`amb-j ${dia(z, j)}`}>
                       <i aria-hidden="true">{dia(z, j) === 'ok' ? '✓' : '•'}</i>
-                      {j === 'manana' ? 'Mañana' : 'Tarde'}
+                      {etiquetaJornada[j]}
                     </span>
                   ))}
                 </span>
@@ -356,7 +354,7 @@ export default function Ambiente() {
           </IconButton>
         </DialogTitle>
         <DialogContent sx={{ pt: '14px !important' }}>
-          <ZonasPanel zonas={zonas} onCambio={() => setZonasVersion((v) => v + 1)} onMsg={setMsg} />
+          <ZonasPanel opera24h={opera24h} esAdmin={usuario.rol === 'administrador'} zonas={zonas} onCambio={() => setZonasVersion((v) => v + 1)} onMsg={setMsg} />
         </DialogContent>
       </Dialog>
 
@@ -372,7 +370,7 @@ const vacio = (tipo: 'ambiente' | 'nevera'): Borrador =>
     : { nombre: '', tipo, tMin: '15', tMax: '25', hMin: '50', hMax: '70' }
 
 /** Alta, nombre y rango de cada nevera o área de almacenamiento. */
-function ZonasPanel({ zonas, onCambio, onMsg }: { zonas: ZonaAmbiental[]; onCambio: () => void; onMsg: (m: string) => void }) {
+function ZonasPanel({ zonas, opera24h, esAdmin, onCambio, onMsg }: { zonas: ZonaAmbiental[]; opera24h: boolean; esAdmin: boolean; onCambio: () => void; onMsg: (m: string) => void }) {
   const [b, setB] = useState<Borrador | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
@@ -418,6 +416,26 @@ function ZonasPanel({ zonas, onCambio, onMsg }: { zonas: ZonaAmbiental[]; onCamb
   return (
     <>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 640 }}>
+        <label className="amb-24h">
+          <input
+            type="checkbox"
+            checked={opera24h}
+            disabled={!esAdmin}
+            onChange={(e) => {
+              setError(null)
+              api.guardarConfiguracion({ opera24h: e.target.checked })
+                .then(() => onMsg(e.target.checked ? 'Ahora se toma la temperatura en la mañana, la tarde y la noche.' : 'Ahora se toma la temperatura en la mañana y la tarde.'))
+                .catch((err: ApiError) => setError(err.message))
+            }}
+          />
+          <span>
+            La droguería funciona las 24 horas
+            <small>
+              {opera24h ? 'Se toma en 3 jornadas: mañana (5:00–11:59), tarde (12:00–19:59) y noche (20:00–4:59).' : 'Se toma en 2 jornadas: mañana y tarde.'}
+              {!esAdmin && ' Solo el administrador puede cambiarlo.'}
+            </small>
+          </span>
+        </label>
         {zonas.map((z) => (
           <div key={z.id} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', opacity: z.activa ? 1 : 0.6 }}>
             <div style={{ flex: '1 1 220px', minWidth: 0 }}>

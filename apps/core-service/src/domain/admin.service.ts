@@ -179,6 +179,7 @@ export class AdminService {
     humedadMin?: number;
     humedadMax?: number;
     usaNevera?: boolean;
+    opera24h?: boolean;
     tempNeveraMin?: number;
     tempNeveraMax?: number;
   }) {
@@ -233,6 +234,8 @@ export class AdminService {
     );
     const usaNevera =
       typeof dto.usaNevera === 'boolean' ? dto.usaNevera : actual.usa_nevera;
+    const opera24h =
+      typeof dto.opera24h === 'boolean' ? dto.opera24h : actual.opera_24h;
     const nombre = dto.nombreDrogueria?.trim() || actual.nombre_drogueria;
     const aviso = Number(
       dto.diasAvisoVencimiento ?? actual.dias_aviso_vencimiento,
@@ -294,6 +297,7 @@ export class AdminService {
           humedad_min: humMin,
           humedad_max: humMax,
           usa_nevera: usaNevera,
+          opera_24h: opera24h,
           temp_nevera_min: neveraMin,
           temp_nevera_max: neveraMax,
         },
