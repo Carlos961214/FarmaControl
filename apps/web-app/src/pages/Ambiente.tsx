@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Dialog, DialogContent, DialogTitle, IconButton, Snackbar } from '@mui/material'
+import { Dialog, DialogContent, DialogTitle, IconButton, Slide, Snackbar } from '@mui/material'
 import * as api from '../api/store'
 import type { ApiError, RegistroAmbiental, ZonaAmbiental } from '../api/types'
 import { useUsuario } from '../auth/AuthContext'
@@ -7,6 +7,9 @@ import { Panel, Tag, Vacio } from '../components/ui'
 import { IcAlerta, IcTermometro } from '../components/iconos'
 import { descargarPlanilla } from '../utils/planillaAmbiental'
 import { fechaHora, hoyISO, sumarDias, toISODate } from '../utils/formato'
+
+/** Las ventanas suben desde abajo con una curva rápida y suave (solo transform y opacidad). */
+const HOJA = { direction: 'up' as const, easing: { enter: 'cubic-bezier(.22,1,.36,1)', exit: 'cubic-bezier(.4,0,1,1)' } }
 
 const decimal = (v: string) => v.replace(',', '.').replace(/[^\d.-]/g, '')
 const num = (v: string) => (v.trim() === '' ? null : Number(decimal(v)))
@@ -224,7 +227,9 @@ export default function Ambiente() {
         fullWidth
         maxWidth="sm"
         scroll="paper"
-        slotProps={{ paper: { sx: { borderRadius: '18px', m: 2, width: 'calc(100% - 32px)' } } }}
+        slots={{ transition: Slide }}
+        slotProps={{ paper: { sx: { borderRadius: '18px', m: 2, width: 'calc(100% - 32px)' } }, transition: HOJA }}
+        transitionDuration={{ enter: 260, exit: 160 }}
       >
         <DialogTitle sx={{ pr: 7, pb: 1 }}>
           <span className="amb-dt">Registros</span>
@@ -289,7 +294,9 @@ export default function Ambiente() {
         onClose={() => !guardando && setAbierto(false)}
         fullWidth
         maxWidth="xs"
-        slotProps={{ paper: { sx: { borderRadius: '18px', m: 2, width: 'calc(100% - 32px)' } } }}
+        slots={{ transition: Slide }}
+        slotProps={{ paper: { sx: { borderRadius: '18px', m: 2, width: 'calc(100% - 32px)' } }, transition: HOJA }}
+        transitionDuration={{ enter: 260, exit: 160 }}
       >
         <DialogTitle sx={{ pr: 7, pb: 0.5 }}>
           <span className="amb-dt">{zona?.nombre}</span>
@@ -337,7 +344,9 @@ export default function Ambiente() {
         fullWidth
         maxWidth="sm"
         scroll="paper"
-        slotProps={{ paper: { sx: { borderRadius: '18px', m: 2, width: 'calc(100% - 32px)' } } }}
+        slots={{ transition: Slide }}
+        slotProps={{ paper: { sx: { borderRadius: '18px', m: 2, width: 'calc(100% - 32px)' } }, transition: HOJA }}
+        transitionDuration={{ enter: 260, exit: 160 }}
       >
         <DialogTitle sx={{ pr: 7, pb: 0.5 }}>
           <span className="amb-dt">Zonas de temperatura</span>
