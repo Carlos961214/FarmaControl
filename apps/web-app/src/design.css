@@ -652,3 +652,47 @@ main{max-width:none}
 .amb-form .fl>.h{font-size:12.5px;color:var(--mu);margin-top:-2px}
 .amb-accion{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:12px;background:var(--bab);border:1px solid var(--bal)}
 .amb-accion>b{display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--ba)}
+
+/* ───────── Inicio por secciones ───────── */
+.ini{display:flex;flex-direction:column;gap:20px;max-width:880px;margin:0 auto;padding-bottom:12px}
+.ini-hero .ey{display:block;font-size:12.5px;color:var(--mu)}.ini-hero .ey::first-letter{text-transform:uppercase}
+.ini-hero h1{margin-top:2px;font-size:26px}
+.ini-h{font-size:13px;font-weight:600;color:var(--mu);text-transform:uppercase;letter-spacing:.04em;margin:0 0 10px}
+.ini-tareas{display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;border:1px solid var(--okl);border-radius:16px;background:var(--okb);font:inherit;color:var(--tx);text-align:left;cursor:default}
+.ini-tareas.hay{background:var(--wab);border-color:var(--wal);cursor:pointer;transition:transform .12s,box-shadow .15s}
+.ini-tareas.hay:hover{box-shadow:0 3px 12px rgba(143,91,0,.12)}.ini-tareas.hay:active{transform:scale(.985)}
+.ini-tareas-ic{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#fff;color:var(--ok);font-weight:700;font-size:18px}
+.ini-tareas.hay .ini-tareas-ic{color:var(--wa)}
+.ini-tareas-tx{flex:1;display:flex;flex-direction:column;min-width:0}
+.ini-tareas-tx b{font-size:15.5px;font-weight:600}.ini-tareas-tx small{color:var(--mu);font-size:13px}
+.ini-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ini-t{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:16px;min-height:118px;background:var(--sf);border:1px solid var(--bd);border-radius:16px;font:inherit;color:var(--tx);text-align:left;cursor:pointer;text-decoration:none;transition:transform .12s,border-color .15s,box-shadow .15s;animation:ambPop .32s cubic-bezier(.22,1,.36,1) both}
+.ini-t:hover{border-color:#bcd2c9;box-shadow:0 3px 12px rgba(20,50,58,.08);color:var(--tx)}
+.ini-t:active{transform:scale(.97)}
+.ini-t b{font-size:15px;font-weight:600;margin-top:6px}
+.ini-t small{font-size:12.5px;color:var(--mu)}.ini-t small.al{color:var(--wa);font-weight:600}
+.ini-ti{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--prs);color:var(--pr);font-size:22px;line-height:1}
+.ini-ti.sm{width:36px;height:36px;border-radius:11px;flex:none}
+.ini-t.p{background:linear-gradient(160deg,#1E7A62,#176450);border-color:transparent;color:#fff}
+.ini-t.p b,.ini-t.p small{color:#fff}.ini-t.p small{opacity:.85}
+.ini-t.p .ini-ti{background:rgba(255,255,255,.18);color:#fff}
+.ini-t.mas{border-style:dashed;background:var(--mub)}
+.ini-grid>:nth-child(2){animation-delay:.04s}.ini-grid>:nth-child(3){animation-delay:.08s}.ini-grid>:nth-child(4){animation-delay:.12s}.ini-grid>:nth-child(5){animation-delay:.16s}.ini-grid>:nth-child(n+6){animation-delay:.2s}
+.ini-datos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ini-d{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 14px;background:var(--sf);border:1px solid var(--bd);border-radius:14px;font:inherit;color:var(--tx);text-align:left;cursor:pointer;text-decoration:none;transition:transform .12s,border-color .15s}
+.ini-d:hover{border-color:#bcd2c9;color:var(--tx)}.ini-d:active{transform:scale(.97)}
+.ini-d b{font-size:24px;font-weight:600;line-height:1.1}.ini-d small{font-size:12px;color:var(--mu)}
+.ini-di{color:var(--pr)}.ini-d.wa .ini-di,.ini-d.wa b{color:var(--wa)}.ini-d.ba .ini-di,.ini-d.ba b{color:var(--ba)}.ini-d.in .ini-di{color:var(--in)}
+.ini-lista{display:flex;flex-direction:column;gap:2px}
+.ini-fila{display:flex;align-items:center;gap:12px;padding:10px 4px;color:var(--tx);text-decoration:none;min-width:0}
+.ini-fila+.ini-fila{border-top:1px solid var(--bd2)}
+.ini-tap{border-radius:10px;padding:10px 8px;margin:0 -8px}.ini-tap:hover{background:var(--mub);color:var(--tx)}
+.ini-fx{flex:1;min-width:0;display:flex;flex-direction:column}.ini-fx b{font-size:14.5px;font-weight:600;overflow-wrap:anywhere}.ini-fx small{font-size:12.5px;color:var(--mu)}
+.ini-hora{width:44px;flex:none}
+.ini-tarea{display:flex;flex-direction:column;gap:10px;padding:12px 0}.ini-tarea+.ini-tarea{border-top:1px solid var(--bd2)}
+.ini-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;width:100%;text-decoration:none}
+@media (max-width:900px){
+  .ini-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ini-datos{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ini-hero h1{font-size:23px}
+}

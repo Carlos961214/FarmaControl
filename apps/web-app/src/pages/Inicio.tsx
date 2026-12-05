@@ -4,16 +4,16 @@ import { Snackbar } from '@mui/material'
 import { useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { ApiError } from '../api/types'
-import { DiasChip, Encabezado, Indicadores, KpiMovil, Mono, Panel, Tag, Tile, Vacio, Vence } from '../components/ui'
-import { IcCaja, IcChequeo, IcChevronDerecha, IcCuarentena, IcEscanear, IcHistorial, IcInventario, IcReloj } from '../components/iconos'
+import { DiasChip, Mono, Tag, Tile, Vacio } from '../components/ui'
+import { Hoja } from '../components/Hoja'
+import { etiquetaGrupo, itemsNav } from '../layout/nav'
+import { IcChequeo, IcChevronDerecha, IcCuarentena, IcHistorial, IcInventario, IcReloj } from '../components/iconos'
 import { diasEntre, diasRestantes, fecha, fechaLarga, hora, hoyISO, sumarDias, toISODate } from '../utils/formato'
-import { useMovil } from '../utils/useMovil'
 import { etiquetaJornada, horaInicio, jornadaDe, jornadasDe } from '../utils/jornadas'
 
 export default function Inicio() {
   const usuario = useUsuario()
   const db = api.useDb()
-  const movil = useMovil()
   const [mensaje, setMensaje] = useState<string | null>(null)
   const hoy = hoyISO()
   const lecturasPendientes = useLecturasPendientes(hoy, db.configuracion.opera24h)
@@ -84,217 +84,184 @@ export default function Inicio() {
   }
 
   const snackbar = <Snackbar open={!!mensaje} autoHideDuration={3500} onClose={() => setMensaje(null)} message={mensaje} />
-  const puedeVender = usuario.rol !== 'regente'
   const aviso = db.configuracion.diasAvisoVencimiento
+  const [hoja, setHoja] = useState<null | 'tareas' | 'vencer' | 'cuarentena' | 'actividad' | 'secciones'>(null)
 
-  if (movil) {
-    return (
-      <>
-        <section className="m-hero">
-          <span className="ey">{fechaLarga()}</span>
-          <h1>{saludo}, {usuario.nombre.split(' ')[0]}</h1>
-        </section>
-
-        {puedeVender && (
-          <div className="m-acc">
-            <RouterLink to="/vender" className="m-acc-b p">
-              <span className="m-acc-ic"><IcEscanear size={22} /></span>
-              <span><b>Vender</b><small>Escanea y cobra</small></span>
-            </RouterLink>
-            <RouterLink to="/entrada" className="m-acc-b">
-              <span className="m-acc-ic"><IcCaja size={22} /></span>
-              <span><b>Entrada</b><small>Recibir mercancía</small></span>
-            </RouterLink>
-          </div>
-        )}
-
-        <div className="m-kpis">
-          <KpiMovil icono={<IcInventario size={18} />} etiqueta="Cajas en inventario" valor={totalCajas} nota={`${activos.length} productos`} ruta="/inventario" />
-          <KpiMovil icono={<IcReloj size={18} />} tono="wa" etiqueta={`Vencen en ≤ ${aviso} días`} valor={porVencer.length} nota={porVencer.length ? `${porVencer.length === 1 ? 'Lote' : 'Lotes'} ${porVencer.map((l) => l.codigo).join(', ')}` : 'Ninguno'} ruta="/inventario?filtro=con_aviso" />
-          <KpiMovil icono={<IcCuarentena size={18} />} tono="ba" etiqueta="En cuarentena" valor={cuarentena.length} nota={cuarentena.map((l) => l.codigo).join(', ') || 'Ninguno'} ruta="/inventario?filtro=en_cuarentena" />
-          <KpiMovil icono={<IcHistorial size={18} />} tono="in" etiqueta="Salidas hoy" valor={salidasHoy} nota="0 fuera de FEFO" ruta="/historial" />
-        </div>
-
-        <section className="m-sec">
-          <div className="m-sec-h">
-            <div><h2>Por hacer hoy</h2><p>Tareas que te asigna el sistema</p></div>
-            {tareas.length > 0 && <span className="m-badge">{tareas.length}</span>}
-          </div>
-          {tareas.length === 0 ? (
-            <div className="m-vacio"><IcChequeo size={22} /><span>No tienes tareas pendientes.</span></div>
-          ) : (
-            <div className="m-card m-list">
-              {tareas.map((t) => (
-                <div key={t.clave} className="m-task">
-                  <div className="m-row">
-                    <Tile texto={t.inicial} />
-                    <div className="m-row-tx">
-                      <b>{t.titulo}</b>
-                      <small>{t.detalle}</small>
-                    </div>
-                  </div>
-                  {t.atraso > 0 && <Tag tono="wa">Atrasado {t.atraso} {t.atraso === 1 ? 'día' : 'días'}</Tag>}
-                  {t.accion && (t.accion.ruta
-                    ? <RouterLink className="b p m-full" to={t.accion.ruta}>{t.accion.texto}<IcChevronDerecha size={16} /></RouterLink>
-                    : <button type="button" className="b p m-full" onClick={t.accion.onClick}><IcChequeo size={16} />{t.accion.texto}</button>)}
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <section className="m-sec">
-          <div className="m-sec-h">
-            <div><h2>Próximos a vencer</h2><p>Aviso desde {aviso} días · cuarentena a los {db.configuracion.diasCuarentena}</p></div>
-            <RouterLink className="m-link" to="/inventario?filtro=con_aviso">Ver todo<IcChevronDerecha size={14} /></RouterLink>
-          </div>
-          {porVencer.length === 0 ? (
-            <div className="m-vacio"><IcChequeo size={22} /><span>Ningún lote vence pronto.</span></div>
-          ) : (
-            <div className="m-card m-list">
-              {porVencer.map((l) => {
-                const p = api.producto(l.productoId)
-                return (
-                  <RouterLink key={l.id} to={`/inventario?q=${encodeURIComponent(p.nombreComercial)}`} className="m-row m-tap">
-                    <Tile texto={p.nombreComercial} />
-                    <div className="m-row-tx">
-                      <b>{p.nombreComercial}</b>
-                      <small>Lote <span className="mono">{l.codigo}</span> · {l.cantidad} cajas</small>
-                    </div>
-                    <div className="m-row-end">
-                      <DiasChip lote={l} />
-                      <small>{fecha(l.fechaVencimiento)}</small>
-                    </div>
-                  </RouterLink>
-                )
-              })}
-            </div>
-          )}
-        </section>
-
-        <section className="m-sec">
-          <div className="m-sec-h"><div><h2>Actividad de hoy</h2></div></div>
-          {actividad.length === 0 ? (
-            <div className="m-vacio"><IcHistorial size={22} /><span>Todavía no hay movimientos hoy.</span></div>
-          ) : (
-            <div className="m-card m-list">
-              {actividad.map((m) => {
-                const l = api.lote(m.loteId)
-                const p = api.producto(l.productoId)
-                return (
-                  <div key={m.id} className="m-row">
-                    <span className="m-hora mono">{hora(m.fecha)}</span>
-                    <div className="m-row-tx">
-                      <b>{api.etiquetaMovimiento[m.tipo]} · {p.nombreComercial}</b>
-                      <small>{Math.abs(m.cantidad)} cajas de {l.codigo}{m.documento ? ` · ${m.documento}` : ''} · {api.usuario(m.usuarioId)?.nombre.split(' ')[0]}</small>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </section>
-        {snackbar}
-      </>
-    )
+  // Accesos: lo que este rol puede hacer, en orden de uso. Los primeros van en tarjetas; el resto, en «Todas las secciones».
+  const prioridad = ['/vender', '/entrada', '/ambiente', '/inventario', '/cuarentena', '/control-especial', '/historial', '/ajustes', '/catalogo', '/usuarios']
+  const permitidos = itemsNav
+    .filter((it) => it.ruta !== '/inicio' && !it.proximamente && it.roles.includes(usuario.rol))
+    .sort((a, b) => prioridad.indexOf(a.ruta) - prioridad.indexOf(b.ruta))
+  const principales = permitidos.length > 6 ? permitidos.slice(0, 5) : permitidos
+  const restantes = permitidos.length > 6 ? permitidos.slice(5) : []
+  const subtituloAcceso: Record<string, string> = {
+    '/vender': 'Escanea y cobra',
+    '/entrada': 'Recibir mercancía',
+    '/ambiente': lecturasPendientes.length ? `Falta: ${lecturasPendientes.length} ${lecturasPendientes.length === 1 ? 'lectura' : 'lecturas'}` : 'Tomar temperatura',
+    '/inventario': `${totalCajas} cajas`,
+    '/cuarentena': cuarentena.length ? `${cuarentena.length} en cuarentena` : 'Al día',
+    '/control-especial': 'Libro oficial',
+    '/historial': 'Movimientos',
+    '/ajustes': 'Conteos y ajustes',
+    '/catalogo': 'Productos',
+    '/usuarios': 'Equipo y ajustes',
   }
+  const alerta = (ruta: string) => (ruta === '/ambiente' && lecturasPendientes.length > 0) || (ruta === '/cuarentena' && cuarentena.some((l) => !l.separadoEn))
+
+  const datos: { id: 'vencer' | 'cuarentena' | 'actividad'; icono: React.ReactNode; etiqueta: string; valor: number; tono: string }[] = [
+    { id: 'vencer', icono: <IcReloj size={18} />, etiqueta: 'Por vencer', valor: porVencer.length, tono: porVencer.length ? 'wa' : 'ok' },
+    { id: 'cuarentena', icono: <IcCuarentena size={18} />, etiqueta: 'En cuarentena', valor: cuarentena.length, tono: cuarentena.length ? 'ba' : 'ok' },
+    { id: 'actividad', icono: <IcHistorial size={18} />, etiqueta: 'Salidas hoy', valor: salidasHoy, tono: 'in' },
+  ]
 
   return (
-    <>
-      <Encabezado
-        antetitulo={fechaLarga()}
-        titulo={`${saludo}, ${usuario.nombre.split(' ')[0]}`}
-        acciones={usuario.rol !== 'regente' && (
-          <>
-            <RouterLink className="b s" to="/entrada"><IcCaja size={16} />Registrar entrada</RouterLink>
-            <RouterLink className="b p" to="/vender"><IcEscanear size={16} />Vender</RouterLink>
-            {snackbar}
-          </>
-        )}
-      />
+    <div className="ini">
+      <section className="ini-hero">
+        <span className="ey">{fechaLarga()}</span>
+        <h1>{saludo}, {usuario.nombre.split(' ')[0]}</h1>
+      </section>
 
-      <Indicadores
-        items={[
-          { etiqueta: 'Cajas en inventario', valor: totalCajas, nota: `${activos.length} productos` },
-          { etiqueta: `Lotes que vencen en ${db.configuracion.diasAvisoVencimiento} días o menos`, valor: porVencer.length, nota: porVencer.map((l) => l.codigo).join(' y ') || 'Ninguno' },
-          { etiqueta: 'Lotes en cuarentena', valor: cuarentena.length, nota: cuarentena.map((l) => `${l.codigo}${l.separadoEn ? '' : ' · sin separar'}`).join(', ') || 'Ninguno' },
-          { etiqueta: 'Salidas hoy', valor: salidasHoy, nota: '0 fuera de FEFO' },
-        ]}
-      />
+      <button type="button" className={`ini-tareas${tareas.length ? ' hay' : ''}`} onClick={() => tareas.length && setHoja('tareas')} disabled={!tareas.length}>
+        <span className="ini-tareas-ic">{tareas.length ? tareas.length : <IcChequeo size={20} />}</span>
+        <span className="ini-tareas-tx">
+          <b>{tareas.length ? `${tareas.length} ${tareas.length === 1 ? 'tarea pendiente' : 'tareas pendientes'}` : 'Todo al día'}</b>
+          <small>{tareas.length ? 'Toca para verlas y resolverlas' : 'No tienes tareas pendientes hoy'}</small>
+        </span>
+        {tareas.length > 0 && <IcChevronDerecha size={18} />}
+      </button>
 
-      <div className="col2">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
-          <Panel titulo="Por hacer hoy" subtitulo="Tareas que te asigna el sistema" sinPadding>
-            {tareas.length === 0 && <Vacio>No tienes tareas pendientes.</Vacio>}
-            {tareas.map((t) => (
-              <div key={t.clave} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 18px', flexWrap: 'wrap' }}>
-                <Tile texto={t.inicial} />
-                <div style={{ flex: 1, minWidth: 200 }}>
-                  <b style={{ fontWeight: 500 }}>{t.titulo}</b>
-                  <div className="mu" style={{ fontSize: 12.5 }}>{t.detalle}</div>
-                </div>
-                {t.atraso > 0 && <Tag tono="wa">Atrasado {t.atraso} {t.atraso === 1 ? 'día' : 'días'}</Tag>}
-                {t.accion && (t.accion.ruta
-                  ? <RouterLink className="b s sm" to={t.accion.ruta}>{t.accion.texto}</RouterLink>
-                  : <button type="button" className="b s sm" onClick={t.accion.onClick}><IcChequeo size={15} />{t.accion.texto}</button>)}
-              </div>
-            ))}
-          </Panel>
-
-          <Panel
-            titulo="Próximos a vencer"
-            subtitulo={`Aviso desde ${db.configuracion.diasAvisoVencimiento} días · cuarentena a los ${db.configuracion.diasCuarentena}`}
-            acciones={<RouterLink className="b g sm" to="/inventario?filtro=con_aviso">Ver inventario<IcChevronDerecha size={14} /></RouterLink>}
-            sinPadding
-          >
-            {porVencer.length === 0 ? <Vacio>Ningún lote vence pronto.</Vacio> : (
-              <div className="tbl">
-                <table className="tarj">
-                  <thead>
-                    <tr><th>Producto</th><th>Lote</th><th>Vence</th><th>Días</th><th className="r">Cajas</th></tr>
-                  </thead>
-                  <tbody>
-                    {porVencer.map((l) => {
-                      const p = api.producto(l.productoId)
-                      return (
-                        <tr key={l.id}>
-                          <td><div className="pc"><Tile texto={p.nombreComercial} /><b>{p.nombreComercial}</b></div></td>
-                          <td className="mono" data-label="Lote">{l.codigo}</td>
-                          <td data-label="Vence">{fecha(l.fechaVencimiento)}</td>
-                          <td className="full" data-label="Tiempo restante"><Vence lote={l} /></td>
-                          <td className="r" data-label="Cajas">{l.cantidad}</td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </Panel>
+      <section aria-label="¿Qué quieres hacer?">
+        <h2 className="ini-h">¿Qué quieres hacer?</h2>
+        <div className="ini-grid">
+          {principales.map((it) => (
+            <RouterLink key={it.ruta} to={it.ruta} className={`ini-t${it.ruta === '/vender' ? ' p' : ''}`}>
+              <span className="ini-ti">{it.icono}</span>
+              <b>{it.etiqueta}</b>
+              <small className={alerta(it.ruta) ? 'al' : ''}>{subtituloAcceso[it.ruta] ?? ''}</small>
+            </RouterLink>
+          ))}
+          {restantes.length > 0 && (
+            <button type="button" className="ini-t mas" onClick={() => setHoja('secciones')}>
+              <span className="ini-ti"><span aria-hidden="true">⋯</span></span>
+              <b>Más secciones</b>
+              <small>{restantes.length} más</small>
+            </button>
+          )}
         </div>
+      </section>
 
-        <Panel titulo="Actividad de hoy" sinPadding>
-          <div style={{ padding: '6px 18px 14px' }}>
-            {actividad.length === 0 && <Vacio>Todavía no hay movimientos hoy.</Vacio>}
-            {actividad.map((m, i) => {
-              const l = api.lote(m.loteId)
+      <section aria-label="Resumen">
+        <h2 className="ini-h">Resumen</h2>
+        <div className="ini-datos">
+          <RouterLink to="/inventario" className="ini-d">
+            <span className="ini-di"><IcInventario size={18} /></span>
+            <b>{totalCajas}</b><small>Cajas · {activos.length} productos</small>
+          </RouterLink>
+          {datos.map((d) => (
+            <button key={d.id} type="button" className={`ini-d ${d.tono}`} onClick={() => setHoja(d.id)}>
+              <span className="ini-di">{d.icono}</span>
+              <b>{d.valor}</b><small>{d.etiqueta}</small>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <Hoja abierta={hoja === 'tareas'} onCerrar={() => setHoja(null)} titulo="Por hacer hoy" subtitulo="Tareas que te asigna el sistema">
+        <div className="ini-lista">
+          {tareas.map((t) => (
+            <div key={t.clave} className="ini-tarea">
+              <div className="ini-fila">
+                <Tile texto={t.inicial} />
+                <div className="ini-fx">
+                  <b>{t.titulo}</b>
+                  <small>{t.detalle}</small>
+                </div>
+              </div>
+              {t.atraso > 0 && <Tag tono="wa">Atrasado {t.atraso} {t.atraso === 1 ? 'día' : 'días'}</Tag>}
+              {t.accion && (t.accion.ruta
+                ? <RouterLink className="b p ini-btn" to={t.accion.ruta}>{t.accion.texto}<IcChevronDerecha size={16} /></RouterLink>
+                : <button type="button" className="b p ini-btn" onClick={t.accion.onClick}><IcChequeo size={16} />{t.accion.texto}</button>)}
+            </div>
+          ))}
+          {tareas.length === 0 && <Vacio>No tienes tareas pendientes.</Vacio>}
+        </div>
+      </Hoja>
+
+      <Hoja abierta={hoja === 'vencer'} onCerrar={() => setHoja(null)} titulo="Próximos a vencer" subtitulo={`Aviso desde ${aviso} días · cuarentena a los ${db.configuracion.diasCuarentena}`}>
+        {porVencer.length === 0 ? <Vacio>Ningún lote vence pronto.</Vacio> : (
+          <div className="ini-lista">
+            {porVencer.map((l) => {
               const p = api.producto(l.productoId)
               return (
-                <div key={m.id} style={{ display: 'flex', gap: 12, padding: '10px 0', borderBottom: i === actividad.length - 1 ? 'none' : '1px solid var(--bd2)' }}>
-                  <span className="mono mu" style={{ width: 42 }}>{hora(m.fecha)}</span>
-                  <div>
-                    <b style={{ fontWeight: 500 }}>{api.etiquetaMovimiento[m.tipo]} · {p.nombreComercial}</b>
-                    <div className="mu" style={{ fontSize: 12.5 }}>
-                      {Math.abs(m.cantidad)} cajas de {l.codigo}{m.documento ? ` · ${m.documento}` : ''} · {api.usuario(m.usuarioId)?.nombre.split(' ')[0]}
-                    </div>
+                <RouterLink key={l.id} to={`/inventario?q=${encodeURIComponent(p.nombreComercial)}`} className="ini-fila ini-tap" onClick={() => setHoja(null)}>
+                  <Tile texto={p.nombreComercial} />
+                  <div className="ini-fx">
+                    <b>{p.nombreComercial}</b>
+                    <small>Lote <span className="mono">{l.codigo}</span> · {l.cantidad} cajas · vence {fecha(l.fechaVencimiento)}</small>
+                  </div>
+                  <DiasChip lote={l} />
+                </RouterLink>
+              )
+            })}
+          </div>
+        )}
+        <RouterLink className="b s ini-btn" style={{ marginTop: 14 }} to="/inventario?filtro=con_aviso" onClick={() => setHoja(null)}>Ver en inventario<IcChevronDerecha size={14} /></RouterLink>
+      </Hoja>
+
+      <Hoja abierta={hoja === 'cuarentena'} onCerrar={() => setHoja(null)} titulo="En cuarentena" subtitulo="Lotes que ya no se pueden vender">
+        {cuarentena.length === 0 ? <Vacio>Ningún lote en cuarentena.</Vacio> : (
+          <div className="ini-lista">
+            {cuarentena.map((l) => {
+              const p = api.producto(l.productoId)
+              return (
+                <div key={l.id} className="ini-fila">
+                  <Tile texto={p.nombreComercial} />
+                  <div className="ini-fx">
+                    <b>{p.nombreComercial}</b>
+                    <small>Lote <span className="mono">{l.codigo}</span> · {l.cantidad} cajas{l.separadoEn ? '' : ' · sin separar'}</small>
                   </div>
                 </div>
               )
             })}
           </div>
-        </Panel>
-      </div>
-    </>
+        )}
+        <RouterLink className="b s ini-btn" style={{ marginTop: 14 }} to="/inventario?filtro=en_cuarentena" onClick={() => setHoja(null)}>Ver en inventario<IcChevronDerecha size={14} /></RouterLink>
+      </Hoja>
+
+      <Hoja abierta={hoja === 'actividad'} onCerrar={() => setHoja(null)} titulo="Actividad de hoy" subtitulo={`${salidasHoy} cajas salieron hoy`}>
+        {actividad.length === 0 ? <Vacio>Todavía no hay movimientos hoy.</Vacio> : (
+          <div className="ini-lista">
+            {actividad.map((m) => {
+              const l = api.lote(m.loteId)
+              const p = api.producto(l.productoId)
+              return (
+                <div key={m.id} className="ini-fila">
+                  <span className="mono mu ini-hora">{hora(m.fecha)}</span>
+                  <div className="ini-fx">
+                    <b>{api.etiquetaMovimiento[m.tipo]} · {p.nombreComercial}</b>
+                    <small>{Math.abs(m.cantidad)} cajas de {l.codigo}{m.documento ? ` · ${m.documento}` : ''} · {api.usuario(m.usuarioId)?.nombre.split(' ')[0]}</small>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+        <RouterLink className="b s ini-btn" style={{ marginTop: 14 }} to="/historial" onClick={() => setHoja(null)}>Ver historial completo<IcChevronDerecha size={14} /></RouterLink>
+      </Hoja>
+
+      <Hoja abierta={hoja === 'secciones'} onCerrar={() => setHoja(null)} titulo="Todas las secciones" subtitulo="Elige a dónde quieres ir">
+        <div className="ini-lista">
+          {permitidos.map((it) => (
+            <RouterLink key={it.ruta} to={it.ruta} className="ini-fila ini-tap" onClick={() => setHoja(null)}>
+              <span className="ini-ti sm">{it.icono}</span>
+              <div className="ini-fx"><b>{it.etiqueta}</b><small>{etiquetaGrupo(it.grupo)}</small></div>
+              <IcChevronDerecha size={16} />
+            </RouterLink>
+          ))}
+        </div>
+      </Hoja>
+      {snackbar}
+    </div>
   )
 }
 
