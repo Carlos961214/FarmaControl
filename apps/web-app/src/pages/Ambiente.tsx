@@ -390,11 +390,14 @@ export default function Ambiente() {
               )}
             </div>
             {fuera && (
-              <label className="fl">
-                Acción correctiva (obligatoria)
-                <textarea rows={2} value={accion} maxLength={500} placeholder="Ej.: se encendió el aire acondicionado y se avisó al regente" onChange={(e) => setAccion(e.target.value)} />
-                <span className="h">Queda en el registro y se avisa al regente y al administrador.</span>
-              </label>
+              <div className="amb-accion">
+                <b><IcAlerta size={16} /> Lectura fuera de rango</b>
+                <label className="fl">
+                  ¿Qué acción correctiva tomaste? (obligatoria)
+                  <textarea rows={3} value={accion} maxLength={500} placeholder="Ej.: se encendió el aire acondicionado y se avisó al regente" onChange={(e) => setAccion(e.target.value)} />
+                  <span className="h">Queda en el registro y se avisa al regente y al administrador.</span>
+                </label>
+              </div>
             )}
             {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
             <button type="button" className="b p amb-reg" disabled={!valido || guardando} onClick={() => void registrar()}>
