@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import {
   Alert, Box, Button, Checkbox, CircularProgress, Chip, Collapse, Divider, FormControlLabel,
   IconButton, InputAdornment, Link, Stack, TextField, Typography,
@@ -122,7 +122,7 @@ export default function Ingreso() {
         <Arcos />
 
         {/* Halo de luz al aparecer el logo */}
-        <Box aria-hidden="true" sx={{ position: 'absolute', top: { xs: 62, md: '36%' }, left: { xs: 62, md: 'calc(9% + 42px)' }, width: 260, height: 260, borderRadius: '50%', border: '2px solid rgba(61,235,176,.55)', willChange: 'transform, opacity', animation: `${halo} 1.1s ${curvaSuave} .15s both`, pointerEvents: 'none' }} />
+        <Box aria-hidden="true" sx={{ position: 'absolute', top: { xs: 62, md: '36%' }, left: { xs: 62, md: 'calc(9% + 42px)' }, width: 260, height: 260, borderRadius: '50%', border: '2px solid rgba(61,235,176,.55)', opacity: 0, willChange: 'transform, opacity', animation: `${halo} 1.1s ${curvaSuave} .15s both`, pointerEvents: 'none' }} />
         <Stack direction="row" sx={{ position: 'relative', alignItems: 'center', gap: { xs: 1.75, md: 3 } }}>
           <Box
             sx={{
@@ -327,6 +327,13 @@ export default function Ingreso() {
             Continuar con Google
             <Chip label="Próximamente" size="small" sx={{ ml: 1, height: 20, fontSize: 10.5, fontWeight: 700, background: '#EAF3F0', color: '#1E5A4A' }} />
           </Button>
+
+          <Typography sx={{ ...entraForm(0.7), mt: 2.5, fontSize: 12.5, lineHeight: 1.6, color: '#6B7F84', textAlign: 'center' }}>
+            Al ingresar aceptas los{' '}
+            <Link component={RouterLink} to="/terminos" underline="always" sx={{ color: '#0E8F70', fontWeight: 600 }}>Términos y condiciones</Link>
+            {' '}y la{' '}
+            <Link component={RouterLink} to="/privacidad" underline="always" sx={{ color: '#0E8F70', fontWeight: 600 }}>Política de privacidad</Link>.
+          </Typography>
         </Box>
       </Box>
       {entrando && <Bienvenida {...entrando} />}

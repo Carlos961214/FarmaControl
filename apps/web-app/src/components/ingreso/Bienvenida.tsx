@@ -32,7 +32,7 @@ export default function Bienvenida({ nombre, x, y, ms }: { nombre: string; x: nu
       <Arcos />
       <Box sx={{ position: 'relative', px: 3 }}>
         <Box sx={{ position: 'relative', mx: 'auto', width: { xs: 88, md: 104 }, height: { xs: 88, md: 104 } }}>
-          <Box aria-hidden="true" sx={{ position: 'absolute', top: '50%', left: '50%', width: 180, height: 180, borderRadius: '50%', border: '2px solid rgba(61,235,176,.5)', animation: `${halo} 1s ${curvaSuave} .3s both` }} />
+          <Box aria-hidden="true" sx={{ position: 'absolute', top: '50%', left: '50%', width: 180, height: 180, borderRadius: '50%', border: '2px solid rgba(61,235,176,.5)', opacity: 0, animation: `${halo} 1s ${curvaSuave} .3s both` }} />
           <Box
             sx={{
               width: '100%', height: '100%', animation: `${latido} 1.4s ease-in-out .8s infinite`,

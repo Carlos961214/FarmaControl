@@ -263,6 +263,8 @@ function Usuario({ movil }: { movil: boolean }) {
         )}
         {usuario.rol === 'auxiliar' && <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); nav('/modo') }}>Cambiar de modo</MenuItem>}
         <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); void api.recargar(true) }}>Recargar datos del servidor</MenuItem>
+        <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); nav('/terminos') }}>Términos y condiciones</MenuItem>
+        <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); nav('/privacidad') }}>Política de privacidad</MenuItem>
         {movil && (
           <MenuItem sx={{ minHeight: 44, color: 'error.main', gap: 1.25 }} onClick={() => { setAnchor(null); salir(); nav('/ingreso') }}>
             <IcSalir size={18} />Cerrar sesión
