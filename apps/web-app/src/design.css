@@ -696,3 +696,5 @@ main{max-width:none}
   .ini-datos{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ini-hero h1{font-size:23px}
 }
+/* Inicio: fondo verde claro con puntos */
+body.ini-fondo .main{background-color:#E6EFE9;background-image:radial-gradient(rgba(8,43,34,.24) 1.3px,transparent 1.7px);background-size:20px 20px}
