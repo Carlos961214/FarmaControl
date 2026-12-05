@@ -95,7 +95,7 @@ export const CONFIGURACION_FIELDS = `
   id nombre_drogueria dias_aviso_vencimiento dias_cuarentena
   dias_plazo_separacion dias_escalar_admin stock_minimo_defecto
   temp_ambiente_min temp_ambiente_max humedad_min humedad_max
-  usa_nevera temp_nevera_min temp_nevera_max
+  usa_nevera temp_nevera_min temp_nevera_max opera_24h
 `;
 
 const LOTE_SYNC_FIELDS = `

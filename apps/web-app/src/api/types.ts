@@ -223,6 +223,8 @@ export interface Configuracion {
   humedadMin: number
   humedadMax: number
   usaNevera: boolean
+  /** Droguería abierta las 24 horas: se toma la temperatura también en la noche */
+  opera24h: boolean
   tempNeveraMin: number
   tempNeveraMax: number
 }
