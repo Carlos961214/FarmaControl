@@ -8,6 +8,12 @@ import type {
 } from './box-vision.service';
 
 const MODELO_DEFECTO = 'gemini-2.5-flash';
+/** Alias vigentes de Gemini: se usan solo si el modelo configurado responde 404. */
+const MODELOS_RESPALDO = [
+  MODELO_DEFECTO,
+  'gemini-flash-latest',
+  'gemini-3-flash-preview',
+];
 const TIMEOUT_POR_DEFECTO_MS = 30_000;
 const TIMEOUT_MINIMO_MS = 1_000;
 const TIMEOUT_MAXIMO_MS = 120_000;
@@ -560,8 +566,6 @@ export class GeminiOcrService {
       this.config.get<string>(claveModelo)?.trim() ||
       this.config.get<string>('GEMINI_MODEL')?.trim() ||
       MODELO_DEFECTO;
-    const razonamiento = this.configuracionRazonamiento(modelo);
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent`;
     const parts = [
       { text: instrucciones },
       ...fotos.map((foto, index) => ({
@@ -574,29 +578,43 @@ export class GeminiOcrService {
     const falla = () =>
       new ApiError(HttpStatus.BAD_GATEWAY, 'GEMINI_ERROR', mensajeError);
 
-    let response: Response;
-    try {
-      response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
-        },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts }],
-          generationConfig: {
-            temperature: 0,
-            responseMimeType: 'application/json',
-            responseSchema: esquema,
-            ...razonamiento,
+    // Si el modelo configurado no existe (404: renombrado o retirado), se prueba con los de respaldo
+    const candidatos = [
+      modelo,
+      ...MODELOS_RESPALDO.filter((m) => m !== modelo),
+    ];
+    let response: Response | undefined;
+    for (const candidato of candidatos) {
+      const razonamiento = this.configuracionRazonamiento(candidato);
+      try {
+        response = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidato)}:generateContent`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': apiKey,
+            },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts }],
+              generationConfig: {
+                temperature: 0,
+                responseMimeType: 'application/json',
+                responseSchema: esquema,
+                ...razonamiento,
+              },
+            }),
+            signal: AbortSignal.timeout(timeoutMs),
           },
-        }),
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-    } catch (error) {
-      console.error(nombreError(error), null);
-      throw falla();
+        );
+      } catch (error) {
+        console.error(nombreError(error), null);
+        throw falla();
+      }
+      if (response.status !== 404) break;
+      console.error('GeminiModeloNoEncontrado', candidato);
     }
+    if (!response) throw falla();
 
     if (response.status === 429) {
       console.error('GeminiHttpError', response.status);
