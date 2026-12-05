@@ -20,16 +20,19 @@ const CURVA = 'cubic-bezier(.22,1,.36,1)'
 const entrar = keyframes`from { opacity: 0; transform: translate3d(0, 14px, 0) } to { opacity: 1; transform: none }`
 /** Cada sección con su color, para reconocerla de un vistazo sin leer. */
 const COLORES: Record<string, { fondo: string; texto: string; chip: string; borde?: string }> = {
-  '/vender': { fondo: '#14674A', texto: '#fff', chip: 'rgba(255,255,255,.16)' },
-  '/entrada': { fondo: '#0B3D2E', texto: '#fff', chip: 'rgba(255,255,255,.14)' },
-  '/ambiente': { fondo: '#1D7F5B', texto: '#fff', chip: 'rgba(255,255,255,.16)' },
-  '/inventario': { fondo: '#0F5238', texto: '#fff', chip: 'rgba(255,255,255,.14)' },
-  '/cuarentena': { fondo: '#2E5B47', texto: '#fff', chip: 'rgba(255,255,255,.14)' },
-  '/control-especial': { fondo: '#1A6B53', texto: '#fff', chip: 'rgba(255,255,255,.15)' },
-  defecto: { fondo: '#0F5238', texto: '#fff', chip: 'rgba(255,255,255,.14)' },
+  '/vender': { fondo: 'linear-gradient(150deg, #1F9A6E 0%, #14674A 48%, #0A3D2D 100%)', texto: '#fff', chip: 'rgba(255,255,255,.18)' },
+  '/entrada': { fondo: 'linear-gradient(150deg, #165A45 0%, #0B3D2E 55%, #06241B 100%)', texto: '#fff', chip: 'rgba(255,255,255,.14)' },
+  '/ambiente': { fondo: 'linear-gradient(150deg, #34B585 0%, #1D7F5B 52%, #0F4D37 100%)', texto: '#fff', chip: 'rgba(255,255,255,.18)' },
+  '/inventario': { fondo: 'linear-gradient(150deg, #1A7456 0%, #0F5238 55%, #08301F 100%)', texto: '#fff', chip: 'rgba(255,255,255,.15)' },
+  '/cuarentena': { fondo: 'linear-gradient(150deg, #467A63 0%, #2E5B47 55%, #17382B 100%)', texto: '#fff', chip: 'rgba(255,255,255,.15)' },
+  '/control-especial': { fondo: 'linear-gradient(150deg, #2A937A 0%, #1A6B53 52%, #0D3F31 100%)', texto: '#fff', chip: 'rgba(255,255,255,.16)' },
+  defecto: { fondo: 'linear-gradient(150deg, #1A7456 0%, #0F5238 55%, #08301F 100%)', texto: '#fff', chip: 'rgba(255,255,255,.15)' },
 }
-/** Puntos finos que se dibujan sobre el color de cada botón. */
+/** Capas sobre el degradado de cada botón: puntos finos y un destello de luz en la esquina. */
 const PUNTOS = 'radial-gradient(rgba(255,255,255,.2) 1.2px, transparent 1.6px)'
+const BRILLO = 'radial-gradient(120% 95% at 0% 0%, rgba(255,255,255,.22), transparent 58%)'
+const capas = (degradado: string) => `${PUNTOS}, ${BRILLO}, ${degradado}`
+const TAMANO = '16px 16px, auto, auto'
 
 export default function Inicio() {
   const usuario = useUsuario()
@@ -201,7 +204,7 @@ export default function Inicio() {
                   position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'stretch', textAlign: 'left',
                   p: { xs: 2, md: 2.5 }, minHeight: { xs: esGrande ? 168 : 136, md: esGrande ? 300 : 142 },
                   gridColumn: { xs: esGrande ? 'span 2' : 'auto', md: esGrande ? 'span 2' : 'auto' }, gridRow: { md: esGrande ? 'span 2' : 'auto' },
-                  bgcolor: c.fondo, backgroundImage: PUNTOS, backgroundSize: '16px 16px', color: c.texto, border: c.borde ? `1px solid ${c.borde}` : 'none',
+                  backgroundImage: capas(c.fondo), backgroundSize: TAMANO, color: c.texto, border: c.borde ? `1px solid ${c.borde}` : 'none',
                   borderRadius: esGrande ? '30px 30px 30px 8px' : n % 2 ? '24px 24px 8px 24px' : '24px 8px 24px 24px',
                   animation: `${entrar} .5s ${CURVA} ${0.12 + n * 0.06}s both`,
                   transition: 'transform .18s cubic-bezier(.22,1,.36,1), box-shadow .2s',
@@ -244,8 +247,8 @@ export default function Inicio() {
             onClick={() => setHoja('secciones')}
             sx={{
               mt: { xs: 1.25, md: 1.75 }, width: '100%', justifyContent: 'space-between', px: 2.5, py: 1.75, borderRadius: 999,
-              bgcolor: '#0B3D2E', backgroundImage: PUNTOS, backgroundSize: '16px 16px', color: '#fff', border: 'none', fontSize: 15, fontWeight: 600,
-              transition: 'background .2s', '&:hover': { bgcolor: '#0F4A38' }, '&:active': { transform: 'scale(.99)' },
+              backgroundImage: capas('linear-gradient(100deg, #165A45 0%, #0B3D2E 60%, #082B22 100%)'), backgroundSize: TAMANO, color: '#fff', border: 'none', fontSize: 15, fontWeight: 600,
+              transition: 'background .2s', '&:hover': { filter: 'brightness(1.12)' }, '&:active': { transform: 'scale(.99)' },
             }}
           >
             Todas las secciones
@@ -258,7 +261,7 @@ export default function Inicio() {
 
       {/* Resumen en tira editorial */}
       <Box component="section" aria-label="Resumen" sx={{ animation: `${entrar} .5s ${CURVA} .5s both` }}>
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }, borderRadius: '24px 8px 24px 24px', overflow: 'hidden', bgcolor: INK, backgroundImage: PUNTOS, backgroundSize: '16px 16px' }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }, borderRadius: '24px 8px 24px 24px', overflow: 'hidden', backgroundImage: capas('linear-gradient(120deg, #0F3F31 0%, #082B22 55%, #051C16 100%)'), backgroundSize: TAMANO }}>
           {[
             { id: 'inv', etiqueta: 'Cajas en inventario', valor: totalCajas, nota: `${activos.length} productos`, color: MENTA },
             { id: 'vencer', etiqueta: 'Por vencer', valor: porVencer.length, nota: `en ${aviso} días o menos`, color: porVencer.length ? '#F5C451' : MENTA },
