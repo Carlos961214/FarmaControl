@@ -2,7 +2,7 @@
 // droguerías de Colombia): una hoja horizontal por área, con el mes en columnas (día,
 // jornada AM/PM), gráfica de puntos y la fila "Tomado por". Se arma sola con las lecturas.
 import type { jsPDF } from 'jspdf'
-import type { AreaAmbiental, Configuracion, RegistroAmbiental } from '../api/types'
+import type { RegistroAmbiental, ZonaAmbiental } from '../api/types'
 
 /** Datos del encabezado del formato. Ajústalos si tu regente maneja otro código o versión. */
 export const FORMATO = { codigo: 'FR-TH-01', version: '1' }
@@ -14,10 +14,11 @@ const AZUL: [number, number, number] = [20, 70, 160]
 export interface OpcionesPlanilla {
   /** Mes en formato YYYY-MM */
   mes: string
-  config: Configuracion
-  /** Lecturas del mes, por área */
-  registros: Record<AreaAmbiental, RegistroAmbiental[]>
-  areas: AreaAmbiental[]
+  /** Una hoja por zona */
+  zonas: ZonaAmbiental[]
+  /** Lecturas del mes de todas las zonas */
+  registros: RegistroAmbiental[]
+  nombreDrogueria: string
 }
 
 interface Celda { r: RegistroAmbiental }
@@ -44,11 +45,12 @@ function fechaCorta(d: Date): string {
   return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`
 }
 
-function hoja(doc: jsPDF, area: AreaAmbiental, o: OpcionesPlanilla, anio: number, mes0: number) {
-  const { config: c } = o
-  const nevera = area === 'nevera'
-  const [tMin, tMax] = nevera ? [c.tempNeveraMin, c.tempNeveraMax] : [c.tempAmbienteMin, c.tempAmbienteMax]
-  const celdas = porColumna(o.registros[area], anio, mes0)
+function hoja(doc: jsPDF, zona: ZonaAmbiental, o: OpcionesPlanilla, anio: number, mes0: number) {
+  const nevera = zona.tipo === 'nevera'
+  const [tMin, tMax] = [zona.tempMin, zona.tempMax]
+  const hMinZ = zona.humedadMin ?? 0
+  const hMaxZ = zona.humedadMax ?? 100
+  const celdas = porColumna(o.registros.filter((r) => r.zonaId === zona.id), anio, mes0)
   const diasMes = new Date(anio, mes0 + 1, 0).getDate()
 
   // ---- Geometría (mm, carta horizontal 279,4 × 215,9)
@@ -77,7 +79,7 @@ function hoja(doc: jsPDF, area: AreaAmbiental, o: OpcionesPlanilla, anio: number
   doc.setFontSize(13)
   doc.text('FarmaControl', X0 + 19, Y0 + hEnc / 2 + 1.5, { align: 'center' })
   doc.setFontSize(10)
-  doc.text(c.nombreDrogueria.toUpperCase(), (xLogo + xVer) / 2, Y0 + 6, { align: 'center', maxWidth: xVer - xLogo - 4 })
+  doc.text(o.nombreDrogueria.toUpperCase(), (xLogo + xVer) / 2, Y0 + 6, { align: 'center', maxWidth: xVer - xLogo - 4 })
   doc.setFontSize(9)
   doc.text(
     nevera ? 'FORMATO REGISTRO CONTROL DE TEMPERATURA - CADENA DE FRÍO' : 'FORMATO REGISTRO CONTROL DE TEMPERATURA Y HUMEDAD RELATIVA',
@@ -96,8 +98,8 @@ function hoja(doc: jsPDF, area: AreaAmbiental, o: OpcionesPlanilla, anio: number
   doc.setFont('helvetica', 'normal')
   doc.text('AREA:', X0 + 8, yA)
   doc.setFont('helvetica', 'bold')
-  doc.text(nevera ? 'Nevera (cadena de frío)' : 'Área de almacenamiento', X0 + 22, yA)
-  doc.line(X0 + 21, yA + 0.8, X0 + 85, yA + 0.8)
+  doc.text(zona.nombre, X0 + 22, yA, { maxWidth: 118 })
+  doc.line(X0 + 21, yA + 0.8, X0 + 140, yA + 0.8)
   doc.setFont('helvetica', 'normal')
   doc.text('MES:', 150, yA)
   doc.setFont('helvetica', 'bold')
@@ -155,9 +157,9 @@ function hoja(doc: jsPDF, area: AreaAmbiental, o: OpcionesPlanilla, anio: number
   })
   if (!nevera) {
     bloques.push({
-      y: yPlot + hTemp, h: altoTotal - hTemp, min: Math.min(30, piso(c.humedadMin - 5)), max: Math.max(75, techo(c.humedadMax + 5)), paso: 5,
-      etiqueta: 'HUMEDAD ( %H )', valor: (r) => r.humedad, lo: c.humedadMin, hi: c.humedadMax,
-      fuera: (r) => r.humedad !== null && (r.humedad < c.humedadMin || r.humedad > c.humedadMax),
+      y: yPlot + hTemp, h: altoTotal - hTemp, min: Math.min(30, piso(hMinZ - 5)), max: Math.max(75, techo(hMaxZ + 5)), paso: 5,
+      etiqueta: 'HUMEDAD ( %H )', valor: (r) => r.humedad, lo: hMinZ, hi: hMaxZ,
+      fuera: (r) => r.humedad !== null && (r.humedad < hMinZ || r.humedad > hMaxZ),
     })
   }
 
@@ -242,8 +244,8 @@ function hoja(doc: jsPDF, area: AreaAmbiental, o: OpcionesPlanilla, anio: number
   doc.setFont('helvetica', 'normal')
   const u = (n: number) => n.toLocaleString('es-CO', { maximumFractionDigits: 1 })
   const rango = nevera
-    ? `Rango de temperatura de la nevera: ${u(tMin)}°C a ${u(tMax)}°C`
-    : `Rango de Temperatura ambiental: ${u(tMin)}°C a ${u(tMax)}°C;   Rango de Humedad: ${u(c.humedadMin)}% a ${u(c.humedadMax)}%`
+    ? `Rango de temperatura de la zona: ${u(tMin)}°C a ${u(tMax)}°C`
+    : `Rango de Temperatura ambiental: ${u(tMin)}°C a ${u(tMax)}°C;   Rango de Humedad: ${u(hMinZ)}% a ${u(hMaxZ)}%`
   doc.text(rango, (X0 + X1) / 2 + 20, Y1 - hEsp + 4, { align: 'center' })
   doc.setFontSize(7.5)
   doc.text('Si los datos registrados se encuentran fuera de especificación por dos o más días seguidos informar al jefe inmediato.', (X0 + X1) / 2 + 20, Y1 - hEsp + 7.6, { align: 'center' })
@@ -251,7 +253,7 @@ function hoja(doc: jsPDF, area: AreaAmbiental, o: OpcionesPlanilla, anio: number
 
 /** Segunda hoja: acciones correctivas de las lecturas fuera de rango. */
 function hojaAcciones(doc: jsPDF, o: OpcionesPlanilla) {
-  const filas = o.areas.flatMap((a) => o.registros[a])
+  const filas = o.registros
     .filter((r) => r.fueraRango)
     .sort((a, b) => a.fecha.localeCompare(b.fecha))
   if (filas.length === 0) return
@@ -260,8 +262,8 @@ function hojaAcciones(doc: jsPDF, o: OpcionesPlanilla) {
   doc.setFontSize(12)
   doc.text('Lecturas fuera de rango y acciones correctivas', 14, 18)
   doc.setFontSize(8)
-  const cols = [14, 48, 70, 100, 125, 215]
-  const enc = ['Fecha y hora', 'Lugar', 'Temperatura', 'Humedad', 'Acción correctiva', 'Responsable']
+  const cols = [14, 48, 82, 108, 130, 215]
+  const enc = ['Fecha y hora', 'Zona', 'Temperatura', 'Humedad', 'Acción correctiva', 'Responsable']
   let y = 26
   const cabecera = () => {
     doc.setFont('helvetica', 'bold')
@@ -272,11 +274,11 @@ function hojaAcciones(doc: jsPDF, o: OpcionesPlanilla) {
   }
   cabecera()
   for (const r of filas) {
-    const accion = doc.splitTextToSize(r.accionCorrectiva ?? '—', 85) as string[]
+    const accion = doc.splitTextToSize(r.accionCorrectiva ?? '—', 80) as string[]
     if (y + accion.length * 3.8 > 200) { doc.addPage('letter', 'l'); y = 18; cabecera() }
     const f = new Date(r.fecha)
     doc.text(`${String(f.getDate()).padStart(2, '0')}/${String(f.getMonth() + 1).padStart(2, '0')}/${f.getFullYear()} ${String(f.getHours()).padStart(2, '0')}:${String(f.getMinutes()).padStart(2, '0')}`, cols[0], y)
-    doc.text(r.area === 'nevera' ? 'Nevera' : 'Ambiente', cols[1], y)
+    doc.text(r.zona ?? (r.area === 'nevera' ? 'Nevera' : 'Ambiente'), cols[1], y, { maxWidth: 32 })
     doc.text(`${r.temperatura} °C`, cols[2], y)
     doc.text(r.humedad === null ? '—' : `${r.humedad} %`, cols[3], y)
     doc.text(accion, cols[4], y)
@@ -290,9 +292,9 @@ export async function descargarPlanilla(o: OpcionesPlanilla): Promise<void> {
   const { jsPDF } = await import('jspdf')
   const [anio, mes] = o.mes.split('-').map(Number)
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'letter' })
-  o.areas.forEach((a, i) => {
+  o.zonas.forEach((z, i) => {
     if (i > 0) doc.addPage('letter', 'l')
-    hoja(doc, a, o, anio, mes - 1)
+    hoja(doc, z, o, anio, mes - 1)
   })
   hojaAcciones(doc, o)
   doc.save(`Registro-temperatura-humedad-${o.mes}.pdf`)

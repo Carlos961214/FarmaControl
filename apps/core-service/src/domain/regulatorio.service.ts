@@ -2,16 +2,46 @@ import { Injectable } from '@nestjs/common';
 import { ApiError } from '../common/api-error';
 import { hoyISO, inicioDia, sumarDias } from '../common/fechas';
 import { num } from '../common/mappers';
-import type { ConfiguracionRow } from '../common/types';
 import { HasuraService } from '../hasura/hasura.service';
 import { DatosService } from './datos.service';
 
 export type AreaAmbiental = 'ambiente' | 'nevera';
 
+export interface ZonaRow {
+  id: string;
+  nombre: string;
+  tipo: AreaAmbiental;
+  temp_min: string | number;
+  temp_max: string | number;
+  humedad_min: string | number | null;
+  humedad_max: string | number | null;
+  activa: boolean;
+  orden: number;
+}
+
+export const ZONA_FIELDS =
+  'id nombre tipo temp_min temp_max humedad_min humedad_max activa orden';
+
+export function zonaDto(z: ZonaRow) {
+  return {
+    id: z.id,
+    nombre: z.nombre,
+    tipo: z.tipo,
+    tempMin: num(z.temp_min),
+    tempMax: num(z.temp_max),
+    humedadMin: z.humedad_min === null ? null : num(z.humedad_min),
+    humedadMax: z.humedad_max === null ? null : num(z.humedad_max),
+    activa: z.activa,
+    orden: z.orden,
+  };
+}
+
 interface RegistroRow {
   id: string;
   fecha: string;
   area: AreaAmbiental;
+  zona_id?: string | null;
+  zona?: { nombre: string } | null;
   temperatura: string | number;
   humedad: string | number | null;
   fuera_rango: boolean;
@@ -21,7 +51,8 @@ interface RegistroRow {
 }
 
 export const REGISTRO_FIELDS = `
-  id fecha area temperatura humedad fuera_rango accion_correctiva usuario_id
+  id fecha area zona_id temperatura humedad fuera_rango accion_correctiva usuario_id
+  zona { nombre }
   usuario { nombre }
 `;
 
@@ -30,6 +61,8 @@ export function registroDto(r: RegistroRow) {
     id: r.id,
     fecha: r.fecha,
     area: r.area,
+    zonaId: r.zona_id ?? null,
+    zona: r.zona?.nombre ?? null,
     temperatura: num(r.temperatura),
     humedad: r.humedad === null ? null : num(r.humedad),
     fueraRango: r.fuera_rango,
@@ -39,24 +72,21 @@ export function registroDto(r: RegistroRow) {
   };
 }
 
-/** Qué quedó fuera del rango configurado (vacío si todo está bien). */
+/** Qué quedó fuera del rango de la zona (vacío si todo está bien). */
 export function fueraDeRango(
-  c: ConfiguracionRow,
-  area: AreaAmbiental,
+  z: ZonaRow,
   temperatura: number,
   humedad: number | null,
 ): string[] {
   const fuera: string[] = [];
-  const [tMin, tMax] =
-    area === 'nevera'
-      ? [num(c.temp_nevera_min), num(c.temp_nevera_max)]
-      : [num(c.temp_ambiente_min), num(c.temp_ambiente_max)];
+  const tMin = num(z.temp_min);
+  const tMax = num(z.temp_max);
   if (temperatura < tMin || temperatura > tMax) {
     fuera.push(`temperatura ${temperatura} °C (rango ${tMin}–${tMax} °C)`);
   }
-  if (area === 'ambiente' && humedad !== null) {
-    const hMin = num(c.humedad_min);
-    const hMax = num(c.humedad_max);
+  if (z.tipo === 'ambiente' && humedad !== null) {
+    const hMin = num(z.humedad_min ?? 0);
+    const hMax = num(z.humedad_max ?? 100);
     if (humedad < hMin || humedad > hMax) {
       fuera.push(`humedad ${humedad} % (rango ${hMin}–${hMax} %)`);
     }
@@ -82,31 +112,213 @@ export class RegulatorioService {
 
   // ───────────── Temperatura y humedad ─────────────
 
+  // ───────────── Zonas (neveras y áreas con nombre) ─────────────
+
+  async listarZonas(incluirInactivas = false): Promise<ZonaRow[]> {
+    const data = await this.hasura.query<{ zona_ambiental: ZonaRow[] }>(
+      `query Zonas($where: zona_ambiental_bool_exp!) {
+        zona_ambiental(where: $where, order_by: [{ orden: asc }, { creada_en: asc }]) { ${ZONA_FIELDS} }
+      }`,
+      { where: incluirInactivas ? {} : { activa: { _eq: true } } },
+    );
+    return data.zona_ambiental;
+  }
+
+  async zonasDto(incluirInactivas = false) {
+    return { zonas: (await this.listarZonas(incluirInactivas)).map(zonaDto) };
+  }
+
+  private validarZona(
+    dto: {
+      nombre?: unknown;
+      tipo?: unknown;
+      tempMin?: unknown;
+      tempMax?: unknown;
+      humedadMin?: unknown;
+      humedadMax?: unknown;
+    },
+    actual?: ZonaRow,
+  ) {
+    const nombre =
+      dto.nombre === undefined
+        ? actual?.nombre
+        : (typeof dto.nombre === 'string' ? dto.nombre : '')
+            .trim()
+            .replace(/\s+/g, ' ');
+    if (!nombre || nombre.length > 60) {
+      throw new ApiError(
+        422,
+        'ZONA_NOMBRE_INVALIDO',
+        'Escribe el nombre de la zona (hasta 60 letras).',
+      );
+    }
+    const tipo = (dto.tipo ?? actual?.tipo) as AreaAmbiental;
+    if (tipo !== 'ambiente' && tipo !== 'nevera') {
+      throw new ApiError(
+        422,
+        'ZONA_TIPO_INVALIDO',
+        'Indica si es un área (con humedad) o una nevera.',
+      );
+    }
+    const pick = (
+      nuevo: unknown,
+      previo: string | number | null | undefined,
+    ) =>
+      nuevo === undefined
+        ? previo === null || previo === undefined
+          ? null
+          : num(previo)
+        : decimal(nuevo);
+    const tempMin = pick(dto.tempMin, actual?.temp_min);
+    const tempMax = pick(dto.tempMax, actual?.temp_max);
+    if (
+      tempMin === null ||
+      tempMax === null ||
+      Number.isNaN(tempMin) ||
+      Number.isNaN(tempMax) ||
+      tempMin < -30 ||
+      tempMax > 60 ||
+      tempMin >= tempMax
+    ) {
+      throw new ApiError(
+        422,
+        'ZONA_RANGO_INVALIDO',
+        'La temperatura mínima debe ser menor que la máxima (entre −30 y 60 °C).',
+      );
+    }
+    let humedadMin: number | null = null;
+    let humedadMax: number | null = null;
+    if (tipo === 'ambiente') {
+      humedadMin = pick(dto.humedadMin, actual?.humedad_min);
+      humedadMax = pick(dto.humedadMax, actual?.humedad_max);
+      if (
+        humedadMin === null ||
+        humedadMax === null ||
+        Number.isNaN(humedadMin) ||
+        Number.isNaN(humedadMax) ||
+        humedadMin < 0 ||
+        humedadMax > 100 ||
+        humedadMin >= humedadMax
+      ) {
+        throw new ApiError(
+          422,
+          'ZONA_RANGO_INVALIDO',
+          'La humedad mínima debe ser menor que la máxima (entre 0 y 100 %).',
+        );
+      }
+    }
+    return {
+      nombre,
+      tipo,
+      temp_min: tempMin,
+      temp_max: tempMax,
+      humedad_min: humedadMin,
+      humedad_max: humedadMax,
+    };
+  }
+
+  private errorNombreRepetido(e: unknown): never {
+    if (
+      e instanceof Error &&
+      /zona_ambiental_nombre_unico|unique/i.test(e.message)
+    ) {
+      throw new ApiError(
+        409,
+        'ZONA_REPETIDA',
+        'Ya existe una zona con ese nombre.',
+      );
+    }
+    throw e;
+  }
+
+  async crearZona(dto: Record<string, unknown>) {
+    const campos = this.validarZona(dto);
+    const zonas = await this.listarZonas(true);
+    try {
+      const data = await this.hasura.mutate<{
+        insert_zona_ambiental_one: ZonaRow;
+      }>(
+        `mutation Zona($obj: zona_ambiental_insert_input!) {
+          insert_zona_ambiental_one(object: $obj) { ${ZONA_FIELDS} }
+        }`,
+        { obj: { ...campos, orden: zonas.length } },
+      );
+      return zonaDto(data.insert_zona_ambiental_one);
+    } catch (e) {
+      return this.errorNombreRepetido(e);
+    }
+  }
+
+  async actualizarZona(id: string, dto: Record<string, unknown>) {
+    const zonas = await this.listarZonas(true);
+    const actual = zonas.find((z) => z.id === id);
+    if (!actual)
+      throw new ApiError(404, 'ZONA_NO_ENCONTRADA', 'La zona no existe.');
+    if (dto.tipo !== undefined && dto.tipo !== actual.tipo) {
+      throw new ApiError(
+        422,
+        'ZONA_TIPO_FIJO',
+        'No se puede cambiar el tipo de una zona; crea una nueva.',
+      );
+    }
+    const campos = this.validarZona(dto, actual);
+    const set: Record<string, unknown> = { ...campos };
+    if (typeof dto.activa === 'boolean') {
+      if (
+        !dto.activa &&
+        zonas.filter((z) => z.activa && z.id !== id).length === 0
+      ) {
+        throw new ApiError(
+          409,
+          'ZONA_ULTIMA',
+          'Debe quedar al menos una zona activa.',
+        );
+      }
+      set.activa = dto.activa;
+    }
+    try {
+      const data = await this.hasura.mutate<{
+        update_zona_ambiental_by_pk: ZonaRow;
+      }>(
+        `mutation Zona($id: uuid!, $set: zona_ambiental_set_input!) {
+          update_zona_ambiental_by_pk(pk_columns: { id: $id }, _set: $set) { ${ZONA_FIELDS} }
+        }`,
+        { id, set },
+      );
+      return zonaDto(data.update_zona_ambiental_by_pk);
+    } catch (e) {
+      return this.errorNombreRepetido(e);
+    }
+  }
+
+  // ───────────── Temperatura y humedad ─────────────
+
   async registrarAmbiental(
     dto: {
-      area?: string;
+      zonaId?: string;
       temperatura?: unknown;
       humedad?: unknown;
       accionCorrectiva?: string;
     },
     usuarioId: string,
   ) {
-    const area = dto.area as AreaAmbiental;
-    if (area !== 'ambiente' && area !== 'nevera') {
+    const zonas = await this.listarZonas(true);
+    const zona = zonas.find((z) => z.id === dto.zonaId);
+    if (!zona) {
       throw new ApiError(
         422,
-        'AREA_INVALIDA',
-        'Indica si es el ambiente o la nevera.',
+        'ZONA_INVALIDA',
+        'Elige la zona donde tomaste la lectura.',
       );
     }
-    const config = await this.datos.configuracion();
-    if (area === 'nevera' && !config.usa_nevera) {
+    if (!zona.activa) {
       throw new ApiError(
         409,
-        'SIN_NEVERA',
-        'La droguería no tiene nevera configurada.',
+        'ZONA_INACTIVA',
+        `La zona «${zona.nombre}» está desactivada.`,
       );
     }
+    const area = zona.tipo;
     const temperatura = decimal(dto.temperatura);
     if (
       temperatura === null ||
@@ -147,7 +359,7 @@ export class RegulatorioService {
       humedad = null;
     }
 
-    const fuera = fueraDeRango(config, area, temperatura, humedad);
+    const fuera = fueraDeRango(zona, temperatura, humedad);
     const accion = dto.accionCorrectiva?.trim().slice(0, 500) || null;
     if (fuera.length && !accion) {
       throw new ApiError(
@@ -166,6 +378,7 @@ export class RegulatorioService {
       {
         obj: {
           area,
+          zona_id: zona.id,
           temperatura,
           humedad,
           fuera_rango: fuera.length > 0,
@@ -176,7 +389,7 @@ export class RegulatorioService {
     );
 
     if (fuera.length) {
-      const lugar = area === 'nevera' ? 'Nevera' : 'Área de almacenamiento';
+      const lugar = zona.nombre;
       await this.hasura.mutate(
         `mutation Aviso($objects: [notificacion_insert_input!]!) {
           insert_notificacion(objects: $objects) { affected_rows }
