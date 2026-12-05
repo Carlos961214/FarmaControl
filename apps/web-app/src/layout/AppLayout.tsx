@@ -1,11 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link as RouterLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Dialog, Drawer, InputBase, List, ListItemButton, ListItemText, Menu, MenuItem, useMediaQuery, useTheme } from '@mui/material'
 import { etiquetaGrupo, grupos, iconoGrupo, itemsNav, type GrupoId } from './nav'
 import { nombreRol, useAuth, useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { Avatar, Marca, Tile } from '../components/ui'
-import { IcBuscar, IcCampana, IcCerrar, IcChevronAbajo, IcChevronIzquierda, IcLista, IcPanel, IcSalir } from '../components/iconos'
+import HomeRounded from '@mui/icons-material/HomeRounded'
+import PointOfSaleRounded from '@mui/icons-material/PointOfSaleRounded'
+import LocalShippingRounded from '@mui/icons-material/LocalShippingRounded'
+import MedicationRounded from '@mui/icons-material/MedicationRounded'
+import GridViewRounded from '@mui/icons-material/GridViewRounded'
+import { IcBuscar, IcCampana, IcCerrar, IcChevronAbajo, IcChevronIzquierda, IcPanel, IcSalir } from '../components/iconos'
 import { haceCuanto } from '../utils/formato'
 import type { Notificacion } from '../api/types'
 
@@ -281,7 +286,26 @@ function BarraInferior() {
   const [mas, setMas] = useState(false)
   const todos = itemsNav.filter((i) => i.roles.includes(usuario.rol))
   // Caben cinco botones; si hay más secciones, la quinta es «Más» con el resto
-  const visibles = todos.length > 5 ? todos.filter((i) => !i.proximamente && !i.enMas).slice(0, 4) : todos.slice(0, 5)
+  const base = todos.length > 5 ? todos.filter((i) => !i.proximamente && !i.enMas).slice(0, 4) : todos.slice(0, 5)
+  // «Vender» es lo que más se usa: va en el centro de la barra y resaltado
+  const botones = base.length + (todos.length > base.length ? 1 : 0)
+  const visibles = base.includes(todos.find((i) => i.ruta === '/vender')!) && botones >= 3
+    ? (() => {
+        const v = base.find((i) => i.ruta === '/vender')!
+        const otros = base.filter((i) => i !== v)
+        otros.splice(Math.floor(botones / 2), 0, v)
+        return otros
+      })()
+    : base
+  const iconoBarra = (ruta: string, def: ReactNode) => {
+    switch (ruta) {
+      case '/inicio': return <HomeRounded />
+      case '/vender': return <PointOfSaleRounded />
+      case '/entrada': return <LocalShippingRounded />
+      case '/inventario': return <MedicationRounded />
+      default: return def
+    }
+  }
   const resto = todos.filter((i) => !visibles.includes(i))
   const corta = (t: string) => ({ 'Registrar entrada': 'Entrada', 'Ajustes y conteo': 'Ajustes', 'Usuarios y ajustes': 'Usuarios' }[t] ?? t)
   const enResto = resto.some((i) => loc.pathname.startsWith(i.ruta))
@@ -291,15 +315,15 @@ function BarraInferior() {
         {visibles.map((it) => {
           const on = loc.pathname.startsWith(it.ruta)
           return (
-            <RouterLink key={it.ruta} to={it.ruta} className={on ? 'bn on' : 'bn'} aria-current={on ? 'page' : undefined}>
-              <i className="bn-ic">{it.icono}</i>
+            <RouterLink key={it.ruta} to={it.ruta} className={`bn${on ? ' on' : ''}${it.ruta === '/vender' && botones >= 3 ? ' bn-c' : ''}`} aria-current={on ? 'page' : undefined}>
+              <i className="bn-ic">{iconoBarra(it.ruta, it.icono)}</i>
               <span>{corta(it.etiqueta)}</span>
             </RouterLink>
           )
         })}
         {resto.length > 0 && (
           <button type="button" className={enResto ? 'bn on' : 'bn'} onClick={() => setMas(true)} style={{ border: 0, background: 'transparent', cursor: 'pointer', fontFamily: 'inherit' }}>
-            <i className="bn-ic"><IcLista size={20} /></i>
+            <i className="bn-ic"><GridViewRounded /></i>
             <span>Más</span>
           </button>
         )}
