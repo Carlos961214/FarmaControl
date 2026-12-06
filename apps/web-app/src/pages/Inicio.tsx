@@ -1,11 +1,10 @@
 import { cloneElement, useEffect, useState, type ReactElement } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
-import { Box, Button, ButtonBase, Chip, Snackbar, Typography } from '@mui/material'
+import { Box, ButtonBase, Snackbar, Typography } from '@mui/material'
 import { keyframes } from '@mui/material/styles'
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded'
 import NorthEastRounded from '@mui/icons-material/NorthEastRounded'
 import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded'
-import ErrorOutlineRounded from '@mui/icons-material/ErrorOutlineRounded'
 import EventBusyRounded from '@mui/icons-material/EventBusyRounded'
 import { useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
@@ -14,11 +13,10 @@ import { DiasChip, Mono, Tag, Tile, Vacio } from '../components/ui'
 import { Hoja } from '../components/Hoja'
 import { itemsBarra, itemsNav } from '../layout/nav'
 import { IcChequeo, IcChevronDerecha } from '../components/iconos'
-import { diasEntre, diasRestantes, fecha, fechaLarga, hoyISO, sumarDias, toISODate } from '../utils/formato'
+import { diasEntre, diasRestantes, fecha, hoyISO, sumarDias, toISODate } from '../utils/formato'
 import { etiquetaJornada, horaInicio, jornadaDe, jornadasDe } from '../utils/jornadas'
 
 const INK = '#082B22'
-const VERDE = '#0F5238'
 const VERDE_MARCA = '#14674A'
 const BORDE = '#DCE5DF'
 const CURVA = 'cubic-bezier(.22,1,.36,1)'
@@ -42,7 +40,6 @@ export default function Inicio() {
   const [mensaje, setMensaje] = useState<string | null>(null)
   const hoy = hoyISO()
   const lecturasPendientes = useLecturasPendientes(hoy, db.configuracion.opera24h)
-  const saludo = new Date().getHours() < 12 ? 'Buenos días' : new Date().getHours() < 19 ? 'Buenas tardes' : 'Buenas noches'
 
   const porVencer = db.lotes.filter((l) => api.conAviso(l) && l.cantidad > 0).sort((a, b) => a.fechaVencimiento.localeCompare(b.fechaVencimiento))
   const cuarentena = db.lotes.filter((l) => l.estado === 'cuarentena' && l.cantidad > 0)
@@ -122,71 +119,31 @@ export default function Inicio() {
     '/catalogo': 'Productos de la farmacia',
     '/usuarios': 'Equipo y configuración',
   }
-  const visibles = tareas.slice(0, 2)
   const hayAlgo = tareas.length > 0 || porVencer.length > 0
-  const tarjeta = { bgcolor: '#fff', border: `1px solid ${BORDE}`, borderRadius: '16px', boxShadow: '0 1px 2px rgba(8,43,34,.06)' }
-  const boton = { mt: 1.25, minHeight: 44, fontSize: 15, fontWeight: 600, borderRadius: '12px', bgcolor: VERDE, '&:hover': { bgcolor: INK } }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, maxWidth: 760, mx: 'auto', pb: 2 }}>
-      {/* Portada compacta, en blanco con acento verde */}
-      <Box
-        component="header"
+      {/* Pendiente de hoy: un solo botón que abre la ventana con el detalle */}
+      <ButtonBase
+        onClick={() => setHoja('tareas')}
         sx={{
-          ...puntos, overflow: 'hidden', bgcolor: '#fff', border: `1px solid ${BORDE}`, boxShadow: '0 1px 2px rgba(8,43,34,.06)',
-          borderRadius: { xs: '22px 22px 22px 48px', md: '28px 28px 28px 72px' },
-          px: { xs: 2.25, md: 4 }, py: { xs: 2, md: 3 }, animation: `${entrar} .45s ${CURVA} both`,
+          ...puntos, overflow: 'hidden', display: 'flex', width: '100%', alignItems: 'center', gap: 1.75, textAlign: 'left', px: 2, py: 1.75, minHeight: 76,
+          bgcolor: '#fff', border: `1px solid ${hayAlgo ? '#F0D58A' : BORDE}`, boxShadow: '0 1px 2px rgba(8,43,34,.06)',
+          borderRadius: { xs: '22px 22px 22px 40px', md: '26px 26px 26px 56px' }, animation: `${entrar} .45s ${CURVA} both`,
+          transition: 'transform .16s cubic-bezier(.22,1,.36,1), box-shadow .2s', '&:hover': { boxShadow: '0 10px 22px -14px rgba(8,43,34,.45)' }, '&:active': { transform: 'scale(.985)' },
         }}
       >
-        <Box sx={{ position: 'relative' }}>
-          <Typography component="span" sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: 11.5, fontWeight: 600, letterSpacing: '.14em', textTransform: 'uppercase', color: 'text.secondary' }}>
-            <Box component="i" sx={{ width: 18, height: '2px', bgcolor: VERDE_MARCA }} />
-            {fechaLarga()}
-          </Typography>
-          <Typography component="p" sx={{ m: 0, mt: .75, color: INK, fontSize: { xs: 17, md: 20 }, fontWeight: 400, lineHeight: 1.15 }}>{saludo},</Typography>
-          <Typography component="h1" sx={{ m: 0, color: VERDE_MARCA, fontSize: { xs: 'clamp(34px, 10.5vw, 44px)', md: 52 }, fontWeight: 700, letterSpacing: '-.035em', lineHeight: 1.05 }}>
-            {usuario.nombre.split(' ')[0]}
-          </Typography>
-          <Box sx={{ mt: 1, display: 'inline-flex', alignItems: 'center', gap: .75, fontSize: 14, fontWeight: 600, px: 1.5, py: .5, borderRadius: 999, color: hayAlgo ? '#7A4F00' : VERDE_MARCA, bgcolor: hayAlgo ? '#FFF4D6' : VERDE_SUAVE }}>
-            {hayAlgo ? <ErrorOutlineRounded sx={{ fontSize: 18, color: '#B26A00' }} /> : <CheckCircleRounded sx={{ fontSize: 18 }} />}
-            {hayAlgo ? `${tareas.length + (porVencer.length ? 1 : 0)} por revisar` : 'Todo al día'}
-          </Box>
+        <Box sx={{ display: 'grid', placeItems: 'center', width: 46, height: 46, borderRadius: '50%', flex: 'none', bgcolor: hayAlgo ? '#FFF4D6' : VERDE_SUAVE, color: hayAlgo ? '#B26A00' : VERDE_MARCA }}>
+          {hayAlgo ? <Typography component="span" sx={{ fontSize: 20, fontWeight: 700 }}>{tareas.length + (porVencer.length ? 1 : 0)}</Typography> : <CheckCircleRounded sx={{ fontSize: 26 }} />}
         </Box>
-      </Box>
-
-      {/* Pendiente de hoy */}
-      {hayAlgo && (
-        <Box component="section" aria-label="Pendiente de hoy" sx={{ animation: `${entrar} .45s ${CURVA} .06s both` }}>
-          <Typography component="h2" sx={{ mb: 1, fontSize: 17, fontWeight: 700, color: INK }}>Pendiente de hoy</Typography>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            {visibles.map((t) => (
-              <Box key={t.clave} sx={{ ...tarjeta, p: 1.75 }}>
-                <Typography sx={{ fontSize: 15.5, fontWeight: 600, lineHeight: 1.3 }}>{t.titulo}</Typography>
-                <Typography sx={{ mt: .25, fontSize: 13.5, color: 'text.secondary', lineHeight: 1.4 }}>{t.detalle}</Typography>
-                {t.atraso > 0 && <Chip size="small" color="warning" variant="outlined" label={`Atrasado ${t.atraso} ${t.atraso === 1 ? 'día' : 'días'}`} sx={{ mt: .75, fontWeight: 600 }} />}
-                {t.accion && (
-                  t.accion.ruta
-                    ? <Button component={RouterLink} to={t.accion.ruta} variant="contained" fullWidth sx={boton}>{t.accion.texto}</Button>
-                    : <Button onClick={t.accion.onClick} variant="contained" fullWidth sx={boton}>{t.accion.texto}</Button>
-                )}
-              </Box>
-            ))}
-            {tareas.length > 2 && (
-              <Button onClick={() => setHoja('tareas')} variant="outlined" fullWidth sx={{ minHeight: 44, fontSize: 15, borderRadius: '12px', color: VERDE, borderColor: BORDE }}>Ver las {tareas.length} tareas</Button>
-            )}
-            {porVencer.length > 0 && (
-              <ButtonBase onClick={() => setHoja('vencer')} sx={{ ...tarjeta, p: 1.5, gap: 1.25, justifyContent: 'flex-start', textAlign: 'left', width: '100%', borderColor: '#F0D58A', bgcolor: '#FFFBEF' }}>
-                <EventBusyRounded sx={{ fontSize: 26, color: '#B26A00' }} />
-                <Box sx={{ flex: 1 }}>
-                  <Typography sx={{ fontSize: 15.5, fontWeight: 600 }}>{porVencer.length} {porVencer.length === 1 ? 'lote por vencer' : 'lotes por vencer'}</Typography>
-                  <Typography sx={{ fontSize: 13.5, color: 'text.secondary' }}>Vencen en {aviso} días o menos</Typography>
-                </Box>
-                <ChevronRightRounded sx={{ color: '#8A7A4A' }} />
-              </ButtonBase>
-            )}
-          </Box>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography component="span" sx={{ display: 'block', fontSize: 17, fontWeight: 700, color: INK, lineHeight: 1.2 }}>Pendiente de hoy</Typography>
+          <Typography component="span" sx={{ display: 'block', mt: .25, fontSize: 14, color: 'text.secondary' }}>
+            {hayAlgo ? 'Toca para ver lo que falta' : 'Todo al día, no hay nada pendiente'}
+          </Typography>
         </Box>
-      )}
+        <ChevronRightRounded sx={{ color: VERDE_MARCA, flex: 'none' }} />
+      </ButtonBase>
 
       {/* Otras secciones: lo que no está en la barra de abajo */}
       {otras.length > 0 && (
@@ -226,7 +183,7 @@ export default function Inicio() {
         </Box>
       )}
 
-      <Hoja abierta={hoja === 'tareas'} onCerrar={() => setHoja(null)} titulo="Por hacer hoy" subtitulo="Tareas que te asigna el sistema">
+      <Hoja abierta={hoja === 'tareas'} onCerrar={() => setHoja(null)} titulo="Pendiente de hoy" subtitulo="Lo que falta por hacer">
         <div className="ini-lista">
           {tareas.map((t) => (
             <div key={t.clave} className="ini-tarea">
@@ -243,7 +200,17 @@ export default function Inicio() {
                 : <button type="button" className="b p ini-btn" onClick={t.accion.onClick}><IcChequeo size={16} />{t.accion.texto}</button>)}
             </div>
           ))}
-          {tareas.length === 0 && <Vacio>No tienes tareas pendientes.</Vacio>}
+          {porVencer.length > 0 && (
+            <ButtonBase onClick={() => setHoja('vencer')} sx={{ display: 'flex', width: '100%', alignItems: 'center', gap: 1.25, textAlign: 'left', p: 1.5, borderRadius: '14px', border: '1px solid #F0D58A', bgcolor: '#FFFBEF' }}>
+              <EventBusyRounded sx={{ fontSize: 26, color: '#B26A00' }} />
+              <Box sx={{ flex: 1 }}>
+                <Typography sx={{ fontSize: 15.5, fontWeight: 600 }}>{porVencer.length} {porVencer.length === 1 ? 'lote por vencer' : 'lotes por vencer'}</Typography>
+                <Typography sx={{ fontSize: 13.5, color: 'text.secondary' }}>Vencen en {aviso} días o menos</Typography>
+              </Box>
+              <ChevronRightRounded sx={{ color: '#8A7A4A' }} />
+            </ButtonBase>
+          )}
+          {!hayAlgo && <Vacio>No tienes tareas pendientes.</Vacio>}
         </div>
       </Hoja>
 
