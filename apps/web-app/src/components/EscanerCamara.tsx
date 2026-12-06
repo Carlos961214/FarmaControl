@@ -67,7 +67,6 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
         ultimoMomento = ahora
         const r = alLeerRef.current(codigo)
         pitar(r.ok)
-        navigator.vibrate?.(r.ok ? 60 : [80, 60, 80])
         setUltimo(r)
         setDestello(r.ok ? 'ok' : 'mal')
         window.setTimeout(() => setDestello(null), 350)

@@ -73,7 +73,6 @@ export default function EscanerTexto({ inicial, lote, vence, lotesConocidos, alL
 
   const destellar = (ok: boolean) => {
     pitar(ok)
-    navigator.vibrate?.(ok ? 60 : [80, 60, 80])
     setDestello(ok ? 'ok' : 'mal')
     window.setTimeout(() => setDestello(null), 400)
   }
