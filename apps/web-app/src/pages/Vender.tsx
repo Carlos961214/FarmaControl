@@ -7,6 +7,8 @@ import {
 } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import RemoveIcon from '@mui/icons-material/Remove'
+import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
+import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded'
 import { useAuth, useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { ApiError, type MedioPago, type Producto, type Venta } from '../api/types'
@@ -81,11 +83,15 @@ export default function Vender() {
   const [confirmarVaciar, setConfirmarVaciar] = useState(false)
   const [camara, setCamara] = useState(() => window.matchMedia('(max-width: 900px)').matches)
   const [formula, setFormula] = useState<api.FormulaVenta>(FORMULA_VACIA)
+  // En celular la venta va en dos pasos: primero los productos, luego el pago
+  const [pagando, setPagando] = useState(false)
   const buscador = useRef<HTMLInputElement>(null)
 
   const lineas = orden.filter((pid) => carrito[pid]).map((pid) => ({ pid, p: api.producto(pid), n: carrito[pid] }))
   const total = lineas.reduce((s, l) => s + l.n * l.p.precioVenta, 0)
   const nCajas = lineas.reduce((s, l) => s + l.n, 0)
+  const enPago = movil && pagando && nCajas > 0
+  useEffect(() => { if (!nCajas) setPagando(false) }, [nCajas])
   const montoRecibido = Number(recibido || 0)
   const faltaEfectivo = medio === 'efectivo' && recibido !== '' && montoRecibido < total
   const cambio = medio === 'efectivo' && recibido !== '' && montoRecibido >= total ? montoRecibido - total : null
@@ -215,6 +221,7 @@ export default function Vender() {
         conFormula.length ? { ...formula, verificada: conControl.length ? true : formula.verificada } : undefined,
       )
       setExito({ venta, cambio })
+      setPagando(false)
       setFormula(FORMULA_VACIA)
       setCarrito({})
       setOrden([])
@@ -412,6 +419,8 @@ export default function Vender() {
         }}
       >
         <Stack spacing={1.5} sx={{ minWidth: 0 }}>
+          {!enPago && (
+          <>
           {/* Buscador único: lector USB, código escrito o nombre */}
           <Paper variant="outlined" sx={{ p: { xs: 1.25, sm: 1.5 }, borderRadius: 3, position: 'relative' }}>
             <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}>
@@ -463,6 +472,9 @@ export default function Vender() {
             )}
           </Paper>
 
+          </>
+          )}
+
           {aviso && (
             <Alert
               severity={aviso.tipo === 'ok' ? 'success' : aviso.tipo === 'error' ? 'error' : 'info'}
@@ -477,7 +489,7 @@ export default function Vender() {
             </Alert>
           )}
 
-          {/* Venta actual */}
+          {!enPago && (
           <Paper variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
             <Stack direction="row" sx={{ px: { xs: 1.75, sm: 2.25 }, py: 1.5, justifyContent: 'space-between', alignItems: 'center', borderBottom: 1, borderColor: 'divider' }}>
               <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#14323A' }}>
@@ -514,9 +526,29 @@ export default function Vender() {
             )}
           </Paper>
 
-          {/* En celular el pago va debajo de la venta; el botón queda fijo abajo */}
-          {movil && nCajas > 0 && (
-            <Paper variant="outlined" sx={{ p: 1.75, borderRadius: 3 }}>{panelPago}</Paper>
+          )}
+
+          {/* Paso 2 (celular): resumen corto de lo agregado y el pago */}
+          {enPago && (
+            <>
+              <Paper variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
+                <Stack direction="row" sx={{ px: 1.75, py: 1.25, justifyContent: 'space-between', alignItems: 'center', borderBottom: 1, borderColor: 'divider' }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#14323A' }}>
+                    {lineas.length} {lineas.length === 1 ? 'producto' : 'productos'} · {nCajas} {nCajas === 1 ? 'caja' : 'cajas'}
+                  </Typography>
+                  <Button size="small" onClick={() => setPagando(false)} sx={{ fontWeight: 700 }}>Cambiar</Button>
+                </Stack>
+                <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+                  {lineas.map(({ pid, p, n }, i) => (
+                    <Stack component="li" key={pid} direction="row" sx={{ px: 1.75, py: 1, gap: 1.5, alignItems: 'baseline', borderTop: i ? 1 : 0, borderColor: 'divider' }}>
+                      <Typography variant="body2" sx={{ flex: 1, minWidth: 0, fontWeight: 600 }} noWrap>{n} × {p.nombreComercial}</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{cop(p.precioVenta * n)}</Typography>
+                    </Stack>
+                  ))}
+                </Box>
+              </Paper>
+              <Paper variant="outlined" sx={{ p: 1.75, borderRadius: 3 }}>{panelPago}</Paper>
+            </>
           )}
         </Stack>
 
@@ -561,20 +593,37 @@ export default function Vender() {
             display: 'flex', alignItems: 'center', gap: 1.5,
           }}
         >
+          {enPago && (
+            <IconButton aria-label="Volver a los productos" onClick={() => setPagando(false)} sx={{ border: 1, borderColor: 'divider', width: 48, height: 48 }}>
+              <ArrowBackRoundedIcon />
+            </IconButton>
+          )}
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
-              {nCajas ? `${nombrePago[medio]}${cambio !== null ? ` · cambio ${cop(cambio)}` : ''}` : 'Total'}
+              {enPago ? `${nombrePago[medio]}${cambio !== null ? ` · cambio ${cop(cambio)}` : ''}` : nCajas ? `${nCajas} ${nCajas === 1 ? 'caja' : 'cajas'}` : 'Total'}
             </Typography>
             <Typography sx={{ fontSize: 24, fontWeight: 800, color: '#14323A', lineHeight: 1.15 }}>{cop(total)}</Typography>
           </Box>
-          <Button
-            variant="contained"
-            disabled={!puedeCobrar}
-            onClick={() => void cobrar()}
-            sx={{ minHeight: 52, borderRadius: 3.5, px: 3, fontSize: 16, fontWeight: 800 }}
-          >
-            {procesando ? 'Registrando…' : faltaFormula ? 'Falta fórmula' : 'Cobrar'}
-          </Button>
+          {enPago ? (
+            <Button
+              variant="contained"
+              disabled={!puedeCobrar}
+              onClick={() => void cobrar()}
+              sx={{ minHeight: 52, borderRadius: 3.5, px: 3, fontSize: 16, fontWeight: 800 }}
+            >
+              {procesando ? 'Registrando…' : faltaFormula ? 'Falta fórmula' : 'Cobrar'}
+            </Button>
+          ) : (
+            <Button
+              variant="contained"
+              disabled={!nCajas}
+              onClick={() => { setAviso(null); setPagando(true); window.scrollTo({ top: 0 }) }}
+              endIcon={<ArrowForwardRoundedIcon />}
+              sx={{ minHeight: 52, borderRadius: 3.5, px: 2.5, fontSize: 16, fontWeight: 800 }}
+            >
+              {nCajas ? 'Ir a pagar' : 'Agrega productos'}
+            </Button>
+          )}
         </Box>
       )}
 
