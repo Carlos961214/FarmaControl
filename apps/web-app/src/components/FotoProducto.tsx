@@ -79,7 +79,7 @@ export default function FotoProducto({ src, nombre, size = 40, info }: { src: st
         onClick={abrir}
         style={{ width: size, height: size }}
       >
-        <img className="pimg" src={src} alt="" width={size} height={size} style={{ width: size, height: size }} />
+        <img className="pimg" src={src} alt="" loading="lazy" decoding="async" width={size} height={size} style={{ width: size, height: size }} />
       </button>
 
       {flotante && createPortal(

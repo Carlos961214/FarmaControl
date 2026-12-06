@@ -129,7 +129,7 @@ export default function Inicio() {
         sx={{
           ...puntos, overflow: 'hidden', display: 'flex', width: '100%', alignItems: 'center', gap: 1.75, textAlign: 'left', px: 2, py: 1.75, minHeight: 76,
           bgcolor: '#fff', border: `1px solid ${hayAlgo ? '#F0D58A' : BORDE}`, boxShadow: '0 1px 2px rgba(8,43,34,.06)',
-          borderRadius: { xs: '22px 22px 22px 40px', md: '26px 26px 26px 56px' }, animation: `${entrar} .45s ${CURVA} both`,
+          borderRadius: { xs: '22px 22px 22px 40px', md: '26px 26px 26px 56px' }, animation: `${entrar} .28s ${CURVA} both`,
           transition: 'transform .16s cubic-bezier(.22,1,.36,1), box-shadow .2s', '&:hover': { boxShadow: '0 10px 22px -14px rgba(8,43,34,.45)' }, '&:active': { transform: 'scale(.985)' },
         }}
       >
@@ -147,7 +147,7 @@ export default function Inicio() {
 
       {/* Otras secciones: lo que no está en la barra de abajo */}
       {otras.length > 0 && (
-        <Box component="section" aria-label="Otras secciones" sx={{ animation: `${entrar} .45s ${CURVA} .12s both` }}>
+        <Box component="section" aria-label="Otras secciones" sx={{ animation: `${entrar} .28s ${CURVA} .04s both` }}>
           <Typography component="h2" sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 1, fontSize: 17, fontWeight: 700, color: INK }}>
             Otras secciones
             <Box component="i" sx={{ flex: 1, height: '1px', bgcolor: 'rgba(8,43,34,.18)' }} />
@@ -162,7 +162,7 @@ export default function Inicio() {
                   ...puntos, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'stretch', textAlign: 'left',
                   p: 1.5, minHeight: 100, borderRadius: n % 2 ? '18px 18px 6px 18px' : '18px 6px 18px 18px',
                   bgcolor: '#fff', border: `1px solid ${BORDE}`, boxShadow: '0 1px 2px rgba(8,43,34,.06)', color: INK,
-                  animation: `${entrar} .45s ${CURVA} ${0.14 + n * 0.04}s both`,
+                  animation: `${entrar} .28s ${CURVA} ${0.04 + n * 0.025}s both`,
                   transition: 'transform .16s cubic-bezier(.22,1,.36,1), box-shadow .2s, border-color .2s',
                   '&, &:hover, &:visited': { color: INK },
                   '&:hover': { transform: 'translateY(-2px)', borderColor: VERDE_MARCA, boxShadow: '0 10px 22px -14px rgba(8,43,34,.45)' },
