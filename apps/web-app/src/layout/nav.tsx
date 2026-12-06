@@ -55,3 +55,8 @@ export const itemsNav: ItemNav[] = [
 export function rutaInicial(rol: Rol) {
   return rol === 'auxiliar' ? '/modo' : '/inicio'
 }
+
+/** Secciones que van como botones en la barra inferior del celular (las demás quedan en «Más» y en Inicio). */
+export function itemsBarra(permitidos: ItemNav[]): ItemNav[] {
+  return permitidos.length > 5 ? permitidos.filter((i) => !i.proximamente && !i.enMas).slice(0, 4) : permitidos.slice(0, 5)
+}

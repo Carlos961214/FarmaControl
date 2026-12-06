@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link as RouterLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Dialog, Drawer, InputBase, List, ListItemButton, ListItemText, Menu, MenuItem, useMediaQuery, useTheme } from '@mui/material'
-import { etiquetaGrupo, grupos, iconoGrupo, itemsNav, type GrupoId } from './nav'
+import { etiquetaGrupo, grupos, iconoGrupo, itemsBarra, itemsNav, type GrupoId } from './nav'
 import { nombreRol, useAuth, useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { Avatar, Marca, Tile } from '../components/ui'
@@ -286,7 +286,7 @@ function BarraInferior() {
   const [mas, setMas] = useState(false)
   const todos = itemsNav.filter((i) => i.roles.includes(usuario.rol))
   // Caben cinco botones; si hay más secciones, la quinta es «Más» con el resto
-  const base = todos.length > 5 ? todos.filter((i) => !i.proximamente && !i.enMas).slice(0, 4) : todos.slice(0, 5)
+  const base = itemsBarra(todos)
   // «Vender» es lo que más se usa: va en el centro de la barra y resaltado
   const botones = base.length + (todos.length > base.length ? 1 : 0)
   const visibles = base.includes(todos.find((i) => i.ruta === '/vender')!) && botones >= 3
