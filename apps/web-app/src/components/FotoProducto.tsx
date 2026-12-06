@@ -4,10 +4,20 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Box, Button, SwipeableDrawer, Typography } from '@mui/material'
+import ScienceOutlined from '@mui/icons-material/ScienceOutlined'
+import VerifiedUserOutlined from '@mui/icons-material/VerifiedUserOutlined'
+import ImageOutlined from '@mui/icons-material/ImageOutlined'
+import OpenInFullRounded from '@mui/icons-material/OpenInFullRounded'
 import { IcCerrar } from './iconos'
 import type { InfoFoto } from './fotoInfo'
 
 const ANCHO = 340 // tamaño de la ventana flotante
+
+const Codigo = () => (
+  <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M5 5v14M8.5 5v14M12 5v14M15.5 5v14M19 5v14" /></svg>
+)
+/** Ícono de cada dato de la tarjeta del producto. */
+const iconoDato = (k: string) => (k === 'EAN' ? <Codigo /> : k.startsWith('Registro') ? <VerifiedUserOutlined sx={{ fontSize: 34 }} /> : <ScienceOutlined sx={{ fontSize: 34 }} />)
 
 export default function FotoProducto({ src, nombre, size = 40, info }: { src: string; nombre: string; size?: number; info?: InfoFoto }) {
   const ref = useRef<HTMLButtonElement>(null)
@@ -89,53 +99,63 @@ export default function FotoProducto({ src, nombre, size = 40, info }: { src: st
         slotProps={{
           paper: {
             sx: {
-              maxWidth: 520, mx: 'auto', borderRadius: '26px 26px 0 0', px: 2.25, pt: 1.25,
-              pb: 'calc(18px + env(safe-area-inset-bottom))', maxHeight: '92dvh',
+              maxWidth: 520, mx: 'auto', mb: 'env(safe-area-inset-bottom)', height: 'min(72dvh, 620px)', borderRadius: '30px 30px 0 0',
+              overflow: 'hidden', bgcolor: '#06241B', color: '#fff',
             },
           },
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <Box aria-hidden="true" sx={{ width: 38, height: 4, borderRadius: 4, background: '#CFD9D6', mx: 'auto', mb: 1.5 }} />
-        <Box
-          component="button"
-          type="button"
-          aria-label={`Ver ${nombre} a pantalla completa`}
+        {/* La foto ocupa toda la tarjeta; el texto va encima, sobre un degradado oscuro */}
+        <Box component="img" src={src} alt={`Imagen de ${nombre}`} sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+        <Box aria-hidden="true" sx={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(4,26,20,.18) 0%, rgba(4,26,20,0) 24%, rgba(4,26,20,.55) 50%, rgba(4,26,20,.9) 70%, rgba(4,26,20,.97) 100%)' }} />
+        <Box aria-hidden="true" sx={{ position: 'absolute', top: 10, left: '50%', transform: 'translateX(-50%)', width: 44, height: 5, borderRadius: 5, bgcolor: 'rgba(255,255,255,.55)', zIndex: 2 }} />
+        <Button
           onClick={() => { setHoja(false); setCompleta(true) }}
-          sx={{ p: 0, border: 0, background: '#F2F6F5', borderRadius: '18px', overflow: 'hidden', cursor: 'zoom-in', display: 'block', width: '100%' }}
+          startIcon={<OpenInFullRounded sx={{ fontSize: 20 }} />}
+          sx={{ position: 'absolute', top: 18, right: 14, zIndex: 2, height: 42, px: 2, borderRadius: 999, textTransform: 'none', fontWeight: 600, fontSize: 15, color: '#fff', bgcolor: 'rgba(8,43,34,.72)', backdropFilter: 'blur(8px)', '&:hover': { bgcolor: 'rgba(8,43,34,.88)' } }}
         >
-          <Box component="img" src={src} alt={`Imagen de ${nombre}`} sx={{ display: 'block', width: '100%', maxHeight: '46dvh', objectFit: 'contain' }} />
-        </Box>
-        <Typography component="h2" sx={{ mt: 1.75, fontSize: 21, fontWeight: 800, letterSpacing: '-.03em', color: '#14323A', lineHeight: 1.15 }}>
-          {nombre}
-        </Typography>
-        {info?.subtitulo && <Typography sx={{ mt: 0.25, fontSize: 13.5, color: 'text.secondary' }}>{info.subtitulo}</Typography>}
-        {info && info.datos.length > 0 && (
-          <Box sx={{ mt: 1.75, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.5 }}>
-            {info.datos.map((d, i) => (
-              <Box key={d.k} sx={{ gridColumn: info.datos.length % 2 === 1 && i === info.datos.length - 1 ? 'span 2' : undefined, minWidth: 0 }}>
-                <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>{d.k}</Typography>
-                <Typography sx={{ fontSize: 14.5, fontWeight: 600, color: '#14323A', fontFamily: d.mono ? "'Geist Mono', monospace" : undefined, overflowWrap: 'anywhere' }}>{d.v}</Typography>
-              </Box>
-            ))}
+          Ver
+        </Button>
+        <Box sx={{ position: 'relative', zIndex: 1, mt: 'auto', px: 2.5, pb: 2.25, pt: 2, display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'flex-end' }}>
+          <Typography component="h2" sx={{ fontSize: 32, fontWeight: 700, letterSpacing: '-.025em', lineHeight: 1.08, color: '#fff', textShadow: '0 1px 12px rgba(0,0,0,.35)' }}>
+            {nombre}
+          </Typography>
+          {info?.subtitulo && <Typography sx={{ mt: .5, fontSize: 18, color: 'rgba(255,255,255,.72)' }}>{info.subtitulo}</Typography>}
+          {info && info.datos.length > 0 && (
+            <Box sx={{ mt: 2.5, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', rowGap: 2.25 }}>
+              {info.datos.map((d, i) => {
+                const ultimoImpar = info.datos.length % 2 === 1 && i === info.datos.length - 1
+                return (
+                  <Box key={d.k} sx={{ gridColumn: ultimoImpar ? 'span 2' : undefined, minWidth: 0, display: 'flex', alignItems: 'center', gap: 1.25, pl: i % 2 === 1 && !ultimoImpar ? 2 : 0, borderLeft: i % 2 === 1 && !ultimoImpar ? '1px solid rgba(255,255,255,.28)' : 'none' }}>
+                    <Box sx={{ display: 'flex', flex: 'none', color: '#fff', opacity: .95 }}>{iconoDato(d.k)}</Box>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography sx={{ fontSize: 15.5, color: 'rgba(255,255,255,.7)', lineHeight: 1.2 }}>{d.k}</Typography>
+                      <Typography sx={{ fontSize: d.mono ? 15.5 : 19, fontWeight: 700, color: '#fff', lineHeight: 1.25, letterSpacing: d.mono ? '-.01em' : undefined, whiteSpace: d.mono && d.v.length <= 16 ? 'nowrap' : undefined, overflowWrap: 'anywhere' }}>{d.v}</Typography>
+                    </Box>
+                  </Box>
+                )
+              })}
+            </Box>
+          )}
+          <Box sx={{ mt: 3, display: 'flex', gap: 1.25, pb: 'calc(4px + env(safe-area-inset-bottom))' }}>
+            <Button
+              fullWidth
+              variant="contained"
+              onClick={() => { setHoja(false); setCompleta(true) }}
+              startIcon={<ImageOutlined sx={{ fontSize: 26 }} />}
+              sx={{ height: 54, borderRadius: 999, textTransform: 'none', fontWeight: 700, fontSize: 17, background: '#14774F', boxShadow: '0 8px 20px -8px rgba(20,119,79,.8)', '&:hover': { background: '#0F6341' } }}
+            >
+              Ver foto completa
+            </Button>
+            <Button
+              variant="outlined"
+              onClick={() => setHoja(false)}
+              sx={{ height: 54, borderRadius: 999, textTransform: 'none', fontWeight: 700, fontSize: 17, px: 3, color: '#fff', borderColor: 'rgba(255,255,255,.55)', borderWidth: 1.5, '&:hover': { borderColor: '#fff', bgcolor: 'rgba(255,255,255,.08)' } }}
+            >
+              Cerrar
+            </Button>
           </Box>
-        )}
-        <Box sx={{ mt: 2.25, display: 'flex', gap: 1 }}>
-          <Button
-            fullWidth
-            variant="contained"
-            onClick={() => { setHoja(false); setCompleta(true) }}
-            sx={{ height: 46, borderRadius: 999, textTransform: 'none', fontWeight: 700, fontSize: 15, background: '#14674A', '&:hover': { background: '#0F5238' } }}
-          >
-            Ver foto completa
-          </Button>
-          <Button
-            variant="outlined"
-            onClick={() => setHoja(false)}
-            sx={{ height: 46, borderRadius: 999, textTransform: 'none', fontWeight: 600, px: 2.5, color: '#1E5A4A', borderColor: '#CFE0DB' }}
-          >
-            Cerrar
-          </Button>
         </Box>
       </SwipeableDrawer>
 
