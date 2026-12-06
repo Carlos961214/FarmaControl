@@ -1,5 +1,6 @@
 // El frontend solo habla con el core-service (NestJS), nunca con Hasura.
 import { ApiError } from './types'
+import { haptica } from '../utils/haptica'
 
 const BASE_URL = import.meta.env.VITE_CORE_API_URL ?? 'http://localhost:3000/api'
 const TOKEN_KEY = 'farmacontrol.token'
@@ -68,7 +69,10 @@ async function pedir<T>(metodo: 'GET' | 'POST' | 'PATCH' | 'PUT', path: string, 
     throw new ApiError(0, 'SIN_CONEXION', 'No se pudo conectar con el servidor. Revisa tu conexión.')
   }
 
-  if (res.status === 204) return undefined as T
+  if (res.status === 204) {
+    if (metodo !== 'GET') haptica.exito()
+    return undefined as T
+  }
 
   let datos: unknown = null
   try {
@@ -83,12 +87,14 @@ async function pedir<T>(metodo: 'GET' | 'POST' | 'PATCH' | 'PUT', path: string, 
       borrarToken()
       window.dispatchEvent(new Event('farmacontrol:sesion-expirada'))
     }
+    if (metodo !== 'GET' && res.status !== 401) haptica.error()
     throw new ApiError(
       res.status,
       error?.codigo ?? 'ERROR_SERVIDOR',
       error?.mensaje ?? error?.message ?? `El servidor respondió ${res.status}.`,
     )
   }
+  if (metodo !== 'GET' && !path.startsWith('/auth/') && !path.startsWith('/notificaciones') && !path.includes('leer-lote') && !path.includes('analizar')) haptica.exito()
   return datos as T
 }
 

@@ -12,6 +12,7 @@ import MedicationRounded from '@mui/icons-material/MedicationRounded'
 import GridViewRounded from '@mui/icons-material/GridViewRounded'
 import { IcBuscar, IcCampana, IcCerrar, IcChevronAbajo, IcChevronIzquierda, IcPanel, IcSalir } from '../components/iconos'
 import { haceCuanto } from '../utils/formato'
+import { fijarHaptica, hapticaActiva, hapticaDisponible } from '../utils/haptica'
 import type { Notificacion } from '../api/types'
 
 const colorAviso: Record<Notificacion['tipo'], string> = {
@@ -267,6 +268,11 @@ function Usuario({ movil }: { movil: boolean }) {
           </div>
         )}
         {usuario.rol === 'auxiliar' && <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); nav('/modo') }}>Cambiar de modo</MenuItem>}
+        {hapticaDisponible() && (
+          <MenuItem sx={{ minHeight: 44 }} onClick={() => { fijarHaptica(!hapticaActiva()); setAnchor(null) }}>
+            {hapticaActiva() ? 'Desactivar la vibración' : 'Activar la vibración'}
+          </MenuItem>
+        )}
         <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); void api.recargar(true) }}>Recargar datos del servidor</MenuItem>
         <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); nav('/terminos') }}>Términos y condiciones</MenuItem>
         <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); nav('/privacidad') }}>Política de privacidad</MenuItem>

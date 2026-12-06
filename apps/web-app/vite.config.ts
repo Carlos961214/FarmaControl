@@ -9,6 +9,19 @@ import { VitePWA } from 'vite-plugin-pwa'
 export default defineConfig(({ mode }) => ({
   // El lector de códigos corre en un worker de módulo (ES), igual en desarrollo y en producción
   worker: { format: 'es' },
+  build: {
+    rollupOptions: {
+      output: {
+        // Librerías aparte de la app: se descargan en paralelo y se reutilizan entre versiones
+        manualChunks: (id) => {
+          if (!id.includes('node_modules')) return undefined
+          if (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(id)) return 'react'
+          if (/node_modules\/(@mui|@emotion)\//.test(id)) return 'mui'
+          return undefined
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     ...(mode === 'movil' ? [basicSsl()] : []),
