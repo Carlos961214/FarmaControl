@@ -24,17 +24,11 @@ const VERDE = '#0F5238'
 const BORDE = '#DCE5DF'
 const CURVA = 'cubic-bezier(.22,1,.36,1)'
 const entrar = keyframes`from { opacity: 0; transform: translate3d(0, 10px, 0) } to { opacity: 1; transform: none }`
-/** Cada sección con su propio color, para reconocerla de un vistazo (azules, turquesa, ámbar y violeta sobre el verde de la marca). */
-const COLORES: Record<string, string> = {
-  '/ambiente': 'linear-gradient(150deg, #0E8FA8 0%, #0B6B82 55%, #084B5C 100%)',
-  '/cuarentena': 'linear-gradient(150deg, #D98A1E 0%, #B06A0C 55%, #7D4807 100%)',
-  '/control-especial': 'linear-gradient(150deg, #6A5AE0 0%, #4A3DB8 55%, #322A85 100%)',
-  '/historial': 'linear-gradient(150deg, #5E7487 0%, #43586A 55%, #2E3F4D 100%)',
-  '/ajustes': 'linear-gradient(150deg, #17A08A 0%, #0F7A69 55%, #0A5448 100%)',
-  '/catalogo': 'linear-gradient(150deg, #2F7BE0 0%, #1F5DB5 55%, #153F7D 100%)',
-  '/usuarios': 'linear-gradient(150deg, #3B4B5A 0%, #2A3743 55%, #1B252E 100%)',
-  defecto: 'linear-gradient(150deg, #17A08A 0%, #0F7A69 55%, #0A5448 100%)',
-}
+/** Solo la paleta de la marca: verde, tinta casi negra y blanco; el dorado queda para avisos. Las tarjetas alternan dos tonos de verde. */
+const TONOS = [
+  'linear-gradient(150deg, #1B7C5A 0%, #115A40 55%, #0A3A29 100%)',
+  'linear-gradient(150deg, #134A38 0%, #0C3427 55%, #071F17 100%)',
+]
 /** Destello de luz en la esquina y puntos que se desvanecen hacia el centro del botón. */
 const BRILLO = 'radial-gradient(120% 95% at 0% 0%, rgba(255,255,255,.2), transparent 58%)'
 const puntos = {
@@ -217,7 +211,7 @@ export default function Inicio() {
                 sx={{
                   ...puntos, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'stretch', textAlign: 'left',
                   p: 1.5, minHeight: 96, borderRadius: n % 2 ? '18px 18px 6px 18px' : '18px 6px 18px 18px',
-                  backgroundImage: `${BRILLO}, ${COLORES[it.ruta] ?? COLORES.defecto}`, color: '#fff',
+                  backgroundImage: `${BRILLO}, ${TONOS[(n + Math.floor(n / 2)) % 2]}`, color: '#fff',
                   animation: `${entrar} .45s ${CURVA} ${0.14 + n * 0.04}s both`,
                   transition: 'transform .16s cubic-bezier(.22,1,.36,1), box-shadow .2s',
                   '&, &:hover, &:visited': { color: '#fff' },
