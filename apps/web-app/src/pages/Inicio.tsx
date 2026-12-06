@@ -4,7 +4,6 @@ import { Box, Button, ButtonBase, Chip, Snackbar, Typography } from '@mui/materi
 import { keyframes } from '@mui/material/styles'
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded'
 import NorthEastRounded from '@mui/icons-material/NorthEastRounded'
-import Arcos from '../components/ingreso/Arcos'
 import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded'
 import ErrorOutlineRounded from '@mui/icons-material/ErrorOutlineRounded'
 import EventBusyRounded from '@mui/icons-material/EventBusyRounded'
@@ -19,25 +18,20 @@ import { diasEntre, diasRestantes, fecha, fechaLarga, hoyISO, sumarDias, toISODa
 import { etiquetaJornada, horaInicio, jornadaDe, jornadasDe } from '../utils/jornadas'
 
 const INK = '#082B22'
-const MENTA = '#7FE8BD'
 const VERDE = '#0F5238'
+const VERDE_MARCA = '#14674A'
 const BORDE = '#DCE5DF'
 const CURVA = 'cubic-bezier(.22,1,.36,1)'
 const entrar = keyframes`from { opacity: 0; transform: translate3d(0, 10px, 0) } to { opacity: 1; transform: none }`
-/** Solo la paleta de la marca: verde, tinta casi negra y blanco; el dorado queda para avisos. Las tarjetas alternan dos tonos de verde. */
-const TONOS = [
-  'linear-gradient(150deg, #1B7C5A 0%, #115A40 55%, #0A3A29 100%)',
-  'linear-gradient(150deg, #134A38 0%, #0C3427 55%, #071F17 100%)',
-]
-/** Destello de luz en la esquina y puntos que se desvanecen hacia el centro del botón. */
-const BRILLO = 'radial-gradient(120% 95% at 0% 0%, rgba(255,255,255,.2), transparent 58%)'
+/** Predomina el blanco; el verde de la marca queda para los detalles (íconos, acentos, botones). El dorado es solo para avisos. */
+const VERDE_SUAVE = '#E6F2EC'
 const puntos = {
   position: 'relative' as const,
   '&::before': {
-    content: '""', position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none',
-    backgroundImage: 'radial-gradient(rgba(255,255,255,.55) 1.1px, transparent 1.5px)', backgroundSize: '9px 9px',
-    WebkitMaskImage: 'linear-gradient(135deg, #000 0%, transparent 42%, transparent 62%, #000 100%)',
-    maskImage: 'linear-gradient(135deg, #000 0%, transparent 42%, transparent 62%, #000 100%)', opacity: .5,
+    content: '""', position: 'absolute', top: 0, right: 0, width: '55%', height: '60%', zIndex: 0, pointerEvents: 'none',
+    backgroundImage: 'radial-gradient(rgba(20,103,74,.28) 1.1px, transparent 1.5px)', backgroundSize: '9px 9px',
+    WebkitMaskImage: 'radial-gradient(100% 100% at 100% 0%, #000 0%, transparent 70%)',
+    maskImage: 'radial-gradient(100% 100% at 100% 0%, #000 0%, transparent 70%)',
   },
   '& > *': { position: 'relative', zIndex: 1 },
 }
@@ -135,27 +129,26 @@ export default function Inicio() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, maxWidth: 760, mx: 'auto', pb: 2 }}>
-      {/* Portada compacta con los arcos de la marca */}
+      {/* Portada compacta, en blanco con acento verde */}
       <Box
         component="header"
         sx={{
-          position: 'relative', overflow: 'hidden', color: '#fff', bgcolor: INK,
+          ...puntos, overflow: 'hidden', bgcolor: '#fff', border: `1px solid ${BORDE}`, boxShadow: '0 1px 2px rgba(8,43,34,.06)',
           borderRadius: { xs: '22px 22px 22px 48px', md: '28px 28px 28px 72px' },
           px: { xs: 2.25, md: 4 }, py: { xs: 2, md: 3 }, animation: `${entrar} .45s ${CURVA} both`,
         }}
       >
-        <Arcos />
         <Box sx={{ position: 'relative' }}>
-          <Typography component="span" sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: 11.5, fontWeight: 600, letterSpacing: '.14em', textTransform: 'uppercase', color: 'rgba(255,255,255,.75)' }}>
-            <Box component="i" sx={{ width: 18, height: '1.5px', bgcolor: MENTA }} />
+          <Typography component="span" sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: 11.5, fontWeight: 600, letterSpacing: '.14em', textTransform: 'uppercase', color: 'text.secondary' }}>
+            <Box component="i" sx={{ width: 18, height: '2px', bgcolor: VERDE_MARCA }} />
             {fechaLarga()}
           </Typography>
-          <Typography component="p" sx={{ m: 0, mt: .75, color: '#fff', fontSize: { xs: 17, md: 20 }, fontWeight: 400, lineHeight: 1.15 }}>{saludo},</Typography>
-          <Typography component="h1" sx={{ m: 0, color: MENTA, fontSize: { xs: 'clamp(34px, 10.5vw, 44px)', md: 52 }, fontWeight: 700, letterSpacing: '-.035em', lineHeight: 1.05 }}>
+          <Typography component="p" sx={{ m: 0, mt: .75, color: INK, fontSize: { xs: 17, md: 20 }, fontWeight: 400, lineHeight: 1.15 }}>{saludo},</Typography>
+          <Typography component="h1" sx={{ m: 0, color: VERDE_MARCA, fontSize: { xs: 'clamp(34px, 10.5vw, 44px)', md: 52 }, fontWeight: 700, letterSpacing: '-.035em', lineHeight: 1.05 }}>
             {usuario.nombre.split(' ')[0]}
           </Typography>
-          <Box sx={{ mt: 1, display: 'inline-flex', alignItems: 'center', gap: .75, fontSize: 14, fontWeight: 600, px: 1.5, py: .5, borderRadius: 999, bgcolor: 'rgba(255,255,255,.1)', border: '1px solid rgba(255,255,255,.2)' }}>
-            {hayAlgo ? <ErrorOutlineRounded sx={{ fontSize: 18, color: '#F5C451' }} /> : <CheckCircleRounded sx={{ fontSize: 18, color: MENTA }} />}
+          <Box sx={{ mt: 1, display: 'inline-flex', alignItems: 'center', gap: .75, fontSize: 14, fontWeight: 600, px: 1.5, py: .5, borderRadius: 999, color: hayAlgo ? '#7A4F00' : VERDE_MARCA, bgcolor: hayAlgo ? '#FFF4D6' : VERDE_SUAVE }}>
+            {hayAlgo ? <ErrorOutlineRounded sx={{ fontSize: 18, color: '#B26A00' }} /> : <CheckCircleRounded sx={{ fontSize: 18 }} />}
             {hayAlgo ? `${tareas.length + (porVencer.length ? 1 : 0)} por revisar` : 'Todo al día'}
           </Box>
         </Box>
@@ -210,24 +203,22 @@ export default function Inicio() {
                 to={it.ruta}
                 sx={{
                   ...puntos, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'stretch', textAlign: 'left',
-                  p: 1.5, minHeight: 96, borderRadius: n % 2 ? '18px 18px 6px 18px' : '18px 6px 18px 18px',
-                  backgroundImage: `${BRILLO}, ${TONOS[(n + Math.floor(n / 2)) % 2]}`, color: '#fff',
+                  p: 1.5, minHeight: 100, borderRadius: n % 2 ? '18px 18px 6px 18px' : '18px 6px 18px 18px',
+                  bgcolor: '#fff', border: `1px solid ${BORDE}`, boxShadow: '0 1px 2px rgba(8,43,34,.06)', color: INK,
                   animation: `${entrar} .45s ${CURVA} ${0.14 + n * 0.04}s both`,
-                  transition: 'transform .16s cubic-bezier(.22,1,.36,1), box-shadow .2s',
-                  '&, &:hover, &:visited': { color: '#fff' },
-                  '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 10px 22px -12px rgba(8,43,34,.55)' },
+                  transition: 'transform .16s cubic-bezier(.22,1,.36,1), box-shadow .2s, border-color .2s',
+                  '&, &:hover, &:visited': { color: INK },
+                  '&:hover': { transform: 'translateY(-2px)', borderColor: VERDE_MARCA, boxShadow: '0 10px 22px -14px rgba(8,43,34,.45)' },
                   '&:active': { transform: 'scale(.97)' },
                 }}
               >
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <Box sx={{ display: 'flex', opacity: .95 }}>{cloneElement(it.icono as ReactElement<{ size?: number }>, { size: 26 })}</Box>
-                  <Box sx={{ display: 'grid', placeItems: 'center', width: 26, height: 26, borderRadius: 999, bgcolor: 'rgba(255,255,255,.2)' }}>
-                    <NorthEastRounded sx={{ fontSize: 15 }} />
-                  </Box>
+                  <Box sx={{ display: 'grid', placeItems: 'center', width: 38, height: 38, borderRadius: '50%', bgcolor: VERDE_SUAVE, color: VERDE_MARCA }}>{cloneElement(it.icono as ReactElement<{ size?: number }>, { size: 22 })}</Box>
+                  <NorthEastRounded sx={{ fontSize: 18, color: VERDE_MARCA }} />
                 </Box>
                 <Box>
-                  <Typography component="span" sx={{ display: 'block', fontSize: 16, fontWeight: 700, letterSpacing: '-.015em', lineHeight: 1.15 }}>{it.etiqueta}</Typography>
-                  <Typography component="span" sx={{ display: 'block', mt: .25, fontSize: 12.5, opacity: .85, lineHeight: 1.25 }}>{descripcion[it.ruta] ?? ''}</Typography>
+                  <Typography component="span" sx={{ display: 'block', fontSize: 16, fontWeight: 700, letterSpacing: '-.015em', lineHeight: 1.15, color: INK }}>{it.etiqueta}</Typography>
+                  <Typography component="span" sx={{ display: 'block', mt: .25, fontSize: 12.5, color: 'text.secondary', lineHeight: 1.25 }}>{descripcion[it.ruta] ?? ''}</Typography>
                 </Box>
               </ButtonBase>
             ))}
