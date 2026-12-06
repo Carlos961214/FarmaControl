@@ -99,8 +99,8 @@ export default function FotoProducto({ src, nombre, size = 40, info }: { src: st
         slotProps={{
           paper: {
             sx: {
-              maxWidth: 520, mx: 'auto', mb: 'env(safe-area-inset-bottom)', height: 'min(92dvh, 860px)', borderRadius: '30px 30px 0 0',
-              overflow: 'hidden', bgcolor: '#06241B', color: '#fff', position: 'relative',
+              maxWidth: 520, mx: 'auto', mb: 'env(safe-area-inset-bottom)', height: 'min(72dvh, 620px)', borderRadius: '30px 30px 0 0',
+              overflow: 'hidden', bgcolor: '#06241B', color: '#fff',
             },
           },
         }}
