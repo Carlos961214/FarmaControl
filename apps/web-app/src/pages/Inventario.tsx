@@ -98,10 +98,10 @@ export default function Inventario() {
               const siguiente = api.lotesFefo(p.id)[0] ?? lotes[0]
               const notas = notasDe(p)
               return (
-                <button key={p.id} type="button" className="m-prod" onClick={() => setKardex(p)} aria-label={`${p.nombreComercial}: ver lotes y kardex`}>
+                <div key={p.id} role="button" tabIndex={0} className="m-prod" onClick={() => setKardex(p)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setKardex(p) } }} aria-label={`${p.nombreComercial}: ver lotes y kardex`}>
                   <div className="m-row">
                     {p.imagenUrl
-                      ? <img className="pimg" src={p.imagenUrl} alt="" width={44} height={44} />
+                      ? <FotoProducto src={p.imagenUrl} nombre={p.nombreComercial} size={44} info={infoFoto(p)} />
                       : <Tile texto={p.nombreComercial} />}
                     <div className="m-row-tx">
                       <b>{p.nombreComercial}</b>
@@ -129,7 +129,7 @@ export default function Inventario() {
                     <div><span>Cuarentena</span><b className={st.enCuarentena > 0 ? 'neg' : 'zero'}>{st.enCuarentena}</b></div>
                     <div><span>Total</span><b>{st.total}</b></div>
                   </div>
-                </button>
+                </div>
               )
             })}
           </div>
