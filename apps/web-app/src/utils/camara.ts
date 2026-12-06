@@ -1,3 +1,4 @@
+import { haptica } from './haptica'
 // Apertura de la cámara trasera, compartida por el escáner de códigos y el lector de lote.
 
 /** Pide la cámara trasera; si el celular no acepta la resolución pedida, prueba con menos. */
@@ -46,6 +47,7 @@ export const ERROR_CAMARA_INSEGURA = 'El navegador solo permite la cámara en p�
 
 let audio: AudioContext | null = null
 export function pitar(ok: boolean) {
+  haptica.lectura(ok)
   try {
     audio ??= new AudioContext()
     const o = audio.createOscillator()

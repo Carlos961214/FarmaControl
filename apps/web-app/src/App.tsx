@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { itemsNav, rutaInicial } from './layout/nav'
@@ -22,6 +22,31 @@ const Usuarios = lazy(() => import('./pages/Usuarios'))
 const Ambiente = lazy(() => import('./pages/Ambiente'))
 const ControlEspecial = lazy(() => import('./pages/ControlEspecial'))
 
+/** Descarga en segundo plano las pantallas que faltan, para que al tocar una ya esté lista (sin «Cargando…»). */
+const precargas = [
+  () => import('./layout/AppLayout'), () => import('./pages/Inicio'), () => import('./pages/Inventario'), () => import('./pages/Entrada'),
+  () => import('./pages/Vender'), () => import('./pages/Ambiente'), () => import('./pages/Cuarentena'), () => import('./pages/Historial'),
+  () => import('./pages/ControlEspecial'), () => import('./pages/Ajustes'), () => import('./pages/Catalogo'), () => import('./pages/Usuarios'),
+]
+function Precarga() {
+  const { usuario } = useAuth()
+  useEffect(() => {
+    if (!usuario) return
+    const w = window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }
+    let i = 0
+    let id = 0
+    const paso = () => {
+      const siguiente = precargas[i++]
+      if (!siguiente) return
+      siguiente().catch(() => {})
+      id = w.requestIdleCallback ? w.requestIdleCallback(paso, { timeout: 1500 }) : window.setTimeout(paso, 300)
+    }
+    id = w.requestIdleCallback ? w.requestIdleCallback(paso, { timeout: 2500 }) : window.setTimeout(paso, 800)
+    return () => { if (!w.requestIdleCallback) window.clearTimeout(id) }
+  }, [usuario])
+  return null
+}
+
 function rolesDe(ruta: string): Rol[] {
   return itemsNav.find((i) => i.ruta === ruta)?.roles ?? []
 }
@@ -43,6 +68,7 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <Precarga />
         <Suspense
           fallback={
             <div role="status" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: '#6B7B7D', fontFamily: 'system-ui, sans-serif' }}>
