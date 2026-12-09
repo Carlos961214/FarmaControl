@@ -35,11 +35,11 @@ export default function Stickers() {
             className="pb"
             style={{
               display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18,
-              background: 'repeating-linear-gradient(45deg, #FAFAF8 0 8px, #F4F3F0 8px 16px)',
+              background: 'repeating-linear-gradient(45deg, var(--mub, #FAFAF8) 0 8px, var(--bg, #F4F3F0) 8px 16px)',
               borderRadius: '0 0 10px 10px',
             }}
           >
-            <div style={{ background: '#fff', border: '1px solid var(--bd)', borderRadius: 6, padding: 16, display: 'flex', gap: 16, alignItems: 'center', boxShadow: '0 6px 18px -8px rgba(20,30,28,.18)' }}>
+            <div style={{ background: 'var(--sf, #fff)', border: '1px solid var(--bd)', borderRadius: 6, padding: 16, display: 'flex', gap: 16, alignItems: 'center', boxShadow: '0 6px 18px -8px rgba(20,30,28,.18)' }}>
               <svg width="104" height="104" viewBox="0 0 16 16" role="img" aria-label="Ejemplo de código DataMatrix" shapeRendering="crispEdges">
                 <path fill="#191C1B" d={trazado} />
               </svg>

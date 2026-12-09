@@ -1,7 +1,7 @@
 /* Modo oscuro: mismas clases, otra paleta. Se activa con data-tema="oscuro" en <html>. */
 html[data-tema="oscuro"]{
   color-scheme:dark;
-  --bg:#1C1B19;--sf:#262522;--bd:#3A3834;--bd2:#31302C;--tx:#EDEBE4;--mu:#A5A196;--fa:#7E7B72;
+  --bg:#1C1B19;--sf:#262522;--bd:#3A3834;--bd2:#31302C;--tx:#EDEBE4;--mu:#A5A196;--fa:#9B978B;
   --br:#EDEBE4;--pr:#2E9E74;--prh:#3DB387;--prs:#1F3A31;
   --ok:#6FD3A6;--okb:#1D3329;--okl:#2D5845;--wa:#E8B64F;--wab:#3A3019;--wal:#5E4A1E;
   --ba:#F2766E;--bab:#3C2321;--bal:#6A302C;--in:#7FB2EA;--inb:#1F2E40;--inl:#35506E;--mub:#2E2D29;
@@ -76,13 +76,12 @@ html[data-tema="oscuro"] .nft,
 html[data-tema="oscuro"] .m-fefo,
 html[data-tema="oscuro"] .m-cat-precio,
 html[data-tema="oscuro"] .pf-pa,
-html[data-tema="oscuro"] .m-cat > div,
-html[data-tema="oscuro"] .num{background:#2C2B27!important;color:var(--tx)}
+html[data-tema="oscuro"] .m-cat > div{background:#2C2B27!important;color:var(--tx)}
 html[data-tema="oscuro"] .m-actbar,html[data-tema="oscuro"] .m-actbar-2{background:rgba(28,27,25,.96)!important;border-top-color:var(--bd)}
 html[data-tema="oscuro"] .m-sheet,html[data-tema="oscuro"] .m-sheet-top,html[data-tema="oscuro"] .m-sheet-body{background:var(--bg)!important;color:var(--tx)}
 html[data-tema="oscuro"] .dn:not(em){background:var(--okb)!important;color:var(--ok)!important}
 html[data-tema="oscuro"] .soon,html[data-tema="oscuro"] .soonb{background:var(--wab)!important;color:var(--wa)!important}
-html[data-tema="oscuro"] .b.off,html[data-tema="oscuro"] .b.lg.off,html[data-tema="oscuro"] button:disabled.b{background:#2E2D29!important;border-color:var(--bd)!important;color:#7E7B72!important;box-shadow:none}
+html[data-tema="oscuro"] .b.off,html[data-tema="oscuro"] .b.lg.off,html[data-tema="oscuro"] button:disabled.b{background:#2E2D29!important;border-color:var(--bd)!important;color:#9B978B!important;box-shadow:none}
 html[data-tema="oscuro"] .t.dk,html[data-tema="oscuro"] .cnt{background:#C9362D!important;color:#fff!important}
 html[data-tema="oscuro"] .tabs button,html[data-tema="oscuro"] .tabs a{color:var(--mu)}
 html[data-tema="oscuro"] .tabs button.on,html[data-tema="oscuro"] .tabs a.on{background:#3A3834!important;color:var(--tx)!important}
@@ -97,14 +96,18 @@ html[data-tema="oscuro"] .nf span,html[data-tema="oscuro"] .nft,html[data-tema="
 html[data-tema="oscuro"] .m-card span,html[data-tema="oscuro"] .m-card small,html[data-tema="oscuro"] .pi,html[data-tema="oscuro"] time,
 html[data-tema="oscuro"] .m-cat small,html[data-tema="oscuro"] .m-cat span{color:var(--mu)}
 html[data-tema="oscuro"] input,html[data-tema="oscuro"] select,html[data-tema="oscuro"] textarea{color:var(--tx)}
-html[data-tema="oscuro"] input::placeholder,html[data-tema="oscuro"] textarea::placeholder{color:#7E7B72}
+html[data-tema="oscuro"] input::placeholder,html[data-tema="oscuro"] textarea::placeholder{color:#9B978B}
 html[data-tema="oscuro"] .m-search input{background:transparent!important}
 html[data-tema="oscuro"] .m-search,html[data-tema="oscuro"] .sch{border-color:var(--bd)}
 
 /* Botones-filtro, chips y códigos que quedaban blancos */
 html[data-tema="oscuro"] .tabs button,html[data-tema="oscuro"] .m-fil button,html[data-tema="oscuro"] [role="tab"],
 html[data-tema="oscuro"] .amb-fchip,html[data-tema="oscuro"] .amb-z,html[data-tema="oscuro"] .amb-fila{background:var(--sf)!important;border-color:var(--bd)!important;color:var(--tx)!important}
-html[data-tema="oscuro"] button.on,html[data-tema="oscuro"] [role="tab"][aria-selected="true"],html[data-tema="oscuro"] .amb-fchip.on,html[data-tema="oscuro"] .amb-z.sel{background:var(--pr)!important;border-color:var(--pr)!important;color:#fff!important}
+html[data-tema="oscuro"] .m-fil button.on,html[data-tema="oscuro"] [role="tab"][aria-selected="true"],html[data-tema="oscuro"] .amb-fchip.on{background:var(--pr)!important;border-color:var(--pr)!important;color:#fff!important}
+html[data-tema="oscuro"] .amb-z.sel{background:var(--prs)!important;border-color:var(--pr)!important;color:var(--tx)!important}
+html[data-tema="oscuro"] .amb-z.sel *{color:var(--mu)}
+html[data-tema="oscuro"] .amb-z.sel b,html[data-tema="oscuro"] .amb-z.sel strong{color:var(--tx)}
+html[data-tema="oscuro"] .bnav button.on,html[data-tema="oscuro"] .bnav a.on{background:transparent!important;border-color:transparent!important;color:var(--tx)!important}
 html[data-tema="oscuro"] .mono{background:transparent!important;color:var(--tx)}
 html[data-tema="oscuro"] .m-cat-ean,html[data-tema="oscuro"] .m-conteo{background:var(--sf)!important;color:var(--mu)}
 
@@ -112,3 +115,93 @@ html[data-tema="oscuro"] .m-cat-ean,html[data-tema="oscuro"] .m-conteo{backgroun
 html[data-tema="oscuro"] .voz{background:var(--sf)!important;color:var(--tx);box-shadow:0 -8px 30px rgba(0,0,0,.5)}
 html[data-tema="oscuro"] .voz-fondo{background:rgba(0,0,0,.6)}
 html[data-tema="oscuro"] .voz-opcion,html[data-tema="oscuro"] .cam-opcion{background:var(--mub)!important;color:var(--tx)!important;border-color:var(--bd)!important}
+
+/* ── Revisión completa: el resto de superficies con fondo claro fijo ── */
+html[data-tema="oscuro"] .m-lote,html[data-tema="oscuro"] .m-kpi,html[data-tema="oscuro"] .m-acc-b,
+html[data-tema="oscuro"] .m-busca-top,html[data-tema="oscuro"] .m-busca-it,
+html[data-tema="oscuro"] .m-chips button,html[data-tema="oscuro"] .res,html[data-tema="oscuro"] .side,
+html[data-tema="oscuro"] .receipt,html[data-tema="oscuro"] .mode,html[data-tema="oscuro"] .dlg,
+html[data-tema="oscuro"] .mt,html[data-tema="oscuro"] .pimg,html[data-tema="oscuro"] .foto-flota,
+html[data-tema="oscuro"] .foto-mini .pimg,html[data-tema="oscuro"] .ini-tareas-ic,
+html[data-tema="oscuro"] .vb .dt,html[data-tema="oscuro"] .cua-pasos > div > div:first-child > span:first-child,
+html[data-tema="oscuro"] .wz-mov .wz,html[data-tema="oscuro"] .ent-hd .wz,html[data-tema="oscuro"] .wz em,
+html[data-tema="oscuro"] .m-rango input,html[data-tema="oscuro"] .m-ajuste-v input,html[data-tema="oscuro"] .amb-pdf input[type=month],
+html[data-tema="oscuro"] .amb-otra input,html[data-tema="oscuro"] .amb-otra select,html[data-tema="oscuro"] .fl textarea,
+html[data-tema="oscuro"] .filtros-hist > .b.g,html[data-tema="oscuro"] kbd,html[data-tema="oscuro"] .seg .on,
+html[data-tema="oscuro"] .conex-f,html[data-tema="oscuro"] .conex-f button{background:var(--sf)!important;color:var(--tx);border-color:var(--bd)}
+html[data-tema="oscuro"] .m-vacio{background:rgba(255,255,255,.04)!important;color:var(--mu)}
+html[data-tema="oscuro"] .m-sheet-top{background:rgba(28,27,25,.94)!important;color:var(--tx)}
+html[data-tema="oscuro"] .m-sheet-top *{color:inherit}
+html[data-tema="oscuro"] .m-tap:active,html[data-tema="oscuro"] .m-tap:hover,html[data-tema="oscuro"] .m-prod:active,html[data-tema="oscuro"] .m-cat:active,
+html[data-tema="oscuro"] tbody tr:hover td,html[data-tema="oscuro"] .nf:hover{background:var(--mub)!important}
+html[data-tema="oscuro"] .posw,html[data-tema="oscuro"] .lot-row,html[data-tema="oscuro"] .receipt-note,html[data-tema="oscuro"] .ocr-texto,
+html[data-tema="oscuro"] .ocr-evidencia.sin-dato,html[data-tema="oscuro"] .vt,html[data-tema="oscuro"] .res .meta span,
+html[data-tema="oscuro"] .mode.i .go span,html[data-tema="oscuro"] tr.pr td,html[data-tema="oscuro"] tr.ini td,html[data-tema="oscuro"] tr.fin td,
+html[data-tema="oscuro"] .fl input[readonly]{background:var(--mub)!important;color:var(--tx)}
+html[data-tema="oscuro"] .m-kpi-ic.wa,html[data-tema="oscuro"] .t.wa,html[data-tema="oscuro"] .conex-f.off{background:var(--wab)!important;color:var(--wa)!important}
+html[data-tema="oscuro"] .m-kpi-ic.ba,html[data-tema="oscuro"] .t.ba,html[data-tema="oscuro"] .m-dif.neg,html[data-tema="oscuro"] .conex-f.mal,html[data-tema="oscuro"] .m-conteo.falta{background:var(--bab)!important;color:var(--ba)!important}
+html[data-tema="oscuro"] .m-kpi-ic.in,html[data-tema="oscuro"] .t.in,html[data-tema="oscuro"] .m-dif.pos,html[data-tema="oscuro"] .conex-f.pen{background:var(--inb)!important;color:var(--in)!important}
+html[data-tema="oscuro"] .m-conteo.dif{background:var(--wab)!important}
+html[data-tema="oscuro"] .vb .z1{background:var(--bab)!important}html[data-tema="oscuro"] .vb .z2{background:var(--wab)!important}html[data-tema="oscuro"] .vb .z3{background:var(--okb)!important}
+html[data-tema="oscuro"] .mode.i .ico,html[data-tema="oscuro"] .it2 .q{background:var(--okb)!important;color:var(--ok)}
+html[data-tema="oscuro"] .ph{background:transparent!important}
+/* Texto que traía color oscuro fijo en estas piezas */
+html[data-tema="oscuro"] .m-lote,html[data-tema="oscuro"] .m-lote b,html[data-tema="oscuro"] .m-kpi b,html[data-tema="oscuro"] .m-busca-it b,html[data-tema="oscuro"] .m-ficha-n,
+html[data-tema="oscuro"] .res b,html[data-tema="oscuro"] .mode b,html[data-tema="oscuro"] .receipt b,html[data-tema="oscuro"] .m-dl dd,html[data-tema="oscuro"] .m-row-tx b{color:var(--tx)}
+html[data-tema="oscuro"] .m-kpi-lb,html[data-tema="oscuro"] .m-kpi small:not(.pos):not(.neg),html[data-tema="oscuro"] .m-dl dt,html[data-tema="oscuro"] .m-lote small,html[data-tema="oscuro"] .m-lote span:not([class]),
+html[data-tema="oscuro"] .m-sec-h p,html[data-tema="oscuro"] .m-row-tx small{color:var(--mu)}
+html[data-tema="oscuro"] .m-sec-h h2,html[data-tema="oscuro"] .m-sheet-top h1,html[data-tema="oscuro"] .m-sheet-top b{color:var(--tx)}
+/* Cámara / escáner: mensajes y selector sobre fondo negro */
+html[data-tema="oscuro"] .cam-msg,html[data-tema="oscuro"] .cam-manual{background:rgba(38,37,34,.96)!important;color:var(--tx)!important}
+html[data-tema="oscuro"] .cam-msg *{color:inherit!important}
+html[data-tema="oscuro"] .cam-seg button.on{background:#EDEBE4!important;color:#1C1B19!important}
+
+/* Textos con color oscuro fijo en el CSS heredado */
+html[data-tema="oscuro"] .pi{color:var(--mu)}
+html[data-tema="oscuro"] h1{color:var(--tx)}
+html[data-tema="oscuro"] .ks b{color:var(--tx)}
+html[data-tema="oscuro"] .ks span{color:var(--mu)}
+html[data-tema="oscuro"] .mt b{color:var(--tx)}
+html[data-tema="oscuro"] .mode.i .go span{color:var(--tx)}
+html[data-tema="oscuro"] .res p{color:var(--mu)}
+html[data-tema="oscuro"] .hint{color:var(--tx)}
+html[data-tema="oscuro"] .side .sh h2{color:var(--tx)}
+html[data-tema="oscuro"] .tot b{color:var(--tx)}
+html[data-tema="oscuro"] .checkout-section h3{color:var(--tx)}
+html[data-tema="oscuro"] .receipt-items h3{color:var(--tx)}
+html[data-tema="oscuro"] .checkout-payment .MuiFormLabel-root{color:var(--tx)}
+html[data-tema="oscuro"] .checkout-total b{color:var(--tx)}
+html[data-tema="oscuro"] .receipt-header h2{color:var(--tx)}
+html[data-tema="oscuro"] .receipt-total b{color:var(--tx)}
+html[data-tema="oscuro"] .m-hero h1{color:var(--tx)}
+html[data-tema="oscuro"] .m-sec-h h2{color:var(--tx)}
+html[data-tema="oscuro"] .m-row-tx > b{color:var(--tx)}
+html[data-tema="oscuro"] .m-acc-b{color:var(--tx)}
+html[data-tema="oscuro"] .m-acc-b:hover{color:var(--tx)}
+html[data-tema="oscuro"] .m-acc-b:active{color:var(--tx)}
+html[data-tema="oscuro"] .m-kpi > b{color:var(--tx)}
+html[data-tema="oscuro"] .m-kpi-lb{color:var(--mu)}
+html[data-tema="oscuro"] .m-chips button{color:var(--mu)}
+html[data-tema="oscuro"] .m-fefo b .mono{color:var(--tx)}
+html[data-tema="oscuro"] .m-stats b{color:var(--tx)}
+html[data-tema="oscuro"] .m-sheet-tt b{color:var(--tx)}
+html[data-tema="oscuro"] .m-resumen b{color:var(--tx)}
+html[data-tema="oscuro"] .m-mov-b b{color:var(--tx)}
+html[data-tema="oscuro"] .m-mov-who{color:var(--mu)}
+html[data-tema="oscuro"] table.tarj td .pc b{color:var(--tx)}
+html[data-tema="oscuro"] .m-cat-cifras b{color:var(--tx)}
+html[data-tema="oscuro"] .m-cat-ean .mono{color:var(--mu)}
+html[data-tema="oscuro"] .m-ajuste-v input{color:var(--tx)}
+html[data-tema="oscuro"] .cua-lote .ph b{color:var(--tx)}
+html[data-tema="oscuro"] table.cua-tbl td.cua-prod b{color:var(--tx)}
+html[data-tema="oscuro"] .m-step b{color:var(--tx)}
+html[data-tema="oscuro"] .m-busca-it .m-row-end b{color:var(--tx)}
+html[data-tema="oscuro"] h2{color:var(--tx)}
+html[data-tema="oscuro"] .tabs a,html[data-tema="oscuro"] .tabs button{color:var(--mu)}
+html[data-tema="oscuro"] .tabs a.on,html[data-tema="oscuro"] .tabs button.on,html[data-tema="oscuro"] .seg .on,html[data-tema="oscuro"] .pf-progreso .activo,html[data-tema="oscuro"] .pf-progreso .hecho{color:var(--ok)!important}
+html[data-tema="oscuro"] .crumb b,html[data-tema="oscuro"] .ph h2,html[data-tema="oscuro"] .ocr-evidencia b{color:var(--tx)}
+html[data-tema="oscuro"] .m-icb{color:var(--mu)}
+html[data-tema="oscuro"] .top > .ib svg,html[data-tema="oscuro"] .top .nt summary svg{color:var(--mu)}
+html[data-tema="oscuro"] .bnav{background:var(--bg)!important;border-top-color:var(--bd)!important}
+html[data-tema="oscuro"] .bnav .bn{color:var(--fa)!important}
+html[data-tema="oscuro"] .bnav .bn.on{color:var(--tx)!important}

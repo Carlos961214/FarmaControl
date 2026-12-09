@@ -72,7 +72,7 @@ export default function App() {
         <Precarga />
         <Suspense
           fallback={
-            <div role="status" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: '#6B7B7D', fontFamily: 'system-ui, sans-serif' }}>
+            <div role="status" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: 'var(--mu, #6B7B7D)', fontFamily: 'system-ui, sans-serif' }}>
               Cargando pantalla…
             </div>
           }
