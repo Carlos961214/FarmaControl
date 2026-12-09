@@ -20,6 +20,8 @@ export default function DictadoVoz({ campo, lotesConocidos, alElegir, cerrar }: 
   const [opciones, setOpciones] = useState<Opcion[]>([])
   const [error, setError] = useState('')
   const escucha = useRef<Escucha | null>(null)
+  const [seg, setSeg] = useState(0)
+  const [cerrando, setCerrando] = useState(false)
   const props = useRef({ alElegir, cerrar, lotesConocidos })
   props.current = { alElegir, cerrar, lotesConocidos }
 
@@ -73,17 +75,30 @@ export default function DictadoVoz({ campo, lotesConocidos, alElegir, cerrar }: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Cronómetro de la grabación, como en la app de Claude
+  useEffect(() => {
+    if (fase !== 'escuchando') return
+    setSeg(0)
+    const t = window.setInterval(() => setSeg((v) => v + 1), 1000)
+    return () => window.clearInterval(t)
+  }, [fase])
+
+  const cerrarAnimado = () => {
+    setCerrando(true)
+    window.setTimeout(cerrar, 160)
+  }
+
   const titulo = campo === 'lote' ? 'Dicta el número de lote' : 'Dicta la fecha de vencimiento'
   const ejemplo = campo === 'lote'
     ? 'Letra por letra y luego los números: «a, be, ce, uno, dos, tres». Para la B di «be larga» y para la V «ve corta».'
     : '«Marzo de 2027», «15 de marzo de 2027» o «03 2027».'
 
   return createPortal(
-    <div className="voz-fondo" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) cerrar() }}>
+    <div className={`voz-fondo${cerrando ? ' sale' : ''}`} role="presentation" onClick={(e) => { if (e.target === e.currentTarget) cerrarAnimado() }}>
       <div className="voz" role="dialog" aria-modal="true" aria-label={titulo}>
         <div className="voz-cab">
           <b>{titulo}</b>
-          <button type="button" className="b g sm" aria-label="Cerrar dictado" onClick={cerrar}><IcCerrar size={18} /></button>
+          <button type="button" className="b g sm" aria-label="Cerrar dictado" onClick={cerrarAnimado}><IcCerrar size={18} /></button>
         </div>
 
         {fase === 'escuchando' && (
@@ -91,6 +106,10 @@ export default function DictadoVoz({ campo, lotesConocidos, alElegir, cerrar }: 
             <button type="button" className="voz-mic on" aria-label="Terminar de dictar" onClick={() => escucha.current?.detener()}>
               <MicIcono />
             </button>
+            <div className={`voz-onda${oido ? ' oye' : ''}`} aria-hidden="true">
+              {Array.from({ length: 21 }, (_, i) => <i key={i} style={{ animationDelay: `${(i * 97) % 640}ms` }} />)}
+            </div>
+            <p className="voz-tiempo" aria-hidden="true">{Math.floor(seg / 60)}:{String(seg % 60).padStart(2, '0')}</p>
             <p className="voz-oido" aria-live="polite">{oido || 'Escuchando…'}</p>
             <p className="voz-ej">{ejemplo}</p>
           </>
