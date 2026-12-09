@@ -191,11 +191,14 @@ function IngresoPantalla() {
       <Box
         aria-hidden="true"
         className="lg-blob"
-        sx={{ display: { xs: 'none', md: 'block' }, position: 'absolute', left: 0, top: 0, bottom: 0, width: '62%', zIndex: 0 }}
+        sx={{ display: { xs: 'none', md: 'block' }, position: 'absolute', left: 0, top: 0, bottom: 0, width: '100%', zIndex: 0, pointerEvents: 'none' }}
       >
-        <svg viewBox="0 0 740 720" preserveAspectRatio="none" width="100%" height="100%" style={{ position: 'absolute', inset: 0, display: 'block' }}>
-          <path d="M0 0H470C560 70 470 190 520 300C580 430 700 480 610 600C575 650 520 690 470 720H0Z" fill="#F7FBF9" />
-          <circle cx="60" cy="640" r="34" fill="#DDEFE8" opacity=".7" /><circle cx="440" cy="90" r="22" fill="#DDEFE8" opacity=".7" /><circle cx="400" cy="600" r="14" fill="#DDEFE8" opacity=".9" />
+        <svg viewBox="0 0 1076 673" preserveAspectRatio="none" width="100%" height="100%" style={{ position: 'absolute', inset: 0, display: 'block' }}>
+          <path d="M0 0H415C455 50 510 130 568 195C620 250 676 320 676 405C676 480 640 575 578 673H0Z" fill="#F7FBF9" />
+        </svg>
+        <svg viewBox="0 0 1076 673" width="100%" height="100%" style={{ position: 'absolute', inset: 0, display: 'block' }}>
+          <circle cx="250" cy="130" r="36" fill="#DDEFE8" opacity=".75" /><circle cx="150" cy="170" r="20" fill="#DDEFE8" opacity=".8" /><circle cx="470" cy="330" r="14" fill="#DDEFE8" opacity=".9" />
+          <circle cx="560" cy="470" r="22" fill="#DDEFE8" opacity=".8" /><circle cx="520" cy="560" r="16" fill="#DDEFE8" opacity=".7" /><circle cx="400" cy="610" r="26" fill="#DDEFE8" opacity=".7" /><circle cx="40" cy="610" r="30" fill="#DDEFE8" opacity=".6" />
         </svg>
         <Stack direction="row" sx={{ position: 'absolute', top: 40, left: 48, alignItems: 'center', gap: 1.75 }}>
           <Box sx={{ width: 52, height: 52 }}><LogoF id="lf-g2" /></Box>
@@ -203,7 +206,7 @@ function IngresoPantalla() {
             Farma<Box component="span" sx={{ color: '#14A37A' }}>Control</Box>
           </Typography>
         </Stack>
-        <Box sx={{ position: 'absolute', left: '6%', top: '19%', width: '74%', height: '60%', animation: `${subir} .8s ${curvaSuave} .35s both` }}>
+        <Box sx={{ position: 'absolute', left: '3%', top: '17%', width: '44%', height: '64%', animation: `${subir} .8s ${curvaSuave} .35s both` }}>
           <IlustracionFarmacia />
         </Box>
         <Typography sx={{ position: 'absolute', left: 48, bottom: 36, fontSize: 12.5, color: '#4C6F68', lineHeight: 1.5, maxWidth: 300 }}>
