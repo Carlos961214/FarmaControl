@@ -51,3 +51,30 @@
 @keyframes brillo{to{background-position:-200% 0}}
 
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+
+/* Esqueletos de carga */
+.esq-pantalla{min-height:100vh;background:var(--bg,#F7F6F2)}
+.esq-barra{display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;border-bottom:1px solid var(--bd,#E6E3DA)}
+.esq-cuerpo{display:flex;flex-direction:column;gap:14px;padding:20px 16px;max-width:720px}
+.skel{display:block;border-radius:10px}
+.esq-logo{width:30px;height:30px;border-radius:9px}
+.esq-redondo{width:36px;height:36px;border-radius:50%}
+.esq-linea{height:14px;border-radius:7px}
+.esq-tarjeta{height:112px;border-radius:16px}
+.esq-tarjeta.corta{height:72px}
+
+/* Jalar para sincronizar */
+.ptr{position:fixed;left:0;right:0;top:56px;z-index:60;display:flex;justify-content:center;pointer-events:none;height:0}
+.ptr-bola{width:38px;height:38px;border-radius:50%;background:var(--papel,#fff);border:1px solid var(--bd,#E6E3DA);box-shadow:0 6px 18px -8px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;color:var(--tinta,#1F1E1B);margin-top:-46px;transition:transform .18s var(--ease),opacity .18s}
+.ptr-bola svg{transition:transform .1s}
+.ptr.cargando .ptr-bola svg{animation:ptrGira .8s linear infinite}
+@keyframes ptrGira{to{transform:rotate(360deg)}}
+@media (max-width:900px){html,body{overscroll-behavior-y:contain}}
+
+/* Deslizar una fila para quitarla */
+.desliza{position:relative;overflow:hidden}
+.desliza-fondo{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding-right:20px;background:#C9362D;color:#fff;font-weight:600;font-size:14px;opacity:0;transition:opacity .15s}
+.desliza.activo .desliza-fondo{opacity:1}
+.desliza-fila{position:relative;background:var(--papel,#fff);touch-action:pan-y;will-change:transform}
+.desliza-fila.suelta{transition:transform .22s var(--ease),opacity .22s}
+.desliza + .desliza{border-top:1px solid var(--bd,#E6E3DA)}

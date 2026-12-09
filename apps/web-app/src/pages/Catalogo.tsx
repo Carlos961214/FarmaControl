@@ -1,6 +1,7 @@
 import { EtiquetaDispensacion } from '../components/EtiquetaDispensacion'
 import { useState } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
+import { useAvisos } from '../components/Avisos'
 import { Dialog, DialogActions, DialogContent, DialogTitle, Snackbar } from '@mui/material'
 import FotoProducto from '../components/FotoProducto'
 import { infoFoto } from '../components/fotoInfo'
@@ -18,6 +19,7 @@ export default function Catalogo() {
   const db = api.useDb()
   const nav = useNavigate()
   const movil = useMovil()
+  const avisar = useAvisos()
   const [filtro, setFiltro] = useState<Filtro>('activos')
   const [apagar, setApagar] = useState<Producto | null>(null)
   const [motivo, setMotivo] = useState<MotivoApagado>('retiro_laboratorio')
@@ -41,7 +43,11 @@ export default function Catalogo() {
     if (p.aLaVenta) {
       setMotivo('retiro_laboratorio')
       setApagar(p)
-    } else void intentar(() => api.editarProducto(p.id, { aLaVenta: true }), `${p.nombreComercial} encendido para la venta.`)
+    } else {
+      void api.editarProducto(p.id, { aLaVenta: true })
+        .then(() => avisar(`${p.nombreComercial} encendido para la venta.`, { deshacer: () => api.editarProducto(p.id, { aLaVenta: false }) }))
+        .catch((e: unknown) => setMsg((e as ApiError).message))
+    }
   }
 
   const pestanas: [Filtro, string, number | null][] = [
@@ -50,10 +56,12 @@ export default function Catalogo() {
     ['todos', 'Todos', db.productos.length],
   ]
 
-  const cambiarInvima = (p: Producto) => void intentar(
-    () => api.editarProducto(p.id, { invimaVigente: !p.invimaVigente }),
-    `Registro INVIMA de ${p.nombreComercial} marcado como ${p.invimaVigente ? 'no vigente' : 'vigente'}.`,
-  )
+  const cambiarInvima = (p: Producto) => {
+    const antes = p.invimaVigente
+    void api.editarProducto(p.id, { invimaVigente: !antes })
+      .then(() => avisar(`Registro INVIMA de ${p.nombreComercial} marcado como ${antes ? 'no vigente' : 'vigente'}.`, { deshacer: () => api.editarProducto(p.id, { invimaVigente: antes }) }))
+      .catch((e: unknown) => setMsg((e as ApiError).message))
+  }
 
   const listaMovil = (
     <>

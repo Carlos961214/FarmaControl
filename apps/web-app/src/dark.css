@@ -207,3 +207,5 @@ html[data-tema="oscuro"] .bnav .bn{color:var(--fa)!important}
 html[data-tema="oscuro"] .bnav .bn.on{color:var(--tx)!important}
 html[data-tema="oscuro"] .ent-chip,html[data-tema="oscuro"] .ent-lista button,html[data-tema="oscuro"] .ent-tarjeta,html[data-tema="oscuro"] .ent-cant button{background:var(--sf)!important;color:var(--tx)!important;border-color:var(--bd)!important}
 html[data-tema="oscuro"] .ent-cant input{color:var(--tx)!important}
+html[data-tema="oscuro"] .ptr-bola{background:var(--sf);color:var(--tx);border-color:var(--bd)}
+html[data-tema="oscuro"] .desliza-fila{background:var(--sf)}
