@@ -2,6 +2,8 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import Raiz from './Raiz'
 import { instalarTema } from './utils/tema'
+import './fonts.css'
+import { iniciarDiagnostico } from './utils/diagnostico'
 import './design.css'
 import './movil.css'
 import './movil-pro.css'
@@ -21,3 +23,5 @@ createRoot(document.getElementById('root')!).render(
     <Raiz />
   </StrictMode>,
 )
+
+iniciarDiagnostico()

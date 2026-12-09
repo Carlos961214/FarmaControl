@@ -24,6 +24,9 @@ export default function FotoProducto({ src, nombre, size = 40, info }: { src: st
   const temporizador = useRef(0)
   const [flotante, setFlotante] = useState<{ x: number; y: number } | null>(null)
   const [hoja, setHoja] = useState(false)
+  // El panel se monta la primera vez que se abre: antes cada miniatura de la lista tenía el suyo, con oyentes táctiles en todo el documento
+  const [hojaMontada, setHojaMontada] = useState(false)
+  if (hoja && !hojaMontada) setHojaMontada(true)
   const [completa, setCompleta] = useState(false)
   const conMouse = typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches
 
@@ -90,7 +93,7 @@ export default function FotoProducto({ src, nombre, size = 40, info }: { src: st
         document.body,
       )}
 
-      <SwipeableDrawer
+      {hojaMontada && <SwipeableDrawer
         anchor="bottom"
         open={hoja}
         onOpen={() => setHoja(true)}
@@ -157,7 +160,7 @@ export default function FotoProducto({ src, nombre, size = 40, info }: { src: st
             </Button>
           </Box>
         </Box>
-      </SwipeableDrawer>
+      </SwipeableDrawer>}
 
       {completa && createPortal(
         <div className="foto-completa" role="dialog" aria-modal="true" aria-label={`Imagen de ${nombre}`} onClick={() => setCompleta(false)}>
