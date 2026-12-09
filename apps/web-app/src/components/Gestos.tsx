@@ -47,8 +47,8 @@ export function JalarSincronizar() {
     }
     document.addEventListener('touchstart', alEmpezar, { passive: true })
     document.addEventListener('touchmove', alMover, { passive: true })
-    document.addEventListener('touchend', alSoltar)
-    document.addEventListener('touchcancel', alSoltar)
+    document.addEventListener('touchend', alSoltar, { passive: true })
+    document.addEventListener('touchcancel', alSoltar, { passive: true })
     return () => {
       document.removeEventListener('touchstart', alEmpezar)
       document.removeEventListener('touchmove', alMover)
