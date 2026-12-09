@@ -7,6 +7,7 @@ import './design.css'
 import './movil.css'
 import './movil-pro.css'
 import './modern.css'
+import './claude.css'
 import { instalarHaptica } from './utils/haptica'
 import { instalarSeleccion } from './utils/seleccion'
 

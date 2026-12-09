@@ -7,9 +7,9 @@ export const theme = createTheme({
   palette: {
     primary: { main: '#14674A', dark: '#0F5238', contrastText: '#fff' },
     error: { main: '#B3261E' },
-    background: { default: '#F2F6F5', paper: '#FFFFFF' },
-    text: { primary: '#191C1B', secondary: '#6B706D' },
-    divider: '#DCE6E3',
+    background: { default: '#F7F6F2', paper: '#FFFFFF' },
+    text: { primary: '#1F1E1B', secondary: '#6F6C64' },
+    divider: '#E6E3DA',
   },
   shape: { borderRadius: 12 },
   typography: {
@@ -18,6 +18,7 @@ export const theme = createTheme({
     button: { textTransform: 'none', fontWeight: 500 },
   },
   components: {
+    MuiButton: { defaultProps: { disableElevation: true }, styleOverrides: { root: { borderRadius: 10 } } },
     MuiPaper: { styleOverrides: { rounded: { borderRadius: 16 } } },
     MuiDialog: { styleOverrides: { paper: { borderRadius: 22 } } },
     MuiDialogTitle: { styleOverrides: { root: { fontWeight: 600 } } },
