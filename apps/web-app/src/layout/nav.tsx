@@ -5,6 +5,7 @@ import {
 import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined'
 import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined'
 import VerifiedUserOutlined from '@mui/icons-material/VerifiedUserOutlined'
+import BarChartOutlined from '@mui/icons-material/BarChartOutlined'
 import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined'
 import type { Rol } from '../api/types'
 
@@ -46,6 +47,7 @@ export const itemsNav: ItemNav[] = [
   { ruta: '/historial', etiqueta: 'Historial', icono: <IcHistorial />, roles: todos, grupo: 'inventario' },
   { ruta: '/cuarentena', etiqueta: 'Cuarentena', icono: <IcCuarentena />, roles: ['regente', 'administrador'], grupo: 'inventario', contador: 'cuarentena' },
   { ruta: '/ajustes', etiqueta: 'Ajustes y conteo', icono: <IcAjustes />, roles: ['regente', 'administrador'], grupo: 'inventario', contador: 'faltantes' },
+  { ruta: '/reportes', etiqueta: 'Reportes', icono: <BarChartOutlined />, roles: ['regente', 'administrador'], grupo: 'inventario', enMas: true },
   { ruta: '/control-especial', etiqueta: 'Control especial', icono: <IcLibro />, roles: ['regente', 'administrador'], grupo: 'normativa', enMas: true },
   { ruta: '/ambiente', etiqueta: 'Temperatura y humedad', icono: <IcTermometro />, roles: todos, grupo: 'normativa', enMas: true },
   { ruta: '/catalogo', etiqueta: 'Catálogo', icono: <IcCatalogo />, roles: ['regente', 'administrador'], grupo: 'administracion' },
