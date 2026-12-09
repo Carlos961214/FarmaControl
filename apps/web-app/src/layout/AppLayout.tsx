@@ -270,7 +270,7 @@ function Usuario({ movil, abrirGuia }: { movil: boolean; abrirGuia: () => void }
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px 12px', borderBottom: '1px solid var(--bd2)', marginBottom: 4 }}>
             <Avatar nombre={usuario.nombre} size={38} />
             <div style={{ minWidth: 0 }}>
-              <b style={{ display: 'block', fontWeight: 600, fontSize: 14, color: '#14323A' }}>{usuario.nombre}</b>
+              <b style={{ display: 'block', fontWeight: 600, fontSize: 14, color: 'var(--tx, #14323A)' }}>{usuario.nombre}</b>
               <span style={{ fontSize: 12.5, color: 'var(--mu)' }}>{nombreRol[usuario.rol]}</span>
             </div>
           </div>
@@ -347,8 +347,8 @@ function BarraInferior() {
         )}
       </nav>
       <Drawer anchor="bottom" open={mas} onClose={() => setMas(false)} slotProps={{ paper: { sx: { borderRadius: '20px 20px 0 0', pb: 'calc(10px + env(safe-area-inset-bottom))' } } }}>
-        <div style={{ width: 36, height: 4, borderRadius: 4, background: '#CFD9D6', margin: '10px auto 4px' }} aria-hidden="true" />
-        <div style={{ padding: '8px 20px 8px', fontWeight: 600, fontSize: 16, color: '#14323A' }}>Más secciones</div>
+        <div style={{ width: 36, height: 4, borderRadius: 4, background: 'var(--bd, #CFD9D6)', margin: '10px auto 4px' }} aria-hidden="true" />
+        <div style={{ padding: '8px 20px 8px', fontWeight: 600, fontSize: 16, color: 'var(--tx, #14323A)' }}>Más secciones</div>
         {resto.map((it, i) => {
           const on = loc.pathname.startsWith(it.ruta)
           return (

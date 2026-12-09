@@ -150,7 +150,7 @@ export default function Inicio() {
         <Box component="section" aria-label="Otras secciones" sx={{ animation: `${entrar} .28s ${CURVA} .04s both` }}>
           <Typography component="h2" sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 1, fontSize: 17, fontWeight: 700, color: INK }}>
             Otras secciones
-            <Box component="i" sx={{ flex: 1, height: '1px', bgcolor: 'rgba(8,43,34,.18)' }} />
+            <Box component="i" sx={{ flex: 1, height: '1px', bgcolor: 'divider' }} />
           </Typography>
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, minmax(0, 1fr))' }, gap: 1.25 }}>
             {otras.map((it, n) => (
@@ -201,13 +201,13 @@ export default function Inicio() {
             </div>
           ))}
           {porVencer.length > 0 && (
-            <ButtonBase onClick={() => setHoja('vencer')} sx={{ display: 'flex', width: '100%', alignItems: 'center', gap: 1.25, textAlign: 'left', p: 1.5, borderRadius: '14px', border: '1px solid #F0D58A', bgcolor: 'var(--wab)' }}>
-              <EventBusyRounded sx={{ fontSize: 26, color: '#B26A00' }} />
+            <ButtonBase onClick={() => setHoja('vencer')} sx={{ display: 'flex', width: '100%', alignItems: 'center', gap: 1.25, textAlign: 'left', p: 1.5, borderRadius: '14px', border: '1px solid var(--wal, #F0D58A)', bgcolor: 'var(--wab)' }}>
+              <EventBusyRounded sx={{ fontSize: 26, color: 'var(--wa)' }} />
               <Box sx={{ flex: 1 }}>
                 <Typography sx={{ fontSize: 15.5, fontWeight: 600 }}>{porVencer.length} {porVencer.length === 1 ? 'lote por vencer' : 'lotes por vencer'}</Typography>
                 <Typography sx={{ fontSize: 13.5, color: 'text.secondary' }}>Vencen en {aviso} días o menos</Typography>
               </Box>
-              <ChevronRightRounded sx={{ color: '#8A7A4A' }} />
+              <ChevronRightRounded sx={{ color: 'var(--wa)' }} />
             </ButtonBase>
           )}
           {!hayAlgo && <Vacio>No tienes tareas pendientes.</Vacio>}

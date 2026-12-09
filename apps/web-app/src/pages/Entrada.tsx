@@ -228,7 +228,7 @@ export default function Entrada() {
                         key={p.id}
                         type="button"
                         onClick={() => seleccionarProducto(p)}
-                        style={{ display: 'flex', gap: 10, alignItems: 'center', width: '100%', padding: '10px 14px', border: 0, borderBottom: '1px solid var(--bd2)', background: '#fff', textAlign: 'left', cursor: 'pointer' }}
+                        style={{ display: 'flex', gap: 10, alignItems: 'center', width: '100%', padding: '10px 14px', border: 0, borderBottom: '1px solid var(--bd2)', background: 'var(--sf)', color: 'var(--tx)', textAlign: 'left', cursor: 'pointer' }}
                       >
                         <Tile texto={p.nombreComercial} />
                         <div>
@@ -254,7 +254,7 @@ export default function Entrada() {
                 )}
               </div>
             ) : (
-              <div ref={paso1Ref} style={{ border: '1px solid var(--bd2)', borderRadius: 8, padding: 14, display: 'flex', flexDirection: 'column', gap: 14, background: '#FCFCFA' }} role="status">
+              <div ref={paso1Ref} style={{ border: '1px solid var(--bd2)', borderRadius: 8, padding: 14, display: 'flex', flexDirection: 'column', gap: 14, background: 'var(--mub)', color: 'var(--tx)' }} role="status">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <Tile texto={producto.nombreComercial} />
                   <div style={{ flex: 1 }}>

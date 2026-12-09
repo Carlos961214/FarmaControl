@@ -74,10 +74,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   if (cargando) {
     return (
-      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: '#14323A', fontFamily: 'system-ui, sans-serif' }}>
+      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: 'var(--tx, #14323A)', fontFamily: 'system-ui, sans-serif' }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
           <b style={{ fontSize: 18 }}>FarmaControl</b>
-          <span style={{ color: '#6B7B7D', fontSize: 14 }}>Cargando inventario…</span>
+          <span style={{ color: 'var(--mu, #6B7B7D)', fontSize: 14 }}>Cargando inventario…</span>
         </div>
       </div>
     )
