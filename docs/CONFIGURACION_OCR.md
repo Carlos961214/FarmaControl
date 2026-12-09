@@ -118,3 +118,10 @@ En *Registrar entrada* cada campo tiene un botón de cámara y uno de micrófono
 
 En los dos casos el valor queda editable y el formulario indica si vino de la
 cámara o del dictado, para revisarlo contra la caja.
+
+## Respaldo de lectura en el teléfono
+
+Si Gemini no responde (sin internet, límite gratuito o lentitud), la app lee el lote y el vencimiento en el propio
+teléfono con Tesseract (`apps/web-app/public/ocr`, unos 4 a 8 MB que se descargan una vez y quedan guardados).
+Es gratis y no tiene cuota, pero lee peor que Gemini la tinta de puntos o en relieve: por eso sus resultados
+siempre se muestran como opciones para confirmar y nunca se aplican solos.
