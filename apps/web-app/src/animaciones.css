@@ -2,8 +2,10 @@
 :root{--ease:cubic-bezier(.2,.8,.2,1)}
 
 /* Cambio de pantalla */
-.pagina-anim{animation:pgIn .12s ease-out backwards}
-@keyframes pgIn{from{opacity:.4}to{opacity:1}}
+/* Sin animación: el cambio es inmediato, como en las apps nativas */
+.pagina-anim{contain:layout style}
+/* Lo que está fuera de pantalla no se calcula ni se pinta hasta que se acerca */
+.m-prods>.m-prod{content-visibility:auto;contain-intrinsic-size:auto 250px}
 
 /* Respuesta al toque: los botones se hunden un poco */
 .b,button.m-prod,.voz-opcion,.cam-opcion,.bnav a,.bnav button,[role="tab"],.amb-z,.amb-fchip{transition:transform .14s var(--ease),background .15s,border-color .15s,box-shadow .15s;-webkit-tap-highlight-color:transparent}

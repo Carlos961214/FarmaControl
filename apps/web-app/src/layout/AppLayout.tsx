@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Activity, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { BarraEntrada, BarraInicio, BarraInventario, BarraMas, BarraVender } from '../components/iconosBarra'
 import LimiteErrores from '../components/LimiteErrores'
 import { JalarSincronizar } from '../components/Gestos'
 import { recordarUso } from '../utils/busqueda'
-import { Link as RouterLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link as RouterLink, Outlet, useLocation, useNavigate, useOutlet } from 'react-router-dom'
 import { Dialog, Drawer, InputBase, List, ListItemButton, ListItemText, Menu, MenuItem, useMediaQuery, useTheme } from '@mui/material'
 import { etiquetaGrupo, grupos, iconoGrupo, itemsBarra, itemsNav, type GrupoId } from './nav'
 import { nombreRol, useAuth, useUsuario } from '../auth/AuthContext'
@@ -86,7 +86,7 @@ export default function AppLayout() {
         </header>
         <main>
           <EstadoConexion />
-          <div key={loc.pathname} className="pagina-anim"><LimiteErrores clave={loc.pathname}><Outlet /></LimiteErrores></div>
+          <Paginas />
         </main>
       </div>
       {movil && <JalarSincronizar />}
@@ -94,6 +94,49 @@ export default function AppLayout() {
       <Buscador abierto={buscar} cerrar={() => setBuscar(false)} movil={movil} />
       <GuiaInicial abierta={guia} uid={usuario.id} cerrar={() => setGuia(false)} />
     </div>
+  )
+}
+
+/** Pantallas que se quedan abiertas (ocultas) al salir de ellas: volver es instantáneo y conservan lo que estabas haciendo. */
+const SE_CONSERVAN = new Set(['/inicio', '/inventario', '/historial', '/cuarentena', '/ajustes', '/catalogo', '/ambiente', '/reportes', '/control-especial', '/usuarios', '/stickers', '/entrada'])
+const MAX_ABIERTAS = 6
+
+function Paginas() {
+  const loc = useLocation()
+  const salida = useOutlet()
+  const ruta = loc.pathname.replace(/\/+$/, '') || '/'
+  const conservar = SE_CONSERVAN.has(ruta)
+  // Más reciente al final; si hay demasiadas, se descarta la más antigua
+  const [abiertas] = useState(() => new Map<string, ReactNode>())
+  const posiciones = useRef(new Map<string, number>())
+  const actual = useRef(ruta)
+
+  if (conservar) {
+    abiertas.delete(ruta)
+    abiertas.set(ruta, salida)
+    while (abiertas.size > MAX_ABIERTAS) abiertas.delete(abiertas.keys().next().value as string)
+  }
+
+  // Cada pantalla recuerda hasta dónde habías bajado
+  useEffect(() => {
+    const guardar = () => posiciones.current.set(actual.current, window.scrollY)
+    window.addEventListener('scroll', guardar, { passive: true })
+    return () => window.removeEventListener('scroll', guardar)
+  }, [])
+  useLayoutEffect(() => {
+    actual.current = ruta
+    window.scrollTo(0, conservar ? (posiciones.current.get(ruta) ?? 0) : 0)
+  }, [ruta, conservar])
+
+  return (
+    <>
+      {[...abiertas.entries()].map(([k, el]) => (
+        <Activity key={k} mode={conservar && k === ruta ? 'visible' : 'hidden'}>
+          <div className="pagina-anim"><LimiteErrores clave={k}>{el}</LimiteErrores></div>
+        </Activity>
+      ))}
+      {!conservar && <div key={ruta} className="pagina-anim"><LimiteErrores clave={ruta}><Outlet /></LimiteErrores></div>}
+    </>
   )
 }
 
@@ -359,7 +402,7 @@ function BarraInferior() {
           </button>
         )}
       </nav>
-      <Drawer anchor="bottom" open={mas} onClose={() => setMas(false)} slotProps={{ paper: { sx: { borderRadius: '20px 20px 0 0', pb: 'calc(10px + env(safe-area-inset-bottom))' } } }}>
+      <Drawer anchor="bottom" keepMounted transitionDuration={{ enter: 180, exit: 140 }} open={mas} onClose={() => setMas(false)} slotProps={{ paper: { sx: { borderRadius: '20px 20px 0 0', pb: 'calc(10px + env(safe-area-inset-bottom))' } } }}>
         <div style={{ width: 36, height: 4, borderRadius: 4, background: 'var(--bd, #CFD9D6)', margin: '10px auto 4px' }} aria-hidden="true" />
         <div style={{ padding: '8px 20px 8px', fontWeight: 600, fontSize: 16, color: 'var(--tx, #14323A)' }}>Más secciones</div>
         {gruposResto.map(([g, items]) => {
@@ -430,7 +473,7 @@ function Buscador({ abierto, cerrar, movil }: { abierto: boolean; cerrar: () => 
               placeholder="Producto, principio, código o lote"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && res[0] && ir(res[0].nombreComercial)}
+              onKeyDown={(e) => { if (e.key === 'Enter' && res[0]) { e.preventDefault(); ir(res[0].nombreComercial) } }}
             />
             {q && <button type="button" aria-label="Limpiar" onClick={() => setQ('')}><IcCerrar size={16} /></button>}
           </label>
@@ -482,7 +525,7 @@ function Buscador({ abierto, cerrar, movil }: { abierto: boolean; cerrar: () => 
           placeholder="Buscar producto, principio activo, código de barras o lote"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && res[0] && ir(res[0].nombreComercial)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && res[0]) { e.preventDefault(); ir(res[0].nombreComercial) } }}
           sx={{ py: 1.5, fontSize: 15 }}
         />
       </div>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
-const TANDA = 40
+const TANDA = 20
 
 /**
  * Dibuja las listas largas por tandas: las primeras filas aparecen al instante y el resto se agrega
