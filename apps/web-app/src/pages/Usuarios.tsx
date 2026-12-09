@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent } from 'react'
 import { Snackbar } from '@mui/material'
+import { useAvisos } from '../components/Avisos'
 import { useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { ApiError, type Rol } from '../api/types'
@@ -17,6 +18,7 @@ export default function Usuarios() {
   const [nuevo, setNuevo] = useState({ nombre: '', usuario: '', rol: 'auxiliar' as Rol, passwordTemporal: '' })
   const [error, setError] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
+  const avisar = useAvisos()
   const [cfg, setCfg] = useState(() => ({ ...db.configuracion }))
   const [errorCfg, setErrorCfg] = useState<string | null>(null)
 
@@ -65,8 +67,9 @@ export default function Usuarios() {
   )
 
   const alternar = (u: (typeof db.usuarios)[number]) => {
-    void api.cambiarActivo(u.id, !u.activo)
-      .then(() => setMsg(`${u.nombre} ${u.activo ? 'desactivado' : 'activado'}.`))
+    const antes = u.activo
+    void api.cambiarActivo(u.id, !antes)
+      .then(() => avisar(`${u.nombre} ${antes ? 'desactivado' : 'activado'}.`, { deshacer: () => api.cambiarActivo(u.id, antes) }))
       .catch((e: unknown) => setMsg((e as ApiError).message))
   }
 

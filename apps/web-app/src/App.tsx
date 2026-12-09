@@ -1,3 +1,4 @@
+import { PantallaCarga } from './components/Esqueleto'
 import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth/AuthContext'
@@ -71,11 +72,7 @@ export default function App() {
       <BrowserRouter>
         <Precarga />
         <Suspense
-          fallback={
-            <div role="status" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: 'var(--mu, #6B7B7D)', fontFamily: 'system-ui, sans-serif' }}>
-              Cargando pantalla…
-            </div>
-          }
+          fallback={<PantallaCarga etiqueta="Cargando pantalla" />}
         >
           <Routes>
             <Route path="/ingreso" element={<Ingreso />} />
