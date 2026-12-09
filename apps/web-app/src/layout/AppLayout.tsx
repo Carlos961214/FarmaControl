@@ -87,7 +87,7 @@ export default function AppLayout() {
         </header>
         <main>
           <EstadoConexion />
-          <Outlet />
+          <div key={loc.pathname} className="pagina-anim"><Outlet /></div>
         </main>
       </div>
       {movil && <BarraInferior />}
