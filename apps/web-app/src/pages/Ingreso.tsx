@@ -106,6 +106,7 @@ function IngresoPantalla() {
 
   return (
     <Box
+      className="lg-claro"
       sx={{
         minHeight: { md: '100dvh' },
         height: { xs: '100dvh', md: 'auto' },
