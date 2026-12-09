@@ -118,6 +118,13 @@ const MAX_VENTAS = 1000
 
 function aplicar(s: Snapshot) {
   if (s.completo === false) {
+    // Sin novedades: no se redibuja nada (antes cada consulta de rutina repintaba toda la pantalla)
+    const hay = [s.usuarios, s.productos, s.lotes, s.movimientos, s.ventas, s.devoluciones, s.faltantes, s.incidentes].some((a) => a?.length)
+    const igual = (a: unknown, b: unknown) => a === undefined || JSON.stringify(a) === JSON.stringify(b)
+    if (!hay && igual(s.formas, db.formas) && igual(s.presentaciones, db.presentaciones) && igual(s.notificaciones, db.notificaciones) && igual(s.configuracion, db.configuracion)) {
+      cursor = s.cursor ?? cursor
+      return
+    }
     const movimientos = unir(db.movimientos, s.movimientos)
       .sort((a, b) => b.fecha.localeCompare(a.fecha))
       .slice(0, MAX_MOVIMIENTOS)

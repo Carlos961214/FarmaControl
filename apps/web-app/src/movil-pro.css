@@ -22,9 +22,7 @@
     height: calc(56px + env(safe-area-inset-top));
     padding: env(safe-area-inset-top) 6px 0 14px;
     gap: 2px;
-    background: rgba(255, 255, 255, .86);
-    -webkit-backdrop-filter: saturate(1.6) blur(14px);
-    backdrop-filter: saturate(1.6) blur(14px);
+    background: rgba(255, 255, 255, .98);
     border-bottom: 1px solid rgba(220, 230, 227, .8);
   }
   .top .crumb { margin-left: 8px; font-size: 16px }
@@ -49,8 +47,6 @@
     height: calc(68px + env(safe-area-inset-bottom));
     padding: 0 4px env(safe-area-inset-bottom);
     background: rgba(255, 255, 255, .94);
-    -webkit-backdrop-filter: saturate(1.6) blur(14px);
-    backdrop-filter: saturate(1.6) blur(14px);
     border-top: 1px solid rgba(220, 230, 227, .9);
     box-shadow: 0 -6px 20px -14px rgba(20, 50, 58, .25);
   }
@@ -264,7 +260,7 @@
   .m-sheet-top {
     flex: none; display: flex; align-items: center; gap: 2px;
     height: calc(56px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 4px 0;
-    background: rgba(255, 255, 255, .92); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    background: rgba(255, 255, 255, .92);
     border-bottom: 1px solid var(--bd);
   }
   .m-sheet-tt { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 0 4px }
@@ -537,7 +533,7 @@
   .m-actbar {
     position: fixed; left: 0; right: 0; bottom: calc(68px + env(safe-area-inset-bottom)); z-index: 36;
     display: flex; flex-direction: column; gap: 8px; padding: 10px 16px 12px;
-    background: rgba(255, 255, 255, .95); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    background: rgba(255, 255, 255, .95);
     border-top: 1px solid var(--bd); box-shadow: 0 -10px 24px -18px rgba(20, 50, 58, .35);
     animation: mSheetIn .22s cubic-bezier(.2, .8, .2, 1) both;
   }
