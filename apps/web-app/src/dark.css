@@ -59,3 +59,52 @@ html[data-tema="oscuro"] .t.mu{background:var(--mub)!important;color:var(--mu)!i
 html[data-tema="oscuro"] .sch,html[data-tema="oscuro"] .sch input,html[data-tema="oscuro"] .top .sch{background:#1F1E1C!important;color:var(--tx)}
 html[data-tema="oscuro"] .top .ib,html[data-tema="oscuro"] .top > .ib svg,html[data-tema="oscuro"] .top .nt summary svg{color:#C9C5BA!important}
 html[data-tema="oscuro"] kbd{background:#33322E;color:var(--mu);border-color:var(--bd)}
+
+/* ── Superficies que seguían claras (tarjetas, hojas y controles de las listas del celular) ── */
+html[data-tema="oscuro"] .np,
+html[data-tema="oscuro"] .nf,
+html[data-tema="oscuro"] .m-prod,
+html[data-tema="oscuro"] .m-search,
+html[data-tema="oscuro"] .m-card,
+html[data-tema="oscuro"] .m-step,html[data-tema="oscuro"] .step,
+html[data-tema="oscuro"] .m-icb,html[data-tema="oscuro"] .m-icb-bd,html[data-tema="oscuro"] .ib,
+html[data-tema="oscuro"] .ks,html[data-tema="oscuro"] .ks > div,
+html[data-tema="oscuro"] .selbtn,
+html[data-tema="oscuro"] .mono[class*="cua"],
+html[data-tema="oscuro"] .lg-form{background:var(--sf)!important;color:var(--tx)}
+html[data-tema="oscuro"] .nft,
+html[data-tema="oscuro"] .m-fefo,
+html[data-tema="oscuro"] .m-cat-precio,
+html[data-tema="oscuro"] .pf-pa,
+html[data-tema="oscuro"] .m-cat > div,
+html[data-tema="oscuro"] .num{background:#2C2B27!important;color:var(--tx)}
+html[data-tema="oscuro"] .m-actbar,html[data-tema="oscuro"] .m-actbar-2{background:rgba(28,27,25,.96)!important;border-top-color:var(--bd)}
+html[data-tema="oscuro"] .m-sheet,html[data-tema="oscuro"] .m-sheet-top,html[data-tema="oscuro"] .m-sheet-body{background:var(--bg)!important;color:var(--tx)}
+html[data-tema="oscuro"] .dn:not(em){background:var(--okb)!important;color:var(--ok)!important}
+html[data-tema="oscuro"] .soon,html[data-tema="oscuro"] .soonb{background:var(--wab)!important;color:var(--wa)!important}
+html[data-tema="oscuro"] .b.off,html[data-tema="oscuro"] .b.lg.off,html[data-tema="oscuro"] button:disabled.b{background:#2E2D29!important;border-color:var(--bd)!important;color:#7E7B72!important;box-shadow:none}
+html[data-tema="oscuro"] .t.dk,html[data-tema="oscuro"] .cnt{background:#C9362D!important;color:#fff!important}
+html[data-tema="oscuro"] .tabs button,html[data-tema="oscuro"] .tabs a{color:var(--mu)}
+html[data-tema="oscuro"] .tabs button.on,html[data-tema="oscuro"] .tabs a.on{background:#3A3834!important;color:var(--tx)!important}
+html[data-tema="oscuro"] .msg.ba{background:var(--bab);color:var(--ba);border-color:var(--bal)}
+html[data-tema="oscuro"] .msg.ok{background:var(--okb);color:var(--ok);border-color:var(--okl)}
+html[data-tema="oscuro"] .msg.wa{background:var(--wab);color:var(--wa);border-color:var(--wal)}
+html[data-tema="oscuro"] .msg.in{background:var(--inb);color:var(--in);border-color:var(--inl)}
+/* Textos que traían un color oscuro fijo */
+html[data-tema="oscuro"] .nf b,html[data-tema="oscuro"] .m-prod b,html[data-tema="oscuro"] .m-fefo b,html[data-tema="oscuro"] .m-card b,
+html[data-tema="oscuro"] .m-cat b,html[data-tema="oscuro"] .pn b,html[data-tema="oscuro"] .ks b,html[data-tema="oscuro"] .pi b{color:var(--tx)}
+html[data-tema="oscuro"] .nf span,html[data-tema="oscuro"] .nft,html[data-tema="oscuro"] .m-prod small,html[data-tema="oscuro"] .m-prod span,
+html[data-tema="oscuro"] .m-card span,html[data-tema="oscuro"] .m-card small,html[data-tema="oscuro"] .pi,html[data-tema="oscuro"] time,
+html[data-tema="oscuro"] .m-cat small,html[data-tema="oscuro"] .m-cat span{color:var(--mu)}
+html[data-tema="oscuro"] .cua-lote,html[data-tema="oscuro"] .cua-lote *,html[data-tema="oscuro"] .pn p{color:inherit}
+html[data-tema="oscuro"] input,html[data-tema="oscuro"] select,html[data-tema="oscuro"] textarea{color:var(--tx)}
+html[data-tema="oscuro"] input::placeholder,html[data-tema="oscuro"] textarea::placeholder{color:#7E7B72}
+html[data-tema="oscuro"] .m-search input{background:transparent!important}
+html[data-tema="oscuro"] .m-search,html[data-tema="oscuro"] .sch{border-color:var(--bd)}
+
+/* Botones-filtro, chips y códigos que quedaban blancos */
+html[data-tema="oscuro"] .tabs button,html[data-tema="oscuro"] .m-fil button,html[data-tema="oscuro"] [role="tab"],
+html[data-tema="oscuro"] .amb-fchip,html[data-tema="oscuro"] .amb-z,html[data-tema="oscuro"] .amb-fila{background:var(--sf)!important;border-color:var(--bd)!important;color:var(--tx)!important}
+html[data-tema="oscuro"] button.on,html[data-tema="oscuro"] [role="tab"][aria-selected="true"],html[data-tema="oscuro"] .amb-fchip.on,html[data-tema="oscuro"] .amb-z.sel{background:var(--pr)!important;border-color:var(--pr)!important;color:#fff!important}
+html[data-tema="oscuro"] .mono{background:transparent!important;color:var(--tx)}
+html[data-tema="oscuro"] .m-cat-ean,html[data-tema="oscuro"] .m-conteo{background:var(--sf)!important;color:var(--mu)}
