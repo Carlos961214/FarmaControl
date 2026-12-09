@@ -19,6 +19,10 @@ export const crearTema = (oscuro: boolean) => createTheme({
     button: { textTransform: 'none', fontWeight: 500 },
   },
   components: {
+    // Sin onda al tocar (cada toque creaba nodos y animaciones extra) y sin bloquear el scroll al abrir menús: menos trabajo por toque
+    MuiButtonBase: { defaultProps: { disableRipple: true } },
+    MuiPopover: { defaultProps: { disableScrollLock: true, transitionDuration: 110 } },
+    MuiMenu: { defaultProps: { disableScrollLock: true, transitionDuration: 110 } },
     MuiButton: { defaultProps: { disableElevation: true }, styleOverrides: { root: { borderRadius: 10 } } },
     MuiPaper: { styleOverrides: { rounded: { borderRadius: 16 } } },
     MuiDialog: { styleOverrides: { paper: { borderRadius: 22 } } },

@@ -247,7 +247,7 @@ function useLecturasPendientes(hoy: string, opera24h: boolean): string[] {
     let vigente = true
     const revisar = () => {
       // Un día de margen: el día del servidor (Colombia) y el del dispositivo pueden diferir
-      Promise.all([api.zonasAmbientales(), api.registrosAmbientales(sumarDias(hoy, -1), hoy)])
+      Promise.all([api.conTTL('zonas:activas', 60_000, () => api.zonasAmbientales()), api.conTTL(`amb:inicio:${hoy}`, 60_000, () => api.registrosAmbientales(sumarDias(hoy, -1), hoy))])
         .then(([zonas, { registros: todos }]) => {
           if (!vigente) return
           const registros = todos.filter((r) => toISODate(new Date(r.fecha)) === hoy)

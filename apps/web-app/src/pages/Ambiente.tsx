@@ -68,16 +68,14 @@ export default function Ambiente() {
 
   useEffect(() => {
     let vigente = true
-    api.zonasAmbientales(true)
-      .then((z) => { if (vigente) setZonas(z) })
+    api.conCache('zonas:todas', () => api.zonasAmbientales(true), (z) => { if (vigente) setZonas(z) })
       .catch((e: ApiError) => { if (vigente) setErrorLista(e.message) })
     return () => { vigente = false }
   }, [zonasVersion])
 
   useEffect(() => {
     let vigente = true
-    api.registrosAmbientales(sumarDias(hoyISO(), -30), hoyISO())
-      .then((r) => { if (vigente) setRecientes(r.registros) })
+    api.conCache(`amb:recientes:${hoyISO()}`, () => api.registrosAmbientales(sumarDias(hoyISO(), -30), hoyISO()), (r) => { if (vigente) setRecientes(r.registros) })
       .catch(() => {})
     return () => { vigente = false }
   }, [version])
@@ -87,8 +85,7 @@ export default function Ambiente() {
     let vigente = true
     setCargando(true)
     setErrorLista(null)
-    api.registrosAmbientales(desde, hasta)
-      .then((r) => { if (vigente) setRegistros(r.registros) })
+    api.conCache(`amb:${desde}:${hasta}`, () => api.registrosAmbientales(desde, hasta), (r) => { if (vigente) { setRegistros(r.registros); setCargando(false) } })
       .catch((e: ApiError) => { if (vigente) setErrorLista(e.message) })
       .finally(() => { if (vigente) setCargando(false) })
     return () => { vigente = false }

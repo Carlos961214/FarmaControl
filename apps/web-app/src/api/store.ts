@@ -223,6 +223,40 @@ export function recargar(completa = false): Promise<void> {
   return recargaEnCurso
 }
 
+// ───────────── Lecturas con caché ─────────────
+
+interface Lectura { tiene: boolean; dato: unknown; en: number; pendiente?: Promise<unknown> }
+const lecturas = new Map<string, Lectura>()
+
+/** Muestra al instante lo último que se leyó y avisa de nuevo solo si el servidor trae algo distinto. */
+export function conCache<T>(clave: string, pedir: () => Promise<T>, alDato: (d: T) => void): Promise<void> {
+  const previo = lecturas.get(clave)
+  if (previo?.tiene) alDato(previo.dato as T)
+  return pedir().then((d) => {
+    const antes = lecturas.get(clave)
+    lecturas.set(clave, { tiene: true, dato: d, en: Date.now() })
+    if (!antes?.tiene || JSON.stringify(antes.dato) !== JSON.stringify(d)) alDato(d)
+  })
+}
+
+/** Tras guardar una lectura o editar una zona, las copias guardadas dejan de valer. */
+function invalidarAmbiente() {
+  for (const k of [...lecturas.keys()]) if (k.startsWith('amb:') || k.startsWith('zonas:')) lecturas.delete(k)
+}
+
+/** Evita repetir una lectura reciente (y las que se piden a la vez comparten una sola llamada). */
+export function conTTL<T>(clave: string, ttlMs: number, pedir: () => Promise<T>): Promise<T> {
+  const g = lecturas.get(clave)
+  if (g?.pendiente) return g.pendiente as Promise<T>
+  if (g?.tiene && Date.now() - g.en < ttlMs) return Promise.resolve(g.dato as T)
+  const p = pedir().then(
+    (d) => { lecturas.set(clave, { tiene: true, dato: d, en: Date.now() }); return d },
+    (e: unknown) => { const a = lecturas.get(clave); if (a) delete a.pendiente; throw e },
+  )
+  lecturas.set(clave, { tiene: g?.tiene ?? false, dato: g?.dato, en: g?.en ?? 0, pendiente: p })
+  return p
+}
+
 /** Confirma en segundo plano lo que el servidor ya aceptó, sin hacer esperar a la persona (y sin pisar una consulta en curso). */
 function sincronizarDespues() {
   void (recargaEnCurso ?? Promise.resolve()).catch(() => {}).then(() => recargar()).catch(() => {})
@@ -240,6 +274,7 @@ function vigilarCambios() {
 }
 
 function dejarDeVigilar() {
+  lecturas.clear()
   window.clearInterval(vigilancia)
   vigilancia = 0
 }
@@ -929,11 +964,11 @@ export async function zonasAmbientales(todas = false) {
 }
 
 export function crearZona(d: DatosZona) {
-  return http.post<ZonaAmbiental>('/ambiente/zonas', d)
+  return http.post<ZonaAmbiental>('/ambiente/zonas', d).finally(invalidarAmbiente)
 }
 
 export function actualizarZona(id: string, d: Partial<Omit<DatosZona, 'tipo'>> & { activa?: boolean }) {
-  return http.patch<ZonaAmbiental>(`/ambiente/zonas/${id}`, d)
+  return http.patch<ZonaAmbiental>(`/ambiente/zonas/${id}`, d).finally(invalidarAmbiente)
 }
 
 export async function registrarAmbiental(d: {
@@ -945,7 +980,7 @@ export async function registrarAmbiental(d: {
   humedad?: number | null
   accionCorrectiva?: string
 }): Promise<RegistroAmbiental> {
-  const r = await http.post<RegistroAmbiental>('/ambiente', d)
+  const r = await http.post<RegistroAmbiental>('/ambiente', d).finally(invalidarAmbiente)
   // El aviso de fuera de rango llega como notificación
   if (r.fueraRango) void recargar().catch(() => {})
   return r

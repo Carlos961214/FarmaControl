@@ -310,8 +310,7 @@ function Kardex({ producto, cerrar }: { producto: Producto; cerrar: () => void }
     let vigente = true
     setCargandoKardex(true)
     setErrorKardex(null)
-    api.kardex(producto.id, desde, hasta, loteId)
-      .then((k) => { if (vigente) setDatosKardex(k) })
+    api.conCache(`kardex:${producto.id}:${desde}:${hasta}:${loteId ?? ''}`, () => api.kardex(producto.id, desde, hasta, loteId), (k) => { if (vigente) { setDatosKardex(k); setCargandoKardex(false) } })
       .catch((e: Error) => { if (vigente) setErrorKardex(e.message) })
       .finally(() => { if (vigente) setCargandoKardex(false) })
     return () => { vigente = false }
