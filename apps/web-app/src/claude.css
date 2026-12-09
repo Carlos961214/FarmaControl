@@ -1,0 +1,77 @@
+/* Capa «sobria y cálida»: superficies de papel, tipografía con serif en los títulos, botones planos,
+   iconos de trazo fino y poco ruido visual. Se carga al final: solo cambia la apariencia. */
+:root{
+  --bg:#F7F6F2;--bd:#E6E3DA;--bd2:#EEEBE3;--mub:#F0EEE7;
+  --papel:#FFFFFF;--tinta:#1F1E1B;--tenue:#6F6C64;
+  --sh1:0 1px 1px rgba(31,30,27,.04);
+  --sh2:0 8px 30px -12px rgba(31,30,27,.22);
+  --serif:'Newsreader','Iowan Old Style','Source Serif 4',ui-serif,Georgia,serif;
+}
+body{background:var(--bg);color:var(--tinta)}
+h1,.ent-hd h1,.hd h1{font-family:var(--serif);font-weight:500;letter-spacing:-.015em;color:var(--tinta);font-size:30px;line-height:1.15}
+h2{color:var(--tinta);font-weight:600;letter-spacing:-.005em}
+.hd p{color:var(--tenue)}
+@media (max-width:900px){h1,.hd h1{font-size:28px}}
+
+/* Superficies */
+.pn{border:1px solid var(--bd);box-shadow:none;border-radius:16px}
+.ph{background:transparent;border-bottom:1px solid var(--bd2)}
+.ph h2{font-size:15px;font-weight:600}
+.msg{border-radius:12px}
+
+/* Botones: planos, sin degradados ni resplandor */
+.b{height:38px;border-radius:10px;font-weight:500;letter-spacing:0;box-shadow:none;transition:background .15s,border-color .15s,transform .12s}
+.b.p,.b.p:hover{background:var(--pr);border-color:var(--pr);box-shadow:none;filter:none}
+.b.p:hover{background:var(--prh);border-color:var(--prh)}
+.b.s{background:#fff;border:1px solid #D9D5C9;color:var(--tinta);box-shadow:none}
+.b.s:hover{background:var(--mub);border-color:#CFCABB}
+.b.g{color:var(--tenue)}.b.g:hover{background:var(--mub);color:var(--tinta)}
+.b.d{background:#B3261E;border-color:#B3261E;box-shadow:none}
+.b.lg{height:46px;border-radius:12px;font-size:15px}
+.b.sm{height:32px;border-radius:9px}
+.b:active{transform:scale(.98)}
+@media (max-width:900px){.b{height:44px;border-radius:12px}.b.sm{height:34px;border-radius:10px}}
+
+/* Campos */
+.fl input,.fl select,.fl textarea{background:#fff;border:1px solid #D9D5C9;border-radius:10px}
+.fl input:focus,.fl select:focus,.fl textarea:focus{border-color:var(--pr);box-shadow:0 0 0 3px rgba(20,103,74,.14)}
+.fl label,.fl .lb{color:var(--tenue)}
+
+/* Pestañas y etiquetas */
+.tabs{background:var(--mub);border-radius:12px;padding:3px}
+.tabs a{border-radius:9px;color:var(--tenue);font-weight:500}
+.tabs a.on{background:#fff;color:var(--tinta);box-shadow:0 1px 2px rgba(31,30,27,.08)}
+th{background:transparent;color:var(--tenue);border-bottom:1px solid var(--bd)}
+tbody tr:hover td{background:#FBFAF7}
+
+/* Barra superior */
+.top{background:var(--bg)!important;border-bottom:1px solid var(--bd)}
+
+/* Menú lateral (computador): claro y cálido */
+.rail nav{background:#F0EEE7;border-right:1px solid var(--bd)}
+.rail .lg b{color:var(--tinta)}.rail .lg small{color:var(--tenue)}
+.rail a,.rail .it{color:#4A4841;border-radius:10px}
+.rail a:hover{background:rgba(31,30,27,.06);color:var(--tinta)}
+.rail a.on{background:#fff;color:var(--tinta);box-shadow:0 0 0 1px var(--bd)}
+.rail a.on svg{color:var(--pr)}
+.rail .ct{background:rgba(31,30,27,.08);color:var(--tinta)}.rail a.on .ct{background:var(--prs);color:var(--prh)}
+.rail hr{border-color:var(--bd)}
+.rail .pip{box-shadow:0 0 0 2px #F0EEE7}
+.rail .it{color:var(--tenue)}
+
+/* Barra inferior (celular): plana, iconos de trazo fino */
+@media (max-width:900px){
+  .bnav{border-radius:0;background:var(--bg)!important;border-top:1px solid var(--bd);box-shadow:none}
+  .bnav .bn{color:#8A877D}
+  .bnav .bn.on{color:var(--tinta)}
+  .bnav .bn-ic svg{width:25px;height:25px}
+  .bnav .bn.on .bn-ic{background:#EAE7DD;color:var(--tinta)}
+  .bnav .bn span{font-weight:500}
+  .bnav .bn-c .bn-ic,.bnav .bn-c.on .bn-ic{background:var(--pr);color:#fff;border:4px solid var(--bg);box-shadow:0 6px 16px -6px rgba(15,82,56,.55)}
+  .bnav .bn-c span{color:var(--tinta);font-weight:600}
+  .pn{border-radius:16px}
+}
+.av{box-shadow:none}
+
+/* Aviso de copiado y hojas inferiores */
+.aviso-copiado{background:var(--tinta)}
