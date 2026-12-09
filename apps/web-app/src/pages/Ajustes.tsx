@@ -129,7 +129,7 @@ export default function Ajustes() {
                   const dif = n - l.cantidad
                   const faltante = db.faltantes.find((f) => f.loteId === l.id && f.estado === 'abierto')
                   return (
-                    <tr key={l.id} style={faltante ? { background: '#FFFCFB' } : undefined}>
+                    <tr key={l.id} style={faltante ? { background: 'var(--bab, #FFFCFB)' } : undefined}>
                       <td>
                         <b style={{ fontWeight: faltante ? 500 : 400 }}>{p.nombreComercial}</b>
                         {faltante && (
