@@ -10,6 +10,7 @@ import {
   type Stock, type TipoMovimiento, type ZonaAmbiental, type LibroControl, type RegistroAmbiental, type UnidadContenido, type Usuario, type Venta, type DatosProductoAnalizado,
 } from './types'
 import { diasRestantes, hoyISO, signo, sumarDias } from '../utils/formato'
+import { puntaje as puntajeBusqueda, usoDe } from '../utils/busqueda'
 import { borrarLocal, guardarLocal, leerLocal } from './offline'
 
 export interface Db {
@@ -311,15 +312,21 @@ export function mismoEan(a: string, b: string): boolean {
 }
 
 export function buscarProductos(q: string): Producto[] {
-  const t = q.trim().toLowerCase()
+  const t = q.trim()
   if (!t) return db.productos
-  return db.productos.filter(
-    (p) =>
-      p.nombreComercial.toLowerCase().includes(t) ||
-      p.ean.includes(t) ||
-      p.principios.some((x) => x.nombre.toLowerCase().includes(t)) ||
-      db.lotes.some((l) => l.productoId === p.id && l.codigo.toLowerCase().includes(t)),
-  )
+  return db.productos
+    .map((p) => {
+      const item = {
+        id: p.id,
+        textos: [p.nombreComercial, p.laboratorio, ...p.principios.map((x) => x.nombre)],
+        codigos: [p.ean, ...db.lotes.filter((l) => l.productoId === p.id).map((l) => l.codigo)],
+      }
+      const base = puntajeBusqueda(t, item)
+      return { p, valor: base ? base + Math.min(usoDe(p.id), 10) : 0 }
+    })
+    .filter((x) => x.valor > 0)
+    .sort((a, b) => b.valor - a.valor || a.p.nombreComercial.localeCompare(b.p.nombreComercial))
+    .map((x) => x.p)
 }
 
 export function notificacionesDe(rol: Rol) {

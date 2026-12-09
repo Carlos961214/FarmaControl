@@ -19,6 +19,8 @@ import { IcBandera, IcBasura, IcBuscar, IcCamara, IcCerrar, IcChequeo, IcDocumen
 import { cop, fecha, fechaHora, hoyISO } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
 import { precalentarLector } from '../utils/lectorRapido'
+import { recordarUso } from '../utils/busqueda'
+import { Deslizable } from '../components/Gestos'
 
 const EscanerCamara = lazy(() => import('../components/EscanerCamara'))
 
@@ -123,6 +125,7 @@ export default function Vender() {
       return { ok: false, titulo: p.nombreComercial, detalle: motivo }
     }
     const nueva = enCarrito + n
+    recordarUso(p.id)
     setCarrito((c) => ({ ...c, [p.id]: nueva }))
     setOrden((o) => [p.id, ...o.filter((x) => x !== p.id)])
     const reparto = api.repartoFefo(p.id, nueva)
@@ -161,8 +164,9 @@ export default function Vender() {
       return nuevo
     })
     if (n <= 0) setOrden((o) => o.filter((x) => x !== pid))
-    // Tras editar a mano, «Deshacer» ya no corresponde a la última acción
-    setAviso((a) => (a?.tipo === 'ok' ? null : a))
+    // Quitar un producto entero se puede deshacer; al editar la cantidad a mano ya no corresponde
+    if (n <= 0 && actual > 0) setAviso({ tipo: 'ok', titulo: `Quitaste ${api.producto(pid).nombreComercial}`, texto: `${actual} ${actual === 1 ? 'caja' : 'cajas'} fuera de la venta`, deshacer: { pid, cantidad: actual } })
+    else setAviso((a) => (a?.tipo === 'ok' ? null : a))
   }
 
   const deshacer = (pid: string, cantidad: number) => {
@@ -714,7 +718,8 @@ function LineaVenta({ producto: p, cantidad, destacada, cambiar, reportarFaltant
   const disponibles = api.disponiblesVenta(p.id)
   const primero = reparto[0]?.lote
   return (
-    <Box component="li" sx={{ px: { xs: 1.75, sm: 2.25 }, py: 1.5, borderTop: 1, borderColor: 'divider', '&:first-of-type': { borderTop: 0 }, bgcolor: destacada ? 'action.hover' : 'transparent', transition: 'background-color .6s' }}>
+    <Deslizable alQuitar={() => cambiar(0)}>
+    <Box sx={{ px: { xs: 1.75, sm: 2.25 }, py: 1.5, bgcolor: destacada ? 'action.hover' : 'background.paper', transition: 'background-color .6s' }}>
       <Stack direction="row" sx={{ gap: 1.5, alignItems: 'flex-start' }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography variant="subtitle2" sx={{ fontWeight: 700, lineHeight: 1.3 }}>{p.nombreComercial} <EtiquetaDispensacion p={p} /></Typography>
@@ -763,6 +768,7 @@ function LineaVenta({ producto: p, cantidad, destacada, cambiar, reportarFaltant
         </Button>
       )}
     </Box>
+    </Deslizable>
   )
 }
 

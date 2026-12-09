@@ -11,6 +11,7 @@ import { IcAlerta, IcCamara, IcChequeo, IcEscanear } from '../components/iconos'
 import { diasRestantes, fecha } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
 import { vozDisponible } from '../utils/voz'
+import { recordarUso } from '../utils/busqueda'
 
 const EscanerCamara = lazy(() => import('../components/EscanerCamara'))
 const EscanerTexto = lazy(() => import('../components/EscanerTexto'))
@@ -43,9 +44,7 @@ export default function Entrada() {
 
   const activos = db.productos.filter((p) => p.activo)
   const texto = buscar.trim().toLowerCase()
-  const sugerencias = texto && !producto
-    ? activos.filter((p) => p.nombreComercial.toLowerCase().includes(texto) || p.ean.includes(texto) || p.principios.some((x) => x.nombre.toLowerCase().includes(texto))).slice(0, 6)
-    : []
+  const sugerencias = texto && !producto ? api.buscarProductos(buscar).filter((p) => p.activo).slice(0, 6) : []
   const noEncontrado = texto.length >= 3 && !producto && sugerencias.length === 0
 
   const lotesConocidos = producto
@@ -75,6 +74,7 @@ export default function Entrada() {
             : ''
 
   const seleccionarProducto = (p: Producto) => {
+    recordarUso(p.id)
     if (producto?.id !== p.id) {
       setOrigen({})
       setLote('')

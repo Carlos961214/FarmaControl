@@ -1,3 +1,4 @@
+import { PantallaCarga } from '../components/Esqueleto'
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Usuario } from '../api/types'
 import * as api from '../api/store'
@@ -72,16 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     guardarSesion(null)
   }
 
-  if (cargando) {
-    return (
-      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: 'var(--tx, #14323A)', fontFamily: 'system-ui, sans-serif' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-          <b style={{ fontSize: 18 }}>FarmaControl</b>
-          <span style={{ color: 'var(--mu, #6B7B7D)', fontSize: 14 }}>Cargando inventario…</span>
-        </div>
-      </div>
-    )
-  }
+  if (cargando) return <PantallaCarga etiqueta="Cargando inventario" />
 
   return <AuthContext.Provider value={{ usuario, ingresar, salir }}>{children}</AuthContext.Provider>
 }
