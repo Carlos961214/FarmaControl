@@ -333,4 +333,75 @@ describe('GeminiOcrService', () => {
     });
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  describe('lectura de lote resiliente', () => {
+    const lecturaLote = respuestaEstructurada({
+      transcripcion: 'LOTE: A123',
+      lotes: [{ valor: 'A123', confianza: 'alta' }],
+      vencimientos: [],
+    });
+
+    it('pasa al siguiente modelo si el primero se agota, y deja los que razonan al final', async () => {
+      const agotado = Object.assign(new Error('t'), { name: 'TimeoutError' });
+      const fetchMock = jest
+        .spyOn(globalThis, 'fetch')
+        .mockRejectedValueOnce(agotado)
+        .mockResolvedValueOnce(lecturaLote);
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+      const service = new GeminiOcrService(
+        new ConfigService({
+          GEMINI_API_KEY: 'k',
+          GEMINI_MODEL_LOTE: 'gemini-flash-latest',
+        }),
+      );
+
+      const r = await service.leerLoteVencimiento(fotoJpeg());
+
+      expect(r.lotes[0].valor).toBe('A123');
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      // Primero el 2.5 (sin razonamiento), no el alias «latest»
+      expect((fetchMock.mock.calls[0] as [string])[0]).toContain(
+        'gemini-2.5-flash',
+      );
+    });
+
+    it('pide razonamiento mínimo a los modelos que razonan por defecto', async () => {
+      const fetchMock = jest
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValue(lecturaLote);
+      const service = new GeminiOcrService(
+        new ConfigService({
+          GEMINI_API_KEY: 'k',
+          GEMINI_MODEL_LOTE: 'gemini-flash-latest',
+        }),
+      );
+      // Fuerza el alias como único candidato práctico llamando directo a la configuración
+      const cfg = (
+        service as unknown as {
+          configuracionRazonamiento: (m: string) => unknown;
+        }
+      ).configuracionRazonamiento('gemini-flash-latest');
+      expect(cfg).toEqual({ thinkingConfig: { thinkingLevel: 'minimal' } });
+      await service.leerLoteVencimiento(fotoJpeg());
+      expect(fetchMock).toHaveBeenCalled();
+    });
+
+    it('repite sin razonamiento si Gemini rechaza esa configuración', async () => {
+      const fetchMock = jest
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(respuesta({}, 400))
+        .mockResolvedValueOnce(lecturaLote);
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+      const service = new GeminiOcrService(
+        new ConfigService({ GEMINI_API_KEY: 'k' }),
+      );
+
+      await service.leerLoteVencimiento(fotoJpeg());
+
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(cuerpoEnviado(fetchMock, 1).generationConfig).not.toHaveProperty(
+        'thinkingConfig',
+      );
+    });
+  });
 });

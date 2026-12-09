@@ -229,7 +229,11 @@ export default function EscanerTexto({ inicial, lote, vence, lotesConocidos, alL
       c.getContext('2d')!.drawImage(v, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height)
       try {
         const blob = await new Promise<Blob>((ok, mal) => c.toBlob((b) => (b ? ok(b) : mal(new Error('foto'))), 'image/jpeg', 0.8))
-        const lectura = await api.leerLote(blob)
+        // Un fallo pasajero del servidor o de la IA se reintenta una vez sin molestar a quien lee
+        const lectura = await api.leerLote(blob).catch(async (e: ApiError) => {
+          if (e.codigo === 'SIN_CONEXION' || e.codigo === 'LIMITE_LECTURAS_LOTE' || !vivo.current) throw e
+          return api.leerLote(blob)
+        })
         if (!vivo.current) return
         procesar(lectura)
       } catch (e) {
