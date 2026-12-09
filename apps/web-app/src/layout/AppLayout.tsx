@@ -5,11 +5,11 @@ import { etiquetaGrupo, grupos, iconoGrupo, itemsBarra, itemsNav, type GrupoId }
 import { nombreRol, useAuth, useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { Avatar, Marca, Tile } from '../components/ui'
-import HomeRounded from '@mui/icons-material/HomeRounded'
-import PointOfSaleRounded from '@mui/icons-material/PointOfSaleRounded'
-import LocalShippingRounded from '@mui/icons-material/LocalShippingRounded'
-import MedicationRounded from '@mui/icons-material/MedicationRounded'
-import GridViewRounded from '@mui/icons-material/GridViewRounded'
+import HomeOutlined from '@mui/icons-material/HomeOutlined'
+import PointOfSaleOutlined from '@mui/icons-material/PointOfSaleOutlined'
+import LocalShippingOutlined from '@mui/icons-material/LocalShippingOutlined'
+import MedicationOutlined from '@mui/icons-material/MedicationOutlined'
+import GridViewOutlined from '@mui/icons-material/GridViewOutlined'
 import { IcBuscar, IcCampana, IcCerrar, IcChevronAbajo, IcChevronIzquierda, IcPanel, IcSalir } from '../components/iconos'
 import { haceCuanto } from '../utils/formato'
 import { fijarHaptica, hapticaActiva, hapticaDisponible } from '../utils/haptica'
@@ -305,10 +305,10 @@ function BarraInferior() {
     : base
   const iconoBarra = (ruta: string, def: ReactNode) => {
     switch (ruta) {
-      case '/inicio': return <HomeRounded />
-      case '/vender': return <PointOfSaleRounded />
-      case '/entrada': return <LocalShippingRounded />
-      case '/inventario': return <MedicationRounded />
+      case '/inicio': return <HomeOutlined />
+      case '/vender': return <PointOfSaleOutlined />
+      case '/entrada': return <LocalShippingOutlined />
+      case '/inventario': return <MedicationOutlined />
       default: return def
     }
   }
@@ -329,7 +329,7 @@ function BarraInferior() {
         })}
         {resto.length > 0 && (
           <button type="button" className={enResto ? 'bn on' : 'bn'} onClick={() => setMas(true)} style={{ border: 0, background: 'transparent', cursor: 'pointer', fontFamily: 'inherit' }}>
-            <i className="bn-ic"><GridViewRounded /></i>
+            <i className="bn-ic"><GridViewOutlined /></i>
             <span>Más</span>
           </button>
         )}
