@@ -48,7 +48,7 @@ export default function Entrada() {
   const noEncontrado = texto.length >= 3 && !producto && sugerencias.length === 0
 
   const lotesConocidos = producto
-    ? db.lotes.filter((l) => l.productoId === producto.id).map((l) => ({ codigo: l.codigo, fechaVencimiento: l.fechaVencimiento }))
+    ? api.lotesDe(producto.id).map((l) => ({ codigo: l.codigo, fechaVencimiento: l.fechaVencimiento }))
     : []
   const ponerLote = (valor: string, o: Origen) => { setLote(valor); setOrigen((x) => ({ ...x, lote: o })) }
   const ponerVence = (valor: string, o: Origen) => { setVence(valor); setOrigen((x) => ({ ...x, vence: o })) }

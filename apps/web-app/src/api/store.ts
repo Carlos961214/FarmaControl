@@ -216,6 +216,11 @@ export function recargar(completa = false): Promise<void> {
   return recargaEnCurso
 }
 
+/** Confirma en segundo plano lo que el servidor ya aceptó, sin hacer esperar a la persona (y sin pisar una consulta en curso). */
+function sincronizarDespues() {
+  void (recargaEnCurso ?? Promise.resolve()).catch(() => {}).then(() => recargar()).catch(() => {})
+}
+
 /** Mantiene los datos al día entre varios equipos (otra caja, el regente) sin recargar todo. */
 let vigilancia = 0
 function vigilarCambios() {
@@ -259,10 +264,25 @@ export function usuario(uid: string): Usuario | undefined {
  * disponible, no retenido, con cajas y fuera de la ventana de cuarentena.
  * Con la misma fecha de vencimiento se ordena por código de lote.
  */
+/** Lotes agrupados por producto: se arma una sola vez por cambio de datos (antes cada consulta recorría todos los lotes). */
+let indiceLotes: { ref: Lote[]; mapa: Map<string, Lote[]> } | null = null
+const SIN_LOTES: Lote[] = []
+export function lotesDe(pid: string): Lote[] {
+  if (!indiceLotes || indiceLotes.ref !== db.lotes) {
+    const mapa = new Map<string, Lote[]>()
+    for (const l of db.lotes) {
+      const a = mapa.get(l.productoId)
+      if (a) a.push(l); else mapa.set(l.productoId, [l])
+    }
+    indiceLotes = { ref: db.lotes, mapa }
+  }
+  return indiceLotes.mapa.get(pid) ?? SIN_LOTES
+}
+
 export function lotesFefo(pid: string, incluirTodos = false): Lote[] {
   const limite = sumarDias(hoyISO(), db.configuracion.diasCuarentena)
-  return db.lotes
-    .filter((l) => l.productoId === pid && (incluirTodos ? l.cantidad > 0 || l.estado !== 'agotado' : true))
+  return lotesDe(pid)
+    .filter((l) => (incluirTodos ? l.cantidad > 0 || l.estado !== 'agotado' : true))
     .filter((l) => incluirTodos || (l.estado === 'disponible' && !l.retenido && l.cantidad > 0 && l.fechaVencimiento > limite))
     .sort((a, b) => a.fechaVencimiento.localeCompare(b.fechaVencimiento) || a.codigo.localeCompare(b.codigo))
 }
@@ -285,7 +305,7 @@ export function disponiblesVenta(pid: string): number {
 }
 
 export function stock(pid: string): Stock {
-  const ls = db.lotes.filter((l) => l.productoId === pid)
+  const ls = lotesDe(pid)
   const sum = (f: (l: Lote) => boolean) => ls.filter(f).reduce((s, l) => s + l.cantidad, 0)
   return {
     disponibles: sum((l) => l.estado === 'disponible' && !l.retenido),
@@ -319,7 +339,7 @@ export function buscarProductos(q: string): Producto[] {
       const item = {
         id: p.id,
         textos: [p.nombreComercial, p.laboratorio, ...p.principios.map((x) => x.nombre)],
-        codigos: [p.ean, ...db.lotes.filter((l) => l.productoId === p.id).map((l) => l.codigo)],
+        codigos: [p.ean, ...lotesDe(p.id).map((l) => l.codigo)],
       }
       const base = puntajeBusqueda(t, item)
       return { p, valor: base ? base + Math.min(usoDe(p.id), 10) : 0 }
@@ -443,7 +463,15 @@ export async function crearVenta(items: { productoId: string; cantidad: number }
   const datos = { items, medioPago, ...(formula ? { formula } : {}) }
   try {
     const venta = await http.post<Venta>('/ventas', datos)
-    await recargar()
+    // La pantalla no espera un segundo viaje al servidor: el stock se descuenta aquí al instante y se confirma en segundo plano
+    const lotes = new Map(db.lotes.map((l) => [l.id, l]))
+    for (const d of venta.detalles ?? []) {
+      const l = lotes.get(d.loteId)
+      if (l) { const cantidad = Math.max(0, l.cantidad - d.cantidad); lotes.set(l.id, { ...l, cantidad, estado: cantidad <= 0 ? 'agotado' : l.estado }) }
+    }
+    db = { ...db, lotes: [...lotes.values()], ventas: [venta, ...db.ventas.filter((v) => v.id !== venta.id)] }
+    cambio()
+    sincronizarDespues()
     return venta
   } catch (e) {
     if (!(e instanceof ApiError) || !(e.codigo === 'SIN_CONEXION' || e.codigo === 'TIEMPO_AGOTADO') || !usuarioActual) throw e
@@ -534,7 +562,11 @@ export async function registrarEntrada(
 ): Promise<Movimiento> {
   try {
     const mov = await http.post<Movimiento>('/entradas', d)
-    await recargar()
+    const lote = db.lotes.find((l) => l.id === mov.loteId)
+    if (lote) db = { ...db, lotes: db.lotes.map((l) => (l.id === lote.id ? { ...l, cantidad: mov.saldoLote, estado: l.estado === 'agotado' ? 'disponible' : l.estado } : l)) }
+    db = { ...db, movimientos: [mov, ...db.movimientos.filter((m) => m.id !== mov.id)] }
+    cambio()
+    sincronizarDespues()
     return mov
   } catch (e) {
     if (!(e instanceof ApiError) || !(e.codigo === 'SIN_CONEXION' || e.codigo === 'TIEMPO_AGOTADO') || !usuarioActual) throw e

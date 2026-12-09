@@ -406,7 +406,7 @@ function BarraInferior() {
 function Buscador({ abierto, cerrar, movil }: { abierto: boolean; cerrar: () => void; movil: boolean }) {
   const [q, setQ] = useState('')
   const nav = useNavigate()
-  const db = api.useDb()
+  api.useDb()
   const res = q.trim() ? api.buscarProductos(q).slice(0, 8) : []
   const ir = (texto: string) => {
     const p = res.find((x) => x.nombreComercial === texto)
@@ -447,7 +447,7 @@ function Buscador({ abierto, cerrar, movil }: { abierto: boolean; cerrar: () => 
               <div className="m-busca-n">{res.length} {res.length === 1 ? 'resultado' : 'resultados'}</div>
               <div className="m-card m-list">
                 {res.map((p) => {
-                  const lotes = db.lotes.filter((l) => l.productoId === p.id && l.cantidad > 0)
+                  const lotes = api.lotesDe(p.id).filter((l) => l.cantidad > 0)
                   const st = api.stock(p.id)
                   return (
                     <button key={p.id} type="button" className="m-row m-tap m-busca-it" onClick={() => ir(p.nombreComercial)}>
@@ -489,7 +489,7 @@ function Buscador({ abierto, cerrar, movil }: { abierto: boolean; cerrar: () => 
       <List dense sx={{ py: 0.5 }}>
         {q.trim() && res.length === 0 && <div className="nft">Sin resultados para «{q}».</div>}
         {res.map((p) => {
-          const lotes = db.lotes.filter((l) => l.productoId === p.id && l.cantidad > 0).map((l) => l.codigo).join(' · ')
+          const lotes = api.lotesDe(p.id).filter((l) => l.cantidad > 0).map((l) => l.codigo).join(' · ')
           return (
             <ListItemButton key={p.id} onClick={() => ir(p.nombreComercial)}>
               <ListItemText primary={p.nombreComercial} secondary={`${p.principios.map((x) => x.nombre).join(' · ')}${lotes ? ` — lotes ${lotes}` : ''}`} />
