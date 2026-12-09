@@ -20,6 +20,7 @@ const Cuarentena = lazy(() => import('./pages/Cuarentena'))
 const Ajustes = lazy(() => import('./pages/Ajustes'))
 const Usuarios = lazy(() => import('./pages/Usuarios'))
 const Ambiente = lazy(() => import('./pages/Ambiente'))
+const Reportes = lazy(() => import('./pages/Reportes'))
 const ControlEspecial = lazy(() => import('./pages/ControlEspecial'))
 
 /** Descarga en segundo plano las pantallas que faltan, para que al tocar una ya esté lista (sin «Cargando…»). */
@@ -94,6 +95,7 @@ export default function App() {
               <Route path="/catalogo/nuevo" element={<Protegida ruta="/catalogo"><ProductoForm /></Protegida>} />
               <Route path="/catalogo/:id" element={<Protegida ruta="/catalogo"><ProductoForm /></Protegida>} />
               <Route path="/ambiente" element={<Ambiente />} />
+              <Route path="/reportes" element={<Protegida ruta="/reportes"><Reportes /></Protegida>} />
               <Route path="/control-especial" element={<Protegida ruta="/control-especial"><ControlEspecial /></Protegida>} />
               <Route path="/usuarios" element={<Protegida ruta="/usuarios"><Usuarios /></Protegida>} />
             </Route>

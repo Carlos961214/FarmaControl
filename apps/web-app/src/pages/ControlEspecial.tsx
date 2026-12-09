@@ -5,6 +5,7 @@ import type { ApiError, LibroControl } from '../api/types'
 import { Indicadores, Panel, Tag, Vacio } from '../components/ui'
 import { IcLibro } from '../components/iconos'
 import { fecha, fechaHora, hoyISO } from '../utils/formato'
+import { descargarPDF } from '../utils/exportar'
 
 /** Primer y último día del mes YYYY-MM. */
 function rangoMes(mes: string): [string, string] {
@@ -66,6 +67,20 @@ export default function ControlEspecial() {
     ]),
   ])
 
+  const pdfLibro = () => void descargarPDF(`libro-control-especial-${mes}.pdf`, {
+    titulo: `Libro de control especial · ${mes}`,
+    subtitulo: db.configuracion.nombreDrogueria,
+    encabezados: ['Medicamento', 'Fecha', 'Movimiento', 'Lote', 'Entrada', 'Salida', 'Saldo', 'Fórmula', 'Paciente', 'Médico', 'Responsable'],
+    anchos: [2.2, 1.6, 1.3, 1, 0.8, 0.8, 0.8, 1.1, 1.8, 1.6, 1.4],
+    filas: libros.flatMap((l) => [
+      [l.nombre, desde, 'Saldo anterior', '', '', '', l.saldoAnterior, '', '', '', ''],
+      ...l.movimientos.map((m) => [
+        l.nombre, fechaHora(m.fecha), tipoTexto[m.tipo] ?? m.tipo, m.lote, m.entrada || '', m.salida || '', m.saldo,
+        m.formula?.numero ?? '', m.formula?.paciente ?? '', m.formula?.medico ?? '', m.responsable ?? '',
+      ]),
+    ]),
+  })
+
   const csvInforme = () => descargarCsv(`informe-control-especial-${mes}.csv`, [
     ['Medicamento', 'Principio activo', 'Registro INVIMA', 'Laboratorio', 'Saldo anterior', 'Entradas', 'Salidas', 'Saldo final', 'Fórmulas'],
     ...libros.map((l) => [l.nombre, l.principios, l.registroInvima, l.laboratorio, l.saldoAnterior, l.entradas, l.salidas, l.saldoFinal, l.formulas]),
@@ -103,6 +118,7 @@ export default function ControlEspecial() {
             </label>
             <button type="button" className="b s sm" disabled={!libros.length} onClick={csvInforme}>Informe mensual (CSV)</button>
             <button type="button" className="b s sm" disabled={!libros.length} onClick={csvLibro}>Libro (CSV)</button>
+            <button type="button" className="b s sm" disabled={!libros.length} onClick={pdfLibro}>Libro (PDF)</button>
             <button type="button" className="b g sm" onClick={() => window.print()}>Imprimir</button>
           </div>
 

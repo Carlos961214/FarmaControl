@@ -6,8 +6,9 @@ import * as api from '../api/store'
 import type { Lote, Producto } from '../api/types'
 import { DiasChip, EstadoLoteTag, Panel, Tag, Tile, Vacio, Vence } from '../components/ui'
 import { IcBuscar, IcCerrar, IcChevronDerecha, IcChevronIzquierda, IcDescargar, IcDocumento, IcImprimir } from '../components/iconos'
-import { cop, fecha, fechaHora, hoyISO, iniciales, sumarDias } from '../utils/formato'
+import { cop, diasRestantes, fecha, fechaHora, hoyISO, iniciales, sumarDias } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
+import { descargarCSV, descargarPDF } from '../utils/exportar'
 
 type Filtro = 'todos' | 'con_aviso' | 'en_cuarentena'
 
@@ -36,6 +37,16 @@ export default function Inventario() {
   const base = api.buscarProductos(q).filter((p) => p.activo)
   const productos = base.filter((p) => (filtro === 'con_aviso' ? tieneAviso(p) : filtro === 'en_cuarentena' ? tieneCuarentena(p) : true))
   const totalCajas = base.reduce((s, p) => s + api.stock(p.id).total, 0)
+
+  /** Una fila por lote con cajas, en el orden en que deben salir (FEFO). */
+  const filasInventario = () => productos.flatMap((p) => {
+    const lotes = lotesVisibles(p)
+    const base = [p.nombreComercial, p.principios.map((x) => x.nombre).join(' + '), p.registroInvima, p.laboratorio]
+    return lotes.length
+      ? lotes.map((l) => [...base, l.codigo, fecha(l.fechaVencimiento), diasRestantes(l.fechaVencimiento), l.cantidad, l.estado])
+      : [[...base, '', '', '', 0, 'sin lotes']]
+  })
+  const encInventario = ['Producto', 'Principio activo', 'Registro INVIMA', 'Laboratorio', 'Lote', 'Vence', 'Días', 'Cajas', 'Estado']
 
   const pestanas: [Filtro, string, number][] = [
     ['todos', 'Todos', base.length],
@@ -86,6 +97,10 @@ export default function Inventario() {
           <span><i className="ok" />Más de {db.configuracion.diasAvisoVencimiento} d</span>
           <span><i className="wa" />Aviso ≤ {db.configuracion.diasAvisoVencimiento} d</span>
           <span><i className="ba" />Cuarentena ≤ {db.configuracion.diasCuarentena} d</span>
+        </div>
+        <div style={{ display: 'flex', gap: 8, margin: '0 0 12px' }}>
+          <button type="button" className="b s sm" onClick={() => descargarCSV(`inventario-${hoyISO()}`, encInventario, filasInventario())}>Descargar Excel</button>
+          <button type="button" className="b s sm" onClick={() => void descargarPDF(`inventario-${hoyISO()}.pdf`, { titulo: 'Inventario por lote', subtitulo: `${db.configuracion.nombreDrogueria} · ${fecha(hoyISO())}`, encabezados: encInventario, anchos: [2.2, 2, 1.5, 1.5, 1, 1, 0.6, 0.6, 1], filas: filasInventario() })}>Descargar PDF</button>
         </div>
 
         {productos.length === 0 ? (
@@ -161,6 +176,8 @@ export default function Inventario() {
           </button>
         ))}
         <span style={{ flex: 1 }} />
+        <button type="button" className="b g sm no-print" onClick={() => descargarCSV(`inventario-${hoyISO()}`, encInventario, filasInventario())}>Excel</button>
+        <button type="button" className="b g sm no-print" onClick={() => void descargarPDF(`inventario-${hoyISO()}.pdf`, { titulo: 'Inventario por lote', subtitulo: `${db.configuracion.nombreDrogueria} · ${fecha(hoyISO())}`, encabezados: encInventario, anchos: [2.2, 2, 1.5, 1.5, 1, 1, 0.6, 0.6, 1], filas: filasInventario() })}>PDF</button>
         <div className="sch" style={{ margin: '4px 0' }}>
           <IcBuscar size={16} />
           <input
