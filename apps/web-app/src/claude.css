@@ -75,3 +75,15 @@ tbody tr:hover td{background:#FBFAF7}
 
 /* Aviso de copiado y hojas inferiores */
 .aviso-copiado{background:var(--tinta)}
+
+/* Aviso de conexión */
+.conex{display:grid;gap:6px;margin:0 0 12px}
+.conex-f{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.35;border:1px solid var(--bd);background:#fff}
+.conex-f b{font-weight:600;color:var(--tinta)}
+.conex-f span{flex:1 1 180px;color:var(--tenue)}
+.conex-f button{border:1px solid #D9D5C9;background:#fff;border-radius:9px;padding:6px 12px;font:inherit;font-weight:500;color:var(--tinta);cursor:pointer}
+.conex-f.off{background:#FBF3DC;border-color:#EAD9A4}
+.conex-f.off b{color:#7A5A00}
+.conex-f.pen{background:#EEF4FB;border-color:#CBDDF0}
+.conex-f.mal{background:#FBEAE8;border-color:#EFC3BE}
+.conex-f.mal b{color:#9B2118}

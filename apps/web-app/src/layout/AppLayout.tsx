@@ -5,6 +5,7 @@ import { etiquetaGrupo, grupos, iconoGrupo, itemsBarra, itemsNav, type GrupoId }
 import { nombreRol, useAuth, useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { Avatar, Marca, Tile } from '../components/ui'
+import EstadoConexion from '../components/EstadoConexion'
 import HomeOutlined from '@mui/icons-material/HomeOutlined'
 import PointOfSaleOutlined from '@mui/icons-material/PointOfSaleOutlined'
 import LocalShippingOutlined from '@mui/icons-material/LocalShippingOutlined'
@@ -81,6 +82,7 @@ export default function AppLayout() {
           <Usuario movil={movil} />
         </header>
         <main>
+          <EstadoConexion />
           <Outlet />
         </main>
       </div>
