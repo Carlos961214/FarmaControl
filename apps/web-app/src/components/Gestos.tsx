@@ -112,7 +112,7 @@ export function Deslizable({ children, alQuitar, texto = 'Quitar' }: { children:
         if (s.dx < -96) {
           navigator.vibrate?.(15)
           aplicar(-window.innerWidth, true)
-          window.setTimeout(alQuitar, 200)
+          window.setTimeout(alQuitar, 120)
         } else aplicar(0, true)
       }}
       onTouchCancel={() => { e.current.activo = false; aplicar(0, true) }}

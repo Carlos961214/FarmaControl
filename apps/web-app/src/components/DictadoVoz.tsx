@@ -85,7 +85,7 @@ export default function DictadoVoz({ campo, lotesConocidos, alElegir, cerrar }: 
 
   const cerrarAnimado = () => {
     setCerrando(true)
-    window.setTimeout(cerrar, 160)
+    window.setTimeout(cerrar, 90)
   }
 
   const titulo = campo === 'lote' ? 'Dicta el número de lote' : 'Dicta la fecha de vencimiento'

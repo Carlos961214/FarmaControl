@@ -21,7 +21,7 @@ export function Hoja({ abierta, onCerrar, titulo, subtitulo, children, ancho = '
       scroll="paper"
       slots={{ transition: Slide }}
       slotProps={{ paper: { sx: { borderRadius: '18px', m: 2, width: 'calc(100% - 32px)' } }, transition: TRANSICION }}
-      transitionDuration={{ enter: 170, exit: 110 }}
+      transitionDuration={{ enter: 160, exit: 70 }}
     >
       <DialogTitle sx={{ pr: 7, pb: 0.5 }}>
         <span className="amb-dt">{titulo}</span>
