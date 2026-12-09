@@ -1,4 +1,5 @@
 // El frontend solo habla con el core-service (NestJS), nunca con Hasura.
+import { registrarLlamada } from '../utils/diagnostico'
 import { ApiError } from './types'
 import { haptica } from '../utils/haptica'
 
@@ -75,6 +76,7 @@ async function pedir<T>(metodo: 'GET' | 'POST' | 'PATCH' | 'PUT', path: string, 
   if (token) headers.Authorization = `Bearer ${token}`
 
   let res: Response
+  const t0 = performance.now()
   try {
     res = await fetch(`${BASE_URL}${path}`, {
       method: metodo,
@@ -90,6 +92,7 @@ async function pedir<T>(metodo: 'GET' | 'POST' | 'PATCH' | 'PUT', path: string, 
   }
 
   if (res.status === 204) {
+    registrarLlamada(metodo, path, performance.now() - t0, res.status, 0)
     if (metodo !== 'GET') haptica.exito()
     return undefined as T
   }
@@ -101,6 +104,7 @@ async function pedir<T>(metodo: 'GET' | 'POST' | 'PATCH' | 'PUT', path: string, 
     // respuesta sin cuerpo
   }
 
+  registrarLlamada(metodo, path, performance.now() - t0, res.status, Number(res.headers.get('content-length')) || 0)
   if (!res.ok) {
     const error = datos as { codigo?: string; mensaje?: string; message?: string; detalles?: string[] } | null
     if (res.status === 401 && path !== '/auth/login') {

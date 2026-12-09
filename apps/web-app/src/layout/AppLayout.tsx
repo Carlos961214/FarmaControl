@@ -325,6 +325,7 @@ function Usuario({ movil, abrirGuia }: { movil: boolean; abrirGuia: () => void }
           </MenuItem>
         )}
         <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); abrirGuia() }}>Ver guía de uso</MenuItem>
+        <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); nav('/diagnostico') }}>Diagnóstico de velocidad</MenuItem>
         <MenuItem sx={{ minHeight: 44 }} onClick={() => { fijarTema(oscuro ? 'claro' : 'oscuro'); setAnchor(null) }}>
           {oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
         </MenuItem>
