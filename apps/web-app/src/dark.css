@@ -96,7 +96,6 @@ html[data-tema="oscuro"] .m-cat b,html[data-tema="oscuro"] .pn b,html[data-tema=
 html[data-tema="oscuro"] .nf span,html[data-tema="oscuro"] .nft,html[data-tema="oscuro"] .m-prod small,html[data-tema="oscuro"] .m-prod span,
 html[data-tema="oscuro"] .m-card span,html[data-tema="oscuro"] .m-card small,html[data-tema="oscuro"] .pi,html[data-tema="oscuro"] time,
 html[data-tema="oscuro"] .m-cat small,html[data-tema="oscuro"] .m-cat span{color:var(--mu)}
-html[data-tema="oscuro"] .cua-lote,html[data-tema="oscuro"] .cua-lote *,html[data-tema="oscuro"] .pn p{color:inherit}
 html[data-tema="oscuro"] input,html[data-tema="oscuro"] select,html[data-tema="oscuro"] textarea{color:var(--tx)}
 html[data-tema="oscuro"] input::placeholder,html[data-tema="oscuro"] textarea::placeholder{color:#7E7B72}
 html[data-tema="oscuro"] .m-search input{background:transparent!important}
@@ -108,3 +107,8 @@ html[data-tema="oscuro"] .amb-fchip,html[data-tema="oscuro"] .amb-z,html[data-te
 html[data-tema="oscuro"] button.on,html[data-tema="oscuro"] [role="tab"][aria-selected="true"],html[data-tema="oscuro"] .amb-fchip.on,html[data-tema="oscuro"] .amb-z.sel{background:var(--pr)!important;border-color:var(--pr)!important;color:#fff!important}
 html[data-tema="oscuro"] .mono{background:transparent!important;color:var(--tx)}
 html[data-tema="oscuro"] .m-cat-ean,html[data-tema="oscuro"] .m-conteo{background:var(--sf)!important;color:var(--mu)}
+
+/* Panel de dictado y hojas en oscuro */
+html[data-tema="oscuro"] .voz{background:var(--sf)!important;color:var(--tx);box-shadow:0 -8px 30px rgba(0,0,0,.5)}
+html[data-tema="oscuro"] .voz-fondo{background:rgba(0,0,0,.6)}
+html[data-tema="oscuro"] .voz-opcion,html[data-tema="oscuro"] .cam-opcion{background:var(--mub)!important;color:var(--tx)!important;border-color:var(--bd)!important}
