@@ -298,7 +298,7 @@ export default function Vender() {
 
   const panelFormula = conFormula.length > 0 && (
     <Box sx={{ border: 1, borderColor: conControl.length ? '#E5B8B0' : '#BFD3EA', bgcolor: conControl.length ? '#FDF3F1' : '#F1F6FC', borderRadius: 2.5, p: 1.5 }}>
-      <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#14323A' }}>
+      <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary' }}>
         {conControl.length ? 'Fórmula de control especial' : 'Venta bajo fórmula médica'}
       </Typography>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
@@ -364,9 +364,9 @@ export default function Vender() {
             </Stack>
           )}
           {cambio !== null && (
-            <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', bgcolor: '#E9F3EF', borderRadius: 2, px: 1.5, py: 1 }}>
-              <Typography variant="body2" sx={{ fontWeight: 600, color: '#0E4A29' }}>Cambio</Typography>
-              <Typography variant="h6" sx={{ fontWeight: 800, color: '#0E4A29' }}>{cop(cambio)}</Typography>
+            <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', bgcolor: 'action.hover', borderRadius: 2, px: 1.5, py: 1 }}>
+              <Typography variant="body2" sx={{ fontWeight: 600, color: 'primary.main' }}>Cambio</Typography>
+              <Typography variant="h6" sx={{ fontWeight: 800, color: 'primary.main' }}>{cop(cambio)}</Typography>
             </Stack>
           )}
         </Stack>
@@ -376,15 +376,15 @@ export default function Vender() {
 
   return (
     <Box sx={{ minHeight: { xs: '100dvh', sm: '100vh' }, display: 'flex', flexDirection: 'column', bgcolor: 'background.default' }}>
-      <AppBar component="header" position="static" elevation={0} sx={{ bgcolor: '#14323A' }}>
+      <AppBar component="header" position="static" elevation={0} sx={{ bgcolor: 'background.default', color: 'text.primary', borderBottom: 1, borderColor: 'divider' }}>
         <Toolbar sx={{ minHeight: { xs: 'calc(58px + env(safe-area-inset-top))', sm: 64 }, pt: { xs: 'env(safe-area-inset-top)', sm: 0 }, gap: { xs: 1, sm: 1.5 }, px: { xs: 1.5, sm: 3 } }}>
           <Marca size={32} />
           <Box sx={{ minWidth: 0 }}>
             <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.2 }}>FarmaControl</Typography>
-            <Typography variant="caption" sx={{ color: '#B9CFD0' }}>Punto de venta</Typography>
+            <Typography variant="caption" sx={{ color: 'text.secondary' }}>Punto de venta</Typography>
           </Box>
           <Box sx={{ flexGrow: 1 }} />
-          <Typography variant="caption" sx={{ display: { xs: 'none', lg: 'block' }, color: '#B9CFD0', mr: 1 }}>
+          <Typography variant="caption" sx={{ display: { xs: 'none', lg: 'block' }, color: 'text.secondary', mr: 1 }}>
             F2 buscar · F9 cobrar
           </Typography>
           <Button
@@ -393,7 +393,7 @@ export default function Vender() {
             size="small"
             startIcon={<IcInventario size={16} />}
             onClick={() => nav(usuario.rol === 'auxiliar' ? '/modo' : '/inicio')}
-            sx={{ borderColor: 'rgba(255,255,255,.28)', minWidth: 0, minHeight: 40, borderRadius: 2.5 }}
+            sx={{ borderColor: 'divider', minWidth: 0, minHeight: 40, borderRadius: 2.5 }}
           >
             <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>{usuario.rol === 'auxiliar' ? 'Modos' : 'Inicio'}</Box>
             <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Cambiar de vista</Box>
@@ -458,7 +458,7 @@ export default function Vender() {
                       aria-disabled={!!motivo}
                       onMouseEnter={() => setResaltado(i)}
                       onMouseDown={(e) => { e.preventDefault(); agregar(p) }}
-                      sx={{ px: 2, py: 1.25, display: 'flex', gap: 1.5, alignItems: 'center', cursor: 'pointer', bgcolor: i === resaltado ? '#E9F3EF' : 'transparent', borderTop: i ? 1 : 0, borderColor: 'divider', opacity: motivo ? 0.6 : 1 }}
+                      sx={{ px: 2, py: 1.25, display: 'flex', gap: 1.5, alignItems: 'center', cursor: 'pointer', bgcolor: i === resaltado ? 'action.hover' : 'transparent', borderTop: i ? 1 : 0, borderColor: 'divider', opacity: motivo ? 0.6 : 1 }}
                     >
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         <Typography variant="body2" sx={{ fontWeight: 700 }} noWrap>{p.nombreComercial}</Typography>
@@ -494,7 +494,7 @@ export default function Vender() {
           {!enPago && (
           <Paper variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
             <Stack direction="row" sx={{ px: { xs: 1.75, sm: 2.25 }, py: 1.5, justifyContent: 'space-between', alignItems: 'center', borderBottom: 1, borderColor: 'divider' }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#14323A' }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'text.primary' }}>
                 Venta actual{nCajas ? ` · ${nCajas} ${nCajas === 1 ? 'caja' : 'cajas'}` : ''}
               </Typography>
               {nCajas > 0 && (
@@ -535,7 +535,7 @@ export default function Vender() {
             <>
               <Paper variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
                 <Stack direction="row" sx={{ px: 1.75, py: 1.25, justifyContent: 'space-between', alignItems: 'center', borderBottom: 1, borderColor: 'divider' }}>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#14323A' }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'text.primary' }}>
                     {lineas.length} {lineas.length === 1 ? 'producto' : 'productos'} · {nCajas} {nCajas === 1 ? 'caja' : 'cajas'}
                   </Typography>
                   <Button size="small" onClick={() => setPagando(false)} sx={{ fontWeight: 700 }}>Cambiar</Button>
@@ -559,7 +559,7 @@ export default function Vender() {
             <Stack spacing={2}>
               <Box>
                 <Typography variant="body2" color="text.secondary">Total a pagar</Typography>
-                <Typography sx={{ fontSize: 40, fontWeight: 800, color: '#14323A', lineHeight: 1.1, letterSpacing: '-0.02em' }}>{cop(total)}</Typography>
+                <Typography sx={{ fontSize: 40, fontWeight: 800, color: 'text.primary', lineHeight: 1.1, letterSpacing: '-0.02em' }}>{cop(total)}</Typography>
                 <Typography variant="caption" color="text.secondary">
                   {nCajas ? `${lineas.length} ${lineas.length === 1 ? 'producto' : 'productos'} · ${nCajas} ${nCajas === 1 ? 'caja' : 'cajas'}` : 'Sin productos'}
                 </Typography>
@@ -589,7 +589,7 @@ export default function Vender() {
         <Box
           sx={{
             position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 1100,
-            bgcolor: 'rgba(255,255,255,.97)', backdropFilter: 'blur(14px)',
+            bgcolor: 'background.paper', backdropFilter: 'blur(14px)',
             borderTop: 1, borderColor: 'divider', boxShadow: '0 -10px 24px -18px rgba(20,50,58,.4)',
             px: 2, pt: 1.25, pb: 'calc(12px + env(safe-area-inset-bottom))',
             display: 'flex', alignItems: 'center', gap: 1.5,
@@ -604,7 +604,7 @@ export default function Vender() {
             <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
               {enPago ? `${nombrePago[medio]}${cambio !== null ? ` · cambio ${cop(cambio)}` : ''}` : nCajas ? `${nCajas} ${nCajas === 1 ? 'caja' : 'cajas'}` : 'Total'}
             </Typography>
-            <Typography sx={{ fontSize: 24, fontWeight: 800, color: '#14323A', lineHeight: 1.15 }}>{cop(total)}</Typography>
+            <Typography sx={{ fontSize: 24, fontWeight: 800, color: 'text.primary', lineHeight: 1.15 }}>{cop(total)}</Typography>
           </Box>
           {enPago ? (
             <Button
@@ -650,18 +650,18 @@ export default function Vender() {
         {exito && (
           <>
             <DialogContent sx={{ textAlign: 'center', pt: 4 }}>
-              <Box sx={{ width: 64, height: 64, borderRadius: '50%', bgcolor: '#E9F3EF', color: 'primary.main', display: 'grid', placeItems: 'center', mx: 'auto', mb: 1.5 }}>
+              <Box sx={{ width: 64, height: 64, borderRadius: '50%', bgcolor: 'action.hover', color: 'primary.main', display: 'grid', placeItems: 'center', mx: 'auto', mb: 1.5 }}>
                 <IcChequeo size={32} />
               </Box>
-              <Typography variant="h6" sx={{ fontWeight: 800, color: '#14323A' }}>Venta registrada</Typography>
+              <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary' }}>Venta registrada</Typography>
               <Typography variant="body2" color="text.secondary">
                 {exito.venta.pendiente ? 'Guardada sin internet' : `Comprobante N.º ${exito.venta.numero}`} · {nombrePago[exito.venta.medioPago]}
               </Typography>
-              <Typography sx={{ fontSize: 34, fontWeight: 800, color: '#14323A', mt: 1.5 }}>{cop(exito.venta.total)}</Typography>
+              <Typography sx={{ fontSize: 34, fontWeight: 800, color: 'text.primary', mt: 1.5 }}>{cop(exito.venta.total)}</Typography>
               {exito.cambio !== null && (
-                <Box sx={{ mt: 1.5, bgcolor: '#E9F3EF', borderRadius: 2, py: 1.25 }}>
-                  <Typography variant="body2" sx={{ color: '#0E4A29' }}>Entrega de cambio</Typography>
-                  <Typography sx={{ fontSize: 28, fontWeight: 800, color: '#0E4A29' }}>{cop(exito.cambio)}</Typography>
+                <Box sx={{ mt: 1.5, bgcolor: 'action.hover', borderRadius: 2, py: 1.25 }}>
+                  <Typography variant="body2" sx={{ color: 'primary.main' }}>Entrega de cambio</Typography>
+                  <Typography sx={{ fontSize: 28, fontWeight: 800, color: 'primary.main' }}>{cop(exito.cambio)}</Typography>
                 </Box>
               )}
             </DialogContent>
@@ -714,7 +714,7 @@ function LineaVenta({ producto: p, cantidad, destacada, cambiar, reportarFaltant
   const disponibles = api.disponiblesVenta(p.id)
   const primero = reparto[0]?.lote
   return (
-    <Box component="li" sx={{ px: { xs: 1.75, sm: 2.25 }, py: 1.5, borderTop: 1, borderColor: 'divider', '&:first-of-type': { borderTop: 0 }, bgcolor: destacada ? '#F3F9F6' : 'transparent', transition: 'background-color .6s' }}>
+    <Box component="li" sx={{ px: { xs: 1.75, sm: 2.25 }, py: 1.5, borderTop: 1, borderColor: 'divider', '&:first-of-type': { borderTop: 0 }, bgcolor: destacada ? 'action.hover' : 'transparent', transition: 'background-color .6s' }}>
       <Stack direction="row" sx={{ gap: 1.5, alignItems: 'flex-start' }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography variant="subtitle2" sx={{ fontWeight: 700, lineHeight: 1.3 }}>{p.nombreComercial} <EtiquetaDispensacion p={p} /></Typography>
@@ -783,7 +783,7 @@ function CampoCantidad({ cantidad, maximo, nombre, cambiar }: { cantidad: number
       onChange={(e) => setValor(soloDigitos(e.target.value).slice(0, 4))}
       onBlur={confirmar}
       onKeyDown={(e) => { if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur() }}
-      sx={{ width: 44, height: 38, border: 0, borderLeft: 1, borderRight: 1, borderColor: 'divider', textAlign: 'center', font: 'inherit', fontWeight: 700, fontSize: 15, outline: 'none', bgcolor: 'transparent', '&:focus': { bgcolor: '#F3F9F6' } }}
+      sx={{ width: 44, height: 38, border: 0, borderLeft: 1, borderRight: 1, borderColor: 'divider', textAlign: 'center', font: 'inherit', fontWeight: 700, fontSize: 15, outline: 'none', bgcolor: 'transparent', '&:focus': { bgcolor: 'action.hover' } }}
     />
   )
 }
@@ -799,7 +799,7 @@ function Comprobante({ venta, cerrar }: { venta: Venta | null; cerrar: () => voi
         <Paper id="comprobante" variant="outlined" sx={{ maxWidth: 620, mx: 'auto', p: { xs: 2, sm: 3 }, borderRadius: 2 }}>
           <Stack spacing={0.5} sx={{ alignItems: 'center', textAlign: 'center' }}>
             <Chip size="small" color="primary" variant="outlined" label="Comprobante interno" />
-            <Typography variant="h5" sx={{ fontWeight: 700, color: '#14323A' }}>
+            <Typography variant="h5" sx={{ fontWeight: 700, color: 'text.primary' }}>
               {db.configuracion.nombreDrogueria}
             </Typography>
             <Typography variant="subtitle2">{venta.pendiente ? 'Venta pendiente de enviar' : `Venta N.º ${venta.numero}`}</Typography>
@@ -847,7 +847,7 @@ function Comprobante({ venta, cerrar }: { venta: Venta | null; cerrar: () => voi
 
           <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
             <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Total pagado</Typography>
-            <Typography variant="h5" sx={{ fontWeight: 700, color: '#14323A' }}>{cop(venta.total)}</Typography>
+            <Typography variant="h5" sx={{ fontWeight: 700, color: 'text.primary' }}>{cop(venta.total)}</Typography>
           </Stack>
 
           <Alert severity="info" icon={false} sx={{ mt: 2, borderRadius: 2 }}>

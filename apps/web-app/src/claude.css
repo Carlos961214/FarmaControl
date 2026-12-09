@@ -5,6 +5,7 @@
   --papel:#FFFFFF;--tinta:#1F1E1B;--tenue:#6F6C64;
   --sh1:0 1px 1px rgba(31,30,27,.04);
   --sh2:0 8px 30px -12px rgba(31,30,27,.22);
+  --br:#1F1E1B;
   --serif:'Newsreader','Iowan Old Style','Source Serif 4',ui-serif,Georgia,serif;
 }
 body{background:var(--bg);color:var(--tinta)}
@@ -87,3 +88,5 @@ tbody tr:hover td{background:#FBFAF7}
 .conex-f.pen{background:#EEF4FB;border-color:#CBDDF0}
 .conex-f.mal{background:#FBEAE8;border-color:#EFC3BE}
 .conex-f.mal b{color:#9B2118}
+
+.crumb b,.ks b,.mt b{color:var(--tinta)}
