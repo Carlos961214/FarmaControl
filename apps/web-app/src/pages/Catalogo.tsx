@@ -6,6 +6,7 @@ import { Dialog, DialogActions, DialogContent, DialogTitle, Snackbar } from '@mu
 import FotoProducto from '../components/FotoProducto'
 import { infoFoto } from '../components/fotoInfo'
 import * as api from '../api/store'
+import { usePorTandas } from '../utils/porTandas'
 import { MOTIVOS_APAGADO } from '../api/store'
 import { ApiError, type MotivoApagado, type Producto } from '../api/types'
 import { Panel, Tile, Vacio } from '../components/ui'
@@ -28,6 +29,7 @@ export default function Catalogo() {
 
   const noVendible = (p: Producto) => !p.aLaVenta || !p.invimaVigente
   const lista = db.productos.filter((p) => (filtro === 'todos' ? true : filtro === 'apagados' ? p.activo && noVendible(p) : p.activo))
+  const { limite, centinela } = usePorTandas(lista.length, filtro)
   const nOff = db.productos.filter((p) => p.activo && noVendible(p)).length
 
   const intentar = async (fn: () => Promise<unknown>, ok: string) => {
@@ -82,7 +84,7 @@ export default function Catalogo() {
         <div className="m-vacio"><span>No hay productos en esta vista.</span></div>
       ) : (
         <div className="m-prods">
-          {lista.map((p) => {
+          {lista.slice(0, limite).map((p) => {
             const vende = p.aLaVenta && p.invimaVigente
             return (
               <article key={p.id} className={`m-prod m-cat${p.activo ? '' : ' off'}`}>
@@ -143,6 +145,7 @@ export default function Catalogo() {
               </article>
             )
           })}
+          {centinela}
         </div>
       )}
 
@@ -183,7 +186,7 @@ export default function Catalogo() {
               </tr>
             </thead>
             <tbody>
-              {lista.map((p) => (
+              {lista.slice(0, limite).map((p) => (
                 <tr key={p.id} className={p.activo ? undefined : 'off'}>
                   <td>
                     <div className="pc">
@@ -255,6 +258,7 @@ export default function Catalogo() {
               ))}
             </tbody>
           </table>
+          {centinela}
           {lista.length === 0 && <Vacio>No hay productos en esta vista.</Vacio>}
         </div>
       </Panel>

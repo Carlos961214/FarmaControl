@@ -8,6 +8,7 @@ import { DiasChip, EstadoLoteTag, Panel, Tag, Tile, Vacio, Vence } from '../comp
 import { IcBuscar, IcCerrar, IcChevronDerecha, IcChevronIzquierda, IcDescargar, IcDocumento, IcImprimir } from '../components/iconos'
 import { cop, diasRestantes, fecha, fechaHora, hoyISO, iniciales, sumarDias } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
+import { usePorTandas } from '../utils/porTandas'
 import { descargarCSV, descargarPDF } from '../utils/exportar'
 
 type Filtro = 'todos' | 'con_aviso' | 'en_cuarentena'
@@ -36,6 +37,7 @@ export default function Inventario() {
 
   const base = api.buscarProductos(q).filter((p) => p.activo)
   const productos = base.filter((p) => (filtro === 'con_aviso' ? tieneAviso(p) : filtro === 'en_cuarentena' ? tieneCuarentena(p) : true))
+  const { limite, centinela } = usePorTandas(productos.length, `${q}|${filtro}`)
   const totalCajas = base.reduce((s, p) => s + api.stock(p.id).total, 0)
 
   /** Una fila por lote con cajas, en el orden en que deben salir (FEFO). */
@@ -107,7 +109,7 @@ export default function Inventario() {
           <div className="m-vacio"><IcBuscar size={22} /><span>No hay productos con ese filtro.</span></div>
         ) : (
           <div className="m-prods">
-            {productos.map((p) => {
+            {productos.slice(0, limite).map((p) => {
               const st = api.stock(p.id)
               const lotes = lotesVisibles(p)
               const siguiente = api.lotesFefo(p.id)[0] ?? lotes[0]
@@ -147,6 +149,7 @@ export default function Inventario() {
                 </div>
               )
             })}
+            {centinela}
           </div>
         )}
 
@@ -205,7 +208,7 @@ export default function Inventario() {
               </tr>
             </thead>
             <tbody>
-              {productos.map((p) => {
+              {productos.slice(0, limite).map((p) => {
                 const s = api.stock(p.id)
                 const lotes = lotesVisibles(p)
                 const siguiente = api.lotesFefo(p.id)[0] ?? lotes[0]
@@ -252,6 +255,7 @@ export default function Inventario() {
               })}
             </tbody>
           </table>
+          {centinela}
           {productos.length === 0 && <Vacio>No hay productos con ese filtro.</Vacio>}
         </div>
       </Panel>
@@ -289,7 +293,7 @@ function Kardex({ producto, cerrar }: { producto: Producto; cerrar: () => void }
 
   const s = api.stock(producto.id)
   // Lotes con existencias en orden de vencimiento; los agotados o devueltos van al final
-  const todosLotes: Lote[] = db.lotes.filter((l) => l.productoId === producto.id).sort((a, b) => a.fechaVencimiento.localeCompare(b.fechaVencimiento))
+  const todosLotes: Lote[] = [...api.lotesDe(producto.id)].sort((a, b) => a.fechaVencimiento.localeCompare(b.fechaVencimiento))
   const activos = todosLotes.filter((l) => l.cantidad > 0 || l.estado === 'vencido')
   const cerrados = todosLotes.filter((l) => !activos.includes(l))
   const ordenFefo = api.lotesFefo(producto.id).map((l) => l.id)

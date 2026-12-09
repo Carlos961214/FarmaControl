@@ -66,9 +66,9 @@ export default function Reportes() {
 
   const stockBajo = useMemo(() => db.productos
     .filter((p) => p.activo)
-    .map((p) => ({ p, n: db.lotes.filter((l) => l.productoId === p.id && l.estado === 'disponible' && !l.retenido).reduce((s, l) => s + l.cantidad, 0) }))
+    .map((p) => ({ p, n: api.lotesDe(p.id).filter((l) => l.estado === 'disponible' && !l.retenido).reduce((s, l) => s + l.cantidad, 0) }))
     .filter((x) => x.n <= (x.p.stockMinimo ?? db.configuracion.stockMinimoDefecto))
-    .sort((a, b) => a.n - b.n), [db.productos, db.lotes, db.configuracion.stockMinimoDefecto])
+    .sort((a, b) => a.n - b.n), [db.productos, db.lotes, db.configuracion.stockMinimoDefecto]) // eslint-disable-line react-hooks/exhaustive-deps -- lotesDe depende de db.lotes
 
   const etiquetaDia = (iso: string) => rango === 7 ? DIAS_SEMANA[new Date(`${iso}T12:00:00`).getDay()] : iso.slice(8)
 
