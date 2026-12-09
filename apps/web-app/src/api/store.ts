@@ -439,17 +439,21 @@ export async function crearVenta(items: { productoId: string; cantidad: number }
     await recargar()
     return venta
   } catch (e) {
-    if (!(e instanceof ApiError) || e.codigo !== 'SIN_CONEXION' || !usuarioActual) throw e
-    return encolarVenta(datos, items, medioPago, formula)
+    if (!(e instanceof ApiError) || !(e.codigo === 'SIN_CONEXION' || e.codigo === 'TIEMPO_AGOTADO') || !usuarioActual) throw e
+    return encolarVenta(datos, items, medioPago, formula, esAmbigua(e))
   }
 }
+
+/** ¿Pudo el servidor haber recibido el pedido? Sí si se agotó la espera o si el teléfono creía tener internet. */
+const esAmbigua = (e: ApiError) => e.codigo === 'TIEMPO_AGOTADO' || (typeof navigator !== 'undefined' && navigator.onLine)
 
 /** Sin internet: la venta se guarda en el teléfono, descuenta del stock local y se envía sola al volver la señal. */
 function encolarVenta(
   datos: Record<string, unknown>,
   items: { productoId: string; cantidad: number }[],
   medioPago: MedioPago,
-  formula?: FormulaVenta,
+  formula: FormulaVenta | undefined,
+  ambigua: boolean,
 ): Venta {
   const detalles: Venta['detalles'] = []
   const lotes = new Map(db.lotes.map((l) => [l.id, l]))
@@ -494,7 +498,7 @@ function encolarVenta(
     id: idLocal,
     tipo: 'venta',
     creadaEn: venta.fecha,
-    ambigua: typeof navigator !== 'undefined' && navigator.onLine,
+    ambigua,
     datos,
     resumen: `Venta de ${cajas} ${cajas === 1 ? 'caja' : 'cajas'} · ${venta.total.toLocaleString('es-CO')}`,
     estado: 'pendiente',
@@ -526,13 +530,13 @@ export async function registrarEntrada(
     await recargar()
     return mov
   } catch (e) {
-    if (!(e instanceof ApiError) || e.codigo !== 'SIN_CONEXION' || !usuarioActual) throw e
-    return encolarEntrada(d)
+    if (!(e instanceof ApiError) || !(e.codigo === 'SIN_CONEXION' || e.codigo === 'TIEMPO_AGOTADO') || !usuarioActual) throw e
+    return encolarEntrada(d, esAmbigua(e))
   }
 }
 
 /** Sin internet: la entrada queda guardada, suma al stock local y se envía sola al volver la señal. */
-function encolarEntrada(d: { productoId: string; codigoLote: string; fechaVencimiento: string; cajas: number; documento?: string }): Movimiento {
+function encolarEntrada(d: { productoId: string; codigoLote: string; fechaVencimiento: string; cajas: number; documento?: string }, ambigua: boolean): Movimiento {
   const codigo = d.codigoLote.trim().toUpperCase()
   const existente = db.lotes.find((l) => l.productoId === d.productoId && l.codigo.toUpperCase() === codigo && l.fechaVencimiento === d.fechaVencimiento)
   let lote: Lote
@@ -561,7 +565,7 @@ function encolarEntrada(d: { productoId: string; codigoLote: string; fechaVencim
     id: mov.id,
     tipo: 'entrada',
     creadaEn: mov.fecha,
-    ambigua: typeof navigator !== 'undefined' && navigator.onLine,
+    ambigua,
     datos: d,
     resumen: `Entrada de ${d.cajas} ${d.cajas === 1 ? 'caja' : 'cajas'} · lote ${codigo}`,
     estado: 'pendiente',
@@ -578,8 +582,14 @@ const firmaVenta = (items: { productoId: string; cantidad: number }[]) =>
 
 /** ¿El servidor ya registró esta venta? (la red falló justo después de enviarla) */
 function yaRegistrada(p: Pendiente): boolean {
-  if (p.tipo !== 'venta') return false
   const t = new Date(p.creadaEn).getTime()
+  if (p.tipo === 'entrada') {
+    const d = p.datos as { productoId: string; codigoLote: string; cajas: number }
+    return db.movimientos.some((m) =>
+      m.tipo === 'entrada' && !m.id.startsWith('local-') && m.usuarioId === usuarioActual?.id &&
+      m.productoId === d.productoId && (m.lote ?? '').toUpperCase() === d.codigoLote.trim().toUpperCase() &&
+      m.cantidad === d.cajas && Math.abs(new Date(m.fecha).getTime() - t) <= 120_000)
+  }
   const items = p.datos.items as { productoId: string; cantidad: number }[]
   const firma = firmaVenta(items)
   return db.ventas.some((v) => {
@@ -608,7 +618,7 @@ export async function enviarPendientes(): Promise<void> {
         await http.post(p.tipo === 'venta' ? '/ventas' : '/entradas', p.datos)
         cola = cola.filter((x) => x.id !== p.id)
       } catch (e) {
-        if (!(e instanceof ApiError) || e.codigo === 'SIN_CONEXION' || e.statusCode >= 500 || e.statusCode === 401) break
+        if (!(e instanceof ApiError) || e.codigo === 'SIN_CONEXION' || e.codigo === 'TIEMPO_AGOTADO' || e.statusCode >= 500 || e.statusCode === 401) break
         // El servidor la rechazó (p. ej. ya no había cajas): queda a la vista para revisarla
         cola = cola.map((x) => (x.id === p.id ? { ...x, estado: 'rechazada' as const, error: e.message } : x))
       }
