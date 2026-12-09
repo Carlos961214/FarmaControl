@@ -39,6 +39,7 @@ export default function Entrada() {
   const [dictado, setDictado] = useState<CampoLote | null>(null)
   const [origen, setOrigen] = useState<{ lote?: Origen; vence?: Origen }>({})
   const [hayVoz] = useState(vozDisponible)
+  const [vista, setVista] = useState(1)
 
   const activos = db.productos.filter((p) => p.activo)
   const texto = buscar.trim().toLowerCase()
@@ -84,6 +85,7 @@ export default function Entrada() {
     setProducto(p)
     setBuscar(p.nombreComercial)
     setError(null)
+    if (window.matchMedia('(max-width: 900px)').matches) setVista(2)
   }
 
   const leerCodigo = (codigo: string): ResultadoLectura => {
@@ -109,7 +111,7 @@ export default function Entrada() {
     try {
       await api.registrarEntrada({ productoId: producto.id, codigoLote: lote, fechaVencimiento: vence, cajas: nCajas, documento })
       setHecho(`${nCajas} cajas de ${producto.nombreComercial} · lote ${lote.trim().toUpperCase()} registradas en el kardex.`)
-      setLote(''); setVence(''); setCajas(''); setDocumento(''); setProducto(null); setBuscar(''); setOrigen({})
+      setLote(''); setVence(''); setCajas(''); setDocumento(''); setProducto(null); setBuscar(''); setOrigen({}); setVista(1)
     } catch (e) {
       setError((e as ApiError).message)
     } finally {
@@ -118,7 +120,7 @@ export default function Entrada() {
   }
 
   const limpiar = () => {
-    setProducto(null); setBuscar(''); setLote(''); setVence(''); setCajas(''); setDocumento(''); setError(null); setCamara(false); setOrigen({})
+    setProducto(null); setBuscar(''); setLote(''); setVence(''); setCajas(''); setDocumento(''); setError(null); setCamara(false); setOrigen({}); setVista(1)
   }
 
   const pasos = ['Producto', 'Lote y cantidad', 'Revisión']
@@ -164,6 +166,204 @@ export default function Entrada() {
       ))}
     </div>
   )
+
+  const overlays = (
+    <>
+      {camara && (
+        <Suspense fallback={<div role="status" className="msg">Preparando la cámara…</div>}>
+          <EscanerCamara alLeer={leerCodigo} cerrar={() => setCamara(false)} resumen="Volver a la entrada" />
+        </Suspense>
+      )}
+      {lector && producto && (
+        <Suspense fallback={<div role="status" className="msg">Preparando la cámara…</div>}>
+          <EscanerTexto
+            inicial={lector}
+            lote={lote.trim()}
+            vence={vence}
+            lotesConocidos={lotesConocidos}
+            alLote={(v) => ponerLote(v, 'camara')}
+            alVence={(v) => ponerVence(v, 'camara')}
+            cerrar={() => setLector(null)}
+          />
+        </Suspense>
+      )}
+      {dictado && producto && (
+        <Suspense fallback={null}>
+          <DictadoVoz
+            campo={dictado}
+            lotesConocidos={lotesConocidos}
+            alElegir={(v) => {
+              if (dictado === 'lote') {
+                ponerLote(v, 'voz')
+                const conocido = lotesConocidos.find((l) => l.codigo === v)
+                if (conocido && !vence) ponerVence(conocido.fechaVencimiento, 'voz')
+              } else ponerVence(v, 'voz')
+            }}
+            cerrar={() => setDictado(null)}
+          />
+        </Suspense>
+      )}
+    </>
+  )
+
+  const etapas = ['Producto', 'Lote', 'Cantidad', 'Revisión']
+  const loteOk = !!lote.trim() && !!vence && !fechaDistinta && !porVencer
+  const pie = (atras: (() => void) | null, siguiente: ReactNode) => (
+    <div className="m-actbar m-actbar-2 ent-pie">
+      {atras && <button type="button" className="b s" onClick={atras}>Atrás</button>}
+      {siguiente}
+    </div>
+  )
+  const continuar = (ok: boolean, alPulsar: () => void, texto = 'Continuar') => (
+    <button type="button" className={`b ${ok ? 'p' : 'off'}`} disabled={!ok} onClick={alPulsar}>{texto}</button>
+  )
+  const resumenProducto = producto && (
+    <div className="ent-chip">
+      <Tile texto={producto.nombreComercial} />
+      <div><b>{producto.nombreComercial}</b><span>{producto.laboratorio}</span></div>
+      {vista < 4 && <button type="button" className="b g sm" onClick={() => { setVista(1); }}>Cambiar</button>}
+    </div>
+  )
+
+  if (movil) {
+    return (
+      <>
+        <div className="ent-prog" aria-label={`Paso ${vista} de 4: ${etapas[vista - 1]}`}>
+          <div className="ent-barras">{etapas.map((e, i) => <i key={e} className={i + 1 < vista ? 'hecho' : i + 1 === vista ? 'act' : ''} />)}</div>
+          <p><b>Paso {vista} de 4</b> · {etapas[vista - 1]}</p>
+        </div>
+
+        {hecho && (
+          <div role="status" className="msg ok">
+            <IcChequeo size={18} />
+            <div style={{ flex: 1 }}>{hecho}</div>
+            <button type="button" className="b g sm" onClick={() => setHecho(null)}>Cerrar</button>
+          </div>
+        )}
+
+        <div key={vista} className="ent-vista pagina-anim">
+          {vista === 1 && (
+            <>
+              <h1>¿Qué producto llegó?</h1>
+              <p className="ent-sub">Escanea el código de barras de la caja o busca el nombre.</p>
+              {!producto ? (
+                <>
+                  <button type="button" className="b p lg ent-grande" onClick={() => { setError(null); setCamara(true) }}>
+                    <IcEscanear size={20} /> Escanear código de barras
+                  </button>
+                  <label className="fl">
+                    O escribe el nombre
+                    <input type="text" value={buscar} placeholder="Ej. Amoxidal" onChange={(e) => { setProducto(null); setBuscar(e.target.value) }} />
+                  </label>
+                  {sugerencias.length > 0 && (
+                    <div className="ent-lista">
+                      {sugerencias.map((p) => (
+                        <button key={p.id} type="button" onClick={() => seleccionarProducto(p)}>
+                          <Tile texto={p.nombreComercial} />
+                          <div><b>{p.nombreComercial}</b><span>{p.principios.map((x) => `${x.nombre} ${x.concentracion}${x.unidad}`).join(' · ')}</span></div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {noEncontrado && (
+                    <div role="alert" className="msg ba">
+                      <IcAlerta size={18} />
+                      <div style={{ flex: 1 }}>
+                        <b>Este producto no está en el catálogo</b><br />
+                        El regente debe crearlo primero.
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="ent-tarjeta">
+                  {resumenProducto}
+                  <div className="dl">
+                    <Dato etiqueta="Principio activo" valor={producto.principios.map((x) => `${x.nombre} ${x.concentracion}${x.unidad}`).join(' · ')} />
+                    <Dato etiqueta="Presentación" valor={`${api.nombreForma(producto)} · ${api.textoPresentacion(producto)}`} />
+                  </div>
+                  <button type="button" className="b g" onClick={limpiar}>Elegir otro producto</button>
+                </div>
+              )}
+              {producto && pie(null, continuar(true, () => setVista(2)))}
+            </>
+          )}
+
+          {vista === 2 && producto && (
+            <>
+              {resumenProducto}
+              <h1>Lote y vencimiento</h1>
+              <p className="ent-sub">Están impresos en la caja. Puedes leerlos con la cámara o escribirlos.</p>
+              <button type="button" className="b s ent-grande" onClick={() => setLector(!lote.trim() || vence ? 'lote' : 'vencimiento')}>
+                <IcCamara size={20} /> Leer con la cámara
+              </button>
+              <div className="fl">
+                <label htmlFor="ent-lote">Lote</label>
+                <div className="campo-acc">
+                  <input id="ent-lote" className="mono" type="text" autoCapitalize="characters" autoCorrect="off" value={lote}
+                    onChange={(e) => { setLote(e.target.value.toUpperCase()); setOrigen((x) => ({ ...x, lote: undefined })) }} />
+                  {hayVoz && <button type="button" className="b s ic" aria-label="Dictar el lote" onClick={() => setDictado('lote')}><MicIcono size={18} /></button>}
+                </div>
+                <span className="h">
+                  {origen.lote && lote ? `${textoOrigen(origen.lote)} · revisa que coincida con la caja` : loteExistente ? 'Lote ya registrado: se suma a su saldo' : 'Como aparece impreso en la caja'}
+                </span>
+              </div>
+              <div className={fechaDistinta || porVencer ? 'fl err' : 'fl'}>
+                <label htmlFor="ent-vence">Vencimiento</label>
+                <div className="campo-acc">
+                  <input id="ent-vence" type="date" value={vence} onChange={(e) => { setVence(e.target.value); setOrigen((x) => ({ ...x, vence: undefined })) }} />
+                  {hayVoz && <button type="button" className="b s ic" aria-label="Dictar el vencimiento" onClick={() => setDictado('vencimiento')}><MicIcono size={18} /></button>}
+                </div>
+                <span className="h">
+                  {fechaDistinta ? `El lote ya existe con vencimiento ${fecha(loteExistente!.fechaVencimiento)}`
+                    : porVencer ? `Vence en ${db.configuracion.diasCuarentena} días o menos: no se recibe`
+                    : vence ? `${origen.vence ? `${textoOrigen(origen.vence)}: ${fecha(vence)} · ` : ''}En ${diasRestantes(vence)} días` : 'Fecha impresa en la caja'}
+                </span>
+              </div>
+              {pie(() => setVista(1), continuar(loteOk, () => setVista(3)))}
+            </>
+          )}
+
+          {vista === 3 && producto && (
+            <>
+              {resumenProducto}
+              <h1>¿Cuántas cajas llegaron?</h1>
+              <p className="ent-sub">Lote <b className="mono">{lote.trim().toUpperCase()}</b> · vence {fecha(vence)}</p>
+              <div className="ent-cant">
+                <button type="button" aria-label="Menos una caja" disabled={!cajasValidas || nCajas <= 1} onClick={() => setCajas(String(Math.max(1, nCajas - 1)))}>−</button>
+                <input type="text" inputMode="numeric" aria-label="Cajas recibidas" value={cajas} placeholder="0" onChange={(e) => setCajas(e.target.value.replace(/\D/g, ''))} />
+                <button type="button" aria-label="Más una caja" onClick={() => setCajas(String((cajasValidas ? nCajas : 0) + 1))}>+</button>
+              </div>
+              <label className="fl">
+                Documento (opcional)
+                <input type="text" placeholder="Factura FV-8812" value={documento} onChange={(e) => setDocumento(e.target.value)} />
+              </label>
+              {pie(() => setVista(2), continuar(cajasValidas, () => setVista(4)))}
+            </>
+          )}
+
+          {vista === 4 && producto && (
+            <>
+              <h1>Revisa y confirma</h1>
+              <p className="ent-sub">Si todo coincide con la caja, registra la entrada.</p>
+              <div className="ent-tarjeta ent-resumen">
+                <div><span>Producto</span><b>{producto.nombreComercial}</b></div>
+                <div><span>Lote</span><b className="mono">{lote.trim().toUpperCase()}</b></div>
+                <div><span>Vencimiento</span><b>{fecha(vence)}</b></div>
+                <div><span>Saldo actual del lote</span><b>{loteExistente?.cantidad ?? 0} cajas</b></div>
+                <div><span>Cantidad recibida</span><b className="pos">+{nCajas} cajas</b></div>
+                {documento.trim() && <div><span>Documento</span><b>{documento.trim()}</b></div>}
+                <div className="total"><span>Quedará en</span><b>{(loteExistente?.cantidad ?? 0) + nCajas} cajas</b></div>
+              </div>
+              {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
+              {pie(() => setVista(3), <button type="button" className={`b ${!guardando ? 'p' : 'off'}`} disabled={guardando} onClick={() => void guardar()}>{guardando ? 'Guardando…' : 'Registrar entrada'}</button>)}
+            </>
+          )}
+        </div>
+        {overlays}
+      </>
+    )
+  }
 
   return (
     <>
@@ -392,40 +592,7 @@ export default function Entrada() {
           {botonGuardar}
         </div>
       )}
-      {camara && (
-        <Suspense fallback={<div role="status" className="msg">Preparando la cámara…</div>}>
-          <EscanerCamara alLeer={leerCodigo} cerrar={() => setCamara(false)} resumen="Volver a la entrada" />
-        </Suspense>
-      )}
-      {lector && producto && (
-        <Suspense fallback={<div role="status" className="msg">Preparando la cámara…</div>}>
-          <EscanerTexto
-            inicial={lector}
-            lote={lote.trim()}
-            vence={vence}
-            lotesConocidos={lotesConocidos}
-            alLote={(v) => ponerLote(v, 'camara')}
-            alVence={(v) => ponerVence(v, 'camara')}
-            cerrar={() => setLector(null)}
-          />
-        </Suspense>
-      )}
-      {dictado && producto && (
-        <Suspense fallback={null}>
-          <DictadoVoz
-            campo={dictado}
-            lotesConocidos={lotesConocidos}
-            alElegir={(v) => {
-              if (dictado === 'lote') {
-                ponerLote(v, 'voz')
-                const conocido = lotesConocidos.find((l) => l.codigo === v)
-                if (conocido && !vence) ponerVence(conocido.fechaVencimiento, 'voz')
-              } else ponerVence(v, 'voz')
-            }}
-            cerrar={() => setDictado(null)}
-          />
-        </Suspense>
-      )}
+      {overlays}
     </>
   )
 }
