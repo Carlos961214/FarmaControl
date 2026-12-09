@@ -3,13 +3,14 @@ import { createTheme } from '@mui/material'
 // La apariencia vive en design.css (CSS copiado de los mockups). Aquí solo quedan
 // los valores que necesitan los pocos componentes de MUI que siguen en uso:
 // Dialog, Menu, Snackbar y el buscador global.
-export const theme = createTheme({
+export const crearTema = (oscuro: boolean) => createTheme({
   palette: {
-    primary: { main: '#14674A', dark: '#0F5238', contrastText: '#fff' },
-    error: { main: '#B3261E' },
-    background: { default: '#F7F6F2', paper: '#FFFFFF' },
-    text: { primary: '#1F1E1B', secondary: '#6F6C64' },
-    divider: '#E6E3DA',
+    mode: oscuro ? 'dark' : 'light',
+    primary: { main: oscuro ? '#2E9E74' : '#14674A', dark: '#0F5238', contrastText: '#fff' },
+    error: { main: oscuro ? '#F2766E' : '#B3261E' },
+    background: oscuro ? { default: '#1C1B19', paper: '#262522' } : { default: '#F7F6F2', paper: '#FFFFFF' },
+    text: oscuro ? { primary: '#EDEBE4', secondary: '#A5A196' } : { primary: '#1F1E1B', secondary: '#6F6C64' },
+    divider: oscuro ? '#3A3834' : '#E6E3DA',
   },
   shape: { borderRadius: 12 },
   typography: {
@@ -25,3 +26,5 @@ export const theme = createTheme({
     MuiDialogActions: { styleOverrides: { root: { padding: 16, gap: 8 } } },
   },
 })
+
+export const theme = crearTema(false)

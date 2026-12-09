@@ -52,10 +52,16 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         // El WASM del lector se descarga al abrir la cámara y luego queda disponible sin conexión.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        globIgnores: ['**/*.wasm'],
+        globIgnores: ['**/*.wasm', 'ocr/**'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: '/index.html',
         runtimeCaching: [
+          {
+            // Lector de texto del teléfono (respaldo sin internet): se guarda la primera vez que se descarga
+            urlPattern: /\/ocr\//,
+            handler: 'CacheFirst',
+            options: { cacheName: 'lector-texto', expiration: { maxEntries: 8, maxAgeSeconds: 60 * 60 * 24 * 365 }, cacheableResponse: { statuses: [0, 200] } },
+          },
           {
             urlPattern: /\.wasm$/,
             handler: 'CacheFirst',

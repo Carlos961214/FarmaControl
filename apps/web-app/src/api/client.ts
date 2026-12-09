@@ -52,6 +52,22 @@ export function hayToken(): boolean {
   return !!token
 }
 
+/** Mensaje que se muestra cuando el servidor no manda uno propio: dice qué pasó y qué hacer, sin términos técnicos. */
+function mensajePorEstado(status: number): string {
+  if (status === 400 || status === 422) return 'Hay datos que no son válidos. Revisa el formulario e intenta de nuevo.'
+  if (status === 403) return 'No tienes permiso para hacer esto. Pídele al administrador que lo haga o que te lo habilite.'
+  if (status === 404) return 'No se encontró lo que buscabas. Es posible que ya no exista; actualiza la pantalla.'
+  if (status === 409) return 'Esto ya cambió desde otro equipo. Actualiza la pantalla e intenta de nuevo.'
+  if (status === 413) return 'El archivo es muy pesado. Prueba con una foto más pequeña.'
+  if (status === 429) return 'Hiciste muchas solicitudes seguidas. Espera un momento e intenta de nuevo.'
+  if (status >= 500) return 'El servidor tuvo un problema. No se perdió nada; intenta de nuevo en unos segundos.'
+  return 'Algo salió mal. Intenta de nuevo.'
+}
+
+/** Lecturas con foto tardan más; el resto se corta pronto para no dejar la pantalla esperando. */
+const ESPERA_MS = 25_000
+const ESPERA_FOTO_MS = 45_000
+
 async function pedir<T>(metodo: 'GET' | 'POST' | 'PATCH' | 'PUT', path: string, cuerpo?: unknown): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' }
   const formData = typeof FormData !== 'undefined' && cuerpo instanceof FormData
@@ -64,9 +80,13 @@ async function pedir<T>(metodo: 'GET' | 'POST' | 'PATCH' | 'PUT', path: string, 
       method: metodo,
       headers,
       body: cuerpo === undefined ? undefined : formData ? cuerpo : JSON.stringify(cuerpo),
+      signal: AbortSignal.timeout(formData ? ESPERA_FOTO_MS : ESPERA_MS),
     })
-  } catch {
-    throw new ApiError(0, 'SIN_CONEXION', 'No se pudo conectar con el servidor. Revisa tu conexión.')
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'TimeoutError') {
+      throw new ApiError(0, 'TIEMPO_AGOTADO', 'La conexión está muy lenta y no respondió a tiempo. Intenta de nuevo cuando mejore la señal.')
+    }
+    throw new ApiError(0, 'SIN_CONEXION', 'Sin conexión a internet. Revisa tu señal e intenta de nuevo.')
   }
 
   if (res.status === 204) {
@@ -91,7 +111,7 @@ async function pedir<T>(metodo: 'GET' | 'POST' | 'PATCH' | 'PUT', path: string, 
     throw new ApiError(
       res.status,
       error?.codigo ?? 'ERROR_SERVIDOR',
-      error?.mensaje ?? error?.message ?? `El servidor respondió ${res.status}.`,
+      error?.mensaje ?? mensajePorEstado(res.status),
     )
   }
   if (metodo !== 'GET' && !path.startsWith('/auth/') && !path.startsWith('/notificaciones') && !path.includes('leer-lote') && !path.includes('analizar')) haptica.exito()
