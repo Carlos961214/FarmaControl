@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { BarraEntrada, BarraInicio, BarraInventario, BarraMas, BarraVender } from '../components/iconosBarra'
+import { JalarSincronizar } from '../components/Gestos'
+import { recordarUso } from '../utils/busqueda'
 import { Link as RouterLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Dialog, Drawer, InputBase, List, ListItemButton, ListItemText, Menu, MenuItem, useMediaQuery, useTheme } from '@mui/material'
 import { etiquetaGrupo, grupos, iconoGrupo, itemsBarra, itemsNav, type GrupoId } from './nav'
@@ -86,6 +88,7 @@ export default function AppLayout() {
           <div key={loc.pathname} className="pagina-anim"><Outlet /></div>
         </main>
       </div>
+      {movil && <JalarSincronizar />}
       {movil && <BarraInferior />}
       <Buscador abierto={buscar} cerrar={() => setBuscar(false)} movil={movil} />
       <GuiaInicial abierta={guia} uid={usuario.id} cerrar={() => setGuia(false)} />
@@ -378,6 +381,8 @@ function Buscador({ abierto, cerrar, movil }: { abierto: boolean; cerrar: () => 
   const db = api.useDb()
   const res = q.trim() ? api.buscarProductos(q).slice(0, 8) : []
   const ir = (texto: string) => {
+    const p = res.find((x) => x.nombreComercial === texto)
+    if (p) recordarUso(p.id)
     cerrar()
     setQ('')
     nav(`/inventario?q=${encodeURIComponent(texto)}`)
