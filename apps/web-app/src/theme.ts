@@ -12,6 +12,7 @@ export const crearTema = (oscuro: boolean) => createTheme({
     text: oscuro ? { primary: '#EDEBE4', secondary: '#A5A196' } : { primary: '#1F1E1B', secondary: '#6F6C64' },
     divider: oscuro ? '#3A3834' : '#E6E3DA',
   },
+  transitions: { duration: { shortest: 90, shorter: 120, short: 140, standard: 160, complex: 200, enteringScreen: 140, leavingScreen: 100 } },
   shape: { borderRadius: 12 },
   typography: {
     fontFamily: "'Geist', system-ui, sans-serif",

@@ -403,7 +403,7 @@ function BarraInferior() {
           </button>
         )}
       </nav>
-      <Drawer anchor="bottom" keepMounted transitionDuration={{ enter: 180, exit: 140 }} open={mas} onClose={() => setMas(false)} slotProps={{ paper: { sx: { borderRadius: '20px 20px 0 0', pb: 'calc(10px + env(safe-area-inset-bottom))' } } }}>
+      <Drawer anchor="bottom" keepMounted transitionDuration={{ enter: 130, exit: 100 }} open={mas} onClose={() => setMas(false)} slotProps={{ paper: { sx: { borderRadius: '20px 20px 0 0', pb: 'calc(10px + env(safe-area-inset-bottom))' } } }}>
         <div style={{ width: 36, height: 4, borderRadius: 4, background: 'var(--bd, #CFD9D6)', margin: '10px auto 4px' }} aria-hidden="true" />
         <div style={{ padding: '8px 20px 8px', fontWeight: 600, fontSize: 16, color: 'var(--tx, #14323A)' }}>Más secciones</div>
         {gruposResto.map(([g, items]) => {

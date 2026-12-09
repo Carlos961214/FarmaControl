@@ -8,22 +8,22 @@
 .m-prods>.m-prod{content-visibility:auto;contain-intrinsic-size:auto 250px}
 
 /* Respuesta al toque: los botones se hunden un poco */
-.b,button.m-prod,.voz-opcion,.cam-opcion,.bnav a,.bnav button,[role="tab"],.amb-z,.amb-fchip{transition:transform .14s var(--ease),background .15s,border-color .15s,box-shadow .15s;-webkit-tap-highlight-color:transparent}
+.b,button.m-prod,.voz-opcion,.cam-opcion,.bnav a,.bnav button,[role="tab"],.amb-z,.amb-fchip{transition:transform .084s var(--ease),background .09s,border-color .09s,box-shadow .09s;-webkit-tap-highlight-color:transparent}
 .b:active,.voz-opcion:active,.cam-opcion:active,.bnav a:active,.bnav button:active,[role="tab"]:active,.amb-z:active,.amb-fchip:active{transform:scale(.96)}
 .MuiButton-root,.MuiIconButton-root,.MuiListItemButton-root,.MuiChip-clickable{transition:transform .14s var(--ease),background-color .15s!important}
 .MuiButton-root:active,.MuiIconButton-root:active,.MuiChip-clickable:active{transform:scale(.96)}
 
 /* Hojas y diálogos */
-.voz-fondo{animation:fondoIn .2s ease both}
-.voz{animation:hojaIn .22s var(--ease) backwards}
-.voz-fondo.sale{animation:fondoOut .16s ease both}
-.voz-fondo.sale .voz{animation:hojaOut .16s ease both}
+.voz-fondo{animation:fondoIn .12s ease both}
+.voz{animation:hojaIn .132s var(--ease) backwards}
+.voz-fondo.sale{animation:fondoOut .096s ease both}
+.voz-fondo.sale .voz{animation:hojaOut .096s ease both}
 @keyframes fondoIn{from{opacity:0}to{opacity:1}}
 @keyframes fondoOut{to{opacity:0}}
 @keyframes hojaIn{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 @keyframes hojaOut{to{transform:translateY(40px);opacity:0}}
-.m-sheet,.m-sheet-fondo{animation:hojaIn .22s var(--ease) backwards}
-.MuiDialog-paper,.MuiMenu-paper,.MuiPopover-paper{animation:dlgIn .2s var(--ease) backwards}
+.m-sheet,.m-sheet-fondo{animation:hojaIn .132s var(--ease) backwards}
+.MuiDialog-paper,.MuiMenu-paper,.MuiPopover-paper{animation:dlgIn .12s var(--ease) backwards}
 @keyframes dlgIn{from{opacity:0;transform:scale(.97) translateY(4px)}to{opacity:1;transform:none}}
 
 /* Dictado: ondas que laten mientras escucha */
@@ -32,14 +32,14 @@
 .voz-onda.oye i{opacity:1;animation-duration:.55s}
 @keyframes vozBarra{0%,100%{height:6px}50%{height:34px}}
 .voz-tiempo{margin:0;text-align:center;font:500 13px 'Geist',sans-serif;font-variant-numeric:tabular-nums;color:var(--mu)}
-.voz-oido{transition:opacity .2s}
-.voz-opciones .voz-opcion{animation:pgIn .25s var(--ease) backwards}
-.voz-opciones .voz-opcion:nth-child(2){animation-delay:.05s}
-.voz-opciones .voz-opcion:nth-child(3){animation-delay:.1s}
-.voz-opciones .voz-opcion:nth-child(4){animation-delay:.15s}
+.voz-oido{transition:opacity .12s}
+.voz-opciones .voz-opcion{animation:pgIn .15s var(--ease) backwards}
+.voz-opciones .voz-opcion:nth-child(2){animation-delay:.03s}
+.voz-opciones .voz-opcion:nth-child(3){animation-delay:.06s}
+.voz-opciones .voz-opcion:nth-child(4){animation-delay:.09s}
 
 /* Mensajes, avisos y chips entran con suavidad */
-.msg,.MuiAlert-root,.MuiSnackbar-root>*{animation:pgIn .25s var(--ease) backwards}
+.msg,.MuiAlert-root,.MuiSnackbar-root>*{animation:pgIn .15s var(--ease) backwards}
 
 /* Esqueleto de carga con brillo */
 .skel,.MuiSkeleton-root{background:linear-gradient(90deg,var(--mub,#eee) 25%,rgba(255,255,255,.55) 50%,var(--mub,#eee) 75%)!important;background-size:200% 100%;animation:brillo 1.3s linear infinite}
@@ -60,16 +60,16 @@
 
 /* Jalar para sincronizar */
 .ptr{position:fixed;left:0;right:0;top:56px;z-index:60;display:flex;justify-content:center;pointer-events:none;height:0}
-.ptr-bola{width:38px;height:38px;border-radius:50%;background:var(--papel,#fff);border:1px solid var(--bd,#E6E3DA);box-shadow:0 6px 18px -8px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;color:var(--tinta,#1F1E1B);margin-top:-46px;transition:transform .18s var(--ease),opacity .18s}
-.ptr-bola svg{transition:transform .1s}
+.ptr-bola{width:38px;height:38px;border-radius:50%;background:var(--papel,#fff);border:1px solid var(--bd,#E6E3DA);box-shadow:0 6px 18px -8px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;color:var(--tinta,#1F1E1B);margin-top:-46px;transition:transform .108s var(--ease),opacity .108s}
+.ptr-bola svg{transition:transform .06s}
 .ptr.cargando .ptr-bola svg{animation:ptrGira .8s linear infinite}
 @keyframes ptrGira{to{transform:rotate(360deg)}}
 @media (max-width:900px){html,body{overscroll-behavior-y:contain}}
 
 /* Deslizar una fila para quitarla */
 .desliza{position:relative;overflow:hidden}
-.desliza-fondo{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding-right:20px;background:#C9362D;color:#fff;font-weight:600;font-size:14px;opacity:0;transition:opacity .15s}
+.desliza-fondo{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding-right:20px;background:#C9362D;color:#fff;font-weight:600;font-size:14px;opacity:0;transition:opacity .09s}
 .desliza.activo .desliza-fondo{opacity:1}
 .desliza-fila{position:relative;background:var(--papel,#fff);touch-action:pan-y}
-.desliza-fila.suelta{transition:transform .22s var(--ease),opacity .22s}
+.desliza-fila.suelta{transition:transform .132s var(--ease),opacity .132s}
 .desliza + .desliza{border-top:1px solid var(--bd,#E6E3DA)}

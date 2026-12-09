@@ -21,7 +21,7 @@ h2{color:var(--tinta);font-weight:600;letter-spacing:-.005em}
 .msg{border-radius:12px}
 
 /* Botones: planos, sin degradados ni resplandor */
-.b{height:38px;border-radius:10px;font-weight:500;letter-spacing:0;box-shadow:none;transition:background .15s,border-color .15s,transform .12s}
+.b{height:38px;border-radius:10px;font-weight:500;letter-spacing:0;box-shadow:none;transition:background .09s,border-color .09s,transform .072s}
 .b.p,.b.p:hover{background:var(--pr);border-color:var(--pr);box-shadow:none;filter:none}
 .b.p:hover{background:var(--prh);border-color:var(--prh)}
 .b.s{background:#fff;border:1px solid #D9D5C9;color:var(--tinta);box-shadow:none}
@@ -112,7 +112,7 @@ tbody tr:hover td{background:#FBFAF7}
   .bnav{height:auto!important;min-height:62px;padding:6px 4px max(6px,env(safe-area-inset-bottom));align-items:flex-start;background:var(--bg)!important;border-top:1px solid var(--bd);border-radius:0!important;box-shadow:none!important;overflow:visible}
   .bnav .bn{height:auto;padding:4px 2px 2px;gap:3px;color:#8A877D;font-weight:500}
   .bnav .bn-ic,.bnav .bn.on .bn-ic{width:auto;height:auto;margin:0;background:transparent!important;border-radius:0;box-shadow:none;color:inherit;display:flex;align-items:center;justify-content:center}
-  .bnav .bn-ic svg{width:25px;height:25px;fill:none;stroke-width:1.5;transition:transform .2s cubic-bezier(.2,.8,.2,1),stroke-width .15s}
+  .bnav .bn-ic svg{width:25px;height:25px;fill:none;stroke-width:1.5;transition:transform .12s cubic-bezier(.2,.8,.2,1),stroke-width .09s}
   .bnav .bn span{font-size:11px;font-weight:500;letter-spacing:.01em}
   .bnav .bn.on{color:var(--tinta)}
   .bnav .bn.on .bn-ic svg{stroke-width:1.75;transform:translateY(-1px)}
@@ -124,7 +124,7 @@ tbody tr:hover td{background:#FBFAF7}
 @media (max-width:900px){
   .ent-prog{margin:2px 0 14px}
   .ent-barras{display:flex;gap:6px}
-  .ent-barras i{flex:1;height:4px;border-radius:3px;background:var(--bd);transition:background .25s}
+  .ent-barras i{flex:1;height:4px;border-radius:3px;background:var(--bd);transition:background .15s}
   .ent-barras i.hecho{background:var(--pr)}.ent-barras i.act{background:var(--pr);opacity:.55}
   .ent-prog p{margin:8px 0 0;font-size:13px;color:var(--tenue)}.ent-prog p b{color:var(--tinta)}
   .ent-vista{display:flex;flex-direction:column;gap:16px;padding-bottom:8px}
@@ -135,13 +135,13 @@ tbody tr:hover td{background:#FBFAF7}
   .ent-chip div{flex:1;min-width:0;display:flex;flex-direction:column}
   .ent-chip b{font-weight:600;font-size:14.5px}.ent-chip span{font-size:12.5px;color:var(--tenue)}
   .ent-lista{display:flex;flex-direction:column;gap:8px}
-  .ent-lista button{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--bd);border-radius:14px;background:var(--papel);color:var(--tinta);text-align:left;font:inherit;cursor:pointer;transition:transform .14s}
+  .ent-lista button{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--bd);border-radius:14px;background:var(--papel);color:var(--tinta);text-align:left;font:inherit;cursor:pointer;transition:transform .084s}
   .ent-lista button:active{transform:scale(.98)}
   .ent-lista b{display:block;font-weight:600}.ent-lista span{font-size:12.5px;color:var(--tenue)}
   .ent-tarjeta{display:flex;flex-direction:column;gap:14px;padding:16px;border:1px solid var(--bd);border-radius:16px;background:var(--papel)}
   .ent-tarjeta .ent-chip{border:0;padding:0;background:transparent}
   .ent-cant{display:flex;align-items:center;justify-content:center;gap:18px;padding:12px 0}
-  .ent-cant button{width:60px;height:60px;border-radius:50%;border:1px solid var(--bd);background:var(--papel);color:var(--tinta);font:500 28px 'Geist',sans-serif;cursor:pointer;transition:transform .14s}
+  .ent-cant button{width:60px;height:60px;border-radius:50%;border:1px solid var(--bd);background:var(--papel);color:var(--tinta);font:500 28px 'Geist',sans-serif;cursor:pointer;transition:transform .084s}
   .ent-cant button:active{transform:scale(.92)}.ent-cant button:disabled{opacity:.35}
   .ent-cant input{width:130px;height:76px;text-align:center;font:600 44px 'Geist',sans-serif;border:0!important;border-bottom:2px solid var(--pr)!important;border-radius:0!important;background:transparent!important;color:var(--tinta);padding:0}
   .ent-resumen{gap:0;padding:6px 16px}

@@ -40,7 +40,7 @@
     gap: 18px;
     padding: 16px 16px calc(96px + env(safe-area-inset-bottom));
   }
-  main > * { animation-duration: .22s }
+  main > * { animation-duration: .132s }
 
   /* ---------- Barra inferior (Material 3) ---------- */
   .bnav {
@@ -66,7 +66,7 @@
     height: 30px;
     border-radius: 15px;
     font-style: normal;
-    transition: background-color .18s, transform .18s;
+    transition: background-color .108s, transform .108s;
   }
   .bnav .bn-ic svg { width: 22px; height: 22px }
   .bnav .bn.on { color: #14323A; font-weight: 600 }
@@ -255,7 +255,7 @@
   /* ---------- Hoja de lotes y kardex ---------- */
   .m-sheet {
     position: fixed; inset: 0; z-index: 1200; display: flex; flex-direction: column; background: var(--bg);
-    animation: mSheetIn .26s cubic-bezier(.2, .8, .2, 1) both;
+    animation: mSheetIn .156s cubic-bezier(.2, .8, .2, 1) both;
   }
   .m-sheet-top {
     flex: none; display: flex; align-items: center; gap: 2px;
@@ -429,7 +429,7 @@
     margin: 0 !important; width: 100% !important; max-width: none !important;
     border-radius: 20px 20px 0 0 !important; padding-bottom: env(safe-area-inset-bottom);
   }
-  .MuiDialog-paper[aria-modal] { animation: mSheetIn .24s cubic-bezier(.2, .8, .2, 1) both }
+  .MuiDialog-paper[aria-modal] { animation: mSheetIn .144s cubic-bezier(.2, .8, .2, 1) both }
   .MuiDialogTitle-root { padding-top: 22px !important }
   .MuiDialogActions-root { padding: 12px 16px 16px !important }
   .MuiDialogActions-root > .b { flex: 1; min-height: 48px; border-radius: 12px; font-size: 15px }
@@ -458,7 +458,7 @@
 
   /* ---------- Cuarentena ---------- */
   .cua-lotes { grid-template-columns: minmax(0, 1fr) !important; gap: var(--m-gap) !important }
-  .cua-lote { border-radius: 16px; transition: border-color .15s, box-shadow .15s }
+  .cua-lote { border-radius: 16px; transition: border-color .09s, box-shadow .09s }
   .cua-lote.on { border-color: var(--pr) !important; box-shadow: 0 0 0 3px rgba(30, 122, 98, .12) !important }
   .cua-lote .ph { align-items: flex-start; padding: 14px }
   .cua-lote .ph .pc { align-items: flex-start }
@@ -535,7 +535,7 @@
     display: flex; flex-direction: column; gap: 8px; padding: 10px 16px 12px;
     background: rgba(255, 255, 255, .95);
     border-top: 1px solid var(--bd); box-shadow: 0 -10px 24px -18px rgba(20, 50, 58, .35);
-    animation: mSheetIn .22s cubic-bezier(.2, .8, .2, 1) both;
+    animation: mSheetIn .132s cubic-bezier(.2, .8, .2, 1) both;
   }
   .m-actbar-tx { font-size: 13px; color: var(--mu); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
   .m-actbar-tx b { color: var(--ok); font-weight: 700 }
