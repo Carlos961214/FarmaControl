@@ -199,33 +199,22 @@ function IngresoPantalla() {
           <circle cx="250" cy="130" r="36" fill="#DDEFE8" opacity=".75" /><circle cx="150" cy="170" r="20" fill="#DDEFE8" opacity=".8" /><circle cx="400" cy="330" r="14" fill="#DDEFE8" opacity=".9" />
           <circle cx="470" cy="470" r="22" fill="#DDEFE8" opacity=".8" /><circle cx="440" cy="560" r="16" fill="#DDEFE8" opacity=".7" /><circle cx="480" cy="600" r="26" fill="#DDEFE8" opacity=".7" /><circle cx="25" cy="520" r="24" fill="#DDEFE8" opacity=".6" />
         </svg>
-        <Stack sx={{ position: 'absolute', left: 52, top: 42, bottom: 36, width: 400, justifyContent: 'space-between' }}>
+        <Stack sx={{ position: 'absolute', left: 56, top: 46, bottom: 46, width: 400, justifyContent: 'space-between' }}>
           <Stack direction="row" sx={{ alignItems: 'center', gap: 1.5 }}>
             <Box sx={{ width: 46, height: 46 }}><LogoF id="lf-g2" /></Box>
             <Typography sx={{ fontSize: 26, fontWeight: 700, letterSpacing: '-.035em', color: '#0A2A30', lineHeight: 1 }}>
               Farma<Box component="span" sx={{ color: '#14A37A' }}>Control</Box>
             </Typography>
           </Stack>
-          <Box>
-            <Typography sx={{ fontSize: 12, fontWeight: 700, letterSpacing: '.14em', color: '#14A37A', textTransform: 'uppercase', mb: 1.5 }}>
-              Inventario por lote y vencimiento
+          <Box sx={{ mb: 4 }}>
+            <Typography component="p" sx={{ fontSize: 40, fontWeight: 800, letterSpacing: '-.045em', lineHeight: 1.08, color: '#0A2A30' }}>
+              Cada caja con su lote. <Box component="span" sx={{ color: '#14A37A' }}>Cada lote a tiempo.</Box>
             </Typography>
-            <Typography component="p" sx={{ fontSize: 34, fontWeight: 800, letterSpacing: '-.04em', lineHeight: 1.1, color: '#0A2A30' }}>
-              Gestiona tu inventario farmacéutico <Box component="span" sx={{ color: '#14A37A' }}>en tiempo real</Box>
-            </Typography>
-            <Typography sx={{ mt: 2, fontSize: 15, lineHeight: 1.6, color: '#4C6F68' }}>
-              Lee el código de la caja y FarmaControl decide qué sale primero, avisa lo que está por vencer y separa lo que ya no se puede dispensar.
+            <Typography sx={{ mt: 2.5, fontSize: 15.5, lineHeight: 1.6, color: '#4C6F68', maxWidth: 340 }}>
+              Control. Eficiencia. Tranquilidad.
             </Typography>
           </Box>
-          <Box>
-            {[['Código de barras', 'reconoce el producto al instante'], ['FEFO obligatorio', 'sale primero lo que vence antes'], ['Cuarentena a 30 días', 'nada se vence en la farmacia']].map(([t, d]) => (
-              <Stack key={t} direction="row" sx={{ alignItems: 'baseline', gap: 1.25, mb: 1 }}>
-                <Box sx={{ width: 7, height: 7, borderRadius: '50%', background: '#14A37A', flex: 'none', transform: 'translateY(-1px)' }} />
-                <Typography sx={{ fontSize: 13.5, color: '#4C6F68', lineHeight: 1.4 }}><b style={{ color: '#0A2A30' }}>{t}</b> · {d}</Typography>
-              </Stack>
-            ))}
-            <Typography sx={{ mt: 2, fontSize: 12.5, color: '#4C6F68', lineHeight: 1.5 }}>Control. Eficiencia. Tranquilidad.</Typography>
-          </Box>
+          <Box />
         </Stack>
       </Box>
 
