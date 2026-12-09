@@ -205,3 +205,5 @@ html[data-tema="oscuro"] .top > .ib svg,html[data-tema="oscuro"] .top .nt summar
 html[data-tema="oscuro"] .bnav{background:var(--bg)!important;border-top-color:var(--bd)!important}
 html[data-tema="oscuro"] .bnav .bn{color:var(--fa)!important}
 html[data-tema="oscuro"] .bnav .bn.on{color:var(--tx)!important}
+html[data-tema="oscuro"] .ent-chip,html[data-tema="oscuro"] .ent-lista button,html[data-tema="oscuro"] .ent-tarjeta,html[data-tema="oscuro"] .ent-cant button{background:var(--sf)!important;color:var(--tx)!important;border-color:var(--bd)!important}
+html[data-tema="oscuro"] .ent-cant input{color:var(--tx)!important}
