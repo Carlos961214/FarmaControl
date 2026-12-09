@@ -16,13 +16,13 @@ import { IcChequeo, IcChevronDerecha } from '../components/iconos'
 import { diasEntre, diasRestantes, fecha, hoyISO, sumarDias, toISODate } from '../utils/formato'
 import { etiquetaJornada, horaInicio, jornadaDe, jornadasDe } from '../utils/jornadas'
 
-const INK = '#082B22'
-const VERDE_MARCA = '#14674A'
-const BORDE = '#DCE5DF'
+const INK = 'text.primary'
+const VERDE_MARCA = 'var(--pr)'
+const BORDE = 'var(--bd)'
 const CURVA = 'cubic-bezier(.22,1,.36,1)'
 const entrar = keyframes`from { opacity: 0; transform: translate3d(0, 10px, 0) } to { opacity: 1; transform: none }`
 /** Predomina el blanco; el verde de la marca queda para los detalles (íconos, acentos, botones). El dorado es solo para avisos. */
-const VERDE_SUAVE = '#E6F2EC'
+const VERDE_SUAVE = 'var(--prs)'
 const puntos = {
   position: 'relative' as const,
   '&::before': {
@@ -128,12 +128,12 @@ export default function Inicio() {
         onClick={() => setHoja('tareas')}
         sx={{
           ...puntos, overflow: 'hidden', display: 'flex', width: '100%', alignItems: 'center', gap: 1.75, textAlign: 'left', px: 2, py: 1.75, minHeight: 76,
-          bgcolor: '#fff', border: `1px solid ${hayAlgo ? '#F0D58A' : BORDE}`, boxShadow: '0 1px 2px rgba(8,43,34,.06)',
+          bgcolor: 'background.paper', border: `1px solid ${hayAlgo ? '#F0D58A' : BORDE}`, boxShadow: '0 1px 2px rgba(8,43,34,.06)',
           borderRadius: { xs: '22px 22px 22px 40px', md: '26px 26px 26px 56px' }, animation: `${entrar} .28s ${CURVA} both`,
           transition: 'transform .16s cubic-bezier(.22,1,.36,1), box-shadow .2s', '&:hover': { boxShadow: '0 10px 22px -14px rgba(8,43,34,.45)' }, '&:active': { transform: 'scale(.985)' },
         }}
       >
-        <Box sx={{ display: 'grid', placeItems: 'center', width: 46, height: 46, borderRadius: '50%', flex: 'none', bgcolor: hayAlgo ? '#FFF4D6' : VERDE_SUAVE, color: hayAlgo ? '#B26A00' : VERDE_MARCA }}>
+        <Box sx={{ display: 'grid', placeItems: 'center', width: 46, height: 46, borderRadius: '50%', flex: 'none', bgcolor: hayAlgo ? 'var(--wab)' : VERDE_SUAVE, color: hayAlgo ? '#B26A00' : VERDE_MARCA }}>
           {hayAlgo ? <Typography component="span" sx={{ fontSize: 20, fontWeight: 700 }}>{tareas.length + (porVencer.length ? 1 : 0)}</Typography> : <CheckCircleRounded sx={{ fontSize: 26 }} />}
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -161,7 +161,7 @@ export default function Inicio() {
                 sx={{
                   ...puntos, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'stretch', textAlign: 'left',
                   p: 1.5, minHeight: 100, borderRadius: n % 2 ? '18px 18px 6px 18px' : '18px 6px 18px 18px',
-                  bgcolor: '#fff', border: `1px solid ${BORDE}`, boxShadow: '0 1px 2px rgba(8,43,34,.06)', color: INK,
+                  bgcolor: 'background.paper', border: `1px solid ${BORDE}`, boxShadow: '0 1px 2px rgba(8,43,34,.06)', color: INK,
                   animation: `${entrar} .28s ${CURVA} ${0.04 + n * 0.025}s both`,
                   transition: 'transform .16s cubic-bezier(.22,1,.36,1), box-shadow .2s, border-color .2s',
                   '&, &:hover, &:visited': { color: INK },
@@ -201,7 +201,7 @@ export default function Inicio() {
             </div>
           ))}
           {porVencer.length > 0 && (
-            <ButtonBase onClick={() => setHoja('vencer')} sx={{ display: 'flex', width: '100%', alignItems: 'center', gap: 1.25, textAlign: 'left', p: 1.5, borderRadius: '14px', border: '1px solid #F0D58A', bgcolor: '#FFFBEF' }}>
+            <ButtonBase onClick={() => setHoja('vencer')} sx={{ display: 'flex', width: '100%', alignItems: 'center', gap: 1.25, textAlign: 'left', p: 1.5, borderRadius: '14px', border: '1px solid #F0D58A', bgcolor: 'var(--wab)' }}>
               <EventBusyRounded sx={{ fontSize: 26, color: '#B26A00' }} />
               <Box sx={{ flex: 1 }}>
                 <Typography sx={{ fontSize: 15.5, fontWeight: 600 }}>{porVencer.length} {porVencer.length === 1 ? 'lote por vencer' : 'lotes por vencer'}</Typography>

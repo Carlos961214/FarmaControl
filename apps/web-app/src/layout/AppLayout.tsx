@@ -5,6 +5,9 @@ import { etiquetaGrupo, grupos, iconoGrupo, itemsBarra, itemsNav, type GrupoId }
 import { nombreRol, useAuth, useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { Avatar, Marca, Tile } from '../components/ui'
+import EstadoConexion from '../components/EstadoConexion'
+import GuiaInicial from '../components/GuiaInicial'
+import { guiaVista } from '../components/guiaEstado'
 import HomeOutlined from '@mui/icons-material/HomeOutlined'
 import PointOfSaleOutlined from '@mui/icons-material/PointOfSaleOutlined'
 import LocalShippingOutlined from '@mui/icons-material/LocalShippingOutlined'
@@ -12,6 +15,7 @@ import MedicationOutlined from '@mui/icons-material/MedicationOutlined'
 import GridViewOutlined from '@mui/icons-material/GridViewOutlined'
 import { IcBuscar, IcCampana, IcCerrar, IcChevronAbajo, IcChevronIzquierda, IcPanel, IcSalir } from '../components/iconos'
 import { haceCuanto } from '../utils/formato'
+import { fijarTema, useOscuro } from '../utils/tema'
 import { fijarHaptica, hapticaActiva, hapticaDisponible } from '../utils/haptica'
 import type { Notificacion } from '../api/types'
 
@@ -35,6 +39,7 @@ export default function AppLayout() {
   const loc = useLocation()
   const actual = items.find((i) => loc.pathname.startsWith(i.ruta))
   const [buscar, setBuscar] = useState(false)
+  const [guia, setGuia] = useState(() => !guiaVista(usuario.id))
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
@@ -78,14 +83,16 @@ export default function AppLayout() {
             </button>
           )}
           <Campana />
-          <Usuario movil={movil} />
+          <Usuario movil={movil} abrirGuia={() => setGuia(true)} />
         </header>
         <main>
+          <EstadoConexion />
           <Outlet />
         </main>
       </div>
       {movil && <BarraInferior />}
       <Buscador abierto={buscar} cerrar={() => setBuscar(false)} movil={movil} />
+      <GuiaInicial abierta={guia} uid={usuario.id} cerrar={() => setGuia(false)} />
     </div>
   )
 }
@@ -229,10 +236,11 @@ function Campana() {
   )
 }
 
-function Usuario({ movil }: { movil: boolean }) {
+function Usuario({ movil, abrirGuia }: { movil: boolean; abrirGuia: () => void }) {
   const usuario = useUsuario()
   const { salir } = useAuth()
   const nav = useNavigate()
+  const oscuro = useOscuro()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   return (
     <>
@@ -273,6 +281,10 @@ function Usuario({ movil }: { movil: boolean }) {
             {hapticaActiva() ? 'Desactivar la vibración' : 'Activar la vibración'}
           </MenuItem>
         )}
+        <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); abrirGuia() }}>Ver guía de uso</MenuItem>
+        <MenuItem sx={{ minHeight: 44 }} onClick={() => { fijarTema(oscuro ? 'claro' : 'oscuro'); setAnchor(null) }}>
+          {oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+        </MenuItem>
         <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); void api.recargar(true) }}>Recargar datos del servidor</MenuItem>
         <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); nav('/terminos') }}>Términos y condiciones</MenuItem>
         <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); nav('/privacidad') }}>Política de privacidad</MenuItem>

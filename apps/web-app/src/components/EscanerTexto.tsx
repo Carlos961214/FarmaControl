@@ -8,6 +8,7 @@ import { ApiError, type LecturaLote } from '../api/types'
 import { ajustarPista, ERROR_CAMARA_INSEGURA, mensajeErrorCamara, pedirCamara, pitar } from '../utils/camara'
 import { fecha as formatoFecha } from '../utils/formato'
 import { IcCerrar } from './iconos'
+import { leerLoteLocal, precalentarOcrLocal } from '../utils/ocrLocal'
 
 export type CampoLote = 'lote' | 'vencimiento'
 
@@ -230,10 +231,21 @@ export default function EscanerTexto({ inicial, lote, vence, lotesConocidos, alL
       try {
         const blob = await new Promise<Blob>((ok, mal) => c.toBlob((b) => (b ? ok(b) : mal(new Error('foto'))), 'image/jpeg', 0.8))
         // Un fallo pasajero del servidor o de la IA se reintenta una vez sin molestar a quien lee
-        const lectura = await api.leerLote(blob).catch(async (e: ApiError) => {
-          if (e.codigo === 'SIN_CONEXION' || e.codigo === 'LIMITE_LECTURAS_LOTE' || !vivo.current) throw e
-          return api.leerLote(blob)
-        })
+        const lectura = await api.leerLote(blob)
+          .catch(async (e: ApiError) => {
+            if (e.codigo === 'SIN_CONEXION' || e.codigo === 'LIMITE_LECTURAS_LOTE' || !vivo.current) throw e
+            return api.leerLote(blob)
+          })
+          .catch(async (e: ApiError) => {
+            // El lector principal no respondió: se lee en el propio teléfono (gratis y sin internet)
+            if (!vivo.current || [400, 413, 415].includes(e.statusCode)) throw e
+            setAviso({ tono: '', titulo: 'Leyendo en el teléfono…', detalle: 'El lector principal no respondió. Esto puede tardar unos segundos.' })
+            try {
+              return await leerLoteLocal(c)
+            } catch {
+              throw e
+            }
+          })
         if (!vivo.current) return
         procesar(lectura)
       } catch (e) {
@@ -316,6 +328,7 @@ export default function EscanerTexto({ inicial, lote, vence, lotesConocidos, alL
       // Mientras se abre la cámara, se despierta el servidor y la conexión: la primera lectura
       // no paga el arranque en frío
       api.precalentarServidor()
+      precalentarOcrLocal()
       if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
         cambiarFase('error')
         setAviso({ tono: 'mal', titulo: 'Cámara no disponible', detalle: ERROR_CAMARA_INSEGURA })
