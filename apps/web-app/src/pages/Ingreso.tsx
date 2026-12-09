@@ -17,8 +17,9 @@ import { ApiError } from '../api/types'
 import LogoF from '../components/ingreso/LogoF'
 import Bienvenida from '../components/ingreso/Bienvenida'
 import Arcos from '../components/ingreso/Arcos'
+import IlustracionFarmacia from '../components/ingreso/IlustracionFarmacia'
 import {
-  brillo, creceX, creceY, curvaSuave, halo, logoA, logoB, palabra, panelAbajo, panelDerecha, revelar, sinMovimiento, subir,
+  brillo, creceX, creceY, curvaSuave, halo, logoA, logoB, palabra, panelAbajo, revelar, sinMovimiento, subir,
 } from '../components/ingreso/movimiento'
 
 /** Todo el contenido del formulario entra después de que el panel termina de deslizarse. */
@@ -41,20 +42,34 @@ const TITULAR = [
 const campo = {
   '& .MuiOutlinedInput-root': {
     borderRadius: 999,
-    background: '#fff',
+    background: { xs: '#fff', md: 'rgba(3,32,27,.42)' },
     pl: 0.75,
     transition: 'box-shadow .2s',
-    '& fieldset': { borderColor: '#DDE6E4' },
-    '&:hover fieldset': { borderColor: '#B7CDC7' },
-    '&.Mui-focused': { boxShadow: '0 0 0 4px rgba(30,156,122,.16)' },
-    '&.Mui-focused fieldset': { borderColor: '#13A07C', borderWidth: 1.5 },
+    '& fieldset': { borderColor: { xs: '#DDE6E4', md: 'transparent' } },
+    '&:hover fieldset': { borderColor: { xs: '#B7CDC7', md: 'rgba(44,230,180,.35)' } },
+    '&.Mui-focused': { boxShadow: { xs: '0 0 0 4px rgba(30,156,122,.16)', md: '0 0 0 4px rgba(44,230,180,.16)' } },
+    '&.Mui-focused fieldset': { borderColor: { xs: '#13A07C', md: '#2CE6B4' }, borderWidth: 1.5 },
   },
   '& .MuiInputBase-input': {
     py: { xs: 1.75, md: 2 }, pl: 1.5, pr: 1.5, fontSize: 16, borderRadius: 999,
-    '&::placeholder': { color: '#6B7F84', opacity: 1 },
+    color: { md: '#fff' },
+    '&::placeholder': { color: { xs: '#6B7F84', md: '#A9C9C1' }, opacity: 1 },
     // El autocompletado del navegador pintaba un recuadro azul pegado al texto.
     '&:-webkit-autofill': { WebkitBoxShadow: '0 0 0 100px #fff inset', WebkitTextFillColor: '#0A2A30', caretColor: '#0A2A30', borderRadius: 999 },
+    '@media (min-width: 900px)': {
+      '&:-webkit-autofill': { WebkitBoxShadow: '0 0 0 100px #0B3A32 inset', WebkitTextFillColor: '#fff', caretColor: '#fff' },
+    },
   },
+}
+
+/** Colores que cambian entre el celular (formulario claro) y el computador (formulario sobre verde). */
+const c = {
+  titulo: { xs: '#0A2A30', md: '#fff' },
+  sub: { xs: '#566C71', md: '#A9C9C1' },
+  icono: { xs: '#0A2A30', md: '#C7DDD7' },
+  texto: { xs: '#0A2A30', md: '#E4F0ED' },
+  enlace: { xs: '#0E8F70', md: '#2CE6B4' },
+  suave: { xs: '#6B7F84', md: '#8FB3AA' },
 }
 
 function IngresoPantalla() {
@@ -112,9 +127,13 @@ function IngresoPantalla() {
         height: { xs: '100dvh', md: 'auto' },
         overflowY: { xs: 'auto', md: 'visible' }, // solo se desplaza si la pantalla es diminuta
         display: 'grid',
-        gridTemplateColumns: { xs: 'minmax(0,1fr)', md: '55fr 45fr' },
+        gridTemplateColumns: { xs: 'minmax(0,1fr)', md: 'minmax(0,1fr)' },
         gridTemplateRows: { xs: 'auto minmax(0, 1fr)', md: '1fr' },
-        background: 'linear-gradient(150deg, #0B4A47 0%, #052B2D 45%, #031C20 100%)',
+        placeItems: { md: 'center' },
+        background: {
+          xs: 'linear-gradient(150deg, #0B4A47 0%, #052B2D 45%, #031C20 100%)',
+          md: 'radial-gradient(circle at 8% 12%, rgba(44,230,180,.16) 0 70px, transparent 71px), radial-gradient(circle at 92% 86%, rgba(44,230,180,.12) 0 110px, transparent 111px), radial-gradient(circle at 78% 8%, rgba(255,255,255,.06) 0 46px, transparent 47px), radial-gradient(circle at 14% 88%, rgba(255,255,255,.05) 0 60px, transparent 61px), radial-gradient(120% 100% at 0% 0%, #0E5A4B 0%, #073A33 50%, #04262A 100%)',
+        },
         [MEDIO]: {
           '& .lg-hero': { pt: '24px', pb: '56px' },
           '& .lg-h1': { mt: 2.5 },
@@ -156,13 +175,49 @@ function IngresoPantalla() {
         ...sinMovimiento,
       }}
     >
+      <Box
+        className="lg-marco"
+        sx={{
+          display: { xs: 'contents', md: 'flex' },
+          position: { md: 'relative' }, overflow: { md: 'hidden' },
+          width: { md: 'min(1180px, 94vw)' }, height: { md: 'min(720px, 92dvh)' },
+          borderRadius: { md: '38px' },
+          background: { md: 'linear-gradient(135deg, #14614F 0%, #0C4A3E 100%)' },
+          boxShadow: { md: '0 50px 100px -40px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.06)' },
+          animation: { md: `${subir} .7s ${curvaSuave} both` },
+        }}
+      >
+      {/* ───────── PANEL BLANCO (solo computador): marca, ilustración y pie ───────── */}
+      <Box
+        aria-hidden="true"
+        className="lg-blob"
+        sx={{ display: { xs: 'none', md: 'block' }, position: 'absolute', left: 0, top: 0, bottom: 0, width: '62%', zIndex: 0 }}
+      >
+        <svg viewBox="0 0 740 720" preserveAspectRatio="none" width="100%" height="100%" style={{ position: 'absolute', inset: 0, display: 'block' }}>
+          <path d="M0 0H470C560 70 470 190 520 300C580 430 700 480 610 600C575 650 520 690 470 720H0Z" fill="#F7FBF9" />
+          <circle cx="60" cy="640" r="34" fill="#DDEFE8" opacity=".7" /><circle cx="440" cy="90" r="22" fill="#DDEFE8" opacity=".7" /><circle cx="400" cy="600" r="14" fill="#DDEFE8" opacity=".9" />
+        </svg>
+        <Stack direction="row" sx={{ position: 'absolute', top: 40, left: 48, alignItems: 'center', gap: 1.75 }}>
+          <Box sx={{ width: 52, height: 52 }}><LogoF id="lf-g2" /></Box>
+          <Typography sx={{ fontSize: 28, fontWeight: 700, letterSpacing: '-.035em', color: '#0A2A30', lineHeight: 1 }}>
+            Farma<Box component="span" sx={{ color: '#14A37A' }}>Control</Box>
+          </Typography>
+        </Stack>
+        <Box sx={{ position: 'absolute', left: '6%', top: '19%', width: '74%', height: '60%', animation: `${subir} .8s ${curvaSuave} .35s both` }}>
+          <IlustracionFarmacia />
+        </Box>
+        <Typography sx={{ position: 'absolute', left: 48, bottom: 36, fontSize: 12.5, color: '#4C6F68', lineHeight: 1.5, maxWidth: 300 }}>
+          Gestiona tu inventario farmacéutico en tiempo real.<br />Control. Eficiencia. Tranquilidad.
+        </Typography>
+      </Box>
+
       {/* ───────── HÉROE ───────── */}
       <Box
         component="section"
         className="lg-hero"
         sx={{
           position: 'relative', overflow: 'hidden', color: '#fff',
-          display: 'flex', flexDirection: 'column', justifyContent: 'center',
+          display: { xs: 'flex', md: 'none' }, flexDirection: 'column', justifyContent: 'center',
           px: { xs: 3.25, md: '9%' },
           pt: { xs: 'max(34px, env(safe-area-inset-top))', md: 6 },
           pb: { xs: 8.5, md: 6 },
@@ -230,15 +285,14 @@ function IngresoPantalla() {
           position: 'relative', overflow: 'hidden',
           mt: { xs: '-34px', md: 0 },
           willChange: 'transform',
-          animation: { xs: `${panelAbajo} .7s ${curvaSuave} .4s both`, md: `${panelDerecha} .75s ${curvaSuave} .4s both` },
+          animation: { xs: `${panelAbajo} .7s ${curvaSuave} .4s both`, md: 'none' },
           borderRadius: { xs: '36px 36px 0 0', md: 0 },
-          borderTopLeftRadius: { md: '7.5vw 50%' },
-          borderBottomLeftRadius: { md: '7.5vw 50%' },
-          background: 'linear-gradient(160deg, #F7FBFA 0%, #FFFFFF 55%, #EEF7F4 100%)',
+          background: { xs: 'linear-gradient(160deg, #F7FBFA 0%, #FFFFFF 55%, #EEF7F4 100%)', md: 'transparent' },
+          zIndex: { md: 1 }, ml: { md: 'auto' }, width: { md: '41%' }, height: { md: '100%' },
           display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', placeItems: { xs: 'start center', md: 'center' },
-          px: { xs: 2.5, md: 6 }, pt: { xs: 3.5, md: 6 }, pb: { xs: 'calc(46px + env(safe-area-inset-bottom))', md: 6 },
-          '&::before': { content: '""', position: 'absolute', top: '-12%', right: '-14%', width: '46%', aspectRatio: '1', borderRadius: '50%', background: 'radial-gradient(circle, rgba(167,235,214,.55), transparent 68%)' },
-          '&::after': { content: '""', position: 'absolute', bottom: '-16%', right: '-10%', width: '42%', aspectRatio: '1', borderRadius: '50%', background: 'radial-gradient(circle, rgba(190,228,255,.45), transparent 68%)' },
+          px: { xs: 2.5, md: 0 }, pr: { md: 6 }, pt: { xs: 3.5, md: 3 }, pb: { xs: 'calc(46px + env(safe-area-inset-bottom))', md: 3 },
+          '&::before': { display: { md: 'none' }, content: '""', position: 'absolute', top: '-12%', right: '-14%', width: '46%', aspectRatio: '1', borderRadius: '50%', background: 'radial-gradient(circle, rgba(167,235,214,.55), transparent 68%)' },
+          '&::after': { display: { md: 'none' }, content: '""', position: 'absolute', bottom: '-16%', right: '-10%', width: '42%', aspectRatio: '1', borderRadius: '50%', background: 'radial-gradient(circle, rgba(190,228,255,.45), transparent 68%)' },
         }}
       >
         <Box
@@ -248,17 +302,17 @@ function IngresoPantalla() {
           onSubmit={enviar}
           noValidate
           sx={{
-            position: 'relative', zIndex: 1, width: '100%', maxWidth: 440,
-            background: { xs: 'transparent', md: '#fff' },
+            position: 'relative', zIndex: 1, width: '100%', maxWidth: { xs: 440, md: 380 },
+            background: 'transparent',
             borderRadius: '34px',
-            p: { xs: 0.5, md: 4.5 },
-            boxShadow: { xs: 'none', md: '0 34px 70px -30px rgba(7,59,52,.38), 0 0 0 1px rgba(7,59,52,.04)' },
+            p: { xs: 0.5, md: 0 },
+            boxShadow: 'none',
           }}
         >
-          <Typography component="h2" sx={{ ...entraForm(0.16), fontSize: { xs: 30, md: 38 }, fontWeight: 800, letterSpacing: '-.045em', color: '#0A2A30', lineHeight: 1.1 }}>
+          <Typography component="h2" sx={{ ...entraForm(0.16), fontSize: { xs: 30, md: 38 }, fontWeight: 800, letterSpacing: '-.045em', color: c.titulo, lineHeight: 1.1 }}>
             Inicia sesión
           </Typography>
-          <Typography className="lg-sub" sx={{ ...entraForm(0.2), mt: 1, fontSize: { xs: 15, md: 16.5 }, color: '#566C71' }}>
+          <Typography className="lg-sub" sx={{ ...entraForm(0.2), mt: 1, fontSize: { xs: 15, md: 16.5 }, color: c.sub }}>
             Accede a tu cuenta de FarmaControl
           </Typography>
 
@@ -273,7 +327,7 @@ function IngresoPantalla() {
               sx={{ ...campo, ...entraForm(0.28) }}
               slotProps={{
                 htmlInput: { 'aria-label': 'Usuario o correo electrónico', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false },
-                input: { startAdornment: <InputAdornment position="start" sx={{ ml: 1.25 }}><PersonOutline sx={{ color: '#0A2A30' }} /></InputAdornment> },
+                input: { startAdornment: <InputAdornment position="start" sx={{ ml: 1.25 }}><PersonOutline sx={{ color: c.icono }} /></InputAdornment> },
               }}
             />
             <TextField
@@ -291,7 +345,7 @@ function IngresoPantalla() {
               slotProps={{
                 htmlInput: { 'aria-label': 'Contraseña', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false },
                 input: {
-                  startAdornment: <InputAdornment position="start" sx={{ ml: 1.25 }}><LockOutlined sx={{ color: '#0A2A30' }} /></InputAdornment>,
+                  startAdornment: <InputAdornment position="start" sx={{ ml: 1.25 }}><LockOutlined sx={{ color: c.icono }} /></InputAdornment>,
                   endAdornment: (
                     <InputAdornment position="end" sx={{ mr: 0.5 }}>
                       <IconButton
@@ -299,7 +353,7 @@ function IngresoPantalla() {
                         aria-pressed={verClave}
                         onClick={() => setVerClave((v) => !v)}
                         onMouseDown={(e) => e.preventDefault()}
-                        sx={{ color: '#0A2A30' }}
+                        sx={{ color: c.icono }}
                       >
                         {verClave ? <VisibilityOutlined /> : <VisibilityOffOutlined />}
                       </IconButton>
@@ -319,11 +373,11 @@ function IngresoPantalla() {
 
           <Stack direction="row" sx={{ ...entraForm(0.4), mt: 1.25, alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
             <FormControlLabel
-              sx={{ m: 0, '& .MuiCheckbox-root': { p: 0.75, mr: 0.5, color: '#7C8F93', '&.Mui-checked': { color: '#0E8F70' } } }}
+              sx={{ m: 0, '& .MuiCheckbox-root': { p: 0.75, mr: 0.5, color: { xs: '#7C8F93', md: '#8FB3AA' }, '&.Mui-checked': { color: c.enlace } } }}
               control={<Checkbox checked={recordar} onChange={(e) => setRecordar(e.target.checked)} />}
-              label={<Typography sx={{ fontSize: { xs: 13.5, md: 14 }, fontWeight: 500, color: '#0A2A30', whiteSpace: 'nowrap', '@media (max-width: 359.95px)': { whiteSpace: 'normal', fontSize: 12.5, lineHeight: 1.25 } }}>Mantener sesión iniciada</Typography>}
+              label={<Typography sx={{ fontSize: { xs: 13.5, md: 14 }, fontWeight: 500, color: c.texto, whiteSpace: 'nowrap', '@media (max-width: 359.95px)': { whiteSpace: 'normal', fontSize: 12.5, lineHeight: 1.25 } }}>Mantener sesión iniciada</Typography>}
             />
-            <Link component="button" type="button" underline="hover" onClick={() => setAyuda((v) => !v)} sx={{ fontSize: { xs: 13, md: 13.5 }, fontWeight: 500, color: '#0E8F70', textAlign: 'right', lineHeight: 1.25 }}>
+            <Link component="button" type="button" underline="hover" onClick={() => setAyuda((v) => !v)} sx={{ fontSize: { xs: 13, md: 13.5 }, fontWeight: 500, color: c.enlace, textAlign: 'right', lineHeight: 1.25 }}>
               ¿Olvidaste tu contraseña?
             </Link>
           </Stack>
@@ -333,7 +387,7 @@ function IngresoPantalla() {
             </Alert>
           </Collapse>
           {recordar && (
-            <Typography sx={{ mt: 0.25, ml: 4.25, fontSize: 12, color: '#7A9094', lineHeight: 1.4 }}>
+            <Typography sx={{ mt: 0.25, ml: 4.25, fontSize: 12, color: { xs: '#7A9094', md: '#8FB3AA' }, lineHeight: 1.4 }}>
               7 días. Úsalo solo en el celular o computador de la droguería.
             </Typography>
           )}
@@ -350,20 +404,22 @@ function IngresoPantalla() {
               ...entraForm(0.46),
               mt: 2.5, height: 58, borderRadius: 999, fontSize: 17, fontWeight: 700, textTransform: 'none',
               position: 'relative', overflow: 'hidden',
-              background: 'linear-gradient(135deg, #0E8F70 0%, #0A6E5A 60%, #08574A 100%)',
-              boxShadow: '0 16px 30px -14px rgba(8,87,74,.8)',
+              background: { xs: 'linear-gradient(135deg, #0E8F70 0%, #0A6E5A 60%, #08574A 100%)', md: 'linear-gradient(135deg, #2CE6B4 0%, #14A37A 100%)' },
+              color: { md: '#05352C' },
+              boxShadow: { xs: '0 16px 30px -14px rgba(8,87,74,.8)', md: '0 16px 30px -14px rgba(44,230,180,.55)' },
               transition: 'transform .2s, box-shadow .2s',
               '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 20px 34px -14px rgba(8,87,74,.9)' },
               '&:active': { transform: 'scale(.99)' },
               '&::after': { content: '""', position: 'absolute', top: 0, bottom: 0, width: '34%', background: 'linear-gradient(90deg, transparent, rgba(255,255,255,.3), transparent)', transform: 'translateX(-120%) skewX(-18deg)' },
               '&:hover::after': { animation: `${brillo} .9s ease` },
               '&.Mui-disabled': { color: '#fff', background: 'linear-gradient(135deg, #5DBBA2, #4A9C86)' },
+              '@media (min-width: 900px)': { '&.Mui-disabled': { color: '#05352C', background: 'linear-gradient(135deg, #7FD9BE, #5DBBA2)' } },
             }}
           >
             {cargando ? <CircularProgress size={24} thickness={5} sx={{ color: '#fff' }} aria-label="Ingresando" /> : 'Ingresar'}
           </Button>
 
-          <Divider className="lg-div" sx={{ ...entraForm(0.52), my: 2, fontSize: 13, color: '#566C71' }}>o</Divider>
+          <Divider className="lg-div" sx={{ ...entraForm(0.52), my: 2, fontSize: 13, color: c.suave, '&::before, &::after': { borderColor: { md: 'rgba(255,255,255,.16)' } } }}>o</Divider>
 
           <Button
             className="lg-goo"
@@ -374,22 +430,23 @@ function IngresoPantalla() {
             sx={{
               ...entraForm(0.58),
               height: 54, borderRadius: 999, textTransform: 'none', fontSize: { xs: 14.5, md: 15.5 }, fontWeight: 600, whiteSpace: 'nowrap', px: 1.5,
-              borderColor: '#B9C5C7', borderWidth: 1.5,
-              '&.Mui-disabled': { color: '#0A2A30', borderColor: '#C9D4D5', borderWidth: 1.5, background: '#fff' },
+              borderColor: { xs: '#B9C5C7', md: 'rgba(255,255,255,.25)' }, borderWidth: 1.5,
+              '&.Mui-disabled': { color: c.titulo, borderColor: { xs: '#C9D4D5', md: 'rgba(255,255,255,.22)' }, borderWidth: 1.5, background: { xs: '#fff', md: 'transparent' } },
               '&.Mui-disabled .MuiButton-startIcon': { opacity: 0.8 },
             }}
           >
             Continuar con Google
-            <Chip label="Próximamente" size="small" sx={{ ml: 1, height: 20, fontSize: 10.5, fontWeight: 700, background: '#EAF3F0', color: '#1E5A4A' }} />
+            <Chip label="Próximamente" size="small" sx={{ ml: 1, height: 20, fontSize: 10.5, fontWeight: 700, background: { xs: '#EAF3F0', md: 'rgba(44,230,180,.16)' }, color: { xs: '#1E5A4A', md: '#2CE6B4' } }} />
           </Button>
 
-          <Typography className="lg-legal" sx={{ ...entraForm(0.7), mt: 2.5, fontSize: 12.5, lineHeight: 1.6, color: '#6B7F84', textAlign: 'center' }}>
+          <Typography className="lg-legal" sx={{ ...entraForm(0.7), mt: 2.5, fontSize: 12.5, lineHeight: 1.6, color: { xs: '#6B7F84', md: '#8FB3AA' }, textAlign: 'center' }}>
             Al ingresar aceptas los{' '}
-            <Link component={RouterLink} to="/terminos" underline="always" sx={{ color: '#0E8F70', fontWeight: 600 }}>Términos y condiciones</Link>
+            <Link component={RouterLink} to="/terminos" underline="always" sx={{ color: c.enlace, fontWeight: 600 }}>Términos y condiciones</Link>
             {' '}y la{' '}
-            <Link component={RouterLink} to="/privacidad" underline="always" sx={{ color: '#0E8F70', fontWeight: 600 }}>Política de privacidad</Link>.
+            <Link component={RouterLink} to="/privacidad" underline="always" sx={{ color: c.enlace, fontWeight: 600 }}>Política de privacidad</Link>.
           </Typography>
         </Box>
+      </Box>
       </Box>
       {entrando && <Bienvenida {...entrando} />}
     </Box>
