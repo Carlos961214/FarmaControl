@@ -12,7 +12,7 @@ export const crearTema = (oscuro: boolean) => createTheme({
     text: oscuro ? { primary: '#EDEBE4', secondary: '#A5A196' } : { primary: '#1F1E1B', secondary: '#6F6C64' },
     divider: oscuro ? '#3A3834' : '#E6E3DA',
   },
-  transitions: { duration: { shortest: 90, shorter: 120, short: 140, standard: 160, complex: 200, enteringScreen: 140, leavingScreen: 100 } },
+  transitions: { duration: { shortest: 90, shorter: 120, short: 140, standard: 160, complex: 200, enteringScreen: 140, leavingScreen: 70 } },
   shape: { borderRadius: 12 },
   typography: {
     fontFamily: "'Geist', system-ui, sans-serif",
@@ -22,11 +22,13 @@ export const crearTema = (oscuro: boolean) => createTheme({
   components: {
     // Sin onda al tocar (cada toque creaba nodos y animaciones extra) y sin bloquear el scroll al abrir menús: menos trabajo por toque
     MuiButtonBase: { defaultProps: { disableRipple: true } },
-    MuiPopover: { defaultProps: { disableScrollLock: true, transitionDuration: 110 } },
-    MuiMenu: { defaultProps: { disableScrollLock: true, transitionDuration: 110 } },
+    MuiPopover: { defaultProps: { disableScrollLock: true, transitionDuration: { enter: 110, exit: 60 } } },
+    MuiMenu: { defaultProps: { disableScrollLock: true, transitionDuration: { enter: 110, exit: 60 } } },
+    // Al cerrar, todo sale casi de inmediato
+    MuiDialog: { defaultProps: { transitionDuration: { enter: 140, exit: 70 } }, styleOverrides: { paper: { borderRadius: 22 } } },
+    MuiCollapse: { defaultProps: { timeout: 140 } },
     MuiButton: { defaultProps: { disableElevation: true }, styleOverrides: { root: { borderRadius: 10 } } },
     MuiPaper: { styleOverrides: { rounded: { borderRadius: 16 } } },
-    MuiDialog: { styleOverrides: { paper: { borderRadius: 22 } } },
     MuiDialogTitle: { styleOverrides: { root: { fontWeight: 600 } } },
     MuiDialogActions: { styleOverrides: { root: { padding: 16, gap: 8 } } },
   },
