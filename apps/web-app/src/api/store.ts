@@ -10,6 +10,7 @@ import {
   type Stock, type TipoMovimiento, type ZonaAmbiental, type LibroControl, type RegistroAmbiental, type UnidadContenido, type Usuario, type Venta, type DatosProductoAnalizado,
 } from './types'
 import { diasRestantes, hoyISO, signo, sumarDias } from '../utils/formato'
+import { borrarLocal, guardarLocal, leerLocal } from './offline'
 
 export interface Db {
   usuarios: Usuario[]
@@ -154,6 +155,43 @@ function aplicar(s: Snapshot) {
   }
   cursor = s.cursor ?? null
   cambio()
+  guardarCopia()
+}
+
+// ───────────── Copia local y cola sin conexión ─────────────
+
+/** Venta u entrada hecha sin internet que espera enviarse al servidor. */
+export interface Pendiente {
+  id: string
+  tipo: 'venta' | 'entrada'
+  creadaEn: string
+  /** Si falló la red con la conexión aparentemente activa, el servidor pudo haberla recibido */
+  ambigua: boolean
+  datos: Record<string, unknown>
+  resumen: string
+  estado: 'pendiente' | 'rechazada'
+  error?: string
+}
+
+let cola: Pendiente[] = []
+let usuarioActual: Usuario | null = null
+let temporizadorCopia = 0
+
+/** Guarda en el teléfono lo último que se vio, para poder abrir la app sin internet. */
+function guardarCopia() {
+  if (typeof window === 'undefined' || !usuarioActual) return
+  window.clearTimeout(temporizadorCopia)
+  temporizadorCopia = window.setTimeout(() => {
+    void guardarLocal('copia', { db, cursor, usuario: usuarioActual, guardadaEn: ahora() })
+  }, 800)
+}
+function guardarCola() {
+  void guardarLocal('cola', cola)
+}
+
+export function usePendientes(): Pendiente[] {
+  useDb()
+  return cola
 }
 
 let recargaEnCurso: Promise<void> | null = null
@@ -297,9 +335,11 @@ export async function login(nombreUsuario: string, password: string, recordar = 
     recordar,
   })
   guardarToken(r.accessToken, recordar)
+  usuarioActual = r.usuario
   try {
     await recargar(true)
     vigilarCambios()
+    void enviarPendientes()
   } catch (e) {
     borrarToken()
     throw e
@@ -310,14 +350,32 @@ export async function login(nombreUsuario: string, password: string, recordar = 
 /** Recupera la sesión guardada en la pestaña (token + foto del servidor). */
 export async function restaurarSesion(): Promise<Usuario | null> {
   if (!hayToken()) return null
+  cola = (await leerLocal<Pendiente[]>('cola')) ?? []
   try {
     const u = await http.get<Usuario>('/auth/me')
+    usuarioActual = u
     await recargar(true)
     vigilarCambios()
+    void enviarPendientes()
     return u
   } catch (e) {
     // Solo una sesión vencida o revocada la borra; sin conexión se conserva para reintentar
-    if (e instanceof ApiError && e.statusCode === 401) cerrarSesion()
+    if (e instanceof ApiError && e.statusCode === 401) {
+      cerrarSesion()
+      return null
+    }
+    // Sin internet: se abre con la última copia guardada en el teléfono
+    if (e instanceof ApiError && e.codigo === 'SIN_CONEXION') {
+      const copia = await leerLocal<{ db: Db; cursor: string | null; usuario: Usuario }>('copia')
+      if (copia?.usuario) {
+        db = { ...vacio(), ...copia.db }
+        cursor = copia.cursor
+        usuarioActual = copia.usuario
+        cambio()
+        vigilarCambios()
+        return copia.usuario
+      }
+    }
     return null
   }
 }
@@ -326,7 +384,11 @@ export function cerrarSesion() {
   borrarToken()
   dejarDeVigilar()
   cursor = null
+  usuarioActual = null
   db = vacio()
+  cola = []
+  void borrarLocal('copia')
+  void borrarLocal('cola')
   cambio()
 }
 
@@ -371,9 +433,80 @@ export interface FormulaVenta {
 }
 
 export async function crearVenta(items: { productoId: string; cantidad: number }[], medioPago: MedioPago, formula?: FormulaVenta): Promise<Venta> {
-  const venta = await http.post<Venta>('/ventas', { items, medioPago, ...(formula ? { formula } : {}) })
-  await recargar()
+  const datos = { items, medioPago, ...(formula ? { formula } : {}) }
+  try {
+    const venta = await http.post<Venta>('/ventas', datos)
+    await recargar()
+    return venta
+  } catch (e) {
+    if (!(e instanceof ApiError) || e.codigo !== 'SIN_CONEXION' || !usuarioActual) throw e
+    return encolarVenta(datos, items, medioPago, formula)
+  }
+}
+
+/** Sin internet: la venta se guarda en el teléfono, descuenta del stock local y se envía sola al volver la señal. */
+function encolarVenta(
+  datos: Record<string, unknown>,
+  items: { productoId: string; cantidad: number }[],
+  medioPago: MedioPago,
+  formula?: FormulaVenta,
+): Venta {
+  const detalles: Venta['detalles'] = []
+  const lotes = new Map(db.lotes.map((l) => [l.id, l]))
+  for (const it of items) {
+    const reparto = repartoFefo(it.productoId, it.cantidad)
+    if (reparto.reduce((s, r) => s + r.cantidad, 0) < it.cantidad) {
+      throw new ApiError(409, 'SIN_LOTES_DISPONIBLES', 'No alcanzan las cajas disponibles de un producto.')
+    }
+    const precio = producto(it.productoId).precioVenta
+    for (const r of reparto) {
+      detalles.push({ productoId: it.productoId, loteId: r.lote.id, cantidad: r.cantidad, precioUnitario: precio, subtotal: precio * r.cantidad })
+      const l = lotes.get(r.lote.id)!
+      const cantidad = l.cantidad - r.cantidad
+      lotes.set(l.id, { ...l, cantidad, estado: cantidad <= 0 ? 'agotado' : l.estado })
+    }
+  }
+  const idLocal = `local-${id()}${id()}`
+  const venta: Venta = {
+    id: idLocal,
+    numero: 0,
+    fecha: ahora(),
+    usuarioId: usuarioActual!.id,
+    medioPago,
+    total: detalles.reduce((s, d) => s + d.subtotal, 0),
+    detalles,
+    pendiente: true,
+    formula: formula
+      ? {
+          tipo: formula.numero || formula.pacienteNombre ? 'control_especial' : 'ordinaria',
+          numero: formula.numero ?? null,
+          fechaFormula: formula.fechaFormula ?? null,
+          pacienteNombre: formula.pacienteNombre ?? null,
+          pacienteDocumento: formula.pacienteDocumento ?? null,
+          medicoNombre: formula.medicoNombre ?? null,
+          medicoRegistro: formula.medicoRegistro ?? null,
+        }
+      : null,
+  }
+  db = { ...db, lotes: [...lotes.values()], ventas: [venta, ...db.ventas] }
+  const cajas = items.reduce((s, i) => s + i.cantidad, 0)
+  poner({
+    id: idLocal,
+    tipo: 'venta',
+    creadaEn: venta.fecha,
+    ambigua: typeof navigator !== 'undefined' && navigator.onLine,
+    datos,
+    resumen: `Venta de ${cajas} ${cajas === 1 ? 'caja' : 'cajas'} · ${venta.total.toLocaleString('es-CO')}`,
+    estado: 'pendiente',
+  })
   return venta
+}
+
+function poner(p: Pendiente) {
+  cola = [...cola, p]
+  guardarCola()
+  guardarCopia()
+  cambio()
 }
 
 /** POST /faltantes */
@@ -388,9 +521,123 @@ export async function reportarFaltante(loteId: string): Promise<void> {
 export async function registrarEntrada(
   d: { productoId: string; codigoLote: string; fechaVencimiento: string; cajas: number; documento?: string },
 ): Promise<Movimiento> {
-  const mov = await http.post<Movimiento>('/entradas', d)
-  await recargar()
+  try {
+    const mov = await http.post<Movimiento>('/entradas', d)
+    await recargar()
+    return mov
+  } catch (e) {
+    if (!(e instanceof ApiError) || e.codigo !== 'SIN_CONEXION' || !usuarioActual) throw e
+    return encolarEntrada(d)
+  }
+}
+
+/** Sin internet: la entrada queda guardada, suma al stock local y se envía sola al volver la señal. */
+function encolarEntrada(d: { productoId: string; codigoLote: string; fechaVencimiento: string; cajas: number; documento?: string }): Movimiento {
+  const codigo = d.codigoLote.trim().toUpperCase()
+  const existente = db.lotes.find((l) => l.productoId === d.productoId && l.codigo.toUpperCase() === codigo && l.fechaVencimiento === d.fechaVencimiento)
+  let lote: Lote
+  if (existente) {
+    lote = { ...existente, cantidad: existente.cantidad + d.cajas, estado: existente.estado === 'agotado' ? 'disponible' : existente.estado }
+    db = { ...db, lotes: db.lotes.map((l) => (l.id === lote.id ? lote : l)) }
+  } else {
+    lote = { id: `local-${id()}${id()}`, productoId: d.productoId, codigo, fechaVencimiento: d.fechaVencimiento, cantidad: d.cajas, estado: 'disponible', cuarentenaDesde: null, separadoEn: null, separadoPor: null, retenido: false }
+    db = { ...db, lotes: [...db.lotes, lote] }
+  }
+  const mov: Movimiento = {
+    id: `local-${id()}${id()}`,
+    fecha: ahora(),
+    tipo: 'entrada',
+    loteId: lote.id,
+    cantidad: d.cajas,
+    saldoLote: lote.cantidad,
+    documento: d.documento ?? null,
+    motivo: null,
+    usuarioId: usuarioActual!.id,
+    producto: producto(d.productoId).nombreComercial,
+    productoId: d.productoId,
+    lote: codigo,
+  }
+  poner({
+    id: mov.id,
+    tipo: 'entrada',
+    creadaEn: mov.fecha,
+    ambigua: typeof navigator !== 'undefined' && navigator.onLine,
+    datos: d,
+    resumen: `Entrada de ${d.cajas} ${d.cajas === 1 ? 'caja' : 'cajas'} · lote ${codigo}`,
+    estado: 'pendiente',
+  })
   return mov
+}
+
+// ───────────── Envío de lo pendiente ─────────────
+
+let enviando = false
+
+const firmaVenta = (items: { productoId: string; cantidad: number }[]) =>
+  items.map((i) => `${i.productoId}:${i.cantidad}`).sort().join('|')
+
+/** ¿El servidor ya registró esta venta? (la red falló justo después de enviarla) */
+function yaRegistrada(p: Pendiente): boolean {
+  if (p.tipo !== 'venta') return false
+  const t = new Date(p.creadaEn).getTime()
+  const items = p.datos.items as { productoId: string; cantidad: number }[]
+  const firma = firmaVenta(items)
+  return db.ventas.some((v) => {
+    if (v.id.startsWith('local-') || v.usuarioId !== usuarioActual?.id) return false
+    if (Math.abs(new Date(v.fecha).getTime() - t) > 120_000) return false
+    const porProducto = new Map<string, number>()
+    for (const d of v.detalles) porProducto.set(d.productoId, (porProducto.get(d.productoId) ?? 0) + d.cantidad)
+    return [...porProducto].map(([k, n]) => `${k}:${n}`).sort().join('|') === firma
+  })
+}
+
+/** Envía en orden lo guardado sin conexión. Se detiene si vuelve a faltar la señal. */
+export async function enviarPendientes(): Promise<void> {
+  if (enviando || !hayToken() || !cola.some((p) => p.estado === 'pendiente')) return
+  enviando = true
+  try {
+    for (const p of cola.filter((x) => x.estado === 'pendiente')) {
+      try {
+        if (p.ambigua) {
+          await recargar().catch(() => {})
+          if (yaRegistrada(p)) {
+            cola = cola.filter((x) => x.id !== p.id)
+            continue
+          }
+        }
+        await http.post(p.tipo === 'venta' ? '/ventas' : '/entradas', p.datos)
+        cola = cola.filter((x) => x.id !== p.id)
+      } catch (e) {
+        if (!(e instanceof ApiError) || e.codigo === 'SIN_CONEXION' || e.statusCode >= 500 || e.statusCode === 401) break
+        // El servidor la rechazó (p. ej. ya no había cajas): queda a la vista para revisarla
+        cola = cola.map((x) => (x.id === p.id ? { ...x, estado: 'rechazada' as const, error: e.message } : x))
+      }
+    }
+  } finally {
+    enviando = false
+    guardarCola()
+    if (cola.some((x) => x.estado === 'pendiente')) {
+      // Aún falta señal: se conserva lo provisional hasta poder enviarlo
+      cambio()
+    } else {
+      // Todo resuelto: se quita lo provisional y se vuelve a pedir todo para que el stock local
+      // quede igual al del servidor (también deshace el descuento de lo que el servidor rechazó)
+      db = { ...db, ventas: db.ventas.filter((v) => !v.id.startsWith('local-')) }
+      cambio()
+      await recargar(true).catch(() => {})
+    }
+  }
+}
+
+export function descartarPendiente(pid: string) {
+  cola = cola.filter((p) => p.id !== pid)
+  guardarCola()
+  cambio()
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => void enviarPendientes())
+  window.setInterval(() => { if (navigator.onLine) void enviarPendientes() }, 30_000)
 }
 
 // ───────────── Catálogo ─────────────

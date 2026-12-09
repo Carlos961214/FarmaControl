@@ -14,6 +14,7 @@ import * as api from '../api/store'
 import { ApiError, type MedioPago, type Producto, type Venta } from '../api/types'
 import type { ResultadoLectura } from '../components/EscanerCamara'
 import { EtiquetaDispensacion } from '../components/EtiquetaDispensacion'
+import EstadoConexion from '../components/EstadoConexion'
 import { IcBandera, IcBasura, IcBuscar, IcCamara, IcCerrar, IcChequeo, IcDocumento, IcImprimir, IcInventario, IcSalir, Marca } from '../components/iconos'
 import { cop, fecha, fechaHora, hoyISO } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
@@ -419,6 +420,7 @@ export default function Vender() {
         }}
       >
         <Stack spacing={1.5} sx={{ minWidth: 0 }}>
+          <EstadoConexion />
           {!enPago && (
           <>
           {/* Buscador único: lector USB, código escrito o nombre */}
@@ -653,7 +655,7 @@ export default function Vender() {
               </Box>
               <Typography variant="h6" sx={{ fontWeight: 800, color: '#14323A' }}>Venta registrada</Typography>
               <Typography variant="body2" color="text.secondary">
-                Comprobante N.º {exito.venta.numero} · {nombrePago[exito.venta.medioPago]}
+                {exito.venta.pendiente ? 'Guardada sin internet' : `Comprobante N.º ${exito.venta.numero}`} · {nombrePago[exito.venta.medioPago]}
               </Typography>
               <Typography sx={{ fontSize: 34, fontWeight: 800, color: '#14323A', mt: 1.5 }}>{cop(exito.venta.total)}</Typography>
               {exito.cambio !== null && (
@@ -800,7 +802,7 @@ function Comprobante({ venta, cerrar }: { venta: Venta | null; cerrar: () => voi
             <Typography variant="h5" sx={{ fontWeight: 700, color: '#14323A' }}>
               {db.configuracion.nombreDrogueria}
             </Typography>
-            <Typography variant="subtitle2">Venta N.º {venta.numero}</Typography>
+            <Typography variant="subtitle2">{venta.pendiente ? 'Venta pendiente de enviar' : `Venta N.º ${venta.numero}`}</Typography>
             <Typography variant="caption" color="text.secondary">{fechaHora(venta.fecha)}</Typography>
           </Stack>
 

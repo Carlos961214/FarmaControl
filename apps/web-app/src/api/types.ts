@@ -159,6 +159,8 @@ export interface Venta {
   medioPago: MedioPago
   total: number
   detalles: VentaDetalle[]
+  /** Hecha sin internet: aún no la recibe el servidor, por eso no tiene número */
+  pendiente?: boolean
   formula?: {
     tipo: 'ordinaria' | 'control_especial'
     numero: string | null
