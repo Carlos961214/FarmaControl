@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { BarraEntrada, BarraInicio, BarraInventario, BarraMas, BarraVender } from '../components/iconosBarra'
+import LimiteErrores from '../components/LimiteErrores'
 import { JalarSincronizar } from '../components/Gestos'
 import { recordarUso } from '../utils/busqueda'
 import { Link as RouterLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -85,7 +86,7 @@ export default function AppLayout() {
         </header>
         <main>
           <EstadoConexion />
-          <div key={loc.pathname} className="pagina-anim"><Outlet /></div>
+          <div key={loc.pathname} className="pagina-anim"><LimiteErrores clave={loc.pathname}><Outlet /></LimiteErrores></div>
         </main>
       </div>
       {movil && <JalarSincronizar />}
@@ -326,6 +327,19 @@ function BarraInferior() {
   const resto = todos.filter((i) => !visibles.includes(i))
   const corta = (t: string) => ({ 'Registrar entrada': 'Entrada', 'Ajustes y conteo': 'Ajustes', 'Usuarios y ajustes': 'Usuarios' }[t] ?? t)
   const enResto = resto.some((i) => loc.pathname.startsWith(i.ruta))
+  const gruposResto = resto.reduce<[GrupoId, typeof resto][]>((acc, it) => {
+    const g = acc.find(([id]) => id === it.grupo)
+    if (g) g[1].push(it); else acc.push([it.grupo, [it]])
+    return acc
+  }, [])
+  const [cerrados, setCerrados] = useState<GrupoId[]>(() => {
+    try { return JSON.parse(localStorage.getItem('farmacontrol.mas.cerrados') ?? '[]') } catch { return [] }
+  })
+  const alternar = (g: GrupoId) => setCerrados((c) => {
+    const n = c.includes(g) ? c.filter((x) => x !== g) : [...c, g]
+    try { localStorage.setItem('farmacontrol.mas.cerrados', JSON.stringify(n)) } catch { /* sin almacenamiento */ }
+    return n
+  })
   return (
     <>
       <nav aria-label="Menú" className="bnav">
@@ -348,25 +362,39 @@ function BarraInferior() {
       <Drawer anchor="bottom" open={mas} onClose={() => setMas(false)} slotProps={{ paper: { sx: { borderRadius: '20px 20px 0 0', pb: 'calc(10px + env(safe-area-inset-bottom))' } } }}>
         <div style={{ width: 36, height: 4, borderRadius: 4, background: 'var(--bd, #CFD9D6)', margin: '10px auto 4px' }} aria-hidden="true" />
         <div style={{ padding: '8px 20px 8px', fontWeight: 600, fontSize: 16, color: 'var(--tx, #14323A)' }}>Más secciones</div>
-        {resto.map((it, i) => {
-          const on = loc.pathname.startsWith(it.ruta)
+        {gruposResto.map(([g, items]) => {
+          const abierto = !cerrados.includes(g) || items.some((it) => loc.pathname.startsWith(it.ruta))
           return (
-            <div key={it.ruta} style={{ display: 'contents' }}>
-              {(i === 0 || resto[i - 1].grupo !== it.grupo) && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '14px 22px 4px', fontSize: 12, fontWeight: 700, letterSpacing: '.04em', color: 'var(--pr)' }}>
-                  <span style={{ display: 'grid', placeItems: 'center', color: 'var(--pr)' }}>{iconoGrupo(it.grupo)}</span>
-                  {etiquetaGrupo(it.grupo)}
+            <div key={g}>
+              <button
+                type="button"
+                aria-expanded={abierto}
+                onClick={() => alternar(g)}
+                style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '14px 22px 6px', fontSize: 12, fontWeight: 700, letterSpacing: '.04em', color: 'var(--pr)', background: 'transparent', border: 0, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}
+              >
+                <span style={{ display: 'grid', placeItems: 'center', width: 24, flex: 'none' }}>{iconoGrupo(g)}</span>
+                <span style={{ flex: 1 }}>{etiquetaGrupo(g)}</span>
+                <span aria-hidden="true" style={{ display: 'grid', placeItems: 'center', transition: 'transform .25s cubic-bezier(.22,1,.36,1)', transform: abierto ? 'rotate(0)' : 'rotate(-90deg)' }}><IcChevronAbajo size={16} /></span>
+              </button>
+              <div style={{ display: 'grid', gridTemplateRows: abierto ? '1fr' : '0fr', transition: 'grid-template-rows .28s cubic-bezier(.22,1,.36,1)' }}>
+                <div style={{ overflow: 'hidden', minHeight: 0 }} inert={!abierto}>
+                  {items.map((it) => {
+                    const on = loc.pathname.startsWith(it.ruta)
+                    return (
+                      <RouterLink
+                        key={it.ruta}
+                        to={it.ruta}
+                        onClick={() => setMas(false)}
+                        style={{ display: 'flex', alignItems: 'center', gap: 14, minHeight: 52, margin: '0 10px', padding: '0 12px', borderRadius: 12, background: on ? 'var(--prs)' : undefined, color: on ? 'var(--pr)' : 'var(--tx)', fontWeight: on ? 600 : 500, fontSize: 15, textDecoration: 'none' }}
+                      >
+                        <span style={{ display: 'grid', placeItems: 'center', width: 24, height: 24, flex: 'none' }}>{it.icono}</span>
+                        <span style={{ flex: 1 }}>{it.etiqueta}</span>
+                        {it.proximamente && <span className="t mu">Próximamente</span>}
+                      </RouterLink>
+                    )
+                  })}
                 </div>
-              )}
-            <RouterLink
-              to={it.ruta}
-              onClick={() => setMas(false)}
-              style={{ display: 'flex', alignItems: 'center', gap: 14, minHeight: 52, margin: '0 10px', padding: '0 12px', borderRadius: 12, background: on ? 'var(--prs)' : undefined, color: on ? 'var(--pr)' : 'var(--tx)', fontWeight: on ? 600 : 500, fontSize: 15, textDecoration: 'none' }}
-            >
-              {it.icono}
-              <span style={{ flex: 1 }}>{it.etiqueta}</span>
-              {it.proximamente && <span className="t mu">Próximamente</span>}
-            </RouterLink>
+              </div>
             </div>
           )
         })}

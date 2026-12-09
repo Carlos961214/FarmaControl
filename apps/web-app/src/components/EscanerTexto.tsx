@@ -8,7 +8,7 @@ import { ApiError, type LecturaLote } from '../api/types'
 import { ajustarPista, ERROR_CAMARA_INSEGURA, mensajeErrorCamara, pedirCamara, pitar } from '../utils/camara'
 import { fecha as formatoFecha } from '../utils/formato'
 import { IcCerrar } from './iconos'
-import { leerLoteLocal, precalentarOcrLocal } from '../utils/ocrLocal'
+import { calentarOcrLocal, leerLoteLocal, ocrLocalListo } from '../utils/ocrLocal'
 
 export type CampoLote = 'lote' | 'vencimiento'
 
@@ -26,14 +26,29 @@ interface Opcion {
 type Fase = 'iniciando' | 'buscando' | 'leyendo' | 'elegir' | 'error'
 
 const INTERVALO_MS = 140
-const QUIETO_MS = 250
+const QUIETO_MS = 150
 const MAX_AUTOMATICOS = 3
-const LADO_MAX_ENVIO = 1000
+const LADO_MAX_ENVIO = 900
 
 /** Lote y vencimiento que ya conoce el formulario, más lo aplicado aquí. */
 interface Estado {
   lote: string
   vence: string
+}
+
+/** Devuelve la lectura del servidor, o la del teléfono si llega antes y ya trae el dato que se busca. */
+function competir(servidor: Promise<LecturaLote>, local: Promise<LecturaLote | null>, campo: CampoLote): Promise<LecturaLote> {
+  const sirve = (l: LecturaLote) => (campo === 'lote' ? l.lotes.length > 0 : l.vencimientos.length > 0)
+  return new Promise((ok, mal) => {
+    let fin = false
+    const dar = (l: LecturaLote) => { if (!fin) { fin = true; ok(l) } }
+    servidor.then(dar, (e) => {
+      // El servidor falló: se usa lo del teléfono si lo hay
+      void local.then((l) => { if (fin) return; if (l) dar(l); else { fin = true; mal(e) } })
+    })
+    // Margen para que el servidor (más preciso) llegue antes de conformarse con el del teléfono
+    void local.then((l) => { if (l && sirve(l)) window.setTimeout(() => dar(l), 700) })
+  })
 }
 
 export default function EscanerTexto({ inicial, lote, vence, lotesConocidos, alLote, alVence, cerrar }: {
@@ -229,13 +244,16 @@ export default function EscanerTexto({ inicial, lote, vence, lotesConocidos, alL
       c.height = Math.round(r.h * escala)
       c.getContext('2d')!.drawImage(v, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height)
       try {
-        const blob = await new Promise<Blob>((ok, mal) => c.toBlob((b) => (b ? ok(b) : mal(new Error('foto'))), 'image/jpeg', 0.8))
+        const blob = await new Promise<Blob>((ok, mal) => c.toBlob((b) => (b ? ok(b) : mal(new Error('foto'))), 'image/jpeg', 0.72))
         // Un fallo pasajero del servidor o de la IA se reintenta una vez sin molestar a quien lee
-        const lectura = await api.leerLote(blob)
+        const servidor = api.leerLote(blob)
           .catch(async (e: ApiError) => {
             if (e.codigo === 'SIN_CONEXION' || e.codigo === 'LIMITE_LECTURAS_LOTE' || !vivo.current) throw e
             return api.leerLote(blob)
           })
+        // Si el lector del teléfono ya está encendido, lee a la vez: gana el primero que dé algo útil
+        const local = ocrLocalListo() ? leerLoteLocal(c).then((x) => x, () => null) : null
+        const lectura = await (local ? competir(servidor, local, objetivoRef.current) : servidor)
           .catch(async (e: ApiError) => {
             // El lector principal no respondió: se lee en el propio teléfono (gratis y sin internet)
             if (!vivo.current || [400, 413, 415].includes(e.statusCode)) throw e
@@ -318,7 +336,7 @@ export default function EscanerTexto({ inicial, lote, vence, lotesConocidos, alL
       if (automaticos.current >= MAX_AUTOMATICOS) return
       const esperado = ahora - inicioBusqueda
       // Quieto y enfocado, o lleva rato buscando y hay algo con contraste en el recuadro
-      if ((listo && quietoDesde && ahora - quietoDesde >= QUIETO_MS && esperado > 500) || (esperado > 6000 && contraste > 10 && estable)) {
+      if ((listo && quietoDesde && ahora - quietoDesde >= QUIETO_MS && esperado > 300) || (esperado > 6000 && contraste > 10 && estable)) {
         setQuieto(false)
         void enviar()
       }
@@ -328,7 +346,7 @@ export default function EscanerTexto({ inicial, lote, vence, lotesConocidos, alL
       // Mientras se abre la cámara, se despierta el servidor y la conexión: la primera lectura
       // no paga el arranque en frío
       api.precalentarServidor()
-      precalentarOcrLocal()
+      calentarOcrLocal()
       if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
         cambiarFase('error')
         setAviso({ tono: 'mal', titulo: 'Cámara no disponible', detalle: ERROR_CAMARA_INSEGURA })
