@@ -11,6 +11,7 @@ type Trabajador = {
 let trabajador: Promise<Trabajador> | null = null
 let ultimoUso = 0
 let reposo = 0
+let listo = false
 
 const BASE = '/ocr'
 
@@ -28,9 +29,21 @@ function crear(): Promise<Trabajador> {
       tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789/.:-# ',
       preserve_interword_spaces: '1',
     })
+    listo = true
+    try { localStorage.setItem('farmacontrol.ocr', '1') } catch { /* nada */ }
     return w as unknown as Trabajador
   })
 }
+
+/** Deja el lector encendido (sin esperar a que falle el principal) para que la primera lectura sea inmediata. */
+export function calentarOcrLocal() {
+  window.clearTimeout(reposo)
+  trabajador ??= crear().catch((e) => { trabajador = null; listo = false; throw e })
+  trabajador.catch(() => {})
+}
+
+/** ¿Ya está encendido el lector del teléfono? Solo entonces conviene correrlo en paralelo. */
+export const ocrLocalListo = () => listo && trabajador !== null
 
 /** Descarga los archivos del lector para que estén guardados antes de que falte la señal. */
 export function precalentarOcrLocal() {
@@ -89,6 +102,7 @@ export async function leerLoteLocal(foto: HTMLCanvasElement): Promise<LecturaLot
     if (Date.now() - ultimoUso >= 59_000 && trabajador) {
       void trabajador.then((x) => x.terminate()).catch(() => {})
       trabajador = null
+      listo = false
     }
   }, 60_000)
   return interpretarTexto(data.text)

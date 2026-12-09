@@ -77,7 +77,7 @@ describe('interpretarProducto', () => {
       registro_invima: 'Colombia. Reg. San. INVIMA 2019M-00123',
       ean: '4006381333931',
       principios_activos: [
-        { nombre: 'principio inventado', concentracion: 50, unidad: 'mcg' },
+        { nombre: 'principio inventado', concentracion: 50, unidad: 'mcg' as const },
       ],
     };
     const resultado = interpretarProducto(
