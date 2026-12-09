@@ -71,7 +71,6 @@ html[data-tema="oscuro"] .m-icb,html[data-tema="oscuro"] .m-icb-bd,html[data-tem
 html[data-tema="oscuro"] .ks,html[data-tema="oscuro"] .ks > div,
 html[data-tema="oscuro"] .selbtn,
 html[data-tema="oscuro"] .mono[class*="cua"],
-html[data-tema="oscuro"] .lg-form{background:var(--sf)!important;color:var(--tx)}
 html[data-tema="oscuro"] .nft,
 html[data-tema="oscuro"] .m-fefo,
 html[data-tema="oscuro"] .m-cat-precio,
@@ -209,3 +208,19 @@ html[data-tema="oscuro"] .ent-chip,html[data-tema="oscuro"] .ent-lista button,ht
 html[data-tema="oscuro"] .ent-cant input{color:var(--tx)!important}
 html[data-tema="oscuro"] .ptr-bola{background:var(--sf);color:var(--tx);border-color:var(--bd)}
 html[data-tema="oscuro"] .desliza-fila{background:var(--sf)}
+
+/* La pantalla de ingreso siempre es clara: vuelve a la paleta clara y no hereda nada del modo oscuro */
+html[data-tema="oscuro"] .lg-claro{
+  color-scheme:light;
+  --bg:#F2F6F5;--sf:#fff;--bd:#DCE6E3;--bd2:#E9F0EE;--tx:#191C1B;--mu:#6B706D;--fa:#9CA09D;--br:#14323A;--pr:#14674A;--prh:#0F5238;--prs:#E9F3EF;
+  --ok:#17703F;--okb:#EDF6F0;--wa:#8F5B00;--ba:#B3261E;--mub:#EEF3F1;--papel:#fff;--tinta:#191C1B;--tenue:#6B706D
+}
+@media (max-width:899.95px){
+html[data-tema="oscuro"] .lg-claro input{color:#191C1B!important}
+html[data-tema="oscuro"] .lg-claro .MuiInputBase-root{background:#fff!important}
+html[data-tema="oscuro"] .lg-claro label,html[data-tema="oscuro"] .lg-claro .MuiFormControlLabel-label{color:#2B4247!important}
+}
+@media (min-width:900px){html[data-tema="oscuro"] .lg-claro input{color:#fff}}
+html[data-tema="oscuro"] .lg-claro .lg-h1{color:#fff!important}
+@media (max-width:899.95px){html[data-tema="oscuro"] .lg-claro .lg-form h2{color:#0A2A30!important}}
+@media (min-width:900px){html[data-tema="oscuro"] .lg-claro .lg-form h2{color:#fff}}
