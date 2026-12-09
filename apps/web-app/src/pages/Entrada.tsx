@@ -152,6 +152,19 @@ export default function Entrada() {
     </button>
   )
 
+  const indicadorPasos = (
+    <div className="wz" aria-label="Progreso del registro">
+      {pasos.map((p, i) => (
+        <span key={p} style={{ display: 'contents' }}>
+          <span className={i + 1 < paso ? 'dn' : i + 1 === paso ? 'cu' : ''} aria-current={i + 1 === paso ? 'step' : undefined}>
+            <em>{i + 1 < paso ? '✓' : i + 1}</em>{p}
+          </span>
+          {i < pasos.length - 1 && <i />}
+        </span>
+      ))}
+    </div>
+  )
+
   return (
     <>
       <div className="hd ent-hd">
@@ -159,17 +172,10 @@ export default function Entrada() {
           <h1>Registrar entrada</h1>
           <p>Solo se reciben productos que ya están en el catálogo.</p>
         </div>
-        <div className="wz" aria-label="Progreso del registro">
-          {pasos.map((p, i) => (
-            <span key={p} style={{ display: 'contents' }}>
-              <span className={i + 1 < paso ? 'dn' : i + 1 === paso ? 'cu' : ''} aria-current={i + 1 === paso ? 'step' : undefined}>
-                <em>{i + 1 < paso ? '✓' : i + 1}</em>{p}
-              </span>
-              {i < pasos.length - 1 && <i />}
-            </span>
-          ))}
-        </div>
+        <div className="wz-esc">{indicadorPasos}</div>
       </div>
+      {/* En celular el progreso queda fijo bajo la barra superior mientras se baja por el formulario */}
+      <div className="wz-mov" aria-hidden="true">{indicadorPasos}</div>
 
       {hecho && (
         <div role="status" className="msg ok">
