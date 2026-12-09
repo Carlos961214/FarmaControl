@@ -186,6 +186,7 @@ function IngresoPantalla() {
           animation: { md: `${subir} .7s ${curvaSuave} both` },
         }}
       >
+      <Box aria-hidden="true" sx={{ display: { xs: 'none', md: 'block' }, position: 'absolute', inset: 0, zIndex: 0 }}><Arcos id="ar-pc" /></Box>
       {/* ───────── PANEL BLANCO (solo computador): marca, ilustración y pie ───────── */}
       <Box
         aria-hidden="true"
