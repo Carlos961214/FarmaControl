@@ -256,7 +256,7 @@ export default function Ambiente() {
         scroll="paper"
         slots={{ transition: Slide }}
         slotProps={{ paper: { sx: { borderRadius: '18px', m: 2, width: 'calc(100% - 32px)' } }, transition: HOJA }}
-        transitionDuration={{ enter: 260, exit: 160 }}
+        transitionDuration={{ enter: 170, exit: 110 }}
       >
         <DialogTitle sx={{ pr: 7, pb: 1 }}>
           <span className="amb-dt">Registros</span>
@@ -323,7 +323,7 @@ export default function Ambiente() {
         maxWidth="xs"
         slots={{ transition: Slide }}
         slotProps={{ paper: { sx: { borderRadius: '18px', m: 2, width: 'calc(100% - 32px)' } }, transition: HOJA }}
-        transitionDuration={{ enter: 260, exit: 160 }}
+        transitionDuration={{ enter: 170, exit: 110 }}
       >
         <DialogTitle sx={{ pr: 7, pb: 0.5 }}>
           <span className="amb-dt">{zona?.nombre}</span>
@@ -412,7 +412,7 @@ export default function Ambiente() {
         scroll="paper"
         slots={{ transition: Slide }}
         slotProps={{ paper: { sx: { borderRadius: '18px', m: 2, width: 'calc(100% - 32px)' } }, transition: HOJA }}
-        transitionDuration={{ enter: 260, exit: 160 }}
+        transitionDuration={{ enter: 170, exit: 110 }}
       >
         <DialogTitle sx={{ pr: 7, pb: 0.5 }}>
           <span className="amb-dt">Zonas de temperatura</span>
