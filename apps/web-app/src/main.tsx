@@ -8,10 +8,8 @@ import './movil.css'
 import './movil-pro.css'
 import './modern.css'
 import { instalarHaptica } from './utils/haptica'
-import { instalarSeleccion } from './utils/seleccion'
 
 instalarHaptica()
-instalarSeleccion()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
