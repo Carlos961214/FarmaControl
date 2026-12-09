@@ -202,3 +202,6 @@ html[data-tema="oscuro"] .tabs a.on,html[data-tema="oscuro"] .tabs button.on,htm
 html[data-tema="oscuro"] .crumb b,html[data-tema="oscuro"] .ph h2,html[data-tema="oscuro"] .ocr-evidencia b{color:var(--tx)}
 html[data-tema="oscuro"] .m-icb{color:var(--mu)}
 html[data-tema="oscuro"] .top > .ib svg,html[data-tema="oscuro"] .top .nt summary svg{color:var(--mu)}
+html[data-tema="oscuro"] .bnav{background:var(--bg)!important;border-top-color:var(--bd)!important}
+html[data-tema="oscuro"] .bnav .bn{color:var(--fa)!important}
+html[data-tema="oscuro"] .bnav .bn.on{color:var(--tx)!important}
