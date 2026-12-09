@@ -194,19 +194,13 @@ function IngresoPantalla() {
         sx={{ display: { xs: 'none', md: 'block' }, position: 'absolute', left: 0, top: 0, bottom: 0, width: '100%', zIndex: 0, pointerEvents: 'none' }}
       >
         <svg viewBox="0 0 1076 673" preserveAspectRatio="none" width="100%" height="100%" style={{ position: 'absolute', inset: 0, display: 'block' }}>
-          <path d="M0 0H415C455 50 510 130 568 195C620 250 676 320 676 405C676 480 640 575 578 673H0Z" fill="#F7FBF9" />
+          <path d="M0 0H412.1C412.6 4.5 413.5 18.7 415.3 26.9C417.1 35.1 419.8 41.8 422.9 49.1C425.9 56.4 429.3 63.4 433.6 70.7C437.9 78.0 443.3 85.5 448.7 92.9C454.1 100.3 459.8 107.7 465.9 115.1C472.0 122.5 478.7 130.0 485.3 137.3C491.9 144.6 498.7 151.5 505.7 158.8C512.7 166.1 520.0 173.6 527.2 181.0C534.4 188.4 541.6 195.9 548.8 203.2C556.0 210.5 563.3 217.5 570.3 224.8C577.3 232.1 584.1 239.6 590.7 247.0C597.3 254.4 604.0 261.9 610.1 269.2C616.2 276.5 621.9 283.4 627.3 290.7C632.7 298.0 637.9 305.5 642.4 312.9C646.9 320.3 650.8 327.9 654.2 335.2C657.6 342.5 660.3 349.4 662.8 356.7C665.3 364.0 667.7 371.5 669.3 378.9C670.9 386.3 671.8 393.7 672.5 401.1C673.2 408.5 673.6 416.0 673.6 423.3C673.6 430.6 673.0 437.6 672.5 444.9C672.0 452.2 671.4 459.7 670.3 467.1C669.2 474.5 667.8 482.0 666.0 489.3C664.2 496.6 662.1 503.5 659.6 510.8C657.1 518.1 653.9 525.6 651.0 533.0C648.1 540.4 645.8 547.9 642.4 555.2C639.0 562.5 634.5 569.5 630.5 576.8C626.5 584.1 623.0 591.6 618.7 599.0C614.4 606.4 609.2 613.9 604.7 621.2C600.2 628.5 596.3 635.4 591.8 642.7C587.3 650.0 581.2 659.9 577.8 664.9C574.4 669.9 572.5 671.6 571.4 673H0Z" fill="#F7FBF9" />
         </svg>
         <svg viewBox="0 0 1076 673" width="100%" height="100%" style={{ position: 'absolute', inset: 0, display: 'block' }}>
           <circle cx="250" cy="130" r="36" fill="#DDEFE8" opacity=".75" /><circle cx="150" cy="170" r="20" fill="#DDEFE8" opacity=".8" /><circle cx="470" cy="330" r="14" fill="#DDEFE8" opacity=".9" />
           <circle cx="560" cy="470" r="22" fill="#DDEFE8" opacity=".8" /><circle cx="520" cy="560" r="16" fill="#DDEFE8" opacity=".7" /><circle cx="400" cy="610" r="26" fill="#DDEFE8" opacity=".7" /><circle cx="40" cy="610" r="30" fill="#DDEFE8" opacity=".6" />
         </svg>
-        <Stack direction="row" sx={{ position: 'absolute', top: 40, left: 48, alignItems: 'center', gap: 1.75 }}>
-          <Box sx={{ width: 52, height: 52 }}><LogoF id="lf-g2" /></Box>
-          <Typography sx={{ fontSize: 28, fontWeight: 700, letterSpacing: '-.035em', color: '#0A2A30', lineHeight: 1 }}>
-            Farma<Box component="span" sx={{ color: '#14A37A' }}>Control</Box>
-          </Typography>
-        </Stack>
-        <Box sx={{ position: 'absolute', left: '3%', top: '17%', width: '44%', height: '64%', animation: `${subir} .8s ${curvaSuave} .35s both` }}>
+                <Box sx={{ position: 'absolute', left: '3%', top: '17%', width: '44%', height: '64%', animation: `${subir} .8s ${curvaSuave} .35s both` }}>
           <IlustracionFarmacia />
         </Box>
         <Typography sx={{ position: 'absolute', left: 48, bottom: 36, fontSize: 12.5, color: '#4C6F68', lineHeight: 1.5, maxWidth: 300 }}>
