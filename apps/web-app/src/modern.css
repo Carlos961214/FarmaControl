@@ -101,8 +101,10 @@ body{background-attachment:scroll;overscroll-behavior-y:none}
 .b,.bn,.m-prod,.ini-tap{transition-duration:.12s}
 .b:active,.bn:active{transform:scale(.96)}
 
-/* ---------- Selección de texto: normal en el contenido; los controles no se seleccionan ---------- */
-button,[role=button],nav,.bn,.b,.top,.m-step{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* ---------- Comportamiento de app: sin selección de texto ni menús del navegador ---------- */
+html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 img,svg{-webkit-user-drag:none;user-drag:none}
+@media print{html,body{-webkit-user-select:auto;user-select:auto}}
 .aviso-copiado{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,12px);z-index:3000;max-width:86vw;padding:10px 16px;border-radius:999px;background:#0B3D2E;color:#fff;font:600 14px 'Geist',system-ui,sans-serif;box-shadow:0 10px 24px -10px rgba(8,43,34,.6);opacity:0;pointer-events:none;transition:opacity .16s,transform .2s cubic-bezier(.22,1,.36,1)}
 .aviso-copiado.on{opacity:1;transform:translate(-50%,0)}
