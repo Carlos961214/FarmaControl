@@ -696,3 +696,6 @@ main{max-width:none}
   .ini-datos{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ini-hero h1{font-size:23px}
 }
+
+.wz-mov{display:none}
+.wz-esc{display:contents}
