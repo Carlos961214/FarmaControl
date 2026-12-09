@@ -13,6 +13,7 @@ import MedicationOutlined from '@mui/icons-material/MedicationOutlined'
 import GridViewOutlined from '@mui/icons-material/GridViewOutlined'
 import { IcBuscar, IcCampana, IcCerrar, IcChevronAbajo, IcChevronIzquierda, IcPanel, IcSalir } from '../components/iconos'
 import { haceCuanto } from '../utils/formato'
+import { fijarTema, useOscuro } from '../utils/tema'
 import { fijarHaptica, hapticaActiva, hapticaDisponible } from '../utils/haptica'
 import type { Notificacion } from '../api/types'
 
@@ -235,6 +236,7 @@ function Usuario({ movil }: { movil: boolean }) {
   const usuario = useUsuario()
   const { salir } = useAuth()
   const nav = useNavigate()
+  const oscuro = useOscuro()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   return (
     <>
@@ -275,6 +277,9 @@ function Usuario({ movil }: { movil: boolean }) {
             {hapticaActiva() ? 'Desactivar la vibración' : 'Activar la vibración'}
           </MenuItem>
         )}
+        <MenuItem sx={{ minHeight: 44 }} onClick={() => { fijarTema(oscuro ? 'claro' : 'oscuro'); setAnchor(null) }}>
+          {oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+        </MenuItem>
         <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); void api.recargar(true) }}>Recargar datos del servidor</MenuItem>
         <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); nav('/terminos') }}>Términos y condiciones</MenuItem>
         <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); nav('/privacidad') }}>Política de privacidad</MenuItem>
