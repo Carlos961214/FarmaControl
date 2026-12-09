@@ -2,11 +2,11 @@
 :root{--ease:cubic-bezier(.2,.8,.2,1)}
 
 /* Cambio de pantalla */
-.pagina-anim{animation:pgIn .28s var(--ease) both}
+.pagina-anim{animation:pgIn .28s var(--ease) backwards}
 @keyframes pgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
 /* Las listas y tarjetas aparecen escalonadas */
-.pagina-anim .pn,.pagina-anim .m-prod,.pagina-anim .m-card,.pagina-anim .m-cat,.pagina-anim .nf,.pagina-anim .np{animation:pgIn .32s var(--ease) both}
+.pagina-anim .pn,.pagina-anim .m-prod,.pagina-anim .m-card,.pagina-anim .m-cat,.pagina-anim .nf,.pagina-anim .np{animation:pgIn .32s var(--ease) backwards}
 .pagina-anim .pn:nth-child(2),.pagina-anim .m-prod:nth-child(2),.pagina-anim .m-card:nth-child(2),.pagina-anim .m-cat:nth-child(2){animation-delay:.04s}
 .pagina-anim .pn:nth-child(3),.pagina-anim .m-prod:nth-child(3),.pagina-anim .m-card:nth-child(3),.pagina-anim .m-cat:nth-child(3){animation-delay:.08s}
 .pagina-anim .pn:nth-child(4),.pagina-anim .m-prod:nth-child(4),.pagina-anim .m-card:nth-child(4),.pagina-anim .m-cat:nth-child(4){animation-delay:.12s}
@@ -20,15 +20,15 @@
 
 /* Hojas y diálogos */
 .voz-fondo{animation:fondoIn .2s ease both}
-.voz{animation:hojaIn .3s var(--ease) both}
+.voz{animation:hojaIn .3s var(--ease) backwards}
 .voz-fondo.sale{animation:fondoOut .16s ease both}
 .voz-fondo.sale .voz{animation:hojaOut .16s ease both}
 @keyframes fondoIn{from{opacity:0}to{opacity:1}}
 @keyframes fondoOut{to{opacity:0}}
 @keyframes hojaIn{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 @keyframes hojaOut{to{transform:translateY(40px);opacity:0}}
-.m-sheet,.m-sheet-fondo{animation:hojaIn .3s var(--ease) both}
-.MuiDialog-paper,.MuiMenu-paper,.MuiPopover-paper{animation:dlgIn .2s var(--ease) both}
+.m-sheet,.m-sheet-fondo{animation:hojaIn .3s var(--ease) backwards}
+.MuiDialog-paper,.MuiMenu-paper,.MuiPopover-paper{animation:dlgIn .2s var(--ease) backwards}
 @keyframes dlgIn{from{opacity:0;transform:scale(.97) translateY(4px)}to{opacity:1;transform:none}}
 
 /* Dictado: ondas que laten mientras escucha */
@@ -38,13 +38,13 @@
 @keyframes vozBarra{0%,100%{height:6px}50%{height:34px}}
 .voz-tiempo{margin:0;text-align:center;font:500 13px 'Geist',sans-serif;font-variant-numeric:tabular-nums;color:var(--mu)}
 .voz-oido{transition:opacity .2s}
-.voz-opciones .voz-opcion{animation:pgIn .25s var(--ease) both}
+.voz-opciones .voz-opcion{animation:pgIn .25s var(--ease) backwards}
 .voz-opciones .voz-opcion:nth-child(2){animation-delay:.05s}
 .voz-opciones .voz-opcion:nth-child(3){animation-delay:.1s}
 .voz-opciones .voz-opcion:nth-child(4){animation-delay:.15s}
 
 /* Mensajes, avisos y chips entran con suavidad */
-.msg,.MuiAlert-root,.MuiSnackbar-root>*{animation:pgIn .25s var(--ease) both}
+.msg,.MuiAlert-root,.MuiSnackbar-root>*{animation:pgIn .25s var(--ease) backwards}
 
 /* Esqueleto de carga con brillo */
 .skel,.MuiSkeleton-root{background:linear-gradient(90deg,var(--mub,#eee) 25%,rgba(255,255,255,.55) 50%,var(--mub,#eee) 75%)!important;background-size:200% 100%;animation:brillo 1.3s linear infinite}
