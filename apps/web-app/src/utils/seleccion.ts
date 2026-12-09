@@ -5,19 +5,27 @@
 import { haptica } from './haptica'
 
 let aviso: HTMLDivElement | null = null
-let temporizador = 0
+let animacion: Animation | null = null
 
 function mostrar(texto: string) {
   if (!aviso) {
     aviso = document.createElement('div')
-    aviso.setAttribute('role', 'status')
+    aviso.setAttribute('aria-live', 'polite')
     aviso.className = 'aviso-copiado'
     document.body.appendChild(aviso)
   }
   aviso.textContent = texto
-  aviso.classList.add('on')
-  window.clearTimeout(temporizador)
-  temporizador = window.setTimeout(() => aviso?.classList.remove('on'), 1600)
+  // La salida va en la propia animación (no en un temporizador): el aviso siempre termina oculto
+  animacion?.cancel()
+  animacion = aviso.animate(
+    [
+      { opacity: 0, transform: 'translateY(10px)' },
+      { opacity: 1, transform: 'none', offset: 0.1 },
+      { opacity: 1, transform: 'none', offset: 0.85 },
+      { opacity: 0, transform: 'translateY(4px)' },
+    ],
+    { duration: 1500, easing: 'ease-out' },
+  )
 }
 
 async function copiar(texto: string) {
@@ -38,6 +46,8 @@ async function copiar(texto: string) {
 
 export function instalarSeleccion() {
   if (typeof document === 'undefined') return
+  // Mantener presionada una tarjeta/enlace no debe arrastrarla (aparecía una sombra gris fija)
+  document.addEventListener('dragstart', (e) => e.preventDefault())
   document.addEventListener('contextmenu', (e) => {
     const el = e.target
     if (!(el instanceof Element)) return

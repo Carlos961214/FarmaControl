@@ -106,5 +106,6 @@ html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 img,svg{-webkit-user-drag:none;user-drag:none}
 @media print{html,body{-webkit-user-select:auto;user-select:auto}}
-.aviso-copiado{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,12px);z-index:3000;max-width:86vw;padding:10px 16px;border-radius:999px;background:#0B3D2E;color:#fff;font:600 14px 'Geist',system-ui,sans-serif;box-shadow:0 10px 24px -10px rgba(8,43,34,.6);opacity:0;pointer-events:none;transition:opacity .16s,transform .2s cubic-bezier(.22,1,.36,1)}
-.aviso-copiado.on{opacity:1;transform:translate(-50%,0)}
+.aviso-copiado{position:fixed;left:0;right:0;margin:0 auto;width:fit-content;bottom:calc(92px + env(safe-area-inset-bottom));z-index:3000;max-width:86vw;text-align:center;padding:10px 16px;border-radius:999px;background:#0B3D2E;color:#fff;font:600 14px 'Geist',system-ui,sans-serif;box-shadow:0 10px 24px -10px rgba(8,43,34,.6);opacity:0;pointer-events:none}
+
+a,button,[role=button]{-webkit-touch-callout:none;-webkit-user-drag:none;-webkit-tap-highlight-color:transparent;user-select:none}
