@@ -1,7 +1,7 @@
 // La app se comporta como una app nativa: no se selecciona texto al mantener presionado (así no salen la barra
 // de «Copiar / Traducir» ni la tira de Google «Presiona para ver resultados»). Solo se conserva en los campos de
 // escritura. Para lo que sí conviene copiar (lotes, EAN, registro INVIMA) basta mantener presionado: se copia
-// directo y aparece un aviso propio.
+// directo y aparece un aviso propio. Lo mismo con cualquier otro texto corto.
 import { haptica } from './haptica'
 
 let aviso: HTMLDivElement | null = null
@@ -45,7 +45,17 @@ export function instalarSeleccion() {
     if (el.closest('input, textarea, [contenteditable="true"]')) return
     e.preventDefault()
     const copiable = el.closest<HTMLElement>('[data-copiar], .mono')
-    const texto = copiable?.getAttribute('data-copiar') ?? copiable?.textContent?.trim()
+    let texto = copiable?.getAttribute('data-copiar') ?? copiable?.textContent?.trim()
+    if (!texto) {
+      // Cualquier otro texto: se copia el bloque más pequeño que lo contiene (sin pasarse a contenedores enormes)
+      let nodo: Element | null = el
+      while (nodo && nodo !== document.body) {
+        const t = nodo.textContent?.trim() ?? ''
+        if (t && t.length <= 200 && nodo.children.length <= 3) { texto = t; break }
+        if (t.length > 200) break
+        nodo = nodo.parentElement
+      }
+    }
     if (texto) void copiar(texto)
   })
 }

@@ -15,6 +15,8 @@ const MODELOS_RESPALDO = [
   'gemini-3-flash-preview',
 ];
 const TIMEOUT_POR_DEFECTO_MS = 30_000;
+/** Lectura de lote: si un modelo tarda más que esto, se prueba con el siguiente. */
+const TIMEOUT_INTENTO_LOTE_MS = 9_000;
 const TIMEOUT_MINIMO_MS = 1_000;
 const TIMEOUT_MAXIMO_MS = 120_000;
 const MAX_TRANSCRIPCION_CHARS = 30_000;
@@ -578,41 +580,90 @@ export class GeminiOcrService {
     const falla = () =>
       new ApiError(HttpStatus.BAD_GATEWAY, 'GEMINI_ERROR', mensajeError);
 
-    // Si el modelo configurado no existe (404: renombrado o retirado), se prueba con los de respaldo
-    const candidatos = [
-      modelo,
-      ...MODELOS_RESPALDO.filter((m) => m !== modelo),
-    ];
+    // Si el modelo configurado no existe (404: renombrado o retirado), se prueba con los de respaldo.
+    // En la lectura de lote (el usuario espera frente a la caja) además se salta al siguiente
+    // modelo ante lentitud, sobrecarga (5xx) o rechazo de la configuración de razonamiento,
+    // para que una sola falla de Gemini no deje la lectura sin resultado.
+    const resiliente = claveModelo === 'GEMINI_MODEL_LOTE';
+    let candidatos = [modelo, ...MODELOS_RESPALDO.filter((m) => m !== modelo)];
+    if (resiliente) {
+      // Los modelos que razonan por defecto (alias «latest», Gemini 3) van después de los 2.5
+      const rapido = (m: string) => /^gemini-2\.5-flash/i.test(m);
+      candidatos = [
+        ...candidatos.filter(rapido),
+        ...candidatos.filter((m) => !rapido(m)),
+      ];
+    }
+    const timeoutIntento = resiliente
+      ? Math.min(timeoutMs, TIMEOUT_INTENTO_LOTE_MS)
+      : timeoutMs;
+    const inicio = Date.now();
     let response: Response | undefined;
-    for (const candidato of candidatos) {
-      const razonamiento = this.configuracionRazonamiento(candidato);
-      try {
-        response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidato)}:generateContent`,
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-goog-api-key': apiKey,
-            },
-            body: JSON.stringify({
-              contents: [{ role: 'user', parts }],
-              generationConfig: {
-                temperature: 0,
-                responseMimeType: 'application/json',
-                responseSchema: esquema,
-                ...razonamiento,
+    for (const [i, candidato] of candidatos.entries()) {
+      const hayOtro = i < candidatos.length - 1;
+      const presupuestoAgotado = Date.now() - inicio > timeoutMs;
+      let sinRazonamiento = false;
+      for (let intento = 0; intento < 2; intento++) {
+        const razonamiento = sinRazonamiento
+          ? {}
+          : this.configuracionRazonamiento(candidato);
+        try {
+          response = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidato)}:generateContent`,
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': apiKey,
               },
-            }),
-            signal: AbortSignal.timeout(timeoutMs),
-          },
-        );
-      } catch (error) {
-        console.error(nombreError(error), null);
-        throw falla();
+              body: JSON.stringify({
+                contents: [{ role: 'user', parts }],
+                generationConfig: {
+                  temperature: 0,
+                  responseMimeType: 'application/json',
+                  responseSchema: esquema,
+                  ...razonamiento,
+                },
+              }),
+              signal: AbortSignal.timeout(timeoutIntento),
+            },
+          );
+        } catch (error) {
+          console.error(nombreError(error), null);
+          if (resiliente && hayOtro && !presupuestoAgotado) {
+            response = undefined;
+            break;
+          }
+          throw falla();
+        }
+        // 400 por la configuración de razonamiento: se repite el mismo modelo sin ella
+        if (
+          resiliente &&
+          response.status === 400 &&
+          !sinRazonamiento &&
+          Object.keys(razonamiento).length > 0
+        ) {
+          console.error('GeminiRazonamientoRechazado', candidato);
+          sinRazonamiento = true;
+          continue;
+        }
+        break;
       }
-      if (response.status !== 404) break;
-      console.error('GeminiModeloNoEncontrado', candidato);
+      if (!response) continue;
+      if (response.status === 404) {
+        console.error('GeminiModeloNoEncontrado', candidato);
+        continue;
+      }
+      if (
+        resiliente &&
+        response.status >= 500 &&
+        hayOtro &&
+        !presupuestoAgotado
+      ) {
+        console.error('GeminiHttpError', response.status);
+        continue;
+      }
+      break;
     }
     if (!response) throw falla();
 
@@ -668,8 +719,12 @@ export class GeminiOcrService {
    * con ellos se deja el comportamiento del modelo.
    */
   private configuracionRazonamiento(modelo: string): {
-    thinkingConfig?: { thinkingBudget: number };
+    thinkingConfig?: { thinkingBudget: number } | { thinkingLevel: string };
   } {
+    // Gemini 3 y los alias «latest» razonan por defecto (decenas de segundos): se pide el nivel mínimo
+    if (/^gemini-(3|flash-latest|flash-lite-latest)/i.test(modelo)) {
+      return { thinkingConfig: { thinkingLevel: 'minimal' } };
+    }
     if (!/^gemini-2\.5-flash/i.test(modelo)) return {};
     const configurado = this.config
       .get<string>('GEMINI_THINKING_BUDGET')
