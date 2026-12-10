@@ -3,7 +3,6 @@ import { Link as RouterLink } from 'react-router-dom'
 import { Box, ButtonBase, Snackbar, Typography } from '@mui/material'
 import { keyframes } from '@mui/material/styles'
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded'
-import NorthEastRounded from '@mui/icons-material/NorthEastRounded'
 import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded'
 import EventBusyRounded from '@mui/icons-material/EventBusyRounded'
 import { useUsuario } from '../auth/AuthContext'
@@ -23,16 +22,6 @@ const CURVA = 'cubic-bezier(.22,1,.36,1)'
 const entrar = keyframes`from { opacity: 0; transform: translate3d(0, 10px, 0) } to { opacity: 1; transform: none }`
 /** Predomina el blanco; el verde de la marca queda para los detalles (íconos, acentos, botones). El dorado es solo para avisos. */
 const VERDE_SUAVE = 'var(--prs)'
-const puntos = {
-  position: 'relative' as const,
-  '&::before': {
-    content: '""', position: 'absolute', top: 0, right: 0, width: '55%', height: '60%', zIndex: 0, pointerEvents: 'none',
-    backgroundImage: 'radial-gradient(rgba(20,103,74,.28) 1.1px, transparent 1.5px)', backgroundSize: '9px 9px',
-    WebkitMaskImage: 'radial-gradient(100% 100% at 100% 0%, #000 0%, transparent 70%)',
-    maskImage: 'radial-gradient(100% 100% at 100% 0%, #000 0%, transparent 70%)',
-  },
-  '& > *': { position: 'relative', zIndex: 1 },
-}
 
 export default function Inicio() {
   const usuario = useUsuario()
@@ -108,7 +97,7 @@ export default function Inicio() {
   // Inicio no repite lo que ya está en la barra inferior: muestra lo pendiente y las demás secciones.
   const permitidos = itemsNav.filter((it) => it.ruta !== '/inicio' && !it.proximamente && it.roles.includes(usuario.rol))
   const enBarra = itemsBarra(itemsNav.filter((i) => i.roles.includes(usuario.rol)))
-  const orden = ['/ambiente', '/cuarentena', '/control-especial', '/historial', '/ajustes', '/catalogo', '/usuarios']
+  const orden = ['/reportes', '/ambiente', '/cuarentena', '/control-especial', '/historial', '/ajustes', '/catalogo', '/usuarios']
   const otras = permitidos.filter((it) => !enBarra.some((b) => b.ruta === it.ruta)).sort((a, b) => orden.indexOf(a.ruta) - orden.indexOf(b.ruta))
   const descripcion: Record<string, string> = {
     '/ambiente': 'Registro diario',
@@ -118,6 +107,11 @@ export default function Inicio() {
     '/ajustes': 'Conteos y ajustes de stock',
     '/catalogo': 'Productos de la farmacia',
     '/usuarios': 'Equipo y configuración',
+    '/reportes': 'Ventas, vencimientos e informes',
+  }
+  const colorDe: Record<string, string> = {
+    '/ambiente': '#0E7C86', '/cuarentena': '#B26A00', '/control-especial': '#6B4FBB', '/historial': '#3B6EA5',
+    '/ajustes': '#14674A', '/catalogo': '#C2410C', '/usuarios': '#475569', '/reportes': '#14674A',
   }
   const hayAlgo = tareas.length > 0 || porVencer.length > 0
 
@@ -127,9 +121,9 @@ export default function Inicio() {
       <ButtonBase
         onClick={() => setHoja('tareas')}
         sx={{
-          ...puntos, overflow: 'hidden', display: 'flex', width: '100%', alignItems: 'center', gap: 1.75, textAlign: 'left', px: 2, py: 1.75, minHeight: 76,
+          overflow: 'hidden', display: 'flex', width: '100%', alignItems: 'center', gap: 1.75, textAlign: 'left', px: 2, py: 1.75, minHeight: 76,
           bgcolor: 'background.paper', border: `1px solid ${hayAlgo ? '#F0D58A' : BORDE}`, boxShadow: '0 1px 2px rgba(8,43,34,.06)',
-          borderRadius: { xs: '22px 22px 22px 40px', md: '26px 26px 26px 56px' }, animation: `${entrar} .28s ${CURVA} both`,
+          borderRadius: '20px', animation: `${entrar} .28s ${CURVA} both`,
           transition: 'transform .16s cubic-bezier(.22,1,.36,1), box-shadow .2s', '&:hover': { boxShadow: '0 10px 22px -14px rgba(8,43,34,.45)' }, '&:active': { transform: 'scale(.985)' },
         }}
       >
@@ -152,33 +146,31 @@ export default function Inicio() {
             Otras secciones
             <Box component="i" sx={{ flex: 1, height: '1px', bgcolor: 'divider' }} />
           </Typography>
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, minmax(0, 1fr))' }, gap: 1.25 }}>
-            {otras.map((it, n) => (
-              <ButtonBase
-                key={it.ruta}
-                component={RouterLink}
-                to={it.ruta}
-                sx={{
-                  ...puntos, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'stretch', textAlign: 'left',
-                  p: 1.5, minHeight: 100, borderRadius: n % 2 ? '18px 18px 6px 18px' : '18px 6px 18px 18px',
-                  bgcolor: 'background.paper', border: `1px solid ${BORDE}`, boxShadow: '0 1px 2px rgba(8,43,34,.06)', color: INK,
-                  animation: `${entrar} .28s ${CURVA} ${0.04 + n * 0.025}s both`,
-                  transition: 'transform .16s cubic-bezier(.22,1,.36,1), box-shadow .2s, border-color .2s',
-                  '&, &:hover, &:visited': { color: INK },
-                  '&:hover': { transform: 'translateY(-2px)', borderColor: VERDE_MARCA, boxShadow: '0 10px 22px -14px rgba(8,43,34,.45)' },
-                  '&:active': { transform: 'scale(.97)' },
-                }}
-              >
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <Box sx={{ display: 'grid', placeItems: 'center', width: 38, height: 38, borderRadius: '50%', bgcolor: VERDE_SUAVE, color: VERDE_MARCA }}>{cloneElement(it.icono as ReactElement<{ size?: number }>, { size: 22 })}</Box>
-                  <NorthEastRounded sx={{ fontSize: 18, color: VERDE_MARCA }} />
-                </Box>
-                <Box>
-                  <Typography component="span" sx={{ display: 'block', fontSize: 16, fontWeight: 700, letterSpacing: '-.015em', lineHeight: 1.15, color: INK }}>{it.etiqueta}</Typography>
-                  <Typography component="span" sx={{ display: 'block', mt: .25, fontSize: 12.5, color: 'text.secondary', lineHeight: 1.25 }}>{descripcion[it.ruta] ?? ''}</Typography>
-                </Box>
-              </ButtonBase>
-            ))}
+          <Box sx={{ bgcolor: 'background.paper', border: `1px solid ${BORDE}`, borderRadius: '20px', overflow: 'hidden', boxShadow: '0 1px 2px rgba(8,43,34,.05)' }}>
+            {otras.map((it, n) => {
+              const color = colorDe[it.ruta] ?? '#14674A'
+              return (
+                <ButtonBase
+                  key={it.ruta}
+                  component={RouterLink}
+                  to={it.ruta}
+                  sx={{
+                    display: 'flex', width: '100%', alignItems: 'center', gap: 1.5, textAlign: 'left', px: 1.75, py: 1.25, minHeight: 66, color: INK,
+                    borderTop: n ? `1px solid ${BORDE}` : 0, animation: `${entrar} .24s ${CURVA} ${0.03 + n * 0.02}s both`,
+                    '&, &:hover, &:visited': { color: INK }, '&:active': { bgcolor: 'action.hover' },
+                  }}
+                >
+                  <Box sx={{ display: 'grid', placeItems: 'center', width: 42, height: 42, flex: 'none', borderRadius: '13px', color, bgcolor: `color-mix(in srgb, ${color} 13%, transparent)` }}>
+                    {cloneElement(it.icono as ReactElement<{ size?: number }>, { size: 21 })}
+                  </Box>
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Typography component="span" sx={{ display: 'block', fontSize: 16, fontWeight: 650, letterSpacing: '-.01em', lineHeight: 1.2, color: INK }}>{it.etiqueta}</Typography>
+                    <Typography component="span" sx={{ display: 'block', mt: .25, fontSize: 13, color: 'text.secondary', lineHeight: 1.3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{descripcion[it.ruta] ?? ''}</Typography>
+                  </Box>
+                  <ChevronRightRounded sx={{ color: 'text.disabled', flex: 'none', fontSize: 22 }} />
+                </ButtonBase>
+              )
+            })}
           </Box>
         </Box>
       )}
