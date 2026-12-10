@@ -155,7 +155,7 @@ tbody tr:hover td{background:#FCFCFA}
 @keyframes fcShake{0%,100%{transform:none}25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
 @keyframes fcPulse{0%{box-shadow:0 0 0 0 rgba(59,201,154,.55)}100%{box-shadow:0 0 0 7px rgba(59,201,154,0)}}
 @keyframes fcScan{0%,100%{transform:translateY(-34px)}50%{transform:translateY(34px)}}
-main>*{animation:fcUp .168s cubic-bezier(.2,.8,.2,1) both}
+main>*{animation:fcUp .168s cubic-bezier(.2,.8,.2,1) backwards}
 main>*:nth-child(2){animation-delay:.018s}main>*:nth-child(3){animation-delay:.036s}main>*:nth-child(4){animation-delay:.054s}main>*:nth-child(5){animation-delay:.072s}
 [role=alert],[role=status]{animation:fcIn .12s cubic-bezier(.2,.8,.2,1) both}
 .shake{animation:fcShake .168s ease both}

@@ -8,6 +8,7 @@ import { Panel, Tag, Tile, Vacio } from '../components/ui'
 import { IcAlerta, IcCamion } from '../components/iconos'
 import { diasEntre, diasRestantes, fecha, hoyISO } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
+import { BotonSiguiente, PiePasos, PasosDialogo, PreguntaPaso } from '../components/Pasos'
 
 export default function Cuarentena() {
   const usuario = useUsuario()
@@ -26,18 +27,27 @@ export default function Cuarentena() {
   const [msg, setMsg] = useState<string | null>(null)
   const [acta, setActa] = useState<{ incidenteId: string; valor: string } | null>(null)
 
+  const [asistente, setAsistente] = useState(false)
+  const [paso, setPaso] = useState(1)
+
   const cajasN = cajas === '' ? elegido?.cantidad ?? 0 : Number(cajas)
 
-  const devolver = async () => {
-    if (!elegido) return
+  const devolver = async (): Promise<boolean> => {
+    if (!elegido) return false
     setError(null)
     try {
       await api.registrarDevolucion({ loteId: elegido.id, destino, documentoSoporte: soporte, cajas: cajasN })
       setMsg(`Devolución registrada: ${cajasN} cajas de ${elegido.codigo}.`)
       setSoporte(''); setCajas(''); setSel(null)
+      return true
     } catch (e) {
       setError((e as ApiError).message)
+      return false
     }
+  }
+  const abrirAsistente = (id: string | null) => {
+    if (id) setSel(id)
+    setCajas(''); setSoporte(''); setError(null); setPaso(id ? 2 : 1); setAsistente(true)
   }
 
   const pasos: [string, string, string, string][] = [
@@ -66,10 +76,7 @@ export default function Cuarentena() {
             lote={l}
             activo={elegido?.id === l.id}
             onElegir={() => { setSel(l.id); setCajas('') }}
-            onDevolver={movil ? () => {
-              setSel(l.id); setCajas('')
-              requestAnimationFrame(() => document.getElementById('cua-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
-            } : undefined}
+            onDevolver={movil ? () => abrirAsistente(l.id) : undefined}
             hoy={hoy}
             onMensaje={setMsg}
           />
@@ -115,7 +122,11 @@ export default function Cuarentena() {
         </div>
       </div>
 
-      <div className="pn cua-dev" id="cua-form">
+      {movil && lotes.length > 0 && usuario.rol !== 'auxiliar' && (
+        <button type="button" className="b p lg" style={{ width: '100%' }} onClick={() => abrirAsistente(null)}><IcCamion size={18} />Registrar devolución</button>
+      )}
+
+      <div className="pn cua-dev" id="cua-form" style={movil ? { display: 'none' } : undefined}>
         <div className="ph">
           <div>
             <h2>Registrar devolución</h2>
@@ -186,6 +197,89 @@ export default function Cuarentena() {
           </table>
         </div>
       </div>
+
+      <PasosDialogo
+        abierto={movil && asistente && !!elegido}
+        onCerrar={() => setAsistente(false)}
+        titulo="Registrar devolución"
+        etapas={['Lote', 'Destino', 'Cajas', 'Revisión']}
+        paso={paso}
+        pie={
+          paso === 1 ? null
+            : paso === 2 ? <PiePasos enDialogo atras={() => setPaso(1)}><BotonSiguiente onClick={() => setPaso(3)} /></PiePasos>
+            : paso === 3 ? <PiePasos enDialogo atras={() => setPaso(2)}><BotonSiguiente ok={!!soporte.trim() && cajasN > 0 && cajasN <= (elegido?.cantidad ?? 0)} onClick={() => setPaso(4)} /></PiePasos>
+            : <PiePasos enDialogo atras={() => setPaso(3)}>
+                <button type="button" className={`b ${usuario.rol === 'auxiliar' ? 'off' : 'p'}`} disabled={usuario.rol === 'auxiliar'} onClick={() => { void devolver().then((ok) => { if (ok) setAsistente(false) }) }}>
+                  <IcCamion size={16} />Registrar devolución
+                </button>
+              </PiePasos>
+        }
+      >
+        {paso === 1 && (
+          <>
+            <PreguntaPaso titulo="¿Qué lote devuelves?" ayuda="Son los lotes en cuarentena o vencidos que aún tienen cajas." />
+            <div className="ent-lista">
+              {lotes.map((l) => {
+                const p = api.producto(l.productoId)
+                return (
+                  <button key={l.id} type="button" onClick={() => { setSel(l.id); setCajas(''); setPaso(2) }}>
+                    <Tile texto={p.nombreComercial} />
+                    <div><b>{p.nombreComercial}</b><span>Lote <span className="mono">{l.codigo}</span> · {l.cantidad} cajas · {l.estado === 'vencido' ? 'venció' : 'vence'} {fecha(l.fechaVencimiento)}</span></div>
+                  </button>
+                )
+              })}
+            </div>
+          </>
+        )}
+        {paso >= 2 && elegido && (
+          <div className="ent-chip">
+            <Tile texto={api.producto(elegido.productoId).nombreComercial} />
+            <div><b>{api.producto(elegido.productoId).nombreComercial}</b><span>Lote <span className="mono">{elegido.codigo}</span> · {elegido.cantidad} cajas</span></div>
+            {paso < 4 && <button type="button" className="b g sm" onClick={() => setPaso(1)}>Cambiar</button>}
+          </div>
+        )}
+        {paso === 2 && (
+          <>
+            <PreguntaPaso titulo="¿A dónde van las cajas?" ayuda="Solo salen por devolución al proveedor o a la bodega." />
+            <div className="ent-lista">
+              {([['proveedor', 'Al proveedor', 'Con nota crédito o remisión del proveedor'], ['bodega', 'A la bodega', 'Con remisión de bodega']] as const).map(([k, t, d]) => (
+                <button key={k} type="button" aria-pressed={destino === k} style={destino === k ? { borderColor: 'var(--pr)', boxShadow: '0 0 0 2px var(--prs)' } : undefined} onClick={() => setDestino(k)}>
+                  <div><b>{t}</b><span>{d}</span></div>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        {paso === 3 && elegido && (
+          <>
+            <PreguntaPaso titulo="¿Cuántas cajas y con qué soporte?" ayuda={`Tiene ${elegido.cantidad} cajas en cuarentena.`} />
+            <div className="ent-cant">
+              <button type="button" aria-label="Menos una caja" disabled={cajasN <= 1} onClick={() => setCajas(String(Math.max(1, cajasN - 1)))}>−</button>
+              <input type="text" inputMode="numeric" aria-label="Cajas a devolver" value={String(cajasN)} onChange={(e) => setCajas(e.target.value.replace(/\D/g, ''))} />
+              <button type="button" aria-label="Más una caja" disabled={cajasN >= elegido.cantidad} onClick={() => setCajas(String(Math.min(elegido.cantidad, cajasN + 1)))}>+</button>
+            </div>
+            <label className="fl">
+              Documento de soporte
+              <input type="text" placeholder={destino === 'proveedor' ? 'Nota crédito 0432' : 'Remisión B-113'} value={soporte} onChange={(e) => setSoporte(e.target.value)} />
+            </label>
+          </>
+        )}
+        {paso === 4 && elegido && (
+          <>
+            <PreguntaPaso titulo="Revisa y confirma" ayuda="Si todo coincide con lo que sale de la farmacia, registra la devolución." />
+            <div className="ent-tarjeta ent-resumen">
+              <div><span>Producto</span><b>{api.producto(elegido.productoId).nombreComercial}</b></div>
+              <div><span>Lote</span><b className="mono">{elegido.codigo}</b></div>
+              <div><span>Destino</span><b>{destino === 'proveedor' ? 'Proveedor' : 'Bodega'}</b></div>
+              <div><span>Soporte</span><b>{soporte.trim()}</b></div>
+              <div><span>Cajas</span><b>{cajasN}</b></div>
+              <div className="total"><span>Quedará en</span><b>{elegido.cantidad - cajasN} cajas</b></div>
+            </div>
+            {usuario.rol === 'auxiliar' && <div className="msg wa"><IcAlerta size={18} /><span>La devolución la registra el regente.</span></div>}
+            {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
+          </>
+        )}
+      </PasosDialogo>
 
       <Dialog open={!!acta} onClose={() => setActa(null)} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ fontSize: 17 }}>Cerrar incidente</DialogTitle>
