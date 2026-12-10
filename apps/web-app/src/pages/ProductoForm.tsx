@@ -14,6 +14,7 @@ import {
   principiosFormularioOCR,
 } from './producto-ocr-state'
 import { useMovil } from '../utils/useMovil'
+import { BarraPasos, BotonSiguiente, PiePasos } from '../components/Pasos'
 
 const unidades = ['mg', 'g', 'mcg', 'ml', 'mg/5 ml', 'UI', '%']
 const MAX_FOTO_OCR = 2 * 1024 * 1024
@@ -179,6 +180,10 @@ export default function ProductoForm() {
   const [codigoEnFoto, setCodigoEnFoto] = useState<string | null>(null)
   const [pasoOCR, setPasoOCR] = useState(0)
   const [escanerAbierto, setEscanerAbierto] = useState(false)
+  // En el celular el formulario va por pasos; al editar se empieza en los datos
+  const [paso, setPaso] = useState(existente ? 2 : 1)
+  useEffect(() => { window.scrollTo(0, 0) }, [paso])
+  const mostrar = (n: number): CSSProperties => (!movil || paso === n ? { display: 'contents' } : { display: 'none' })
   const archivosOCR = useRef<HTMLInputElement>(null)
   const camaraOCR = useRef<HTMLInputElement>(null)
 
@@ -210,6 +215,7 @@ export default function ProductoForm() {
   const principiosOk = principios.length > 0 && principios.every((p) => p.nombre.trim() && p.concentracion > 0)
   const presentacionOk = !!f.formaId && !!f.presentacionId && Number(f.contenido) > 0 && !!f.contenidoUnidad
   const datosValidos = principiosOk && presentacionOk && !eanDuplicado && !eanCorto && !!f.nombreComercial.trim() && f.invimaVigente !== null
+  const pasoOk = (n: number) => n === 2 ? !!f.nombreComercial.trim() && presentacionOk && !eanDuplicado && !eanCorto : n === 3 ? f.invimaVigente !== null : n === 4 ? principiosOk : true
   const listo = puedeGuardarTrasOCR(datosValidos, analisisOCR !== null, revisadoOCR)
   const sugerenciasPrincipios = analisisOCR?.relaciones_catalogo.principios_activos
     .map((relacion) => relacion.sugerencia)
@@ -316,6 +322,7 @@ export default function ProductoForm() {
 
   return (
     <>
+      {movil && <BarraPasos etapas={['Escanear', 'Datos', 'Venta', 'Principios', 'Revisión']} paso={paso} />}
       <div className="hd">
         <div>
           {movil && <RouterLink to="/catalogo" className="m-back"><IcChevronIzquierda size={16} />Catálogo</RouterLink>}
@@ -326,6 +333,7 @@ export default function ProductoForm() {
 
       <div className="col2 pf" style={{ '--c1': '1.7fr' } as CSSProperties}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
+          <div style={mostrar(1)}>
           <Panel titulo="Escanear caja" subtitulo="El reconocimiento sugiere datos; revisa y corrige todo antes de guardar.">
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div className="pf-ocr" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -419,7 +427,9 @@ export default function ProductoForm() {
               )}
             </div>
           </Panel>
+          </div>
 
+          <div style={mostrar(2)}>
           <Panel titulo="Datos del producto">
             <div className="g2">
               <label className={`fl ${analisisOCR?.evidencia_campos.nombre_comercial.valor !== null && analisisOCR ? 'ocr-reconocido' : ''}`}>
@@ -493,7 +503,9 @@ export default function ProductoForm() {
               </label>
             </div>
           </Panel>
+          </div>
 
+          <div style={mostrar(3)}>
           <Panel titulo="Estado para la venta" subtitulo="La vigencia INVIMA debe verificarse en una fuente oficial.">
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <label className="fl" style={{ maxWidth: 420 }}>
@@ -568,7 +580,9 @@ export default function ProductoForm() {
               </div>
             </div>
           </Panel>
+          </div>
 
+          <div style={mostrar(4)}>
           <ImagenProducto imagen={imagen} cambiar={setImagen} nombre={f.nombreComercial} />
 
           <Panel titulo="Principios activos" subtitulo="Al menos uno, cada uno con su concentración">
@@ -610,8 +624,10 @@ export default function ProductoForm() {
               </button>
             </div>
           </Panel>
+          </div>
         </div>
 
+        <div style={mostrar(5)}>
         <Panel titulo="Así se verá en el catálogo">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div className="pc">
@@ -653,14 +669,14 @@ export default function ProductoForm() {
             )}
           </div>
         </Panel>
+        </div>
       </div>
       {movil && (
-        <div className="m-actbar m-actbar-2">
-          <RouterLink className="b s lg" to="/catalogo">Cancelar</RouterLink>
-          <button type="button" className={`b lg ${listo ? 'p' : 'off'}`} disabled={!listo} onClick={() => void guardar()}>
-            {existente ? 'Guardar cambios' : 'Guardar producto'}
-          </button>
-        </div>
+        <PiePasos atras={paso > 1 ? () => setPaso(paso - 1) : null}>
+          {paso < 5
+            ? <BotonSiguiente ok={pasoOk(paso)} onClick={() => setPaso(paso + 1)} />
+            : <button type="button" className={`b ${listo ? 'p' : 'off'}`} disabled={!listo} onClick={() => void guardar()}>{existente ? 'Guardar cambios' : 'Guardar producto'}</button>}
+        </PiePasos>
       )}
       {escanerAbierto && (
         <EscanerCamara

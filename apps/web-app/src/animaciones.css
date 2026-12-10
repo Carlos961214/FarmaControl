@@ -3,7 +3,6 @@
 
 /* Cambio de pantalla */
 /* Sin animación: el cambio es inmediato, como en las apps nativas */
-.pagina-anim{display:block}
 /* Lo que está fuera de pantalla no se calcula ni se pinta hasta que se acerca */
 
 /* Respuesta al toque: los botones se hunden un poco */

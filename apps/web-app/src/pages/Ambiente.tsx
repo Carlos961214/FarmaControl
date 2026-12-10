@@ -4,6 +4,8 @@ import * as api from '../api/store'
 import type { ApiError, RegistroAmbiental, ZonaAmbiental } from '../api/types'
 import { useUsuario } from '../auth/AuthContext'
 import { Panel, Tag, Vacio } from '../components/ui'
+import { BotonSiguiente, PiePasos, PasosDialogo, PreguntaPaso } from '../components/Pasos'
+import { useMovil } from '../utils/useMovil'
 import { IcAlerta, IcTermometro } from '../components/iconos'
 import { etiquetaJornada, horaInicio, jornadaDe, jornadasDe, type Jornada } from '../utils/jornadas'
 import { descargarPlanilla } from '../utils/planillaAmbiental'
@@ -24,6 +26,8 @@ export default function Ambiente() {
   const [zonas, setZonas] = useState<ZonaAmbiental[]>([])
   const [zonaId, setZonaId] = useState<string | null>(null)
   const [abierto, setAbierto] = useState(false)
+  const movil = useMovil()
+  const [paso, setPaso] = useState(2)
   const [recientes, setRecientes] = useState<RegistroAmbiental[]>([])
   const [tardia, setTardia] = useState<{ fecha: string; jornada: Jornada } | null>(null)
   const [otra, setOtra] = useState(false)
@@ -105,6 +109,8 @@ export default function Ambiente() {
   const fuera = tFuera || hFuera
   const valido = !!zona && t !== null && !Number.isNaN(t) && (esNevera || (h !== null && !Number.isNaN(h))) && (!fuera || accion.trim().length > 0) && (!tardia || motivo.trim().length >= 5)
 
+  const lecturaOk = !!zona && t !== null && !Number.isNaN(t) && (esNevera || (h !== null && !Number.isNaN(h))) && (!fuera || accion.trim().length > 0)
+
   const registrar = async () => {
     if (!valido || t === null || !zona) return
     setError(null)
@@ -173,7 +179,7 @@ export default function Ambiente() {
           {activas.map((z) => {
             const sel = zona?.id === z.id
             return (
-              <button key={z.id} type="button" className={`amb-z${sel ? ' sel' : ''}`} aria-pressed={sel} onClick={() => { setZonaId(z.id); setError(null); setTardia(null); setOtra(false); setAbierto(true) }}>
+              <button key={z.id} type="button" className={`amb-z${sel ? ' sel' : ''}`} aria-pressed={sel} onClick={() => { setZonaId(z.id); setError(null); setTardia(null); setOtra(false); setPaso(2); setAbierto(true) }}>
                 <span className="amb-zh">
                   <span className={`amb-ic ${z.tipo}`}><IcTermometro size={16} /></span>
                   <span className="amb-zn">{z.nombre}</span>
@@ -316,8 +322,128 @@ export default function Ambiente() {
         </div>
       </div>
 
+      <PasosDialogo
+        abierto={movil && abierto && !!zona}
+        onCerrar={() => setAbierto(false)}
+        titulo="Registrar lectura"
+        etapas={['Zona', 'Momento', 'Lectura', 'Revisión']}
+        paso={paso}
+        bloqueado={guardando}
+        pie={
+          paso === 1 ? null
+            : paso === 2 ? <PiePasos enDialogo atras={() => setPaso(1)}><BotonSiguiente ok={!tardia || motivo.trim().length >= 5} onClick={() => setPaso(3)} /></PiePasos>
+            : paso === 3 ? <PiePasos enDialogo atras={() => setPaso(2)}><BotonSiguiente ok={lecturaOk} onClick={() => setPaso(4)} /></PiePasos>
+            : <PiePasos enDialogo atras={() => setPaso(3)}>
+                <button type="button" className={`b ${valido && !guardando ? 'p' : 'off'}`} disabled={!valido || guardando} onClick={() => void registrar()}>
+                  {guardando ? 'Registrando…' : tardia ? 'Registrar lectura tardía' : 'Registrar lectura'}
+                </button>
+              </PiePasos>
+        }
+      >
+        {paso === 1 && (
+          <>
+            <PreguntaPaso titulo="¿Qué zona vas a medir?" ayuda="Elige la nevera o el área." />
+            <div className="ent-lista">
+              {activas.map((z) => (
+                <button key={z.id} type="button" onClick={() => { setZonaId(z.id); setTardia(null); setOtra(false); setTemp(''); setHum(''); setAccion(''); setPaso(2) }}>
+                  <span className={`amb-ic ${z.tipo}`}><IcTermometro size={16} /></span>
+                  <div>
+                    <b>{z.nombre}</b>
+                    <span>{z.tipo === 'nevera' ? 'Nevera' : 'Área'} · {uno(z.tempMin)}–{uno(z.tempMax)} °C{faltantesDe(z).length > 0 ? ` · ${faltantesDe(z).length} atrasadas` : ''}</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        {paso >= 2 && zona && paso < 5 && (
+          <div className="ent-chip">
+            <span className={`amb-ic ${zona.tipo}`}><IcTermometro size={16} /></span>
+            <div><b>{zona.nombre}</b><span>{esNevera ? 'Nevera' : 'Área'} · {uno(tMin)}–{uno(tMax)} °C{!esNevera && ` · humedad ${uno(hMin)}–${uno(hMax)} %`}</span></div>
+            {paso < 4 && <button type="button" className="b g sm" onClick={() => setPaso(1)}>Cambiar</button>}
+          </div>
+        )}
+        {paso === 2 && zona && (
+          <>
+            <PreguntaPaso titulo="¿Qué lectura registras?" ayuda="Lo normal es la de ahora. Si se olvidó una, elígela para registrarla en su día." />
+            <div className="ent-lista">
+              <button type="button" aria-pressed={!tardia} style={!tardia ? { borderColor: 'var(--pr)', boxShadow: '0 0 0 2px var(--prs)' } : undefined} onClick={() => { setTardia(null); setOtra(false) }}>
+                <div><b>La de ahora</b><span>Jornada actual · {etiquetaJornada[jornadaDe(new Date().toISOString(), opera24h)]}</span></div>
+              </button>
+              {faltantes.slice(0, 6).map((f) => {
+                const on = tardia?.fecha === f.fecha && tardia.jornada === f.j
+                return (
+                  <button key={f.fecha + f.j} type="button" aria-pressed={on} style={on ? { borderColor: 'var(--pr)', boxShadow: '0 0 0 2px var(--prs)' } : undefined} onClick={() => { setTardia({ fecha: f.fecha, jornada: f.j }); setOtra(false) }}>
+                    <div><b>{etiquetaDia(f.fecha)} · {etiquetaJornada[f.j]}</b><span>Lectura atrasada</span></div>
+                  </button>
+                )
+              })}
+              <button type="button" aria-pressed={otra} style={otra ? { borderColor: 'var(--pr)', boxShadow: '0 0 0 2px var(--prs)' } : undefined} onClick={() => { setOtra(true); setTardia({ fecha: sumarDias(hoy, -1), jornada: 'manana' }) }}>
+                <div><b>Otra fecha…</b><span>Hasta 90 días atrás</span></div>
+              </button>
+            </div>
+            {otra && tardia && (
+              <div className="amb-otra">
+                <input type="date" aria-label="Día de la lectura" value={tardia.fecha} min={sumarDias(hoy, -90)} max={hoy} onChange={(e) => e.target.value && setTardia({ ...tardia, fecha: e.target.value })} />
+                <select aria-label="Jornada" value={tardia.jornada} onChange={(e) => setTardia({ ...tardia, jornada: e.target.value as Jornada })}>
+                  {jornadas.map((j) => <option key={j} value={j}>{etiquetaJornada[j]}</option>)}
+                </select>
+              </div>
+            )}
+            {tardia && (
+              <label className="fl">
+                ¿Por qué no se tomó a tiempo? (obligatorio)
+                <input type="text" value={motivo} maxLength={300} placeholder="Ej.: se olvidó, no había personal" onChange={(e) => setMotivo(e.target.value)} />
+                <span className="h">Se guarda en su día y jornada, marcada como tardía. Anota solo el valor que realmente se midió.</span>
+              </label>
+            )}
+          </>
+        )}
+        {paso === 3 && zona && (
+          <>
+            <PreguntaPaso titulo="¿Qué marca el termómetro?" ayuda={esNevera ? 'Anota la temperatura.' : 'Anota la temperatura y la humedad.'} />
+            <label className={tFuera ? 'fl err' : 'fl'}>
+              Temperatura (°C)
+              <input type="text" inputMode="decimal" value={temp} placeholder={esNevera ? '5' : '24'} onChange={(e) => setTemp(decimal(e.target.value).slice(0, 5))} />
+              <span className="h">{tFuera ? 'Fuera del rango ' : 'Rango '}{uno(tMin)}–{uno(tMax)} °C</span>
+            </label>
+            {!esNevera && (
+              <label className={hFuera ? 'fl err' : 'fl'}>
+                Humedad relativa (%)
+                <input type="text" inputMode="decimal" value={hum} placeholder="55" onChange={(e) => setHum(decimal(e.target.value).slice(0, 5))} />
+                <span className="h">{hFuera ? 'Fuera del rango ' : 'Rango '}{uno(hMin)}–{uno(hMax)} %</span>
+              </label>
+            )}
+            {fuera && (
+              <div className="amb-accion">
+                <b><IcAlerta size={16} /> Lectura fuera de rango</b>
+                <label className="fl">
+                  ¿Qué acción correctiva tomaste? (obligatoria)
+                  <textarea rows={3} value={accion} maxLength={500} placeholder="Ej.: se encendió el aire acondicionado y se avisó al regente" onChange={(e) => setAccion(e.target.value)} />
+                  <span className="h">Queda en el registro y se avisa al regente y al administrador.</span>
+                </label>
+              </div>
+            )}
+          </>
+        )}
+        {paso === 4 && zona && (
+          <>
+            <PreguntaPaso titulo="Revisa y confirma" ayuda="Los registros no se modifican ni se borran." />
+            <div className="ent-tarjeta ent-resumen">
+              <div><span>Zona</span><b>{zona.nombre}</b></div>
+              <div><span>Lectura</span><b>{tardia ? `${etiquetaDia(tardia.fecha)} · ${etiquetaJornada[tardia.jornada]} (tardía)` : 'La de ahora'}</b></div>
+              <div><span>Temperatura</span><b className={tFuera ? 'neg' : ''}>{temp} °C{tFuera ? ' · fuera de rango' : ''}</b></div>
+              {!esNevera && <div><span>Humedad</span><b className={hFuera ? 'neg' : ''}>{hum} %{hFuera ? ' · fuera de rango' : ''}</b></div>}
+              {fuera && <div><span>Acción correctiva</span><b>{accion.trim()}</b></div>}
+              {tardia && <div><span>Motivo</span><b>{motivo.trim()}</b></div>}
+            </div>
+            {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
+          </>
+        )}
+      </PasosDialogo>
+
       <Dialog
-        open={abierto && !!zona}
+        open={!movil && abierto && !!zona}
         onClose={() => !guardando && setAbierto(false)}
         fullWidth
         maxWidth="xs"

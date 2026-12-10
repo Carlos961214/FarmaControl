@@ -1,10 +1,11 @@
-import { useState, type CSSProperties } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import * as api from '../api/store'
 import { ApiError, type MotivoAjuste } from '../api/types'
 import { Cantidad, Panel, Tag, Tile, Vacio } from '../components/ui'
 import { IcAlerta, IcBandera, IcChequeo } from '../components/iconos'
 import { fecha, fechaHora, hoyISO, toISODate } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
+import { BarraPasos, BotonSiguiente, PiePasos, PreguntaPaso } from '../components/Pasos'
 
 export default function Ajustes() {
   const db = api.useDb()
@@ -57,6 +58,8 @@ export default function Ajustes() {
       setError((e as ApiError).message)
     }
   }
+
+  if (movil) return <AjustesPasos lotes={lotes} actaNum={actaNum} />
 
   const recientes = db.movimientos.filter((m) => m.tipo === 'ajuste').sort((a, b) => b.fecha.localeCompare(a.fecha))
   const loteElegido = loteId ? api.lote(loteId) : null
@@ -249,6 +252,172 @@ export default function Ajustes() {
           </table>
           {recientes.length === 0 && <Vacio>Sin ajustes.</Vacio>}
         </div>
+      </div>
+    </>
+  )
+}
+
+const ETAPAS_AJUSTE = ['Lote', 'Conteo', 'Motivo', 'Revisión']
+
+/** Ajuste de inventario en el celular: un paso por pantalla, como Registrar entrada. */
+function AjustesPasos({ lotes, actaNum }: { lotes: ReturnType<typeof api.lote>[]; actaNum: string }) {
+  const db = api.useDb()
+  const [paso, setPaso] = useState(1)
+  const [buscar, setBuscar] = useState('')
+  const [loteId, setLoteId] = useState('')
+  const [contado, setContado] = useState(0)
+  const [motivo, setMotivo] = useState<MotivoAjuste>('faltante_conteo')
+  const [soporte, setSoporte] = useState('')
+  const [guardando, setGuardando] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [hecho, setHecho] = useState<string | null>(null)
+
+  const lote = loteId ? lotes.find((l) => l.id === loteId) ?? null : null
+  const producto = lote ? api.producto(lote.productoId) : null
+  const dif = lote ? contado - lote.cantidad : 0
+  const sugeridos = useMemo(() => {
+    const q = buscar.trim().toLowerCase()
+    return lotes.filter((l) => !q || api.producto(l.productoId).nombreComercial.toLowerCase().includes(q) || l.codigo.toLowerCase().includes(q)).slice(0, 30)
+  }, [lotes, buscar])
+  const recientes = db.movimientos.filter((m) => m.tipo === 'ajuste').sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 5)
+
+  const elegir = (l: (typeof lotes)[number]) => {
+    setLoteId(l.id); setContado(l.cantidad); setHecho(null); setError(null); setPaso(2)
+  }
+  const irAMotivo = () => {
+    setMotivo(dif < 0 ? 'faltante_conteo' : 'sobrante_conteo')
+    if (!soporte.trim()) setSoporte(`Acta de conteo ${actaNum}`)
+    setPaso(3)
+  }
+  const guardar = async () => {
+    if (!lote || !dif || !soporte.trim()) return
+    setError(null); setGuardando(true)
+    try {
+      await api.registrarAjuste({ loteId: lote.id, cantidad: dif, motivo, soporte })
+      setHecho(`Ajuste de ${api.textoCantidad(dif)} cajas en ${lote.codigo} registrado en el kardex.`)
+      setLoteId(''); setSoporte(''); setBuscar(''); setPaso(1)
+    } catch (e) {
+      setError((e as ApiError).message)
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  const chipLote = lote && producto && (
+    <div className="ent-chip">
+      <Tile texto={producto.nombreComercial} />
+      <div><b>{producto.nombreComercial}</b><span>Lote <span className="mono">{lote.codigo}</span> · sistema {lote.cantidad} cajas</span></div>
+      {paso < 4 && <button type="button" className="b g sm" onClick={() => setPaso(1)}>Cambiar</button>}
+    </div>
+  )
+
+  return (
+    <>
+      <BarraPasos etapas={ETAPAS_AJUSTE} paso={paso} />
+      {hecho && (
+        <div role="status" className="msg ok">
+          <IcChequeo size={18} />
+          <div style={{ flex: 1 }}>{hecho}</div>
+          <button type="button" className="b g sm" onClick={() => setHecho(null)}>Cerrar</button>
+        </div>
+      )}
+
+      <div key={paso} className="ent-vista pagina-anim">
+        {paso === 1 && (
+          <>
+            <PreguntaPaso titulo="¿Qué lote vas a ajustar?" ayuda={`Cuenta las cajas del estante. Acta ${actaNum} · ${fecha(hoyISO())}.`} />
+            <label className="fl">
+              Busca el producto o el lote
+              <input type="text" value={buscar} placeholder="Ej. Amoxidal" onChange={(e) => setBuscar(e.target.value)} />
+            </label>
+            <div className="ent-lista">
+              {sugeridos.map((l) => {
+                const p = api.producto(l.productoId)
+                const falta = db.faltantes.find((f) => f.loteId === l.id && f.estado === 'abierto')
+                return (
+                  <button key={l.id} type="button" onClick={() => elegir(l)}>
+                    <Tile texto={p.nombreComercial} />
+                    <div>
+                      <b>{p.nombreComercial}</b>
+                      <span>Lote <span className="mono">{l.codigo}</span> · sistema {l.cantidad}{falta ? ' · faltante reportado' : ''}</span>
+                    </div>
+                    {falta && <Tag tono="ba"><IcBandera size={13} /></Tag>}
+                  </button>
+                )
+              })}
+            </div>
+            {sugeridos.length === 0 && <Vacio>No hay lotes disponibles para contar.</Vacio>}
+            {recientes.length > 0 && (
+              <div className="ent-tarjeta">
+                <b style={{ fontSize: 14 }}>Ajustes recientes</b>
+                {recientes.map((m) => {
+                  const l = api.lote(m.loteId)
+                  return (
+                    <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13.5 }}>
+                      <span style={{ minWidth: 0 }}>{api.producto(l.productoId).nombreComercial} · <span className="mono">{l.codigo}</span><br /><small className="mu">{fechaHora(m.fecha)} · {m.motivo}</small></span>
+                      <Cantidad n={m.cantidad} />
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </>
+        )}
+
+        {paso === 2 && lote && (
+          <>
+            {chipLote}
+            <PreguntaPaso titulo="¿Cuántas cajas hay en el estante?" ayuda={`El sistema dice ${lote.cantidad}. Escribe lo que contaste.`} />
+            <div className="ent-cant">
+              <button type="button" aria-label="Menos una caja" disabled={contado <= 0} onClick={() => setContado(Math.max(0, contado - 1))}>−</button>
+              <input type="text" inputMode="numeric" aria-label="Cajas contadas" value={String(contado)} onChange={(e) => setContado(Number(e.target.value.replace(/\D/g, '')) || 0)} />
+              <button type="button" aria-label="Más una caja" onClick={() => setContado(contado + 1)}>+</button>
+            </div>
+            <div className={`msg ${dif === 0 ? 'in' : dif < 0 ? 'ba' : 'wa'}`} role="status">
+              <span>{dif === 0 ? 'Cuadra con el sistema: no hay nada que ajustar.' : dif < 0 ? `Faltan ${-dif} cajas respecto al sistema.` : `Sobran ${dif} cajas respecto al sistema.`}</span>
+            </div>
+            <PiePasos atras={() => setPaso(1)}><BotonSiguiente ok={dif !== 0} onClick={irAMotivo} /></PiePasos>
+          </>
+        )}
+
+        {paso === 3 && lote && (
+          <>
+            {chipLote}
+            <PreguntaPaso titulo="¿Por qué hay diferencia?" ayuda="Queda en el kardex con tu nombre, el motivo y el soporte." />
+            <div className="ent-lista">
+              {Object.entries(api.MOTIVOS_AJUSTE).map(([k, v]) => (
+                <button key={k} type="button" aria-pressed={motivo === k} style={motivo === k ? { borderColor: 'var(--pr)', boxShadow: '0 0 0 2px var(--prs)' } : undefined} onClick={() => setMotivo(k as MotivoAjuste)}>
+                  <div><b style={{ fontWeight: motivo === k ? 650 : 500 }}>{v}</b></div>
+                </button>
+              ))}
+            </div>
+            <label className="fl">
+              Soporte
+              <input type="text" placeholder="Acta AC-015 o foto" value={soporte} onChange={(e) => setSoporte(e.target.value)} />
+            </label>
+            <PiePasos atras={() => setPaso(2)}><BotonSiguiente ok={!!soporte.trim()} onClick={() => setPaso(4)} /></PiePasos>
+          </>
+        )}
+
+        {paso === 4 && lote && producto && (
+          <>
+            <PreguntaPaso titulo="Revisa y confirma" ayuda="Si todo coincide con el conteo, registra el ajuste." />
+            <div className="ent-tarjeta ent-resumen">
+              <div><span>Producto</span><b>{producto.nombreComercial}</b></div>
+              <div><span>Lote</span><b className="mono">{lote.codigo}</b></div>
+              <div><span>Sistema</span><b>{lote.cantidad} cajas</b></div>
+              <div><span>Contado</span><b>{contado} cajas</b></div>
+              <div><span>Ajuste</span><b className={dif > 0 ? 'pos' : ''}>{dif > 0 ? '+' : '−'}{Math.abs(dif)} cajas</b></div>
+              <div><span>Motivo</span><b>{api.MOTIVOS_AJUSTE[motivo]}</b></div>
+              <div><span>Soporte</span><b>{soporte.trim()}</b></div>
+              <div className="total"><span>Quedará en</span><b>{contado} cajas</b></div>
+            </div>
+            {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
+            <PiePasos atras={() => setPaso(3)}>
+              <button type="button" className={`b ${guardando ? 'off' : 'p'}`} disabled={guardando} onClick={() => void guardar()}>{guardando ? 'Guardando…' : 'Registrar ajuste'}</button>
+            </PiePasos>
+          </>
+        )}
       </div>
     </>
   )
