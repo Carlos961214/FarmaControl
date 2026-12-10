@@ -154,6 +154,7 @@ export default function Ambiente() {
     return out
   }
   const faltantes = zona ? faltantesDe(zona) : []
+  const registrada = (fecha: string, j: Jornada) => !!zona && recientes.some((r) => r.zonaId === zona.id && toISODate(new Date(r.fecha)) === fecha && jornadaDe(r.fecha, opera24h) === j)
   const etiquetaDia = (f: string) => (f === hoy ? 'Hoy' : f === sumarDias(hoy, -1) ? 'Ayer' : new Date(`${f}T12:00:00`).toLocaleDateString('es-CO', { day: '2-digit', month: 'short' }))
   const dia = (z: ZonaAmbiental, j: Jornada) => (falta(z.id, j) ? 'pend' : 'ok')
   const [verZonas, setVerZonas] = useState(false)
@@ -370,24 +371,34 @@ export default function Ambiente() {
               <button type="button" aria-pressed={!tardia} style={!tardia ? { borderColor: 'var(--pr)', boxShadow: '0 0 0 2px var(--prs)' } : undefined} onClick={() => { setTardia(null); setOtra(false) }}>
                 <div><b>La de ahora</b><span>Jornada actual · {etiquetaJornada[jornadaDe(new Date().toISOString(), opera24h)]}</span></div>
               </button>
-              {faltantes.slice(0, 6).map((f) => {
-                const on = tardia?.fecha === f.fecha && tardia.jornada === f.j
-                return (
-                  <button key={f.fecha + f.j} type="button" aria-pressed={on} style={on ? { borderColor: 'var(--pr)', boxShadow: '0 0 0 2px var(--prs)' } : undefined} onClick={() => { setTardia({ fecha: f.fecha, jornada: f.j }); setOtra(false) }}>
-                    <div><b>{etiquetaDia(f.fecha)} · {etiquetaJornada[f.j]}</b><span>Lectura atrasada</span></div>
-                  </button>
-                )
-              })}
-              <button type="button" aria-pressed={otra} style={otra ? { borderColor: 'var(--pr)', boxShadow: '0 0 0 2px var(--prs)' } : undefined} onClick={() => { setOtra(true); setTardia({ fecha: sumarDias(hoy, -1), jornada: 'manana' }) }}>
-                <div><b>Otra fecha…</b><span>Hasta 90 días atrás</span></div>
-              </button>
             </div>
-            {otra && tardia && (
-              <div className="amb-otra">
-                <input type="date" aria-label="Día de la lectura" value={tardia.fecha} min={sumarDias(hoy, -90)} max={hoy} onChange={(e) => e.target.value && setTardia({ ...tardia, fecha: e.target.value })} />
-                <select aria-label="Jornada" value={tardia.jornada} onChange={(e) => setTardia({ ...tardia, jornada: e.target.value as Jornada })}>
-                  {jornadas.map((j) => <option key={j} value={j}>{etiquetaJornada[j]}</option>)}
-                </select>
+            <b className="cal-t">O elige el día de una lectura que se olvidó</b>
+            <Calendario
+              hoy={hoy}
+              minimo={sumarDias(hoy, -90)}
+              seleccionado={tardia?.fecha ?? null}
+              pendientes={(d) => faltantes.filter((f) => f.fecha === d).length}
+              onElegir={(d) => {
+                const libres = jornadas.filter((j) => !registrada(d, j) && !(d === hoy && !faltantes.some((f) => f.fecha === d && f.j === j)))
+                setOtra(false)
+                setTardia({ fecha: d, jornada: libres[0] ?? jornadas[0] })
+              }}
+            />
+            {tardia && (
+              <div className="cal-j" role="group" aria-label="Jornada de la lectura">
+                <span>{etiquetaDia(tardia.fecha)} · ¿cuál jornada?</span>
+                <div>
+                  {jornadas.map((j) => {
+                    const hecha = registrada(tardia.fecha, j)
+                    const futura = tardia.fecha === hoy && !faltantes.some((f) => f.fecha === hoy && f.j === j)
+                    const on = tardia.jornada === j
+                    return (
+                      <button key={j} type="button" disabled={hecha || futura} aria-pressed={on} className={`amb-fchip${on ? ' on' : ''}`} onClick={() => setTardia({ ...tardia, jornada: j })}>
+                        {etiquetaJornada[j]}{hecha ? ' · ya registrada' : ''}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
             )}
             {tardia && (
@@ -707,6 +718,52 @@ function FilaRegistro({ r }: { r: RegistroAmbiental }) {
           {r.accionCorrectiva && <span className="full"><small>Acción correctiva</small>{r.accionCorrectiva}</span>}
         </div>
       )}
+    </div>
+  )
+}
+
+const DIAS_SEMANA = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
+
+/** Calendario del mes: los días con lecturas pendientes llevan un punto. Se elige un día para registrar esa lectura. */
+function Calendario({ hoy, minimo, seleccionado, pendientes, onElegir }: {
+  hoy: string
+  minimo: string
+  seleccionado: string | null
+  pendientes: (dia: string) => number
+  onElegir: (dia: string) => void
+}) {
+  const [mes, setMes] = useState((seleccionado ?? hoy).slice(0, 7))
+  const [y, m] = mes.split('-').map(Number)
+  const primero = new Date(y, m - 1, 1)
+  const diasMes = new Date(y, m, 0).getDate()
+  const hueco = (primero.getDay() + 6) % 7
+  const iso = (d: number) => `${mes}-${String(d).padStart(2, '0')}`
+  const mover = (n: number) => { const f = new Date(y, m - 1 + n, 1); setMes(`${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}`) }
+  const hayAntes = mes > minimo.slice(0, 7)
+  const hayDespues = mes < hoy.slice(0, 7)
+  return (
+    <div className="cal">
+      <div className="cal-hd">
+        <button type="button" aria-label="Mes anterior" disabled={!hayAntes} onClick={() => mover(-1)}>‹</button>
+        <b>{primero.toLocaleDateString('es-CO', { month: 'long', year: 'numeric' })}</b>
+        <button type="button" aria-label="Mes siguiente" disabled={!hayDespues} onClick={() => mover(1)}>›</button>
+      </div>
+      <div className="cal-g">
+        {DIAS_SEMANA.map((d) => <span key={d} className="cal-s">{d}</span>)}
+        {Array.from({ length: hueco }, (_, i) => <span key={`h${i}`} />)}
+        {Array.from({ length: diasMes }, (_, i) => {
+          const d = iso(i + 1)
+          const fuera = d > hoy || d < minimo
+          const n = fuera ? 0 : pendientes(d)
+          return (
+            <button key={d} type="button" disabled={fuera} aria-pressed={seleccionado === d} aria-label={`${i + 1}${n ? `, ${n} sin registrar` : ''}`}
+              className={`cal-d${d === hoy ? ' hoy' : ''}${seleccionado === d ? ' sel' : ''}${n ? ' falta' : ''}`} onClick={() => onElegir(d)}>
+              {i + 1}
+            </button>
+          )
+        })}
+      </div>
+      <p className="cal-ley"><i /> Día con lecturas sin registrar</p>
     </div>
   )
 }
