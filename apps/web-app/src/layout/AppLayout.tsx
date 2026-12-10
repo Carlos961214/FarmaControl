@@ -285,6 +285,8 @@ function Usuario({ movil, abrirGuia }: { movil: boolean; abrirGuia: () => void }
   const nav = useNavigate()
   const oscuro = useOscuro()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  // Primero se cierra el menú y se pinta; la acción (navegar, cambiar tema…) corre después, así el cierre no espera al trabajo de la pantalla
+  const cerrarY = (accion: () => void) => { setAnchor(null); requestAnimationFrame(() => window.setTimeout(accion, 0)) }
   return (
     <>
       <button type="button" className="who" aria-label="Menú de usuario" onClick={(e) => setAnchor(e.currentTarget)}>
@@ -305,9 +307,10 @@ function Usuario({ movil, abrirGuia }: { movil: boolean; abrirGuia: () => void }
         anchorEl={anchor}
         open={!!anchor}
         onClose={() => setAnchor(null)}
+        transitionDuration={{ enter: 100, exit: 0 }}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-        slotProps={{ paper: { sx: { minWidth: 240, mt: 0.75, borderRadius: '14px', boxShadow: '0 18px 48px -12px rgba(20,50,58,.28)' } } }}
+        slotProps={{ paper: { sx: { minWidth: 240, mt: 0.75, borderRadius: '14px', boxShadow: '0 8px 24px -10px rgba(20,50,58,.3)' } } }}
       >
         {movil && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px 12px', borderBottom: '1px solid var(--bd2)', marginBottom: 4 }}>
@@ -318,22 +321,22 @@ function Usuario({ movil, abrirGuia }: { movil: boolean; abrirGuia: () => void }
             </div>
           </div>
         )}
-        {usuario.rol === 'auxiliar' && <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); nav('/modo') }}>Cambiar de modo</MenuItem>}
+        {usuario.rol === 'auxiliar' && <MenuItem sx={{ minHeight: 44 }} onClick={() => cerrarY(() => { nav('/modo') })}>Cambiar de modo</MenuItem>}
         {hapticaDisponible() && (
-          <MenuItem sx={{ minHeight: 44 }} onClick={() => { fijarHaptica(!hapticaActiva()); setAnchor(null) }}>
+          <MenuItem sx={{ minHeight: 44 }} onClick={() => cerrarY(() => fijarHaptica(!hapticaActiva()))}>
             {hapticaActiva() ? 'Desactivar la vibración' : 'Activar la vibración'}
           </MenuItem>
         )}
-        <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); abrirGuia() }}>Ver guía de uso</MenuItem>
-        <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); nav('/diagnostico') }}>Diagnóstico de velocidad</MenuItem>
-        <MenuItem sx={{ minHeight: 44 }} onClick={() => { fijarTema(oscuro ? 'claro' : 'oscuro'); setAnchor(null) }}>
+        <MenuItem sx={{ minHeight: 44 }} onClick={() => cerrarY(() => { abrirGuia() })}>Ver guía de uso</MenuItem>
+        <MenuItem sx={{ minHeight: 44 }} onClick={() => cerrarY(() => { nav('/diagnostico') })}>Diagnóstico de velocidad</MenuItem>
+        <MenuItem sx={{ minHeight: 44 }} onClick={() => cerrarY(() => fijarTema(oscuro ? 'claro' : 'oscuro'))}>
           {oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
         </MenuItem>
-        <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); void api.recargar(true) }}>Recargar datos del servidor</MenuItem>
-        <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); nav('/terminos') }}>Términos y condiciones</MenuItem>
-        <MenuItem sx={{ minHeight: 44 }} onClick={() => { setAnchor(null); nav('/privacidad') }}>Política de privacidad</MenuItem>
+        <MenuItem sx={{ minHeight: 44 }} onClick={() => cerrarY(() => { void api.recargar(true) })}>Recargar datos del servidor</MenuItem>
+        <MenuItem sx={{ minHeight: 44 }} onClick={() => cerrarY(() => { nav('/terminos') })}>Términos y condiciones</MenuItem>
+        <MenuItem sx={{ minHeight: 44 }} onClick={() => cerrarY(() => { nav('/privacidad') })}>Política de privacidad</MenuItem>
         {movil && (
-          <MenuItem sx={{ minHeight: 44, color: 'error.main', gap: 1.25 }} onClick={() => { setAnchor(null); salir(); nav('/ingreso') }}>
+          <MenuItem sx={{ minHeight: 44, color: 'error.main', gap: 1.25 }} onClick={() => cerrarY(() => { salir(); nav('/ingreso') })}>
             <IcSalir size={18} />Cerrar sesión
           </MenuItem>
         )}
