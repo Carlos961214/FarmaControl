@@ -27,7 +27,9 @@ export default function Ambiente() {
   const [zonaId, setZonaId] = useState<string | null>(null)
   const [abierto, setAbierto] = useState(false)
   const movil = useMovil()
-  const [paso, setPaso] = useState(2)
+  const [paso, setPaso] = useState(1)
+  const [dia, setDia] = useState(hoyISO())
+  const [jor, setJor] = useState<Jornada | null>(null)
   const [recientes, setRecientes] = useState<RegistroAmbiental[]>([])
   const [tardia, setTardia] = useState<{ fecha: string; jornada: Jornada } | null>(null)
   const [otra, setOtra] = useState(false)
@@ -154,9 +156,23 @@ export default function Ambiente() {
     return out
   }
   const faltantes = zona ? faltantesDe(zona) : []
+  /** Marca la lectura como tardía si no es la jornada actual de hoy */
+  const aplicarMomento = (d: string, j: Jornada) => {
+    const esAhora = d === hoy && j === jornadaDe(new Date().toISOString(), opera24h)
+    setTardia(esAhora ? null : { fecha: d, jornada: j })
+    setOtra(false)
+  }
+  /** Al elegir el día, propone la primera jornada libre */
+  const elegirDia = (d: string) => {
+    const act = jornadas.indexOf(jornadaDe(new Date().toISOString(), opera24h))
+    const libre = jornadas.find((j) => !registrada(d, j) && (d !== hoy || jornadas.indexOf(j) <= act))
+    const actual = jor && !registrada(d, jor) && (d !== hoy || jornadas.indexOf(jor) <= act) ? jor : libre ?? null
+    setJor(actual)
+    if (actual) aplicarMomento(d, actual); else setTardia(null)
+  }
   const registrada = (fecha: string, j: Jornada) => !!zona && recientes.some((r) => r.zonaId === zona.id && toISODate(new Date(r.fecha)) === fecha && jornadaDe(r.fecha, opera24h) === j)
   const etiquetaDia = (f: string) => (f === hoy ? 'Hoy' : f === sumarDias(hoy, -1) ? 'Ayer' : new Date(`${f}T12:00:00`).toLocaleDateString('es-CO', { day: '2-digit', month: 'short' }))
-  const dia = (z: ZonaAmbiental, j: Jornada) => (falta(z.id, j) ? 'pend' : 'ok')
+  const estadoDia = (z: ZonaAmbiental, j: Jornada) => (falta(z.id, j) ? 'pend' : 'ok')
   const [verZonas, setVerZonas] = useState(false)
   const [verTodos, setVerTodos] = useState(false)
   const visibles = registros.filter((r) => !filtroZona || r.zonaId === filtroZona)
@@ -180,7 +196,7 @@ export default function Ambiente() {
           {activas.map((z) => {
             const sel = zona?.id === z.id
             return (
-              <button key={z.id} type="button" className={`amb-z${sel ? ' sel' : ''}`} aria-pressed={sel} onClick={() => { setZonaId(z.id); setError(null); setTardia(null); setOtra(false); setPaso(2); setAbierto(true) }}>
+              <button key={z.id} type="button" className={`amb-z${sel ? ' sel' : ''}`} aria-pressed={sel} onClick={() => { setZonaId(z.id); setError(null); setTardia(null); setOtra(false); setDia(hoyISO()); setJor(null); setPaso(1); setAbierto(true) }}>
                 <span className="amb-zh">
                   <span className={`amb-ic ${z.tipo}`}><IcTermometro size={16} /></span>
                   <span className="amb-zn">{z.nombre}</span>
@@ -191,8 +207,8 @@ export default function Ambiente() {
                 </span>
                 <span className="amb-js">
                   {jornadas.map((j) => (
-                    <span key={j} className={`amb-j ${dia(z, j)}`}>
-                      <i aria-hidden="true">{dia(z, j) === 'ok' ? '✓' : '•'}</i>
+                    <span key={j} className={`amb-j ${estadoDia(z, j)}`}>
+                      <i aria-hidden="true">{estadoDia(z, j) === 'ok' ? '✓' : '•'}</i>
                       {etiquetaJornada[j]}
                     </span>
                   ))}
@@ -327,14 +343,15 @@ export default function Ambiente() {
         abierto={movil && abierto && !!zona}
         onCerrar={() => setAbierto(false)}
         titulo="Registrar lectura"
-        etapas={['Zona', 'Momento', 'Lectura', 'Revisión']}
+        etapas={['Zona', 'Día', 'Horario', 'Lectura', 'Revisión']}
         paso={paso}
         bloqueado={guardando}
         pie={
-          paso === 1 ? null
-            : paso === 2 ? <PiePasos enDialogo atras={() => setPaso(1)}><BotonSiguiente ok={!tardia || motivo.trim().length >= 5} onClick={() => setPaso(3)} /></PiePasos>
-            : paso === 3 ? <PiePasos enDialogo atras={() => setPaso(2)}><BotonSiguiente ok={lecturaOk} onClick={() => setPaso(4)} /></PiePasos>
-            : <PiePasos enDialogo atras={() => setPaso(3)}>
+          paso === 1 ? <PiePasos enDialogo><BotonSiguiente ok={!!zona} onClick={() => setPaso(2)} /></PiePasos>
+            : paso === 2 ? <PiePasos enDialogo atras={() => setPaso(1)}><BotonSiguiente onClick={() => { elegirDia(dia); setPaso(3) }} /></PiePasos>
+            : paso === 3 ? <PiePasos enDialogo atras={() => setPaso(2)}><BotonSiguiente ok={!!jor && (!tardia || motivo.trim().length >= 5)} onClick={() => setPaso(4)} /></PiePasos>
+            : paso === 4 ? <PiePasos enDialogo atras={() => setPaso(3)}><BotonSiguiente ok={lecturaOk} onClick={() => setPaso(5)} /></PiePasos>
+            : <PiePasos enDialogo atras={() => setPaso(4)}>
                 <button type="button" className={`b ${valido && !guardando ? 'p' : 'off'}`} disabled={!valido || guardando} onClick={() => void registrar()}>
                   {guardando ? 'Registrando…' : tardia ? 'Registrar lectura tardía' : 'Registrar lectura'}
                 </button>
@@ -345,63 +362,63 @@ export default function Ambiente() {
           <>
             <PreguntaPaso titulo="¿Qué zona vas a medir?" ayuda="Elige la nevera o el área." />
             <div className="ent-lista">
-              {activas.map((z) => (
-                <button key={z.id} type="button" onClick={() => { setZonaId(z.id); setTardia(null); setOtra(false); setTemp(''); setHum(''); setAccion(''); setPaso(2) }}>
-                  <span className={`amb-ic ${z.tipo}`}><IcTermometro size={16} /></span>
-                  <div>
-                    <b>{z.nombre}</b>
-                    <span>{z.tipo === 'nevera' ? 'Nevera' : 'Área'} · {uno(z.tempMin)}–{uno(z.tempMax)} °C{faltantesDe(z).length > 0 ? ` · ${faltantesDe(z).length} atrasadas` : ''}</span>
-                  </div>
-                </button>
-              ))}
+              {activas.map((z) => {
+                const on = zona?.id === z.id
+                return (
+                  <button key={z.id} type="button" aria-pressed={on} style={on ? { borderColor: 'var(--pr)', boxShadow: '0 0 0 2px var(--prs)' } : undefined} onClick={() => { setZonaId(z.id); setTemp(''); setHum(''); setAccion(''); setJor(null) }}>
+                    <span className={`amb-ic ${z.tipo}`}><IcTermometro size={16} /></span>
+                    <div>
+                      <b>{z.nombre}</b>
+                      <span>{z.tipo === 'nevera' ? 'Nevera' : 'Área'} · {uno(z.tempMin)}–{uno(z.tempMax)} °C{faltantesDe(z).length > 0 ? ` · ${faltantesDe(z).length} atrasadas` : ''}</span>
+                    </div>
+                  </button>
+                )
+              })}
             </div>
           </>
         )}
-        {paso >= 2 && zona && paso < 5 && (
+        {paso >= 2 && zona && (
           <div className="ent-chip">
             <span className={`amb-ic ${zona.tipo}`}><IcTermometro size={16} /></span>
             <div><b>{zona.nombre}</b><span>{esNevera ? 'Nevera' : 'Área'} · {uno(tMin)}–{uno(tMax)} °C{!esNevera && ` · humedad ${uno(hMin)}–${uno(hMax)} %`}</span></div>
-            {paso < 4 && <button type="button" className="b g sm" onClick={() => setPaso(1)}>Cambiar</button>}
+            {paso < 5 && <button type="button" className="b g sm" onClick={() => setPaso(1)}>Cambiar</button>}
           </div>
         )}
         {paso === 2 && zona && (
           <>
-            <PreguntaPaso titulo="¿Qué lectura registras?" ayuda="Lo normal es la de ahora. Si se olvidó una, elígela para registrarla en su día." />
+            <PreguntaPaso titulo="¿De qué día es la lectura?" ayuda="Hoy, o el día de una lectura que se olvidó. Los días con punto tienen lecturas sin registrar." />
             <div className="ent-lista">
-              <button type="button" aria-pressed={!tardia} style={!tardia ? { borderColor: 'var(--pr)', boxShadow: '0 0 0 2px var(--prs)' } : undefined} onClick={() => { setTardia(null); setOtra(false) }}>
-                <div><b>La de ahora</b><span>Jornada actual · {etiquetaJornada[jornadaDe(new Date().toISOString(), opera24h)]}</span></div>
+              <button type="button" aria-pressed={dia === hoy} style={dia === hoy ? { borderColor: 'var(--pr)', boxShadow: '0 0 0 2px var(--prs)' } : undefined} onClick={() => setDia(hoy)}>
+                <div><b>Hoy</b><span>{etiquetaDia(hoy) === 'Hoy' ? new Date(`${hoy}T12:00:00`).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' }) : ''}</span></div>
               </button>
             </div>
-            <b className="cal-t">O elige el día de una lectura que se olvidó</b>
-            <Calendario
-              hoy={hoy}
-              minimo={sumarDias(hoy, -90)}
-              seleccionado={tardia?.fecha ?? null}
-              pendientes={(d) => faltantes.filter((f) => f.fecha === d).length}
-              onElegir={(d) => {
-                const libres = jornadas.filter((j) => !registrada(d, j) && !(d === hoy && !faltantes.some((f) => f.fecha === d && f.j === j)))
-                setOtra(false)
-                setTardia({ fecha: d, jornada: libres[0] ?? jornadas[0] })
-              }}
-            />
-            {tardia && (
-              <div className="cal-j" role="group" aria-label="Jornada de la lectura">
-                <span>{etiquetaDia(tardia.fecha)} · ¿cuál jornada?</span>
-                <div>
-                  {jornadas.map((j) => {
-                    const hecha = registrada(tardia.fecha, j)
-                    const futura = tardia.fecha === hoy && !faltantes.some((f) => f.fecha === hoy && f.j === j)
-                    const on = tardia.jornada === j
-                    return (
-                      <button key={j} type="button" disabled={hecha || futura} aria-pressed={on} className={`amb-fchip${on ? ' on' : ''}`} onClick={() => setTardia({ ...tardia, jornada: j })}>
-                        {etiquetaJornada[j]}{hecha ? ' · ya registrada' : ''}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
+            <Calendario hoy={hoy} minimo={sumarDias(hoy, -90)} seleccionado={dia} pendientes={(d) => faltantes.filter((f) => f.fecha === d).length} onElegir={(d) => { setDia(d); setJor(null) }} />
+          </>
+        )}
+        {paso === 3 && zona && (
+          <>
+            <PreguntaPaso titulo="¿En qué horario?" ayuda={`${dia === hoy ? 'Hoy' : etiquetaDia(dia)}. Las jornadas que ya tienen lectura no se pueden repetir.`} />
+            <div className="ent-lista">
+              {jornadas.map((j) => {
+                const hecha = registrada(dia, j)
+                const futura = dia === hoy && jornadas.indexOf(j) > jornadas.indexOf(jornadaDe(new Date().toISOString(), opera24h))
+                const off = hecha || futura
+                const on = jor === j
+                return (
+                  <button key={j} type="button" disabled={off} aria-pressed={on} style={on ? { borderColor: 'var(--pr)', boxShadow: '0 0 0 2px var(--prs)' } : off ? { opacity: .55 } : undefined} onClick={() => { setJor(j); aplicarMomento(dia, j) }}>
+                    <div>
+                      <b>{etiquetaJornada[j]}</b>
+                      <span>{hecha ? 'Ya se tomó esta lectura' : futura ? 'Todavía no es la hora' : dia === hoy && j === jornadaDe(new Date().toISOString(), opera24h) ? 'Jornada actual' : 'Lectura atrasada'}</span>
+                    </div>
+                    {hecha && <Tag tono="ok">✓ Registrada</Tag>}
+                  </button>
+                )
+              })}
+            </div>
+            {jornadas.every((j) => registrada(dia, j) || (dia === hoy && jornadas.indexOf(j) > jornadas.indexOf(jornadaDe(new Date().toISOString(), opera24h)))) && (
+              <div className="msg in" role="status"><span>Ya se tomaron todas las lecturas disponibles de este día. Vuelve atrás y elige otro día.</span></div>
             )}
-            {tardia && (
+            {tardia && jor && (
               <label className="fl">
                 ¿Por qué no se tomó a tiempo? (obligatorio)
                 <input type="text" value={motivo} maxLength={300} placeholder="Ej.: se olvidó, no había personal" onChange={(e) => setMotivo(e.target.value)} />
@@ -410,7 +427,7 @@ export default function Ambiente() {
             )}
           </>
         )}
-        {paso === 3 && zona && (
+        {paso === 4 && zona && (
           <>
             <PreguntaPaso titulo="¿Qué marca el termómetro?" ayuda={esNevera ? 'Anota la temperatura.' : 'Anota la temperatura y la humedad.'} />
             <label className={tFuera ? 'fl err' : 'fl'}>
@@ -437,12 +454,13 @@ export default function Ambiente() {
             )}
           </>
         )}
-        {paso === 4 && zona && (
+        {paso === 5 && zona && (
           <>
             <PreguntaPaso titulo="Revisa y confirma" ayuda="Los registros no se modifican ni se borran." />
             <div className="ent-tarjeta ent-resumen">
               <div><span>Zona</span><b>{zona.nombre}</b></div>
-              <div><span>Lectura</span><b>{tardia ? `${etiquetaDia(tardia.fecha)} · ${etiquetaJornada[tardia.jornada]} (tardía)` : 'La de ahora'}</b></div>
+              <div><span>Día</span><b>{dia === hoy ? 'Hoy' : etiquetaDia(dia)}</b></div>
+              <div><span>Horario</span><b>{jor ? etiquetaJornada[jor] : ''}{tardia ? ' (tardía)' : ''}</b></div>
               <div><span>Temperatura</span><b className={tFuera ? 'neg' : ''}>{temp} °C{tFuera ? ' · fuera de rango' : ''}</b></div>
               {!esNevera && <div><span>Humedad</span><b className={hFuera ? 'neg' : ''}>{hum} %{hFuera ? ' · fuera de rango' : ''}</b></div>}
               {fuera && <div><span>Acción correctiva</span><b>{accion.trim()}</b></div>}
