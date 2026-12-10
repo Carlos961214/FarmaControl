@@ -3,9 +3,8 @@
 
 /* Cambio de pantalla */
 /* Sin animación: el cambio es inmediato, como en las apps nativas */
-.pagina-anim{contain:layout style}
+.pagina-anim{display:block}
 /* Lo que está fuera de pantalla no se calcula ni se pinta hasta que se acerca */
-.m-prods>.m-prod{content-visibility:auto;contain-intrinsic-size:auto 250px}
 
 /* Respuesta al toque: los botones se hunden un poco */
 .b,button.m-prod,.voz-opcion,.cam-opcion,.bnav a,.bnav button,[role="tab"],.amb-z,.amb-fchip{transition:transform .084s var(--ease),background .09s,border-color .09s,box-shadow .09s;-webkit-tap-highlight-color:transparent}

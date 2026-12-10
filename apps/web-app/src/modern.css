@@ -96,7 +96,6 @@ body{background-attachment:scroll;overscroll-behavior-y:none}
   .m-sheet-top,.m-hero,.m-barra{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 }
 /* Listas largas: el navegador solo pinta lo que se ve */
-.m-prod,.m-fila,.m-lote{content-visibility:auto;contain-intrinsic-size:auto 120px}
 /* Respuesta inmediata al presionar */
 .b,.bn,.m-prod,.ini-tap{transition-duration:.12s}
 .b:active,.bn:active{transform:scale(.96)}
