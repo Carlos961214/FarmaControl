@@ -71,3 +71,28 @@
 .desliza-fila{position:relative;background:var(--papel,#fff);touch-action:pan-y}
 .desliza-fila.suelta{transition:transform .132s var(--ease),opacity .132s}
 .desliza + .desliza{border-top:1px solid var(--bd,#E6E3DA)}
+
+/* Ritmo de espacios en el celular: nada pegado, todo con el mismo aire */
+@media (max-width:900px){
+  main{gap:20px}
+  .hd{gap:8px;margin-bottom:4px}
+  .hd p{margin-top:6px;font-size:13.5px;line-height:1.45}
+  .m-chips{padding-bottom:2px}
+  .m-leyenda{margin-top:4px;gap:6px 14px}
+  .m-leyenda + div{margin-top:12px!important}
+  .cua-lote .tg,.cua-lote [class*="t wa"]{white-space:normal}
+  .pn .ph{padding-top:14px;padding-bottom:14px}
+  .pn .pb{padding:16px}
+  .cua-lote .pb{gap:14px!important}
+  .cua-lote .pb>div{align-items:center;gap:12px}
+  .ent-vista{gap:18px}
+  .ent-sub + *{margin-top:4px}
+  .ent-chip{padding:12px 14px}
+  .ent-lista{gap:10px}
+  .ent-tarjeta{padding:18px}
+  .m-list>*+*{margin-top:2px}
+  .fl{gap:8px}
+  .msg{padding:12px 14px;line-height:1.5}
+  .amb-zonas{gap:12px}
+  .col2{gap:20px}
+}
