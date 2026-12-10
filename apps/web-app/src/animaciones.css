@@ -96,3 +96,14 @@
   .amb-zonas{gap:12px}
   .col2{gap:20px}
 }
+
+/* Guía de fotos del catálogo: pasos en fila, legibles, y consejos en lista */
+.pf-guia{grid-template-columns:1fr;gap:10px}
+.pf-guia li{align-items:center;gap:12px;padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.35}
+.pf-guia li b{font-size:14.5px;margin-bottom:2px}
+.pf-guia li small{font-size:13px;line-height:1.35}
+.pf-guia-n{width:30px;height:30px;font-size:14px}
+.pf-consejos{list-style:none;margin:0;padding:12px 14px;display:flex;flex-direction:column;gap:8px;border-radius:14px;background:var(--sf,#F4F2EC);font-size:13px;line-height:1.4;color:var(--mu)}
+.pf-consejos li{position:relative;padding-left:24px}
+.pf-consejos li::before{content:"✓";position:absolute;left:0;top:0;width:16px;height:16px;border-radius:50%;background:var(--prs);color:var(--pr);font-size:10.5px;font-weight:700;display:grid;place-items:center;line-height:1}
+@media (min-width:900px){.pf-guia{grid-template-columns:1fr 1fr}}

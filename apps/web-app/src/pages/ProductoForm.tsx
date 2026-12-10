@@ -355,7 +355,11 @@ export default function ProductoForm() {
                   ))}
                 </ol>
               )}
-              <div className="mu" style={{ fontSize: 12.5 }}>Con 2 fotos bien enfocadas suele bastar. Acércate hasta que la letra pequeña se lea, sin reflejos ni sombras. Máximo 4 fotos.</div>
+              <ul className="pf-consejos" aria-label="Consejos para las fotos">
+                <li>Con 2 fotos bien enfocadas suele bastar (máximo 4).</li>
+                <li>Acércate hasta que la letra pequeña se lea.</li>
+                <li>Evita reflejos y sombras sobre la caja.</li>
+              </ul>
               {cargandoOCR && (
                 <div role="status" aria-live="polite" className="pf-progreso">
                   {['Enviando fotos', 'Leyendo la caja', 'Verificando los datos'].map((paso, i) => (
