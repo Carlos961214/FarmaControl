@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Alert, AlertTitle, AppBar, Avatar as MuiAvatar, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
@@ -106,13 +106,15 @@ export default function Vender() {
     : conFormula.length > 0 && !formula.verificada
   const puedeCobrar = nCajas > 0 && !procesando && !faltaEfectivo && !faltaFormula
 
+  // La letra se ve al instante; la lista de sugerencias se calcula sin frenar el teclado
+  const consultaDiferida = useDeferredValue(consulta)
   const sugerencias = useMemo(() => {
-    const q = consulta.trim()
+    const q = consultaDiferida.trim()
     if (!q || /^\d+$/.test(q)) return []
     return api.buscarProductos(q).filter((p) => p.activo).slice(0, MAX_SUGERENCIAS)
     // db cambia cuando llegan datos nuevos del servidor
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [consulta, db])
+  }, [consultaDiferida, db])
 
   const enfocarBuscador = () => window.setTimeout(() => buscador.current?.focus(), 0)
 
@@ -282,6 +284,7 @@ export default function Vender() {
   useEffect(() => {
     void import('../components/EscanerCamara')
     precalentarLector()
+    api.precalentarServidor() // la primera venta del día no paga el arranque en frío del servidor
   }, [])
 
   const inicial = usuario.nombre.trim().charAt(0).toUpperCase()

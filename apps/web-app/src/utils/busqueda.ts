@@ -45,18 +45,39 @@ export interface Buscable {
   codigos: string[]
 }
 
+/** Lo que se calcula una sola vez por producto: así cada letra escrita no vuelve a normalizar todo el catálogo. */
+export interface BuscablePreparado {
+  id: string
+  /** Palabras de todos los textos, ya normalizadas. */
+  candidatas: string[]
+  /** Cada texto completo, normalizado (para la frase seguida). */
+  textosNorm: string[]
+  codigosNorm: string[]
+}
+
+export function preparar(item: Buscable): BuscablePreparado {
+  return {
+    id: item.id,
+    candidatas: item.textos.flatMap(palabras),
+    textosNorm: item.textos.map(normalizar),
+    codigosNorm: item.codigos.map(normalizar),
+  }
+}
+
 /** Puntaje de un producto para la consulta; 0 si alguna palabra buscada no aparece. */
-export function puntaje(consulta: string, item: Buscable): number {
-  const q = palabras(consulta)
+export function puntaje(consulta: string, item: Buscable | BuscablePreparado): number {
+  const listo = 'candidatas' in item ? item : preparar(item)
+  return puntajePreparado(palabras(consulta), normalizar(consulta), listo)
+}
+
+/** Igual que `puntaje`, con la consulta ya separada en palabras: se calcula una vez para todo el catálogo. */
+export function puntajePreparado(q: string[], bruto: string, item: BuscablePreparado): number {
   if (!q.length) return 1
-  const candidatas = item.textos.flatMap(palabras)
-  const bruto = normalizar(consulta)
   let total = 0
   for (const palabra of q) {
     let mejor = 0
-    for (const c of candidatas) mejor = Math.max(mejor, puntajePalabra(palabra, c))
-    for (const cod of item.codigos) {
-      const c = normalizar(cod)
+    for (const c of item.candidatas) mejor = Math.max(mejor, puntajePalabra(palabra, c))
+    for (const c of item.codigosNorm) {
       if (c === palabra) mejor = Math.max(mejor, 100)
       else if (c.includes(palabra) && palabra.length >= 3) mejor = Math.max(mejor, 70)
     }
@@ -64,9 +85,11 @@ export function puntaje(consulta: string, item: Buscable): number {
     total += mejor
   }
   // La frase completa seguida (p. ej. «amoxidal 500») vale más que palabras sueltas
-  if (q.length > 1 && item.textos.some((t) => normalizar(t).includes(bruto))) total += 40
+  if (q.length > 1 && item.textosNorm.some((t) => t.includes(bruto))) total += 40
   return total / q.length
 }
+
+export const palabrasDe = palabras
 
 // ── Lo que más se usa sube en la lista ──
 const CLAVE = 'farmacontrol.uso'
@@ -88,3 +111,6 @@ export function recordarUso(productoId: string) {
 }
 
 export const usoDe = (productoId: string) => leerUso()[productoId] ?? 0
+
+/** El uso se lee del teléfono una sola vez por búsqueda, no una vez por producto. */
+export const leerUsos = leerUso

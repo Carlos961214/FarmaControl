@@ -33,6 +33,7 @@ function servicio(lotes: ReturnType<typeof loteRow>[]) {
     a_la_venta: true,
     invima_vigente: true,
     precio_venta: 1000,
+    stock_minimo: 5,
     lotes,
   };
   const mutate = jest.fn().mockResolvedValue({});
@@ -51,7 +52,6 @@ function servicio(lotes: ReturnType<typeof loteRow>[]) {
     sincronizarAvisosStock: jest.fn().mockResolvedValue(undefined),
   };
   const service = new VentasService(hasura as never, datos as never);
-  jest.spyOn(service, 'obtener').mockResolvedValue({ id: 'v' } as never);
   jest
     .spyOn(
       service as unknown as { siguienteNumero: () => Promise<number> },
@@ -80,7 +80,7 @@ describe('VentasService.crear (FEFO)', () => {
 
     await service.crear([{ productoId: 'p1', cantidad: 4 }], 'efectivo', 'u1');
 
-    expect(datos.prepararMantenimiento).toHaveBeenCalled();
+    expect(datos.prepararMantenimiento).not.toHaveBeenCalled();
     const vars = (mutate.mock.calls[0] as [string, Variables])[1];
     expect(vars.detalles.map((d) => [d.lote_id, d.cantidad])).toEqual([
       ['VIEJO', 2],
@@ -123,5 +123,32 @@ describe('VentasService.crear (FEFO)', () => {
       service.crear([{ productoId: 'p1', cantidad: 3 }], 'efectivo', 'u1'),
     ).rejects.toMatchObject({ codigo: 'STOCK_INSUFICIENTE' });
     expect(mutate).not.toHaveBeenCalled();
+  });
+
+  it('responde con la venta armada sin consultarla otra vez y solo revisa avisos si queda bajo el mínimo', async () => {
+    const { service, mutate, datos } = servicio([loteRow('A', 200, 100)]);
+
+    const venta = await service.crear(
+      [{ productoId: 'p1', cantidad: 2 }],
+      'efectivo',
+      'u1',
+    );
+
+    expect(venta).toMatchObject({
+      numero: 7,
+      total: 2000,
+      medioPago: 'efectivo',
+      detalles: [{ lote: 'A', producto: 'Analgesil', cantidad: 2 }],
+    });
+    expect(mutate).toHaveBeenCalledTimes(1);
+    expect(datos.sincronizarAvisosStock).not.toHaveBeenCalled();
+  });
+
+  it('revisa los avisos de stock cuando la venta deja el producto sin cajas', async () => {
+    const { service, datos } = servicio([loteRow('A', 200, 2)]);
+
+    await service.crear([{ productoId: 'p1', cantidad: 2 }], 'efectivo', 'u1');
+
+    expect(datos.sincronizarAvisosStock).toHaveBeenCalledTimes(1);
   });
 });

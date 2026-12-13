@@ -21,6 +21,10 @@ const MOTIVO_SALIDA = 'Dispensación';
 const mismoEan = (a: string, b: string) =>
   a.trim().replace(/^0+/, '') === b.trim().replace(/^0+/, '');
 
+interface RespuestaVenta {
+  insert_venta_one?: { usuario?: { id: string; nombre: string } | null };
+}
+
 interface ItemVenta {
   productoId: string;
   cantidad: number;
@@ -141,12 +145,15 @@ export class VentasService {
       );
     }
 
-    // Antes de asignar lotes se actualizan los estados (cuarentena / vencido) del día
-    await this.datos.prepararMantenimiento();
+    // Las tres lecturas no dependen entre sí: van juntas (un solo viaje de espera).
+    // El estado de cuarentena/vencido ya no se actualiza aquí: FEFO revisa las fechas
+    // al asignar, y el mantenimiento diario corre al sincronizar.
     const ids = [...cantidades.keys()];
-    const productos = await this.datos.productos({ id: { _in: ids } });
-    const config = await this.datos.configuracion();
-    const cfg = configuracionDto(config);
+    const [productos, config, numeroInicial] = await Promise.all([
+      this.datos.productos({ id: { _in: ids } }),
+      this.datos.configuracion(),
+      this.siguienteNumero(),
+    ]);
 
     const porId = new Map(productos.map((p) => [p.id, p]));
     const asignaciones: {
@@ -219,7 +226,8 @@ export class VentasService {
     // caja alcanza a insertar el mismo número, la mutación falla completa y se
     // reintenta con el siguiente.
     for (let intento = 0; intento < 4; intento++) {
-      const numero = await this.siguienteNumero();
+      const numero =
+        intento === 0 ? numeroInicial : await this.siguienteNumero();
       const detalles = asignaciones.map((a) => {
         const precio = num(a.producto.precio_venta);
         return {
@@ -259,8 +267,9 @@ export class VentasService {
         };
       });
 
+      let respuesta: RespuestaVenta | undefined;
       try {
-        await this.hasura.mutate(
+        respuesta = await this.hasura.mutate<RespuestaVenta>(
           `mutation Venta(
             $venta: venta_insert_input!,
             $detalles: [venta_detalle_insert_input!]!,
@@ -268,7 +277,7 @@ export class VentasService {
             $lotes: [lote_updates!]!,
             $formulas: [formula_medica_insert_input!]!
           ) {
-            insert_venta_one(object: $venta) { id numero }
+            insert_venta_one(object: $venta) { id numero usuario { id nombre } }
             insert_formula_medica(objects: $formulas) { affected_rows }
             insert_venta_detalle(objects: $detalles) { affected_rows }
             insert_movimiento(objects: $movimientos) { affected_rows }
@@ -300,10 +309,33 @@ export class VentasService {
         throw e;
       }
 
-      await this.datos.sincronizarAvisosStock();
-      const venta = await this.obtener(ventaId);
-      void cfg;
-      return venta;
+      // Los avisos de stock solo cambian si esta venta dejó un producto bajo o sin cajas
+      if (this.cruzaMinimo(asignaciones)) {
+        await this.datos.sincronizarAvisosStock();
+      }
+      // La respuesta se arma con lo que ya se sabe: sin otra consulta a la base de datos
+      const fila: VentaRow = {
+        id: ventaId,
+        numero,
+        fecha,
+        usuario_id: usuarioId,
+        medio_pago: medioPago as VentaRow['medio_pago'],
+        total,
+        usuario: respuesta?.insert_venta_one?.usuario ?? null,
+        formula: filaFormula,
+        detalles: detalles.map((d) => {
+          const a = asignaciones.find((x) => x.lote.id === d.lote_id)!;
+          return {
+            ...d,
+            producto: { nombre_comercial: a.producto.nombre_comercial },
+            lote: {
+              codigo: a.lote.codigo,
+              fecha_vencimiento: a.lote.fecha_vencimiento,
+            },
+          };
+        }),
+      };
+      return ventaDto(fila);
     }
     throw new InternalServerErrorException(
       'No se pudo asignar el número del comprobante.',
@@ -397,6 +429,33 @@ export class VentasService {
         detalle: `${usuario.nombre} no encontró cajas en el estante. Cuéntalo y registra el ajuste.`,
       },
     );
+  }
+
+  /** ¿Alguna caja vendida dejó su producto bajo el mínimo o sin cajas disponibles? */
+  private cruzaMinimo(
+    asignaciones: { producto: ProductoRow; lote: LoteRow; cantidad: number }[],
+  ): boolean {
+    const vendidas = new Map<string, number>();
+    for (const a of asignaciones) {
+      vendidas.set(
+        a.producto.id,
+        (vendidas.get(a.producto.id) ?? 0) + a.cantidad,
+      );
+    }
+    for (const [id, cantidad] of vendidas) {
+      const p = asignaciones.find((a) => a.producto.id === id)!.producto;
+      const antes = (p.lotes ?? [])
+        .filter((l) => l.estado === 'disponible' && !l.retenido)
+        .reduce((s, l) => s + l.cantidad, 0);
+      const despues = antes - cantidad;
+      if (
+        despues <= 0 ||
+        (despues < p.stock_minimo && antes >= p.stock_minimo)
+      ) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private async siguienteNumero(): Promise<number> {
