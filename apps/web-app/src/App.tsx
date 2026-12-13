@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { itemsNav, rutaInicial } from './layout/nav'
 import Ingreso from './pages/Ingreso'
+const Tutorial = lazy(() => import('./components/Tutorial'))
 const Terminos = lazy(() => import('./pages/legal/Terminos'))
 const Privacidad = lazy(() => import('./pages/legal/Privacidad')) // sin carga diferida: la animación de entrada empieza al instante
 import type { Rol } from './api/types'
@@ -72,6 +73,7 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <Precarga />
+        <Suspense fallback={null}><Tutorial /></Suspense>
         <Suspense
           fallback={<PantallaCarga etiqueta="Cargando pantalla" />}
         >

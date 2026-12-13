@@ -21,6 +21,7 @@ import { useMovil } from '../utils/useMovil'
 import { precalentarLector } from '../utils/lectorRapido'
 import { recordarUso } from '../utils/busqueda'
 import { Deslizable } from '../components/Gestos'
+import { abrirTutorial } from '../components/guiaEstado'
 
 const EscanerCamara = lazy(() => import('../components/EscanerCamara'))
 
@@ -282,6 +283,7 @@ export default function Vender() {
   useEffect(() => {
     void import('../components/EscanerCamara')
     precalentarLector()
+    api.precalentarServidor() // la primera venta del día no paga el arranque en frío del servidor
   }, [])
 
   const inicial = usuario.nombre.trim().charAt(0).toUpperCase()
@@ -402,6 +404,9 @@ export default function Vender() {
             <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>{usuario.rol === 'auxiliar' ? 'Modos' : 'Inicio'}</Box>
             <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Cambiar de vista</Box>
           </Button>
+          <Tooltip title="Ver el tutorial">
+            <IconButton color="inherit" aria-label="Ver el tutorial" onClick={abrirTutorial} sx={{ width: 40, height: 40, fontWeight: 700, fontSize: 18 }}>?</IconButton>
+          </Tooltip>
           <MuiAvatar sx={{ width: 32, height: 32, bgcolor: 'primary.main', fontSize: 14 }}>{inicial}</MuiAvatar>
           <Typography variant="body2" sx={{ display: { xs: 'none', md: 'block' }, whiteSpace: 'nowrap' }}>{usuario.nombre}</Typography>
           <Tooltip title="Cerrar sesión">

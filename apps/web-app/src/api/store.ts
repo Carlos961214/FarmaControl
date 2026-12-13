@@ -258,8 +258,17 @@ export function conTTL<T>(clave: string, ttlMs: number, pedir: () => Promise<T>)
 }
 
 /** Confirma en segundo plano lo que el servidor ya aceptó, sin hacer esperar a la persona (y sin pisar una consulta en curso). */
+/**
+ * Confirma con el servidor después de un cambio. Si el mostrador cobra varias ventas seguidas,
+ * se junta todo en una sola sincronización: la pantalla ya cambió al instante y el servidor
+ * no recibe una descarga por cada venta.
+ */
+let esperaSync: ReturnType<typeof setTimeout> | undefined
 function sincronizarDespues() {
-  void (recargaEnCurso ?? Promise.resolve()).catch(() => {}).then(() => recargar()).catch(() => {})
+  clearTimeout(esperaSync)
+  esperaSync = setTimeout(() => {
+    void (recargaEnCurso ?? Promise.resolve()).catch(() => {}).then(() => recargar()).catch(() => {})
+  }, 1500)
 }
 
 /** Mantiene los datos al día entre varios equipos (otra caja, el regente) sin recargar todo. */
