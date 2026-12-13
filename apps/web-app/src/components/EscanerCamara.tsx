@@ -114,10 +114,14 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
 
         // Ciclo: dos lecturas del centro por cada una del cuadro completo
         let turno = 0
+        let ultimoAnalisis = 0
         const conCuadros = typeof v.requestVideoFrameCallback === 'function'
         const ciclo = async () => {
           if (!vivo || stream !== s) return
-          if (v.readyState >= 2 && lector) {
+          // Un análisis cada ~70 ms basta para leer rápido y deja libre el hilo principal (antes cada cuadro congelaba la pantalla)
+          const ahora = performance.now()
+          if (v.readyState >= 2 && lector && ahora - ultimoAnalisis >= 70) {
+            ultimoAnalisis = ahora
             ultimoCuadro = Date.now()
             try {
               procesar(await lector(v, turno++ % 3 === 2))
