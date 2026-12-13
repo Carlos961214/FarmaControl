@@ -26,7 +26,7 @@ export default defineConfig(({ mode }) => ({
     react(),
     ...(mode === 'movil' ? [basicSsl()] : []),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['favicon.svg', 'icono.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'FarmaControl',
@@ -50,6 +50,7 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
+        clientsClaim: true,
         // El WASM del lector se descarga al abrir la cámara y luego queda disponible sin conexión.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         globIgnores: ['**/*.wasm', 'ocr/**'],
