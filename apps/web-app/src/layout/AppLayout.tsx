@@ -401,7 +401,7 @@ function BarraInferior() {
         {visibles.map((it) => {
           const on = loc.pathname.startsWith(it.ruta)
           return (
-            <RouterLink key={it.ruta} to={it.ruta} className={`bn${on ? ' on' : ''}`} aria-current={on ? 'page' : undefined}>
+            <RouterLink key={it.ruta} to={it.ruta} className={`bn${on ? ' on' : ''}${it.ruta === '/vender' ? ' bn-c' : ''}`} aria-current={on ? 'page' : undefined}>
               <i className="bn-ic">{iconoBarra(it.ruta, it.icono)}</i>
               <span>{corta(it.etiqueta)}</span>
             </RouterLink>

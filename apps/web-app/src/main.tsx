@@ -12,6 +12,7 @@ import './modern.css'
 import './claude.css'
 import './animaciones.css'
 import './dark.css'
+import './h5.css'
 import { instalarHaptica } from './utils/haptica'
 import { instalarSeleccion } from './utils/seleccion'
 
