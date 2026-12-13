@@ -14,7 +14,17 @@ export interface ResultadoLectura {
   detalle?: string
 }
 
-export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial = '', carritoResumen, verCarrito, ingresarCodigo }: {
+/** Venta en curso que se muestra bajo la cámara: así se cobra sin salir del escáner. */
+export interface VentaEnEscaner {
+  lineas: { id: string; nombre: string; detalle: string; cantidad: number; subtotal: string }[]
+  total: string
+  nCajas: number
+  cambiar: (id: string, cantidad: number) => void
+  cobrar: () => void
+  puedeCobrar: boolean
+}
+
+export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial = '', carritoResumen, verCarrito, ingresarCodigo, venta }: {
   /** Recibe el código leído y devuelve qué pasó, para mostrarlo sobre la cámara. */
   alLeer: (codigo: string) => ResultadoLectura
   cerrar: () => void
@@ -23,10 +33,12 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
   carritoResumen?: string
   verCarrito?: () => void
   ingresarCodigo?: () => void
+  venta?: VentaEnEscaner
 }) {
   const video = useRef<HTMLVideoElement>(null)
   const pista = useRef<MediaStreamTrack | null>(null)
   const alLeerRef = useRef(alLeer)
+  const olvidar = useRef(0)
   const codigoInicialRef = useRef(codigoInicial)
   alLeerRef.current = alLeer
   const [estado, setEstado] = useState<'iniciando' | 'listo' | 'error'>('iniciando')
@@ -68,6 +80,8 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
         const r = alLeerRef.current(codigo)
         pitar(r.ok)
         setUltimo(r)
+        window.clearTimeout(olvidar.current)
+        olvidar.current = window.setTimeout(() => setUltimo(null), 2600)
         setDestello(r.ok ? 'ok' : 'mal')
         window.setTimeout(() => setDestello(null), 350)
         return
@@ -151,6 +165,7 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
       vivo = false
       window.clearInterval(vigilante)
       document.removeEventListener('visibilitychange', alVolver)
+      window.clearTimeout(olvidar.current)
       detener()
     }
   }, [])
@@ -160,6 +175,66 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
     if (!t || linterna === null) return
     const nuevo = !linterna
     t.applyConstraints({ advanced: [{ torch: nuevo } as MediaTrackConstraintSet] }).then(() => setLinterna(nuevo)).catch(() => setLinterna(null))
+  }
+
+  const linternaBtn = linterna !== null && (
+    <button type="button" className={`cam-btn ${linterna ? 'on' : ''}`} aria-label={linterna ? 'Apagar linterna' : 'Encender linterna'} onClick={alternarLinterna}>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M13 2L5 14h6l-1 8 8-12h-6z" />
+      </svg>
+    </button>
+  )
+
+  // Con una venta en curso (Vender): cámara arriba y carrito en vivo abajo
+  if (venta) {
+    return createPortal(
+      <div className="cam cam3" role="dialog" aria-modal="true" aria-label="Escanear con la cámara">
+        <div className="cam3-vista">
+          <video ref={video} playsInline muted className="cam-video" />
+          <div className={`cam3-marco ${destello ?? ''}`}>
+            <i /><i /><i /><i />
+            {estado === 'listo' && !destello && <span className="cam-linea" />}
+          </div>
+          <div className="cam3-top">
+            <button type="button" className="cam-btn" aria-label="Cerrar cámara" onClick={cerrar}><IcCerrar size={22} /></button>
+            {linternaBtn}
+          </div>
+          {estado === 'iniciando' && <div className="cam3-estado">Abriendo la cámara…</div>}
+          {estado === 'error' && <div className="cam3-estado mal">{error}</div>}
+        </div>
+        <div className="cam3-hoja">
+          {ultimo && estado === 'listo' && (
+            <div className={`cam3-aviso ${ultimo.ok ? 'ok' : 'mal'}`} role="status">
+              <b>{ultimo.titulo}</b>
+              {ultimo.detalle && <span>{ultimo.detalle}</span>}
+            </div>
+          )}
+          <div className="cam3-cab">
+            <span>Carrito · {venta.nCajas} {venta.nCajas === 1 ? 'caja' : 'cajas'}</span>
+            {ingresarCodigo && <button type="button" onClick={ingresarCodigo}>Escribir código</button>}
+          </div>
+          <ul className="cam3-lista">
+            {venta.lineas.length === 0 && <li className="cam3-vacio">Escanea una caja y aparece aquí.</li>}
+            {venta.lineas.map((l, i) => (
+              <li key={l.id} className={i === 0 && ultimo?.ok ? 'nuevo' : ''}>
+                <div className="cam3-nom"><b>{l.nombre}</b><small>{l.detalle}</small></div>
+                <span className="cam3-sub">{l.subtotal}</span>
+                <div className="cam3-cant">
+                  <button type="button" aria-label={`Quitar una caja de ${l.nombre}`} onClick={() => venta.cambiar(l.id, l.cantidad - 1)}>−</button>
+                  <b>{l.cantidad}</b>
+                  <button type="button" aria-label={`Agregar una caja de ${l.nombre}`} onClick={() => venta.cambiar(l.id, l.cantidad + 1)}>+</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="cam3-pie">
+            <div><small>Total</small><b>{venta.total}</b></div>
+            <button type="button" className="cam3-cobrar" disabled={!venta.puedeCobrar} onClick={venta.cobrar}>Cobrar</button>
+          </div>
+        </div>
+      </div>,
+      document.body,
+    )
   }
 
   // Portal al body: los contenedores animados de la página no deben recortar la vista de cámara

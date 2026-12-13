@@ -46,8 +46,8 @@
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
 
 /* Esqueletos de carga */
-.esq-pantalla{min-height:100vh;background:var(--bg,#F7F6F2)}
-.esq-barra{display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;border-bottom:1px solid var(--bd,#E6E3DA)}
+.esq-pantalla{min-height:100vh;background:var(--bg,#F2F6F5)}
+.esq-barra{display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;border-bottom:1px solid var(--bd,#DCE6E3)}
 .esq-cuerpo{display:flex;flex-direction:column;gap:14px;padding:20px 16px;max-width:720px}
 .skel{display:block;border-radius:10px}
 .esq-logo{width:30px;height:30px;border-radius:9px}
@@ -58,7 +58,7 @@
 
 /* Jalar para sincronizar */
 .ptr{position:fixed;left:0;right:0;top:56px;z-index:60;display:flex;justify-content:center;pointer-events:none;height:0}
-.ptr-bola{width:38px;height:38px;border-radius:50%;background:var(--papel,#fff);border:1px solid var(--bd,#E6E3DA);box-shadow:0 6px 18px -8px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;color:var(--tinta,#1F1E1B);margin-top:-46px;transition:transform .108s var(--ease),opacity .108s}
+.ptr-bola{width:38px;height:38px;border-radius:50%;background:var(--papel,#fff);border:1px solid var(--bd,#DCE6E3);box-shadow:0 6px 18px -8px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;color:var(--tinta,#1F1E1B);margin-top:-46px;transition:transform .108s var(--ease),opacity .108s}
 .ptr-bola svg{transition:transform .06s}
 .ptr.cargando .ptr-bola svg{animation:ptrGira .8s linear infinite}
 @keyframes ptrGira{to{transform:rotate(360deg)}}
@@ -70,7 +70,7 @@
 .desliza.activo .desliza-fondo{opacity:1}
 .desliza-fila{position:relative;background:var(--papel,#fff);touch-action:pan-y}
 .desliza-fila.suelta{transition:transform .132s var(--ease),opacity .132s}
-.desliza + .desliza{border-top:1px solid var(--bd,#E6E3DA)}
+.desliza + .desliza{border-top:1px solid var(--bd,#DCE6E3)}
 
 /* Ritmo de espacios en el celular: nada pegado, todo con el mismo aire */
 @media (max-width:900px){
