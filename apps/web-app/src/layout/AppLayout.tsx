@@ -387,6 +387,12 @@ function BarraInferior() {
     try { localStorage.setItem('farmacontrol.mas.cerrados', JSON.stringify(n)) } catch { /* sin almacenamiento */ }
     return n
   })
+  // Al abrir «Más» se muestra el bloque de la sección en la que estás; después puedes plegarlo como cualquier otro
+  const abrirMas = () => {
+    const activos = gruposResto.filter(([, its]) => its.some((it) => loc.pathname.startsWith(it.ruta))).map(([g]) => g)
+    if (activos.some((g) => cerrados.includes(g))) setCerrados((c) => c.filter((g) => !activos.includes(g)))
+    setMas(true)
+  }
   return (
     <>
       <nav aria-label="Menú" className="bnav">
@@ -400,17 +406,28 @@ function BarraInferior() {
           )
         })}
         {resto.length > 0 && (
-          <button type="button" className={enResto ? 'bn on' : 'bn'} onClick={() => setMas(true)} style={{ border: 0, background: 'transparent', cursor: 'pointer', fontFamily: 'inherit' }}>
+          <button type="button" className={enResto ? 'bn on' : 'bn'} onClick={abrirMas} style={{ border: 0, background: 'transparent', cursor: 'pointer', fontFamily: 'inherit' }}>
             <i className="bn-ic"><BarraMas /></i>
             <span>Más</span>
           </button>
         )}
       </nav>
-      <Drawer anchor="bottom" keepMounted transitionDuration={{ enter: 130, exit: 70 }} open={mas} onClose={() => setMas(false)} slotProps={{ paper: { sx: { borderRadius: '20px 20px 0 0', pb: 'calc(10px + env(safe-area-inset-bottom))' } } }}>
+      <Drawer
+        anchor="bottom"
+        keepMounted
+        disableScrollLock
+        transitionDuration={{ enter: 130, exit: 70 }}
+        open={mas}
+        onClose={() => setMas(false)}
+        slotProps={{
+          backdrop: { sx: { touchAction: 'none' } },
+          paper: { sx: { borderRadius: '20px 20px 0 0', pb: 'calc(10px + env(safe-area-inset-bottom))', boxShadow: '0 -6px 28px rgba(0,0,0,.14)', willChange: 'transform', overscrollBehavior: 'contain', maxHeight: '85dvh' } },
+        }}
+      >
         <div style={{ width: 36, height: 4, borderRadius: 4, background: 'var(--bd, #CFD9D6)', margin: '10px auto 4px' }} aria-hidden="true" />
         <div style={{ padding: '8px 20px 8px', fontWeight: 600, fontSize: 16, color: 'var(--tx, #14323A)' }}>Más secciones</div>
         {gruposResto.map(([g, items]) => {
-          const abierto = !cerrados.includes(g) || items.some((it) => loc.pathname.startsWith(it.ruta))
+          const abierto = !cerrados.includes(g)
           return (
             <div key={g}>
               <button
@@ -421,10 +438,10 @@ function BarraInferior() {
               >
                 <span style={{ display: 'grid', placeItems: 'center', width: 24, flex: 'none' }}>{iconoGrupo(g)}</span>
                 <span style={{ flex: 1 }}>{etiquetaGrupo(g)}</span>
-                <span aria-hidden="true" style={{ display: 'grid', placeItems: 'center', transition: 'transform .25s cubic-bezier(.22,1,.36,1)', transform: abierto ? 'rotate(0)' : 'rotate(-90deg)' }}><IcChevronAbajo size={16} /></span>
+                <span aria-hidden="true" style={{ display: 'grid', placeItems: 'center', transition: 'transform .12s ease-out', transform: abierto ? 'rotate(0)' : 'rotate(-90deg)' }}><IcChevronAbajo size={16} /></span>
               </button>
-              <div style={{ display: 'grid', gridTemplateRows: abierto ? '1fr' : '0fr', transition: 'grid-template-rows .28s cubic-bezier(.22,1,.36,1)' }}>
-                <div style={{ overflow: 'hidden', minHeight: 0 }} inert={!abierto}>
+              <div hidden={!abierto}>
+                <div>
                   {items.map((it) => {
                     const on = loc.pathname.startsWith(it.ruta)
                     return (
