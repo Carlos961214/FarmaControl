@@ -4,7 +4,7 @@ import LimiteErrores from '../components/LimiteErrores'
 import { JalarSincronizar } from '../components/Gestos'
 import { recordarUso } from '../utils/busqueda'
 import { Link as RouterLink, Outlet, useLocation, useNavigate, useOutlet } from 'react-router-dom'
-import { Dialog, Drawer, InputBase, List, ListItemButton, ListItemText, Menu, MenuItem, useMediaQuery, useTheme } from '@mui/material'
+import { Dialog, InputBase, List, ListItemButton, ListItemText, Menu, MenuItem, useMediaQuery, useTheme } from '@mui/material'
 import { etiquetaGrupo, grupos, iconoGrupo, itemsBarra, itemsNav, type GrupoId } from './nav'
 import { nombreRol, useAuth, useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
@@ -349,6 +349,7 @@ function BarraInferior() {
   const usuario = useUsuario()
   const loc = useLocation()
   const [mas, setMas] = useState(false)
+  const hoja = useRef<HTMLDivElement>(null)
   const todos = itemsNav.filter((i) => i.roles.includes(usuario.rol))
   // Caben cinco botones; si hay más secciones, la quinta es «Más» con el resto
   const base = itemsBarra(todos)
@@ -392,6 +393,7 @@ function BarraInferior() {
     const activos = gruposResto.filter(([, its]) => its.some((it) => loc.pathname.startsWith(it.ruta))).map(([g]) => g)
     if (activos.some((g) => cerrados.includes(g))) setCerrados((c) => c.filter((g) => !activos.includes(g)))
     setMas(true)
+    requestAnimationFrame(() => hoja.current?.focus({ preventScroll: true }))
   }
   return (
     <>
@@ -412,17 +414,17 @@ function BarraInferior() {
           </button>
         )}
       </nav>
-      <Drawer
-        anchor="bottom"
-        keepMounted
-        disableScrollLock
-        transitionDuration={{ enter: 130, exit: 70 }}
-        open={mas}
-        onClose={() => setMas(false)}
-        slotProps={{
-          backdrop: { sx: { touchAction: 'none' } },
-          paper: { sx: { borderRadius: '20px 20px 0 0', pb: 'calc(10px + env(safe-area-inset-bottom))', boxShadow: '0 -6px 28px rgba(0,0,0,.14)', willChange: 'transform', overscrollBehavior: 'contain', maxHeight: '85dvh' } },
-        }}
+      {/* Hoja propia (sin Modal ni Drawer de MUI): abrir y cerrar solo mueve una capa con CSS, sin trabajo de React ni del árbol de accesibilidad */}
+      <div className={`hoja-fondo${mas ? ' on' : ''}`} onClick={() => setMas(false)} aria-hidden="true" />
+      <div
+        ref={hoja}
+        className={`hoja${mas ? ' on' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Más secciones"
+        tabIndex={-1}
+        inert={!mas}
+        onKeyDown={(e) => { if (e.key === 'Escape') setMas(false) }}
       >
         <div style={{ width: 36, height: 4, borderRadius: 4, background: 'var(--bd, #CFD9D6)', margin: '10px auto 4px' }} aria-hidden="true" />
         <div style={{ padding: '8px 20px 8px', fontWeight: 600, fontSize: 16, color: 'var(--tx, #14323A)' }}>Más secciones</div>
@@ -462,7 +464,7 @@ function BarraInferior() {
             </div>
           )
         })}
-      </Drawer>
+      </div>
     </>
   )
 }
