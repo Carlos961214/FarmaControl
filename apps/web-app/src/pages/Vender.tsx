@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Alert, AlertTitle, AppBar, Avatar as MuiAvatar, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
@@ -21,7 +21,6 @@ import { useMovil } from '../utils/useMovil'
 import { precalentarLector } from '../utils/lectorRapido'
 import { recordarUso } from '../utils/busqueda'
 import { Deslizable } from '../components/Gestos'
-import { abrirTutorial } from '../components/guiaEstado'
 
 const EscanerCamara = lazy(() => import('../components/EscanerCamara'))
 
@@ -107,13 +106,15 @@ export default function Vender() {
     : conFormula.length > 0 && !formula.verificada
   const puedeCobrar = nCajas > 0 && !procesando && !faltaEfectivo && !faltaFormula
 
+  // La letra se ve al instante; la lista de sugerencias se calcula sin frenar el teclado
+  const consultaDiferida = useDeferredValue(consulta)
   const sugerencias = useMemo(() => {
-    const q = consulta.trim()
+    const q = consultaDiferida.trim()
     if (!q || /^\d+$/.test(q)) return []
     return api.buscarProductos(q).filter((p) => p.activo).slice(0, MAX_SUGERENCIAS)
     // db cambia cuando llegan datos nuevos del servidor
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [consulta, db])
+  }, [consultaDiferida, db])
 
   const enfocarBuscador = () => window.setTimeout(() => buscador.current?.focus(), 0)
 
@@ -404,9 +405,6 @@ export default function Vender() {
             <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>{usuario.rol === 'auxiliar' ? 'Modos' : 'Inicio'}</Box>
             <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Cambiar de vista</Box>
           </Button>
-          <Tooltip title="Ver el tutorial">
-            <IconButton color="inherit" aria-label="Ver el tutorial" onClick={abrirTutorial} sx={{ width: 40, height: 40, fontWeight: 700, fontSize: 18 }}>?</IconButton>
-          </Tooltip>
           <MuiAvatar sx={{ width: 32, height: 32, bgcolor: 'primary.main', fontSize: 14 }}>{inicial}</MuiAvatar>
           <Typography variant="body2" sx={{ display: { xs: 'none', md: 'block' }, whiteSpace: 'nowrap' }}>{usuario.nombre}</Typography>
           <Tooltip title="Cerrar sesión">

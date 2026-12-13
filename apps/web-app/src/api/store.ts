@@ -10,7 +10,7 @@ import {
   type Stock, type TipoMovimiento, type ZonaAmbiental, type LibroControl, type RegistroAmbiental, type UnidadContenido, type Usuario, type Venta, type DatosProductoAnalizado,
 } from './types'
 import { diasRestantes, hoyISO, signo, sumarDias } from '../utils/formato'
-import { puntaje as puntajeBusqueda, usoDe } from '../utils/busqueda'
+import { leerUsos, normalizar, palabrasDe, preparar, puntajePreparado, type BuscablePreparado } from '../utils/busqueda'
 import { borrarLocal, guardarLocal, leerLocal } from './offline'
 
 export interface Db {
@@ -382,18 +382,35 @@ export function mismoEan(a: string, b: string): boolean {
   return a.trim().replace(/^0+/, '') === b.trim().replace(/^0+/, '')
 }
 
-export function buscarProductos(q: string): Producto[] {
-  const t = q.trim()
-  if (!t) return db.productos
-  return db.productos
-    .map((p) => {
-      const item = {
+/** Textos y códigos de cada producto ya normalizados; se rehace solo cuando cambian los productos o los lotes. */
+let indiceBusqueda: { productos: unknown; lotes: unknown; mapa: Map<string, BuscablePreparado> } | null = null
+function buscables(): Map<string, BuscablePreparado> {
+  if (!indiceBusqueda || indiceBusqueda.productos !== db.productos || indiceBusqueda.lotes !== db.lotes) {
+    const mapa = new Map<string, BuscablePreparado>()
+    for (const p of db.productos) {
+      mapa.set(p.id, preparar({
         id: p.id,
         textos: [p.nombreComercial, p.laboratorio, ...p.principios.map((x) => x.nombre)],
         codigos: [p.ean, ...lotesDe(p.id).map((l) => l.codigo)],
-      }
-      const base = puntajeBusqueda(t, item)
-      return { p, valor: base ? base + Math.min(usoDe(p.id), 10) : 0 }
+      }))
+    }
+    indiceBusqueda = { productos: db.productos, lotes: db.lotes, mapa }
+  }
+  return indiceBusqueda.mapa
+}
+
+export function buscarProductos(q: string): Producto[] {
+  const t = q.trim()
+  if (!t) return db.productos
+  const indice = buscables()
+  const palabras = palabrasDe(t)
+  const bruto = normalizar(t)
+  const usos = leerUsos()
+  return db.productos
+    .map((p) => {
+      const item = indice.get(p.id)
+      const base = item ? puntajePreparado(palabras, bruto, item) : 0
+      return { p, valor: base ? base + Math.min(usos[p.id] ?? 0, 10) : 0 }
     })
     .filter((x) => x.valor > 0)
     .sort((a, b) => b.valor - a.valor || a.p.nombreComercial.localeCompare(b.p.nombreComercial))

@@ -10,7 +10,8 @@ import { nombreRol, useAuth, useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { Avatar, Marca, Tile } from '../components/ui'
 import EstadoConexion from '../components/EstadoConexion'
-import { abrirTutorial } from '../components/guiaEstado'
+import GuiaInicial from '../components/GuiaInicial'
+import { guiaVista } from '../components/guiaEstado'
 import { IcBuscar, IcCampana, IcCerrar, IcChevronAbajo, IcChevronIzquierda, IcPanel, IcSalir } from '../components/iconos'
 import { haceCuanto } from '../utils/formato'
 import { fijarTema, useOscuro } from '../utils/tema'
@@ -37,6 +38,7 @@ export default function AppLayout() {
   const loc = useLocation()
   const actual = items.find((i) => loc.pathname.startsWith(i.ruta))
   const [buscar, setBuscar] = useState(false)
+  const [guia, setGuia] = useState(() => !guiaVista(usuario.id))
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
@@ -80,7 +82,7 @@ export default function AppLayout() {
             </button>
           )}
           <Campana />
-          <Usuario movil={movil} abrirGuia={abrirTutorial} />
+          <Usuario movil={movil} abrirGuia={() => setGuia(true)} />
         </header>
         <main>
           <EstadoConexion />
@@ -90,6 +92,7 @@ export default function AppLayout() {
       {movil && <JalarSincronizar />}
       {movil && <BarraInferior />}
       <Buscador abierto={buscar} cerrar={() => setBuscar(false)} movil={movil} />
+      <GuiaInicial abierta={guia} uid={usuario.id} cerrar={() => setGuia(false)} />
     </div>
   )
 }
