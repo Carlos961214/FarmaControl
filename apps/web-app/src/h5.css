@@ -49,3 +49,12 @@
 a.h5-acc-v, a.h5-acc-v:hover { background: #6EE7C0; color: #14323A }
 a.h5-acc-e, a.h5-acc-e:hover { background: #fff; color: #14323A }
 @media (min-width: 901px) { .h5-hero { display: none } }
+
+/* Títulos y superficies con la paleta fría de la marca (antes serif y beige) */
+html:not([data-tema="oscuro"]) h1, html:not([data-tema="oscuro"]) .hd h1, html:not([data-tema="oscuro"]) .ent-hd h1 {
+  font-family: 'Geist', system-ui, sans-serif; font-weight: 650; letter-spacing: -.02em; color: #14323A;
+}
+@media (max-width: 900px) {
+  html body h1, html body .hd h1 { font-size: 24px }
+  html:not([data-tema="oscuro"]) .chip.on, html:not([data-tema="oscuro"]) .fil.on { background: #14323A; color: #fff }
+}
