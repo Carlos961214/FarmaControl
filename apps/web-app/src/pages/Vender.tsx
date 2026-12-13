@@ -702,6 +702,17 @@ export default function Vender() {
             carritoResumen={resumenCarrito}
             verCarrito={() => setCamara(false)}
             ingresarCodigo={() => { setCamara(false); enfocarBuscador() }}
+            venta={{
+              lineas: lineas.map(({ pid, p, n }) => {
+                const lote = api.repartoFefo(pid, n)[0]?.lote
+                return { id: pid, nombre: p.nombreComercial, detalle: lote ? `Lote ${lote.codigo}` : '', cantidad: n, subtotal: cop(n * p.precioVenta) }
+              }),
+              total: cop(total),
+              nCajas,
+              cambiar: cambiarCantidad,
+              puedeCobrar: nCajas > 0,
+              cobrar: () => { setCamara(false); setAviso(null); setPagando(true); window.scrollTo({ top: 0 }) },
+            }}
           />
         </Suspense>
       )}
