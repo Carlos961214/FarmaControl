@@ -56,8 +56,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUsuario(null)
       guardarSesion(null)
     }
+    const cambiado = (e: Event) => {
+      const u = (e as CustomEvent<Usuario>).detail
+      setUsuario(u)
+      guardarSesion(u)
+    }
     window.addEventListener('farmacontrol:sesion-expirada', expirada)
-    return () => window.removeEventListener('farmacontrol:sesion-expirada', expirada)
+    window.addEventListener('farmacontrol:usuario', cambiado)
+    return () => {
+      window.removeEventListener('farmacontrol:sesion-expirada', expirada)
+      window.removeEventListener('farmacontrol:usuario', cambiado)
+    }
   }, [])
 
   const ingresar = async (u: string, p: string, recordar = false) => {

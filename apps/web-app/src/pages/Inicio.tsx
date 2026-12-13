@@ -12,7 +12,7 @@ import { DiasChip, Mono, Tag, Tile, Vacio } from '../components/ui'
 import { Hoja } from '../components/Hoja'
 import { itemsBarra, itemsNav } from '../layout/nav'
 import { IcChequeo, IcChevronDerecha } from '../components/iconos'
-import { diasEntre, diasRestantes, fecha, hoyISO, sumarDias, toISODate } from '../utils/formato'
+import { cop, diasEntre, diasRestantes, fecha, hoyISO, sumarDias, toISODate } from '../utils/formato'
 import { etiquetaJornada, horaInicio, jornadaDe, jornadasDe } from '../utils/jornadas'
 
 const INK = 'text.primary'
@@ -114,9 +114,29 @@ export default function Inicio() {
     '/ajustes': '#14674A', '/catalogo': '#C2410C', '/usuarios': '#475569', '/reportes': '#14674A',
   }
   const hayAlgo = tareas.length > 0 || porVencer.length > 0
+  const ventasHoy = db.ventas.filter((v) => toISODate(new Date(v.fecha)) === hoy)
+  const totalHoy = ventasHoy.reduce((t, v) => t + v.total, 0)
+  const cajasHoy = ventasHoy.reduce((t, v) => t + v.detalles.reduce((c, d) => c + d.cantidad, 0), 0)
+  const puede = (ruta: string) => itemsNav.some((it) => it.ruta === ruta && it.roles.includes(usuario.rol) && !it.proximamente)
+  const nombre = usuario.nombre.split(' ')[0]
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, maxWidth: 760, mx: 'auto', pb: 2 }}>
+      {/* Resumen del día (diseño H5): ventas de hoy y accesos directos a lo que más se usa */}
+      <Box component="section" aria-label="Resumen de hoy" className="h5-hero" sx={{ animation: `${entrar} .28s ${CURVA} both` }}>
+        <span className="h5-hero-sub">{db.configuracion.nombreDrogueria}</span>
+        <b className="h5-hero-hola">Hola, {nombre}</b>
+        <span className="h5-hero-lb">Ventas de hoy</span>
+        <b className="h5-hero-total num">{cop(totalHoy)}</b>
+        <span className="h5-hero-det">{ventasHoy.length} {ventasHoy.length === 1 ? 'venta' : 'ventas'} · {cajasHoy} {cajasHoy === 1 ? 'caja' : 'cajas'}</span>
+        {(puede('/vender') || puede('/entrada')) && (
+          <div className="h5-hero-acc">
+            {puede('/vender') && <RouterLink to="/vender" className="h5-acc h5-acc-v">Vender</RouterLink>}
+            {puede('/entrada') && <RouterLink to="/entrada" className="h5-acc h5-acc-e">Entrada</RouterLink>}
+          </div>
+        )}
+      </Box>
+
       {/* Pendiente de hoy: un solo botón que abre la ventana con el detalle */}
       <ButtonBase
         onClick={() => setHoja('tareas')}

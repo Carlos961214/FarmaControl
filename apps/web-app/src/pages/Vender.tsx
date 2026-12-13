@@ -383,12 +383,12 @@ export default function Vender() {
 
   return (
     <Box sx={{ minHeight: { xs: '100dvh', sm: '100vh' }, display: 'flex', flexDirection: 'column', bgcolor: 'background.default' }}>
-      <AppBar component="header" position="static" elevation={0} sx={{ bgcolor: 'background.default', color: 'text.primary', borderBottom: 1, borderColor: 'divider' }}>
+      <AppBar component="header" position="static" elevation={0} sx={{ bgcolor: '#14323A', color: '#fff', borderRadius: '0 0 22px 22px', boxShadow: '0 8px 20px -14px rgba(20,50,58,.6)' }}>
         <Toolbar sx={{ minHeight: { xs: 'calc(58px + env(safe-area-inset-top))', sm: 64 }, pt: { xs: 'env(safe-area-inset-top)', sm: 0 }, gap: { xs: 1, sm: 1.5 }, px: { xs: 1.5, sm: 3 } }}>
           <Marca size={32} />
           <Box sx={{ minWidth: 0 }}>
             <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.2 }}>FarmaControl</Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>Punto de venta</Typography>
+            <Typography variant="caption" sx={{ color: 'rgba(255,255,255,.7)' }}>Punto de venta</Typography>
           </Box>
           <Box sx={{ flexGrow: 1 }} />
           <Typography variant="caption" sx={{ display: { xs: 'none', lg: 'block' }, color: 'text.secondary', mr: 1 }}>
@@ -400,15 +400,15 @@ export default function Vender() {
             size="small"
             startIcon={<IcInventario size={16} />}
             onClick={() => nav(usuario.rol === 'auxiliar' ? '/modo' : '/inicio')}
-            sx={{ borderColor: 'divider', minWidth: 0, minHeight: 40, borderRadius: 2.5 }}
+            sx={{ borderColor: 'rgba(255,255,255,.35)', color: '#fff', minWidth: 0, minHeight: 40, borderRadius: 2.5, bgcolor: 'rgba(255,255,255,.08)' }}
           >
             <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>{usuario.rol === 'auxiliar' ? 'Modos' : 'Inicio'}</Box>
             <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Cambiar de vista</Box>
           </Button>
-          <MuiAvatar sx={{ width: 32, height: 32, bgcolor: 'primary.main', fontSize: 14 }}>{inicial}</MuiAvatar>
+          <MuiAvatar sx={{ width: 32, height: 32, bgcolor: '#6EE7C0', color: '#14323A', fontWeight: 700, fontSize: 14 }}>{inicial}</MuiAvatar>
           <Typography variant="body2" sx={{ display: { xs: 'none', md: 'block' }, whiteSpace: 'nowrap' }}>{usuario.nombre}</Typography>
           <Tooltip title="Cerrar sesión">
-            <IconButton color="inherit" aria-label="Cerrar sesión" onClick={() => { salir(); nav('/ingreso') }} sx={{ width: 40, height: 40 }}>
+            <IconButton color="inherit" aria-label="Cerrar sesión" onClick={() => { salir(); nav('/ingreso') }} sx={{ width: 40, height: 40, color: '#fff' }}>
               <IcSalir size={18} />
             </IconButton>
           </Tooltip>
@@ -447,7 +447,7 @@ export default function Vender() {
                 }}
               />
               {movil && (
-                <Button variant="contained" onClick={() => { setAviso(null); setCamara(true) }} aria-label="Escanear con la cámara" sx={{ minWidth: 56, height: 56, borderRadius: 2.5, flexShrink: 0 }}>
+                <Button variant="contained" onClick={() => { setAviso(null); setCamara(true) }} aria-label="Escanear con la cámara" sx={{ minWidth: 56, height: 56, borderRadius: 2.5, flexShrink: 0, bgcolor: '#6EE7C0', color: '#14323A', '&:hover': { bgcolor: '#5FD9B2' } }}>
                   <IcCamara size={22} />
                 </Button>
               )}
@@ -597,7 +597,7 @@ export default function Vender() {
           sx={{
             position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 1100,
             bgcolor: 'background.paper', backdropFilter: 'blur(14px)',
-            borderTop: 1, borderColor: 'divider', boxShadow: '0 -10px 24px -18px rgba(20,50,58,.4)',
+            borderRadius: '22px 22px 0 0', boxShadow: '0 -10px 24px -14px rgba(20,50,58,.35)',
             px: 2, pt: 1.25, pb: 'calc(12px + env(safe-area-inset-bottom))',
             display: 'flex', alignItems: 'center', gap: 1.5,
           }}

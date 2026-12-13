@@ -1,0 +1,6 @@
+/* Hoja «Más» del celular: solo se mueven capas (transform y opacity), nada que recalcule el diseño. */
+.hoja-fondo{position:fixed;inset:0;z-index:1250;background:rgba(0,0,0,.4);opacity:0;visibility:hidden;touch-action:none;transition:opacity .1s linear,visibility 0s .1s;will-change:opacity}
+.hoja-fondo.on{opacity:1;visibility:visible;transition:opacity .1s linear}
+.hoja{position:fixed;left:0;right:0;bottom:0;z-index:1251;max-height:85dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--sf,#fff);color:var(--tx);border-radius:20px 20px 0 0;padding-bottom:calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 28px rgba(0,0,0,.14);outline:none;transform:translate3d(0,100%,0);visibility:hidden;transition:transform .14s cubic-bezier(.2,.8,.2,1),visibility 0s .14s;will-change:transform}
+.hoja.on{transform:translate3d(0,0,0);visibility:visible;transition:transform .14s cubic-bezier(.2,.8,.2,1)}
+@media (prefers-reduced-motion:reduce){.hoja,.hoja-fondo{transition:none}}

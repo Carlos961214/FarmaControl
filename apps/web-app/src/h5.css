@@ -1,0 +1,51 @@
+/* Diseño H5 (celular): cabecera azul petróleo de la marca, acentos menta, botón central de Vender.
+   Va al final de las hojas de estilo para ganar sobre las anteriores. */
+@media (max-width: 900px) {
+  :root { --h5: #14323A; --h5-2: #1B4350; --menta: #6EE7C0 }
+  body { background: var(--bg) }
+
+  /* Cabecera */
+  html body .top {
+    background: var(--h5) !important; border-bottom: 0; color: #fff;
+    border-radius: 0 0 22px 22px; box-shadow: 0 8px 20px -14px rgba(20, 50, 58, .6);
+  }
+  html body .top .crumb, html body .top .crumb b { color: #fff }
+  html body .top .crumb b { font-size: 18px; font-weight: 600 }
+  html body .top > .ib, html body .top .nt summary { color: #fff; background: rgba(255, 255, 255, .1) }
+  html body .top > .ib svg, html body .top .nt summary svg, html body .top .ib svg { color: #fff !important }
+  html body .top .ib:active, html body .top .nt[open] summary { background: rgba(255, 255, 255, .2) }
+  html body .top .cnt { background: var(--menta); color: var(--h5); box-shadow: 0 0 0 2px var(--h5) }
+  html body .top .who .av { box-shadow: 0 0 0 2px var(--h5), 0 0 0 3.5px var(--menta) }
+  html body .top .who { color: #fff }
+
+  /* Barra inferior: blanca, Vender al centro en círculo petróleo */
+  html body .bnav { background: #fff !important; border-top: 0; box-shadow: 0 -8px 24px -14px rgba(20, 50, 58, .35); border-radius: 22px 22px 0 0 }
+  html body .bnav .bn { color: #6B706D }
+  html body .bnav .bn.on { color: var(--h5); font-weight: 700 }
+  html body .bnav .bn.on .bn-ic { background: transparent; color: var(--h5) }
+  html body .bnav .bn:not(.bn-c).on .bn-ic svg { color: var(--pr) }
+  html body .bnav .bn-c { position: relative }
+  html body .bnav .bn-c .bn-ic, html body .bnav .bn-c.on .bn-ic {
+    width: 58px; height: 58px; margin-top: -26px; border-radius: 50%;
+    background: #14323A !important; color: #6EE7C0 !important; border: 4px solid #fff;
+    box-shadow: 0 8px 18px -6px rgba(20, 50, 58, .6);
+  }
+  html body .bnav .bn-c .bn-ic svg { width: 26px; height: 26px }
+  html body .bnav .bn-c span { color: var(--h5); font-weight: 600; margin-top: 0 }
+
+  html body .b.p { background: var(--pr); border-color: var(--pr) }
+}
+
+/* Inicio: tarjeta de resumen del día */
+.h5-hero { display: flex; flex-direction: column; background: #14323A; color: #fff; border-radius: 24px; padding: 18px 18px 16px; box-shadow: 0 10px 24px -16px rgba(20, 50, 58, .7) }
+.h5-hero-sub { font-size: 12.5px; color: rgba(255, 255, 255, .7) }
+.h5-hero-hola { font-size: 19px; font-weight: 600; letter-spacing: -.01em }
+.h5-hero-lb { margin-top: 14px; font-size: 12.5px; color: rgba(255, 255, 255, .7) }
+.h5-hero-total { font-size: 34px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em }
+.h5-hero-det { margin-top: 2px; font-size: 12.5px; color: rgba(255, 255, 255, .75) }
+.h5-hero-acc { display: flex; gap: 10px; margin-top: 16px }
+.h5-acc { flex: 1; display: inline-flex; align-items: center; justify-content: center; height: 52px; border-radius: 16px; font-size: 16px; font-weight: 700; transition: transform .1s }
+.h5-acc:active { transform: scale(.97) }
+a.h5-acc-v, a.h5-acc-v:hover { background: #6EE7C0; color: #14323A }
+a.h5-acc-e, a.h5-acc-e:hover { background: #fff; color: #14323A }
+@media (min-width: 901px) { .h5-hero { display: none } }

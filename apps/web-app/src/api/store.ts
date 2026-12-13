@@ -446,10 +446,26 @@ export async function login(nombreUsuario: string, password: string, recordar = 
 export async function restaurarSesion(): Promise<Usuario | null> {
   if (!hayToken()) return null
   cola = (await leerLocal<Pendiente[]>('cola')) ?? []
+
+  // Con una copia guardada en el teléfono la app abre al instante: la sesión se valida
+  // y los datos se actualizan por detrás, sin pantalla de carga esperando al servidor.
+  const copia = await leerLocal<{ db: Db; cursor: string | null; usuario: Usuario }>('copia')
+  if (copia?.usuario) {
+    db = { ...vacio(), ...copia.db }
+    cursor = copia.cursor
+    usuarioActual = copia.usuario
+    cambio()
+    vigilarCambios()
+    void validarEnSegundoPlano()
+    return copia.usuario
+  }
+
+  // Primera vez en este teléfono (sin copia): hay que esperar al servidor
   try {
-    const u = await http.get<Usuario>('/auth/me')
+    // La sesión y los datos se piden a la vez, no uno detrás del otro
+    const [u] = await Promise.all([http.get<Usuario>('/auth/me'), recargar(true)])
     usuarioActual = u
-    await recargar(true)
+    guardarCopia() // los datos llegaron antes de conocer al usuario: se guarda la copia ahora
     vigilarCambios()
     void enviarPendientes()
     return u
@@ -459,19 +475,26 @@ export async function restaurarSesion(): Promise<Usuario | null> {
       cerrarSesion()
       return null
     }
-    // Sin internet: se abre con la última copia guardada en el teléfono
-    if (e instanceof ApiError && e.codigo === 'SIN_CONEXION') {
-      const copia = await leerLocal<{ db: Db; cursor: string | null; usuario: Usuario }>('copia')
-      if (copia?.usuario) {
-        db = { ...vacio(), ...copia.db }
-        cursor = copia.cursor
-        usuarioActual = copia.usuario
-        cambio()
-        vigilarCambios()
-        return copia.usuario
-      }
-    }
     return null
+  }
+}
+
+/** Confirma la sesión y trae lo nuevo sin que la pantalla espere. Si la sesión venció, cierra con aviso. */
+async function validarEnSegundoPlano() {
+  try {
+    const [u] = await Promise.all([http.get<Usuario>('/auth/me'), recargar()])
+    if (usuarioActual && (u.rol !== usuarioActual.rol || u.nombre !== usuarioActual.nombre)) {
+      window.dispatchEvent(new CustomEvent('farmacontrol:usuario', { detail: u }))
+    }
+    usuarioActual = u
+    void enviarPendientes()
+  } catch (e) {
+    if (e instanceof ApiError && e.statusCode === 401) {
+      cerrarSesion()
+      window.dispatchEvent(new Event('farmacontrol:sesion-expirada'))
+    }
+    // sin conexión u otro fallo: se sigue con la copia y se reintenta solo (vigilancia y cola)
+    else void enviarPendientes()
   }
 }
 
