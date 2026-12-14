@@ -20,6 +20,7 @@ import { cop, fecha, fechaHora, hoyISO } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
 import { precalentarLector } from '../utils/lectorRapido'
 import { recordarUso } from '../utils/busqueda'
+import { useAtras } from '../utils/atras'
 import { Deslizable } from '../components/Gestos'
 
 const EscanerCamara = lazy(() => import('../components/EscanerCamara'))
@@ -94,6 +95,9 @@ export default function Vender() {
   const total = lineas.reduce((s, l) => s + l.n * l.p.precioVenta, 0)
   const nCajas = lineas.reduce((s, l) => s + l.n, 0)
   const enPago = movil && pagando && nCajas > 0
+  // «Atrás» del teléfono: del pago vuelve a los productos y de la cámara a la venta, sin salir de Vender
+  useAtras(enPago, () => setPagando(false))
+  useAtras(camara, () => setCamara(false))
   useEffect(() => { if (!nCajas) setPagando(false) }, [nCajas])
   const montoRecibido = Number(recibido || 0)
   const faltaEfectivo = medio === 'efectivo' && recibido !== '' && montoRecibido < total
@@ -710,6 +714,8 @@ export default function Vender() {
               total: cop(total),
               nCajas,
               cambiar: cambiarCantidad,
+              buscar: (texto: string) => (/^\d+$/.test(texto.trim()) ? [] : api.buscarProductos(texto.trim()).filter((x) => x.activo).slice(0, 4).map((x) => ({ id: x.id, nombre: x.nombreComercial, detalle: `${cop(x.precioVenta)} · ${api.disponiblesVenta(x.id)} disp.` }))),
+              agregarProducto: (id: string) => agregar(api.producto(id)),
               puedeCobrar: nCajas > 0,
               cobrar: () => { setCamara(false); setAviso(null); setPagando(true); window.scrollTo({ top: 0 }) },
             }}

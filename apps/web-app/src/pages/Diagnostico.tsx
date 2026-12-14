@@ -1,8 +1,10 @@
 import { limpiarDiagnostico, useDiagnostico } from '../utils/diagnostico'
 
-const caja: React.CSSProperties = { background: 'var(--sf, #fff)', border: '1px solid var(--bd, #E4E2DA)', borderRadius: 14, padding: '12px 14px', marginBottom: 12 }
+const caja: React.CSSProperties = { overflow: 'hidden', maxWidth: '100%', background: 'var(--sf, #fff)', border: '1px solid var(--bd, #E4E2DA)', borderRadius: 14, padding: '12px 14px', marginBottom: 12 }
 const th: React.CSSProperties = { textAlign: 'left', fontWeight: 600, fontSize: 11, color: 'var(--mu)', padding: '4px 6px 4px 0' }
-const td: React.CSSProperties = { fontSize: 12.5, padding: '5px 6px 5px 0', verticalAlign: 'top', fontVariantNumeric: 'tabular-nums' }
+const td: React.CSSProperties = { fontSize: 12.5, padding: '5px 6px 5px 0', verticalAlign: 'top', fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }
+// Tablas que nunca ensanchan la página: antes una fila larga hacía que el navegador alejara toda la vista
+const tabla: React.CSSProperties = { width: '100%', marginTop: 6, tableLayout: 'fixed' }
 const color = (ms: number, malo: number) => (ms >= malo ? 'var(--ba, #B3261E)' : ms >= malo / 2 ? 'var(--wa, #8F5B00)' : 'var(--ok, #17703F)')
 
 export default function Diagnostico() {
@@ -37,12 +39,12 @@ export default function Diagnostico() {
 
       <div style={caja}>
         <b style={{ fontSize: 13 }}>Este teléfono</b>
-        <table style={{ width: '100%', marginTop: 6 }}><tbody>{equipo.map(([k, v]) => <tr key={k}><td style={{ ...td, color: 'var(--mu)', width: 96 }}>{k}</td><td style={td}>{v}</td></tr>)}</tbody></table>
+        <table style={tabla}><tbody>{equipo.map(([k, v]) => <tr key={k}><td style={{ ...td, color: 'var(--mu)', width: 96 }}>{k}</td><td style={td}>{v}</td></tr>)}</tbody></table>
       </div>
 
       <div style={caja}>
         <b style={{ fontSize: 13 }}>Al abrir la app</b>
-        <table style={{ width: '100%', marginTop: 6 }}><tbody>
+        <table style={tabla}><tbody>
           {Object.entries(d.arranque).map(([k, v]) => <tr key={k}><td style={{ ...td, color: 'var(--mu)' }}>{k}</td><td style={{ ...td, color: color(v, 2500), fontWeight: 600 }}>{v} ms</td></tr>)}
           {Object.keys(d.arranque).length === 0 && <tr><td style={td}>Sin datos todavía.</td></tr>}
         </tbody></table>
@@ -50,7 +52,7 @@ export default function Diagnostico() {
 
       <div style={caja}>
         <b style={{ fontSize: 13 }}>Llamadas al servidor</b>
-        <table style={{ width: '100%', marginTop: 6 }}>
+        <table style={tabla}>
           <thead><tr><th style={th}>Qué</th><th style={th}>Tiempo</th><th style={th}>Tamaño</th></tr></thead>
           <tbody>
             {d.llamadas.slice(0, 20).map((c, i) => (
@@ -63,7 +65,7 @@ export default function Diagnostico() {
 
       <div style={caja}>
         <b style={{ fontSize: 13 }}>Toques que tardaron en responder (más de 64 ms)</b>
-        <table style={{ width: '100%', marginTop: 6 }}>
+        <table style={tabla}>
           <thead><tr><th style={th}>Dónde</th><th style={th}>Total</th><th style={th}>Espera · código · dibujo</th></tr></thead>
           <tbody>
             {d.interacciones.slice(0, 20).map((i, k) => (

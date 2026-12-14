@@ -52,11 +52,16 @@ export function precalentarLector(): void {
   obtenerWorker()?.postMessage('precalentar')
 }
 
-const lienzo = typeof document !== 'undefined' ? document.createElement('canvas') : null
-const ctx = lienzo?.getContext('2d', { willReadFrequently: true }) ?? null
+const lienzoCpu = typeof document !== 'undefined' ? document.createElement('canvas') : null
+const ctxCpu = lienzoCpu?.getContext('2d', { willReadFrequently: true }) ?? null
+// Para el lector nativo no hace falta leer píxeles en JS: un lienzo con aceleración evita copiar cada cuadro a la CPU
+const lienzoNativo = typeof document !== 'undefined' ? document.createElement('canvas') : null
+const ctxNativo = lienzoNativo?.getContext('2d') ?? null
 
 /** Recorte del video: centro (zona del marco) a resolución real, o cuadro entero reducido. */
-function cuadro(video: HTMLVideoElement, completo: boolean): HTMLCanvasElement | null {
+function cuadro(video: HTMLVideoElement, completo: boolean, nativo = false, maximo = 960): HTMLCanvasElement | null {
+  const lienzo = nativo ? lienzoNativo : lienzoCpu
+  const ctx = nativo ? ctxNativo : ctxCpu
   if (!lienzo || !ctx) return null
   const w = video.videoWidth
   const h = video.videoHeight
@@ -70,7 +75,7 @@ function cuadro(video: HTMLVideoElement, completo: boolean): HTMLCanvasElement |
     sx = Math.round((w - sw) / 2)
     sy = Math.round((h - sh) / 2)
   }
-  const escala = Math.min(1, 960 / Math.max(sw, sh))
+  const escala = Math.min(1, maximo / Math.max(sw, sh))
   const dw = Math.round(sw * escala)
   const dh = Math.round(sh * escala)
   if (lienzo.width !== dw || lienzo.height !== dh) {
@@ -84,7 +89,7 @@ function cuadro(video: HTMLVideoElement, completo: boolean): HTMLCanvasElement |
 async function lectorNativo(): Promise<Lector> {
   const detector: Detector = await crearDetector()
   return async (video, completo) => {
-    const fuente = completo ? video : cuadro(video, false) ?? video
+    const fuente = completo ? video : cuadro(video, false, true, 800) ?? video
     const r = await detector.detect(fuente)
     return r.map((c) => ({ codigo: c.rawValue, formato: c.format }))
   }
@@ -93,8 +98,8 @@ async function lectorNativo(): Promise<Lector> {
 function lectorWorker(w: Worker): Lector {
   return (video, completo) => {
     const c = cuadro(video, completo)
-    if (!c || !ctx) return Promise.resolve([])
-    const imagen = ctx.getImageData(0, 0, c.width, c.height)
+    if (!c || !ctxCpu) return Promise.resolve([])
+    const imagen = ctxCpu.getImageData(0, 0, c.width, c.height)
     const id = siguienteId++
     return new Promise<Lectura[]>((resolve, reject) => {
       const limite = window.setTimeout(() => {

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useAtras } from '../utils/atras'
 import { Dialog, DialogContent, DialogTitle, IconButton, Slide } from '@mui/material'
 
 /** Ventana que sube desde abajo (en el celular, hoja inferior). Rápida: solo transform y opacidad. */
@@ -12,6 +13,7 @@ export function Hoja({ abierta, onCerrar, titulo, subtitulo, children, ancho = '
   children: ReactNode
   ancho?: 'xs' | 'sm' | 'md'
 }) {
+  useAtras(abierta, onCerrar)
   return (
     <Dialog
       open={abierta}
