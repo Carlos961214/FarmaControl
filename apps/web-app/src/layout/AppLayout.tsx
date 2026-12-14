@@ -17,6 +17,7 @@ import { haceCuanto } from '../utils/formato'
 import { fijarTema, useOscuro } from '../utils/tema'
 import { fijarHaptica, hapticaActiva, hapticaDisponible } from '../utils/haptica'
 import type { Notificacion } from '../api/types'
+import { useAtras } from '../utils/atras'
 
 const colorAviso: Record<Notificacion['tipo'], string> = {
   sin_separar: '#C98A12',
@@ -349,6 +350,7 @@ function BarraInferior() {
   const usuario = useUsuario()
   const loc = useLocation()
   const [mas, setMas] = useState(false)
+  useAtras(mas, () => setMas(false))
   const hoja = useRef<HTMLDivElement>(null)
   const todos = itemsNav.filter((i) => i.roles.includes(usuario.rol))
   // Caben cinco botones; si hay más secciones, la quinta es «Más» con el resto
@@ -471,6 +473,7 @@ function BarraInferior() {
 
 function Buscador({ abierto, cerrar, movil }: { abierto: boolean; cerrar: () => void; movil: boolean }) {
   const [q, setQ] = useState('')
+  useAtras(abierto, cerrar)
   const nav = useNavigate()
   api.useDb()
   const res = q.trim() ? api.buscarProductos(q).slice(0, 8) : []

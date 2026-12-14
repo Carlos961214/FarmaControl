@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom'
 import { codigoAceptable, crearLector, type Lectura } from '../utils/lectorRapido'
 import { ajustarPista, ERROR_CAMARA_INSEGURA, mensajeErrorCamara, pedirCamara, pitar } from '../utils/camara'
 import { IcCerrar } from './iconos'
+import { useAtras } from '../utils/atras'
 
 export interface ResultadoLectura {
   ok: boolean
@@ -22,6 +23,9 @@ export interface VentaEnEscaner {
   cambiar: (id: string, cantidad: number) => void
   cobrar: () => void
   puedeCobrar: boolean
+  /** Sugerencias por nombre para el campo de escribir. */
+  buscar: (texto: string) => { id: string; nombre: string; detalle: string }[]
+  agregarProducto: (id: string) => ResultadoLectura
 }
 
 export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial = '', carritoResumen, verCarrito, ingresarCodigo, venta }: {
@@ -46,6 +50,9 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
   const [ultimo, setUltimo] = useState<ResultadoLectura | null>(null)
   const [destello, setDestello] = useState<'ok' | 'mal' | null>(null)
   const [linterna, setLinterna] = useState<boolean | null>(null)
+  const [escribiendo, setEscribiendo] = useState(false)
+  const [texto, setTexto] = useState('')
+  useAtras(escribiendo, () => { setEscribiendo(false); setTexto('') })
 
   useEffect(() => {
     let vivo = true
@@ -189,10 +196,29 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
     </button>
   )
 
+  const mostrar = (r: ResultadoLectura) => {
+    pitar(r.ok)
+    setUltimo(r)
+    window.clearTimeout(olvidar.current)
+    olvidar.current = window.setTimeout(() => setUltimo(null), 2600)
+    setDestello(r.ok ? 'ok' : 'mal')
+    window.setTimeout(() => setDestello(null), 350)
+  }
+  const enviarTexto = (id?: string) => {
+    const t = texto.trim()
+    if (!t || !venta) return
+    const r = id ? venta.agregarProducto(id) : /^\d{6,14}$/.test(t) ? alLeer(t) : (() => {
+      const primero = venta.buscar(t)[0]
+      return primero ? venta.agregarProducto(primero.id) : { ok: false, titulo: 'Sin resultados', detalle: `Nada coincide con «${t}».` }
+    })()
+    mostrar(r)
+    if (r.ok) setTexto('')
+  }
+
   // Con una venta en curso (Vender): cámara arriba y carrito en vivo abajo
   if (venta) {
     return createPortal(
-      <div className="cam cam3" role="dialog" aria-modal="true" aria-label="Escanear con la cámara">
+      <div className={`cam cam3${escribiendo ? ' escribiendo' : ''}`} role="dialog" aria-modal="true" aria-label="Escanear con la cámara">
         <div className="cam3-vista">
           <video ref={video} playsInline muted className="cam-video" />
           <div className={`cam3-marco ${destello ?? ''}`}>
@@ -215,8 +241,29 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
           )}
           <div className="cam3-cab">
             <span>Carrito · {venta.nCajas} {venta.nCajas === 1 ? 'caja' : 'cajas'}</span>
-            {ingresarCodigo && <button type="button" onClick={ingresarCodigo}>Escribir código</button>}
+            <button type="button" onClick={() => { setEscribiendo((e) => !e); setTexto('') }}>{escribiendo ? 'Ocultar' : 'Escribir código'}</button>
           </div>
+          {escribiendo && (
+            <div className="cam3-escribir">
+              <form onSubmit={(e) => { e.preventDefault(); enviarTexto() }}>
+                <input
+                  autoFocus
+                  value={texto}
+                  onChange={(e) => setTexto(e.target.value)}
+                  placeholder="Código o nombre del producto"
+                  aria-label="Escribir código o nombre del producto"
+                  autoComplete="off"
+                  enterKeyHint="send"
+                />
+                <button type="submit" aria-label="Agregar" disabled={!texto.trim()}>Agregar</button>
+              </form>
+              {venta.buscar(texto).map((s) => (
+                <button type="button" key={s.id} className="cam3-sug" onClick={() => enviarTexto(s.id)}>
+                  <b>{s.nombre}</b><small>{s.detalle}</small>
+                </button>
+              ))}
+            </div>
+          )}
           <ul className="cam3-lista">
             {venta.lineas.length === 0 && <li className="cam3-vacio">Escanea una caja y aparece aquí.</li>}
             {venta.lineas.map((l, i) => (
