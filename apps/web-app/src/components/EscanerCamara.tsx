@@ -24,7 +24,7 @@ export interface VentaEnEscaner {
   cobrar: () => void
   puedeCobrar: boolean
   /** Sugerencias por nombre para el campo de escribir. */
-  buscar: (texto: string) => { id: string; nombre: string; detalle: string }[]
+  buscar: (texto: string) => { id: string; nombre: string; detalle: string; agotado: boolean }[]
   agregarProducto: (id: string) => ResultadoLectura
 }
 
@@ -270,8 +270,8 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
           {escribiendo && texto.trim() && (
             <div className="cam3-sugs" role="listbox" aria-label="Productos encontrados">
               {sugerencias.map((x, i) => (
-                <button type="button" key={x.id} className="cam3-sug" style={{ animationDelay: `${i * 28}ms` }} onClick={() => enviarTexto(x.id)}>
-                  <b>{x.nombre}</b><small>{x.detalle}</small>
+                <button type="button" key={x.id} className={`cam3-sug${x.agotado ? ' agotado' : ''}`} style={{ animationDelay: `${i * 28}ms` }} onClick={() => enviarTexto(x.id)}>
+                  <b>{x.nombre}</b><small>{x.agotado ? 'Sin stock' : x.detalle}</small>
                 </button>
               ))}
               {/^\d{6,14}$/.test(texto.trim()) && (

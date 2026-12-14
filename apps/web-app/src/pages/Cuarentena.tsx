@@ -57,7 +57,11 @@ export default function Cuarentena() {
     ['DÍA DEL VENCIMIENTO', 'Incidente', 'Queda registrado y el administrador lo cierra con el acta.', '#191C1B'],
   ]
 
-  const incidentesSinSaldo = db.incidentes.filter((i) => i.estado === 'abierto' && api.lote(i.loteId).cantidad === 0)
+  // Un incidente cuyo lote ya no está en el teléfono se omite, en vez de dejar toda la pantalla con error
+  const incidentesSinSaldo = db.incidentes.flatMap((i) => {
+    const l = db.lotes.find((x) => x.id === i.loteId)
+    return i.estado === 'abierto' && l && l.cantidad === 0 ? [{ i, l }] : []
+  })
 
   return (
     <>
@@ -83,8 +87,7 @@ export default function Cuarentena() {
         ))}
       </div>
 
-      {incidentesSinSaldo.map((i) => {
-        const l = api.lote(i.loteId)
+      {incidentesSinSaldo.map(({ i, l }) => {
         return (
           <div key={i.id} className="msg wa">
             <IcAlerta size={18} />
