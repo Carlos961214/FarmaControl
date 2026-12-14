@@ -351,7 +351,10 @@
 /* Al buscar, la hoja sube sobre la cámara: solo transform (sin recalcular el diseño) */
 .cam3-hoja { transition: transform .24s cubic-bezier(.22, 1, .36, 1); will-change: transform; border-radius: 24px 24px 0 0; background: #F2F6F5 }
 .cam3.escribiendo .cam3-hoja { transform: translate3d(0, -15dvh, 0); box-shadow: 0 -10px 26px -12px rgba(0, 0, 0, .35) }
-.cam3.escribiendo .cam3-pie { padding-bottom: 14px }
+/* La hoja se extiende bajo la pantalla lo mismo que sube, y la barra de cobro se contrarresta: no queda franja vacía abajo */
+.cam3-hoja { margin-bottom: -15dvh }
+.cam3-pie { margin-bottom: 15dvh; transition: transform .24s cubic-bezier(.22, 1, .36, 1) }
+.cam3.escribiendo .cam3-pie { transform: translate3d(0, 15dvh, 0) }
 .cam3-cab { position: relative; gap: 10px; min-height: 60px }
 .cam3-tit { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden }
 .cam3-buscar-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border: 2px solid #DCE6E3; border-radius: 22px; background: #fff; color: #14323A; font: inherit; font-size: 14px; font-weight: 700; text-transform: none; letter-spacing: 0; cursor: pointer; transition: opacity .14s, transform .2s cubic-bezier(.22, 1, .36, 1) }
@@ -373,3 +376,4 @@
 .cam3-sug { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 48px; padding: 6px 14px; border: 1px solid #DCE6E3; border-radius: 12px; background: #fff; font: inherit; text-align: left; cursor: pointer }
 .cam3-sug b { font-size: 14.5px; font-weight: 700; color: #191C1B }
 .cam3-sug small { font-size: 12px; color: #5D6561; white-space: nowrap }
+.cam3.escribiendo .cam3-aviso { top: 76px }
