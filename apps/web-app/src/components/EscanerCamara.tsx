@@ -52,7 +52,11 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
   const [linterna, setLinterna] = useState<boolean | null>(null)
   const [escribiendo, setEscribiendo] = useState(false)
   const [texto, setTexto] = useState('')
+  const campo = useRef<HTMLInputElement>(null)
   useAtras(escribiendo, () => { setEscribiendo(false); setTexto('') })
+  // El foco se pide dentro del toque para que el teclado abra de inmediato mientras la barra se alarga
+  const abrirBuscar = () => { setEscribiendo(true); campo.current?.focus() }
+  const cerrarBuscar = () => { setEscribiendo(false); setTexto(''); campo.current?.blur() }
 
   useEffect(() => {
     let vivo = true
@@ -204,6 +208,7 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
     setDestello(r.ok ? 'ok' : 'mal')
     window.setTimeout(() => setDestello(null), 350)
   }
+  const sugerencias = venta && texto.trim() ? venta.buscar(texto) : []
   const enviarTexto = (id?: string) => {
     const t = texto.trim()
     if (!t || !venta) return
@@ -239,29 +244,42 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
               {ultimo.detalle && <span>{ultimo.detalle}</span>}
             </div>
           )}
-          <div className="cam3-cab">
-            <span>Carrito · {venta.nCajas} {venta.nCajas === 1 ? 'caja' : 'cajas'}</span>
-            <button type="button" onClick={() => { setEscribiendo((e) => !e); setTexto('') }}>{escribiendo ? 'Ocultar' : 'Escribir código'}</button>
+          <div className={`cam3-cab${escribiendo ? ' abierta' : ''}`}>
+            <span className="cam3-tit">Carrito · {venta.nCajas} {venta.nCajas === 1 ? 'caja' : 'cajas'}</span>
+            <form
+              className="cam3-buscar"
+              role="search"
+              onSubmit={(e) => { e.preventDefault(); enviarTexto() }}
+              onClick={() => { if (!escribiendo) abrirBuscar() }}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+              {!escribiendo && <span className="cam3-buscar-tx">Buscar</span>}
+              <input
+                ref={campo}
+                value={texto}
+                onChange={(e) => setTexto(e.target.value)}
+                placeholder="Nombre o código del producto"
+                aria-label="Buscar por nombre o escribir el código"
+                autoComplete="off"
+                enterKeyHint="send"
+                tabIndex={escribiendo ? 0 : -1}
+              />
+              {escribiendo && <button type="button" className="cam3-buscar-x" aria-label="Cerrar búsqueda" onClick={(e) => { e.stopPropagation(); cerrarBuscar() }}>×</button>}
+            </form>
           </div>
-          {escribiendo && (
-            <div className="cam3-escribir">
-              <form onSubmit={(e) => { e.preventDefault(); enviarTexto() }}>
-                <input
-                  autoFocus
-                  value={texto}
-                  onChange={(e) => setTexto(e.target.value)}
-                  placeholder="Código o nombre del producto"
-                  aria-label="Escribir código o nombre del producto"
-                  autoComplete="off"
-                  enterKeyHint="send"
-                />
-                <button type="submit" aria-label="Agregar" disabled={!texto.trim()}>Agregar</button>
-              </form>
-              {venta.buscar(texto).map((s) => (
-                <button type="button" key={s.id} className="cam3-sug" onClick={() => enviarTexto(s.id)}>
-                  <b>{s.nombre}</b><small>{s.detalle}</small>
+          {escribiendo && texto.trim() && (
+            <div className="cam3-sugs" role="listbox" aria-label="Productos encontrados">
+              {sugerencias.map((x, i) => (
+                <button type="button" key={x.id} className="cam3-sug" style={{ animationDelay: `${i * 28}ms` }} onClick={() => enviarTexto(x.id)}>
+                  <b>{x.nombre}</b><small>{x.detalle}</small>
                 </button>
               ))}
+              {/^\d{6,14}$/.test(texto.trim()) && (
+                <button type="button" className="cam3-sug codigo" onClick={() => enviarTexto()}>
+                  <b>Agregar el código {texto.trim()}</b><small>Enter</small>
+                </button>
+              )}
+              {!sugerencias.length && !/^\d{6,14}$/.test(texto.trim()) && <div className="cam3-sin">Sin resultados para «{texto.trim()}»</div>}
             </div>
           )}
           <ul className="cam3-lista">

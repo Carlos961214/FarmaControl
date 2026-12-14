@@ -714,7 +714,7 @@ export default function Vender() {
               total: cop(total),
               nCajas,
               cambiar: cambiarCantidad,
-              buscar: (texto: string) => (/^\d+$/.test(texto.trim()) ? [] : api.buscarProductos(texto.trim()).filter((x) => x.activo).slice(0, 4).map((x) => ({ id: x.id, nombre: x.nombreComercial, detalle: `${cop(x.precioVenta)} · ${api.disponiblesVenta(x.id)} disp.` }))),
+              buscar: (texto: string) => (/^\d+$/.test(texto.trim()) ? [] : api.buscarProductos(texto.trim()).filter((x) => x.activo).slice(0, 5).map((x) => ({ id: x.id, nombre: x.nombreComercial, detalle: `${cop(x.precioVenta)} · ${api.disponiblesVenta(x.id)} disp.` }))),
               agregarProducto: (id: string) => agregar(api.producto(id)),
               puedeCobrar: nCajas > 0,
               cobrar: () => { setCamara(false); setAviso(null); setPagando(true); window.scrollTo({ top: 0 }) },
