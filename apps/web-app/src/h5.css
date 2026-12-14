@@ -36,23 +36,52 @@
   html body .b.p { background: var(--pr); border-color: var(--pr) }
 }
 
-/* Inicio: tarjeta de resumen del día */
-.h5-hero { display: flex; flex-direction: column; background: #14323A; color: #fff; border-radius: 24px; padding: 18px 18px 16px; box-shadow: 0 10px 24px -16px rgba(20, 50, 58, .7) }
-.h5-hero-sub { font-size: 12.5px; color: rgba(255, 255, 255, .7) }
-.h5-hero-hola { font-size: 19px; font-weight: 600; letter-spacing: -.01em }
-.h5-hero-lb { margin-top: 14px; font-size: 12.5px; color: rgba(255, 255, 255, .7) }
-.h5-hero-total { font-size: 34px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em }
-.h5-hero-det { margin-top: 2px; font-size: 12.5px; color: rgba(255, 255, 255, .75) }
-.h5-hero-acc { display: flex; gap: 10px; margin-top: 16px }
-.h5-acc { flex: 1; display: inline-flex; align-items: center; justify-content: center; height: 52px; border-radius: 16px; font-size: 16px; font-weight: 700; transition: transform .1s }
+/* Letra de títulos (Outfit): títulos, cifras grandes y encabezados de hojas; el texto corrido sigue en Geist */
+:root { --tit: 'Outfit', 'Geist', system-ui, sans-serif }
+h2, h3, .amb-dt, .num-grande, .h5-hero-total, .h5-t { font-family: var(--tit); letter-spacing: -.012em }
+.amb-dt { font-weight: 650 }
+
+/* Inicio (diseño «Turno»): cabecera con ventas del día, accesos y lista de tareas */
+.h5-hero { display: flex; flex-direction: column; background: linear-gradient(170deg, #14323A, #1d4a52); color: #fff; border-radius: 26px; padding: 16px 18px 16px; box-shadow: 0 12px 26px -18px rgba(20, 50, 58, .8) }
+.h5-hero-top { display: flex; align-items: center; gap: 11px }
+.h5-hero-av { width: 40px; height: 40px; border-radius: 14px; background: #6EE7C0; color: #14323A; display: grid; place-items: center; font: 800 18px var(--tit) }
+.h5-hero-sub { font-size: 12px; color: #9FC4C0 }
+.h5-hero-hola { font: 700 19px var(--tit); letter-spacing: -.01em }
+.h5-hero-fila { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-top: 16px }
+.h5-hero-lb { font-size: 12px; color: #9FC4C0 }
+.h5-hero-total { display: block; font-size: 36px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em }
+.h5-hero-det { margin-top: 2px; font-size: 12.5px; color: #C9DEDB }
+.h5-barras { display: flex; align-items: flex-end; gap: 4px; height: 54px; flex: none }
+.h5-barras i { display: block; width: 7px; min-height: 4px; border-radius: 3px; background: rgba(110, 231, 192, .35) }
+.h5-barras i.on { background: #6EE7C0 }
+.h5-acc-fila { display: flex; gap: 10px }
+.h5-acc { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 15px 8px; border-radius: 20px; font: 700 17px var(--tit); transition: transform .1s }
 .h5-acc:active { transform: scale(.97) }
-a.h5-acc-v, a.h5-acc-v:hover { background: #6EE7C0; color: #14323A }
-a.h5-acc-e, a.h5-acc-e:hover { background: #fff; color: #14323A }
+a.h5-acc-v, a.h5-acc-v:hover { background: #14674A; color: #fff }
+a.h5-acc-e, a.h5-acc-e:hover { background: #fff; color: #14323A; border: 1px solid #DCE6E3 }
+.h5-turno { background: #fff; border: 1px solid #DCE6E3; border-radius: 20px; padding: 14px; box-shadow: 0 1px 2px rgba(8, 43, 34, .05) }
+.h5-turno-hd { display: flex; justify-content: space-between; align-items: center }
+.h5-turno-hd b { font: 700 17px var(--tit) }
+.h5-turno-hd span { font-size: 12px; font-weight: 700; color: #14674A }
+.h5-turno-hd span.alerta { color: #8A5300 }
+.h5-tarea { display: flex; align-items: center; gap: 11px; width: 100%; margin-top: 12px; padding: 0; border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer }
+.h5-tarea > i { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 2px solid #C7D3CF }
+.h5-tarea.atraso > i { border-color: #E0A12E; background: #FCEFD0 }
+.h5-tarea > span { flex: 1; min-width: 0 }
+.h5-tarea b { display: block; font-size: 13.5px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.h5-tarea small { display: block; font-size: 11.5px; color: #6B706D; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.h5-turno-ok { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 14px; color: #14674A; font-weight: 600 }
+.h5-sec { display: flex; gap: 9px; overflow-x: auto; padding: 2px 2px 6px; margin: 0 -2px; scroll-snap-type: x proximity; scrollbar-width: none }
+.h5-sec::-webkit-scrollbar { display: none }
+.h5-sec a { flex: none; width: 112px; scroll-snap-align: start; background: #fff; border: 1px solid #DCE6E3; border-radius: 18px; padding: 12px; color: inherit; text-decoration: none }
+.h5-sec a:active { transform: scale(.97) }
+.h5-sec b { display: block; margin-top: 8px; font-size: 12.5px; font-weight: 700 }
+.h5-sec small { display: block; font-size: 10.5px; color: #6B706D; line-height: 1.25 }
 @media (min-width: 901px) { .h5-hero { display: none } }
 
 /* Títulos y superficies con la paleta fría de la marca (antes serif y beige) */
 html:not([data-tema="oscuro"]) h1, html:not([data-tema="oscuro"]) .hd h1, html:not([data-tema="oscuro"]) .ent-hd h1 {
-  font-family: 'Geist', system-ui, sans-serif; font-weight: 650; letter-spacing: -.02em; color: #14323A;
+  font-family: 'Outfit', 'Geist', system-ui, sans-serif; font-weight: 650; letter-spacing: -.015em; color: #14323A;
 }
 @media (max-width: 900px) {
   html body h1, html body .hd h1 { font-size: 24px }
@@ -74,3 +103,6 @@ html:not([data-tema="oscuro"]) h1, html:not([data-tema="oscuro"]) .hd h1, html:n
 .pwa-act-no { padding: 0 8px; background: transparent; color: rgba(255, 255, 255, .8); font-size: 13px }
 @media (min-width: 901px) { .pwa-act { left: auto; right: 24px; bottom: 24px; width: 420px; margin: 0 } }
 @keyframes pwaEntra { from { opacity: 0; transform: translate3d(0, 14px, 0) } to { opacity: 1; transform: none } }
+
+@media (max-width: 900px) { .solo-pc { display: none !important } }
+@media (min-width: 901px) { .solo-movil { display: none !important } }

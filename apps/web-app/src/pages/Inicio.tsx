@@ -11,7 +11,7 @@ import { ApiError } from '../api/types'
 import { DiasChip, Mono, Tag, Tile, Vacio } from '../components/ui'
 import { Hoja } from '../components/Hoja'
 import { itemsBarra, itemsNav } from '../layout/nav'
-import { IcChequeo, IcChevronDerecha } from '../components/iconos'
+import { IcCaja, IcChequeo, IcChevronDerecha, IcEscanear } from '../components/iconos'
 import { cop, diasEntre, diasRestantes, fecha, hoyISO, sumarDias, toISODate } from '../utils/formato'
 import { etiquetaJornada, horaInicio, jornadaDe, jornadasDe } from '../utils/jornadas'
 
@@ -117,28 +117,92 @@ export default function Inicio() {
   const ventasHoy = db.ventas.filter((v) => toISODate(new Date(v.fecha)) === hoy)
   const totalHoy = ventasHoy.reduce((t, v) => t + v.total, 0)
   const cajasHoy = ventasHoy.reduce((t, v) => t + v.detalles.reduce((c, d) => c + d.cantidad, 0), 0)
+  // Ventas de las últimas 10 horas, para la mini gráfica de la cabecera
+  const horaAhora = new Date().getHours()
+  const barras = Array.from({ length: 10 }, (_, n) => {
+    const h = horaAhora - 9 + n
+    return ventasHoy.reduce((t, v) => (new Date(v.fecha).getHours() === h ? t + v.total : t), 0)
+  })
+  const maxBarra = Math.max(1, ...barras)
   const puede = (ruta: string) => itemsNav.some((it) => it.ruta === ruta && it.roles.includes(usuario.rol) && !it.proximamente)
   const nombre = usuario.nombre.split(' ')[0]
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, maxWidth: 760, mx: 'auto', pb: 2 }}>
-      {/* Resumen del día (diseño H5): ventas de hoy y accesos directos a lo que más se usa */}
+      {/* Inicio en el teléfono (diseño «Turno»): ventas del día, accesos y lista de tareas */}
       <Box component="section" aria-label="Resumen de hoy" className="h5-hero" sx={{ animation: `${entrar} .28s ${CURVA} both` }}>
-        <span className="h5-hero-sub">{db.configuracion.nombreDrogueria}</span>
-        <b className="h5-hero-hola">Hola, {nombre}</b>
-        <span className="h5-hero-lb">Ventas de hoy</span>
-        <b className="h5-hero-total num">{cop(totalHoy)}</b>
-        <span className="h5-hero-det">{ventasHoy.length} {ventasHoy.length === 1 ? 'venta' : 'ventas'} · {cajasHoy} {cajasHoy === 1 ? 'caja' : 'cajas'}</span>
-        {(puede('/vender') || puede('/entrada')) && (
-          <div className="h5-hero-acc">
-            {puede('/vender') && <RouterLink to="/vender" className="h5-acc h5-acc-v">Vender</RouterLink>}
-            {puede('/entrada') && <RouterLink to="/entrada" className="h5-acc h5-acc-e">Entrada</RouterLink>}
+        <div className="h5-hero-top">
+          <span className="h5-hero-av">{nombre.charAt(0).toUpperCase()}</span>
+          <div>
+            <b className="h5-hero-hola">Hola, {nombre}</b>
+            <span className="h5-hero-sub" style={{ display: 'block' }}>{db.configuracion.nombreDrogueria}</span>
           </div>
-        )}
+        </div>
+        <div className="h5-hero-fila">
+          <div>
+            <span className="h5-hero-lb">Ventas de hoy</span>
+            <b className="h5-hero-total num">{cop(totalHoy)}</b>
+            <span className="h5-hero-det">{ventasHoy.length} {ventasHoy.length === 1 ? 'venta' : 'ventas'} · {cajasHoy} {cajasHoy === 1 ? 'caja' : 'cajas'}</span>
+          </div>
+          <div className="h5-barras" aria-hidden="true">
+            {barras.map((v, n) => <i key={n} className={n === barras.length - 1 ? 'on' : undefined} style={{ height: `${Math.max(8, Math.round((v / maxBarra) * 100))}%` }} />)}
+          </div>
+        </div>
       </Box>
+
+      {(puede('/vender') || puede('/entrada')) && (
+        <div className="h5-acc-fila solo-movil" style={{ animation: `${entrar} .28s ${CURVA} .02s both` }}>
+          {puede('/vender') && <RouterLink to="/vender" className="h5-acc h5-acc-v"><IcEscanear size={26} />Vender</RouterLink>}
+          {puede('/entrada') && <RouterLink to="/entrada" className="h5-acc h5-acc-e"><IcCaja size={26} />Entrada</RouterLink>}
+        </div>
+      )}
+
+      <section className="h5-turno solo-movil" aria-label="Pendiente de hoy" style={{ animation: `${entrar} .28s ${CURVA} .04s both` }}>
+        <div className="h5-turno-hd">
+          <b>Tu turno</b>
+          <span className={hayAlgo ? 'alerta' : undefined}>{hayAlgo ? `${tareas.length + (porVencer.length ? 1 : 0)} pendientes` : 'Todo al día'}</span>
+        </div>
+        {!hayAlgo && <div className="h5-turno-ok"><CheckCircleRounded sx={{ fontSize: 22 }} />No hay nada pendiente</div>}
+        {tareas.slice(0, 3).map((t) => (
+          <button key={t.clave} type="button" className={`h5-tarea${t.atraso > 0 ? ' atraso' : ''}`} onClick={() => setHoja('tareas')}>
+            <i />
+            <span><b>{t.titulo}</b><small>{t.atraso > 0 ? `Atrasado ${t.atraso} ${t.atraso === 1 ? 'día' : 'días'} · ` : ''}{t.detalle}</small></span>
+          </button>
+        ))}
+        {porVencer.length > 0 && (
+          <button type="button" className="h5-tarea atraso" onClick={() => setHoja('vencer')}>
+            <i />
+            <span><b>{porVencer.length} {porVencer.length === 1 ? 'lote por vencer' : 'lotes por vencer'}</b><small>Vencen en {aviso} días o menos</small></span>
+          </button>
+        )}
+        {tareas.length > 3 && (
+          <button type="button" className="h5-tarea" onClick={() => setHoja('tareas')} style={{ color: 'var(--pr)', fontWeight: 700, fontSize: 13 }}>
+            Ver las {tareas.length} tareas
+          </button>
+        )}
+      </section>
+
+      {otras.length > 0 && (
+        <section className="solo-movil" aria-label="Más secciones" style={{ animation: `${entrar} .28s ${CURVA} .06s both` }}>
+          <h2 className="h5-t" style={{ margin: '0 0 9px', fontSize: 17, fontWeight: 700 }}>Más secciones</h2>
+          <div className="h5-sec">
+            {otras.map((it) => {
+              const color = colorDe[it.ruta] ?? '#14674A'
+              return (
+                <RouterLink key={it.ruta} to={it.ruta}>
+                  <span style={{ color, display: 'block' }}>{cloneElement(it.icono as ReactElement<{ size?: number }>, { size: 22 })}</span>
+                  <b>{it.etiqueta}</b>
+                  <small>{descripcion[it.ruta] ?? ''}</small>
+                </RouterLink>
+              )
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Pendiente de hoy: un solo botón que abre la ventana con el detalle */}
       <ButtonBase
+        className="solo-pc"
         onClick={() => setHoja('tareas')}
         sx={{
           overflow: 'hidden', display: 'flex', width: '100%', alignItems: 'center', gap: 1.75, textAlign: 'left', px: 2, py: 1.75, minHeight: 76,
@@ -161,7 +225,7 @@ export default function Inicio() {
 
       {/* Otras secciones: lo que no está en la barra de abajo */}
       {otras.length > 0 && (
-        <Box component="section" aria-label="Otras secciones" sx={{ animation: `${entrar} .28s ${CURVA} .04s both` }}>
+        <Box component="section" aria-label="Otras secciones" className="solo-pc" sx={{ animation: `${entrar} .28s ${CURVA} .04s both` }}>
           <Typography component="h2" sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 1, fontSize: 17, fontWeight: 700, color: INK }}>
             Otras secciones
             <Box component="i" sx={{ flex: 1, height: '1px', bgcolor: 'divider' }} />
