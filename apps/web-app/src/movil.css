@@ -306,11 +306,11 @@
 
 /* Escáner con carrito en vivo (Vender): cámara arriba, carrito abajo */
 .cam3 { background: #F2F6F5; color: #191C1B }
-.cam3-vista { transition: height .26s cubic-bezier(.22, 1, .36, 1); position: relative; flex: none; height: 44dvh; min-height: 280px; overflow: hidden; background: #000; border-radius: 0 0 24px 24px }
+.cam3-vista { position: relative; flex: none; height: 44dvh; min-height: 280px; overflow: hidden; background: #000; border-radius: 0 0 24px 24px }
 .cam3-vista .cam-video { border-radius: 0 }
 .cam3-top { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; padding: 14px; padding-top: max(14px, env(safe-area-inset-top)) }
 .cam3-top .cam-btn { background: rgba(0, 0, 0, .42) }
-.cam3-marco { position: absolute; left: 50%; top: 52%; width: min(78vw, 340px); height: min(36vw, 150px); transform: translate(-50%, -50%); box-shadow: 0 0 0 9999px rgba(8, 20, 24, .38); border-radius: 16px; transition: box-shadow .15s }
+.cam3-marco { position: absolute; left: 50%; top: 47%; width: min(78vw, 340px); height: min(34vw, 19dvh, 150px); transform: translate(-50%, -50%); box-shadow: 0 0 0 9999px rgba(8, 20, 24, .38); border-radius: 16px; transition: box-shadow .15s }
 .cam3-marco i { position: absolute; width: 30px; height: 30px; border: 0 solid #fff; transition: border-color .15s }
 .cam3-marco i:nth-child(1) { left: 0; top: 0; border-width: 4px 0 0 4px; border-top-left-radius: 16px }
 .cam3-marco i:nth-child(2) { right: 0; top: 0; border-width: 4px 4px 0 0; border-top-right-radius: 16px }
@@ -348,18 +348,25 @@
 .cam3-cobrar { height: 54px; padding: 0 30px; border: 0; border-radius: 17px; background: #14674A; color: #fff; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer }
 .cam3-cobrar:disabled { background: #DCE6E3; color: #8A9490 }
 .cam3-cobrar:active:not(:disabled) { transform: scale(.97) }
-.cam3.escribiendo .cam3-vista { height: 24dvh; min-height: 150px }
-.cam3-cab { gap: 10px }
-.cam3-tit { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; max-width: 100%; transition: max-width .22s cubic-bezier(.22, 1, .36, 1), opacity .15s }
-.cam3-cab.abierta .cam3-tit { max-width: 0; opacity: 0; flex: 0 0 0 }
-.cam3-buscar { display: flex; align-items: center; gap: 8px; flex: none; width: 118px; height: 44px; padding: 0 12px; border: 2px solid #DCE6E3; border-radius: 22px; background: #fff; color: #14323A; cursor: pointer; text-transform: none; letter-spacing: 0; transition: width .26s cubic-bezier(.22, 1, .36, 1), border-color .15s; overflow: hidden }
-.cam3-cab.abierta .cam3-buscar { width: 100%; flex: 1 1 100%; border-color: #14674A; cursor: text }
+/* Al buscar, la hoja sube sobre la cámara: solo transform (sin recalcular el diseño) */
+.cam3-hoja { transition: transform .24s cubic-bezier(.22, 1, .36, 1); will-change: transform; border-radius: 24px 24px 0 0; background: #F2F6F5 }
+.cam3.escribiendo .cam3-hoja { transform: translate3d(0, -12dvh, 0); box-shadow: 0 -10px 26px -12px rgba(0, 0, 0, .35) }
+/* La hoja se extiende bajo la pantalla lo mismo que sube, y la barra de cobro se contrarresta: no queda franja vacía abajo */
+.cam3-hoja { margin-bottom: -12dvh }
+.cam3-pie { margin-bottom: 12dvh; transition: transform .24s cubic-bezier(.22, 1, .36, 1) }
+.cam3.escribiendo .cam3-pie { transform: translate3d(0, 12dvh, 0) }
+.cam3-cab { position: relative; gap: 10px; min-height: 60px }
+.cam3-tit { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden }
+.cam3-buscar-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border: 2px solid #DCE6E3; border-radius: 22px; background: #fff; color: #14323A; font: inherit; font-size: 14px; font-weight: 700; text-transform: none; letter-spacing: 0; cursor: pointer; transition: opacity .14s, transform .2s cubic-bezier(.22, 1, .36, 1) }
+.cam3-buscar-btn svg { color: #14674A }
+.cam3-cab.abierta .cam3-buscar-btn { opacity: 0; transform: scale(.92); pointer-events: none }
+.cam3-buscar { position: absolute; left: 0; right: 0; bottom: 4px; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 14px; border: 2px solid #14674A; border-radius: 22px; background: #fff; text-transform: none; letter-spacing: 0;
+  opacity: 0; transform: translate3d(28%, 0, 0) scaleX(.6); transform-origin: right center; pointer-events: none; transition: opacity .16s, transform .26s cubic-bezier(.22, 1, .36, 1) }
+.cam3-cab.abierta .cam3-buscar { opacity: 1; transform: none; pointer-events: auto }
 .cam3-buscar svg { flex: none; color: #14674A }
-.cam3-buscar-tx { font-size: 14px; font-weight: 700; color: #14323A }
-.cam3-buscar input { flex: 1; min-width: 0; width: 0; height: 100%; border: 0; padding: 0; background: transparent; font: inherit; font-size: 16px; font-weight: 500; color: #191C1B; opacity: 0; pointer-events: none; transition: opacity .18s .06s }
+.cam3-buscar input { flex: 1; min-width: 0; height: 100%; border: 0; padding: 0; background: transparent; font: inherit; font-size: 16px; font-weight: 500; color: #191C1B }
 .cam3-buscar input:focus { outline: 0 }
-.cam3-cab.abierta .cam3-buscar input { width: auto; opacity: 1; pointer-events: auto }
-.cam3-buscar-x { flex: none; width: 32px; height: 32px; margin-right: -6px; border: 0; border-radius: 50%; background: #EEF3F1; color: #14323A; font-size: 22px; line-height: 1; cursor: pointer }
+.cam3-buscar-x { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: #EEF3F1; color: #14323A; font-size: 22px; line-height: 1; cursor: pointer }
 .cam3-sugs { display: flex; flex-direction: column; gap: 6px; padding: 2px 0 8px; max-height: 40dvh; overflow-y: auto }
 .cam3-sin { padding: 14px; text-align: center; font-size: 14px; color: #5D6561 }
 .cam3-sug { opacity: 0; animation: cam3Sug .22s cubic-bezier(.22, 1, .36, 1) forwards }
@@ -369,3 +376,5 @@
 .cam3-sug { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 48px; padding: 6px 14px; border: 1px solid #DCE6E3; border-radius: 12px; background: #fff; font: inherit; text-align: left; cursor: pointer }
 .cam3-sug b { font-size: 14.5px; font-weight: 700; color: #191C1B }
 .cam3-sug small { font-size: 12px; color: #5D6561; white-space: nowrap }
+.cam3.escribiendo .cam3-aviso { top: 76px }
+.cam3-sug.agotado b { color: #8A9490 } .cam3-sug.agotado small { color: #B3261E; font-weight: 700 }
