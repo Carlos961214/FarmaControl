@@ -54,14 +54,11 @@ export function precalentarLector(): void {
 
 const lienzoCpu = typeof document !== 'undefined' ? document.createElement('canvas') : null
 const ctxCpu = lienzoCpu?.getContext('2d', { willReadFrequently: true }) ?? null
-// Para el lector nativo no hace falta leer píxeles en JS: un lienzo con aceleración evita copiar cada cuadro a la CPU
-const lienzoNativo = typeof document !== 'undefined' ? document.createElement('canvas') : null
-const ctxNativo = lienzoNativo?.getContext('2d') ?? null
 
 /** Recorte del video: centro (zona del marco) a resolución real, o cuadro entero reducido. */
-function cuadro(video: HTMLVideoElement, completo: boolean, nativo = false, maximo = 960): HTMLCanvasElement | null {
-  const lienzo = nativo ? lienzoNativo : lienzoCpu
-  const ctx = nativo ? ctxNativo : ctxCpu
+function cuadro(video: HTMLVideoElement, completo: boolean, maximo = 960): HTMLCanvasElement | null {
+  const lienzo = lienzoCpu
+  const ctx = ctxCpu
   if (!lienzo || !ctx) return null
   const w = video.videoWidth
   const h = video.videoHeight
@@ -89,7 +86,7 @@ function cuadro(video: HTMLVideoElement, completo: boolean, nativo = false, maxi
 async function lectorNativo(): Promise<Lector> {
   const detector: Detector = await crearDetector()
   return async (video, completo) => {
-    const fuente = completo ? video : cuadro(video, false, true, 800) ?? video
+    const fuente = completo ? video : cuadro(video, false, 800) ?? video
     const r = await detector.detect(fuente)
     return r.map((c) => ({ codigo: c.rawValue, formato: c.format }))
   }

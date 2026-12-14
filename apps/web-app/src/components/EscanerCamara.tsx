@@ -133,6 +133,8 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
           if (!vivo || stream !== s) return
           // Un análisis cada ~70 ms basta para leer rápido y deja libre el hilo principal (antes cada cuadro congelaba la pantalla)
           const ahora = performance.now()
+          // El vigilante solo reinicia la cámara si el video realmente se congeló, no si el análisis está en pausa
+          if (v.readyState >= 2) ultimoCuadro = Date.now()
           if (v.readyState >= 2 && lector && !escribiendoRef.current && ahora - ultimoAnalisis >= 70) {
             ultimoAnalisis = ahora
             ultimoCuadro = Date.now()

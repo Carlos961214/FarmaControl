@@ -9,7 +9,10 @@ let temporizador = 0
 function liquidar() {
   window.clearTimeout(temporizador)
   temporizador = window.setTimeout(() => {
-    if (deuda > 0) window.history.go(-deuda)
+    // Solo se retrocede si la entrada actual sigue siendo de una capa: si se navegó a otra pantalla
+    // (p. ej. un enlace dentro de la hoja «Más») no se debe deshacer esa navegación.
+    const estado = window.history.state as { capa?: string } | null
+    if (deuda > 0 && estado?.capa) window.history.go(-deuda)
     deuda = 0
   }, 0)
 }
@@ -39,7 +42,7 @@ export function useAtras(abierta: boolean, cerrar: () => void) {
     window.addEventListener('popstate', alAtras)
     return () => {
       window.removeEventListener('popstate', alAtras)
-      if (!porAtras) {
+      if (!porAtras && (window.history.state as { capa?: string } | null)?.capa === id) {
         deuda++
         liquidar()
       }
