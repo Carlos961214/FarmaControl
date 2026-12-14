@@ -53,9 +53,11 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
   const [escribiendo, setEscribiendo] = useState(false)
   const [texto, setTexto] = useState('')
   const campo = useRef<HTMLInputElement>(null)
+  const escribiendoRef = useRef(false)
   useAtras(escribiendo, () => { setEscribiendo(false); setTexto('') })
   // El foco se pide dentro del toque para que el teclado abra de inmediato mientras la barra se alarga
-  const abrirBuscar = () => { setEscribiendo(true); campo.current?.focus() }
+  escribiendoRef.current = escribiendo
+  const abrirBuscar = () => { campo.current?.focus(); setEscribiendo(true) }
   const cerrarBuscar = () => { setEscribiendo(false); setTexto(''); campo.current?.blur() }
 
   useEffect(() => {
@@ -131,7 +133,7 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
           if (!vivo || stream !== s) return
           // Un análisis cada ~70 ms basta para leer rápido y deja libre el hilo principal (antes cada cuadro congelaba la pantalla)
           const ahora = performance.now()
-          if (v.readyState >= 2 && lector && ahora - ultimoAnalisis >= 70) {
+          if (v.readyState >= 2 && lector && !escribiendoRef.current && ahora - ultimoAnalisis >= 70) {
             ultimoAnalisis = ahora
             ultimoCuadro = Date.now()
             try {
@@ -246,14 +248,12 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
           )}
           <div className={`cam3-cab${escribiendo ? ' abierta' : ''}`}>
             <span className="cam3-tit">Carrito · {venta.nCajas} {venta.nCajas === 1 ? 'caja' : 'cajas'}</span>
-            <form
-              className="cam3-buscar"
-              role="search"
-              onSubmit={(e) => { e.preventDefault(); enviarTexto() }}
-              onClick={() => { if (!escribiendo) abrirBuscar() }}
-            >
+            <button type="button" className="cam3-buscar-btn" tabIndex={escribiendo ? -1 : 0} onClick={abrirBuscar}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-              {!escribiendo && <span className="cam3-buscar-tx">Buscar</span>}
+              Buscar
+            </button>
+            <form className="cam3-buscar" role="search" aria-hidden={!escribiendo} onSubmit={(e) => { e.preventDefault(); enviarTexto() }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
               <input
                 ref={campo}
                 value={texto}
@@ -264,7 +264,7 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
                 enterKeyHint="send"
                 tabIndex={escribiendo ? 0 : -1}
               />
-              {escribiendo && <button type="button" className="cam3-buscar-x" aria-label="Cerrar búsqueda" onClick={(e) => { e.stopPropagation(); cerrarBuscar() }}>×</button>}
+              <button type="button" className="cam3-buscar-x" aria-label="Cerrar búsqueda" tabIndex={escribiendo ? 0 : -1} onClick={cerrarBuscar}>×</button>
             </form>
           </div>
           {escribiendo && texto.trim() && (
