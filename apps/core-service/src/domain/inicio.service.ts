@@ -164,7 +164,9 @@ export class InicioService {
       }`,
       { rol: usuario.rol },
     );
-    const items = data.notificacion.map((n) => notificacionDto(n, usuario.sub));
+    const items = data.notificacion
+      .map((n) => notificacionDto(n, usuario.sub))
+      .filter((n) => !n.descartada);
     return {
       sinLeer: items.filter((n) => !n.leida).length,
       items,
@@ -193,6 +195,39 @@ export class InicioService {
         ) { notificacion_id }
       }`,
       { id, usuarioId },
+    );
+  }
+
+  /** Quita avisos de la bandeja de esta persona (queda marcado como leído). */
+  async descartar(ids: string[], usuarioId: string) {
+    if (!ids.length) return;
+    await this.hasura.mutate(
+      `mutation Descartar($objects: [notificacion_leida_insert_input!]!) {
+        insert_notificacion_leida(
+          objects: $objects,
+          on_conflict: { constraint: notificacion_leida_pkey, update_columns: [descartada_en] }
+        ) { affected_rows }
+      }`,
+      {
+        objects: ids.map((id) => ({
+          notificacion_id: id,
+          usuario_id: usuarioId,
+          descartada_en: new Date().toISOString(),
+        })),
+      },
+    );
+  }
+
+  /** Quita de la bandeja todos los avisos que esta persona ya leyó. */
+  async descartarLeidas(usuarioId: string) {
+    await this.hasura.mutate(
+      `mutation DescartarLeidas($usuarioId: uuid!, $ahora: timestamptz!) {
+        update_notificacion_leida(
+          where: { usuario_id: { _eq: $usuarioId }, descartada_en: { _is_null: true } },
+          _set: { descartada_en: $ahora }
+        ) { affected_rows }
+      }`,
+      { usuarioId, ahora: new Date().toISOString() },
     );
   }
 

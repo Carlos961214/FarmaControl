@@ -88,7 +88,7 @@ export const INCIDENTE_FIELDS = `
 
 export const NOTIFICACION_FIELDS = `
   id tipo rol_destino titulo detalle producto_id lote_id creada_en resuelta
-  lecturas { usuario_id }
+  lecturas { usuario_id descartada_en }
 `;
 
 export const CONFIGURACION_FIELDS = `
@@ -532,9 +532,9 @@ export class DatosService {
       devoluciones: data.devolucion.map(devolucionDto),
       faltantes: data.faltante.map(faltanteDto),
       incidentes: data.incidente.map(incidenteDto),
-      notificaciones: data.notificacion.map((n) =>
-        notificacionDto(n, usuario.sub),
-      ),
+      notificaciones: data.notificacion
+        .map((n) => notificacionDto(n, usuario.sub))
+        .filter((n) => !n.descartada),
       configuracion: cfg,
     };
   }

@@ -27,6 +27,20 @@ export class InicioController {
     await this.inicio.marcarTodas(sesion);
   }
 
+  @Post('notificaciones/descartar-leidas')
+  @HttpCode(204)
+  @Roles('auxiliar', 'regente', 'administrador')
+  async descartarLeidas(@UsuarioActual() sesion: SesionJwt) {
+    await this.inicio.descartarLeidas(sesion.sub);
+  }
+
+  @Post('notificaciones/:id/descartar')
+  @HttpCode(204)
+  @Roles('auxiliar', 'regente', 'administrador')
+  async descartar(@Param('id') id: string, @UsuarioActual() sesion: SesionJwt) {
+    await this.inicio.descartar([id], sesion.sub);
+  }
+
   @Post('notificaciones/:id/leida')
   @HttpCode(204)
   @Roles('auxiliar', 'regente', 'administrador')

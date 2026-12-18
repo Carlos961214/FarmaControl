@@ -202,7 +202,7 @@ export interface NotificacionRow {
   lote_id: string | null;
   creada_en: string;
   resuelta: boolean;
-  lecturas?: { usuario_id: string }[];
+  lecturas?: { usuario_id: string; descartada_en?: string | null }[];
 }
 
 export interface ItemCatalogoRow {

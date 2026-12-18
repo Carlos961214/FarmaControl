@@ -13,7 +13,7 @@ import EstadoConexion from '../components/EstadoConexion'
 import GuiaInicial from '../components/GuiaInicial'
 import { guiaVista } from '../components/guiaEstado'
 import { IcBuscar, IcCampana, IcCerrar, IcChevronAbajo, IcChevronIzquierda, IcPanel, IcSalir } from '../components/iconos'
-import { haceCuanto } from '../utils/formato'
+import { diasRestantes, haceCuanto } from '../utils/formato'
 import { fijarTema, useOscuro } from '../utils/tema'
 import { fijarHaptica, hapticaActiva, hapticaDisponible } from '../utils/haptica'
 import type { Notificacion } from '../api/types'
@@ -230,14 +230,21 @@ function Riel({ items, contadores }: { items: typeof itemsNav; contadores: Recor
 
 function Campana() {
   const usuario = useUsuario()
-  api.useDb()
+  const db = api.useDb()
+  const nav = useNavigate()
   const caja = useRef<HTMLDetailsElement>(null)
-  const lista = api.notificacionesDe(usuario.rol)
+  const [pestana, setPestana] = useState<'avisos' | 'vencer'>('avisos')
+  const lista = api.notificacionesDe(usuario.rol).filter((n) => n.tipo !== 'vence_pronto')
   const sinLeer = lista.filter((n) => !n.leidaPor.includes(usuario.id)).length
+  const leidas = lista.length - sinLeer
+  // Por vencer sale de los lotes, no de avisos: se actualiza solo y no hay nada que borrar
+  const porVencer = db.lotes.filter((l) => api.conAviso(l) && l.cantidad > 0).sort((a, b) => a.fechaVencimiento.localeCompare(b.fechaVencimiento))
 
   useEffect(() => {
     const fuera = (e: MouseEvent) => {
-      if (caja.current && !caja.current.contains(e.target as Node)) caja.current.open = false
+      // Un botón que se quita al tocarlo (borrar un aviso) ya no está en el árbol: no cuenta como toque afuera
+      const t = e.target as Node
+      if (caja.current && t.isConnected && !caja.current.contains(t)) caja.current.open = false
     }
     document.addEventListener('click', fuera)
     return () => document.removeEventListener('click', fuera)
@@ -252,29 +259,68 @@ function Campana() {
       <div className="np">
         <div className="nh">
           <h2>Notificaciones</h2>
-          {sinLeer > 0 ? (
+          {pestana === 'avisos' && (sinLeer > 0 ? (
             <button type="button" className="lnk" style={{ color: 'var(--pr)' }} onClick={() => void api.marcarTodasLeidas(usuario.rol, usuario.id)}>
-              Marcar todo como leído
+              Marcar leídas
             </button>
           ) : (
             <span>Al día</span>
-          )}
+          ))}
         </div>
-        {lista.length === 0 && <div className="nft" style={{ textAlign: 'center', padding: 24 }}>No tienes avisos.</div>}
-        {lista.map((n) => {
-          const leida = n.leidaPor.includes(usuario.id)
-          return (
-            <button type="button" key={n.id} className="nf" onClick={() => void api.marcarLeida(n.id, usuario.id)}>
-              <span className="nk" style={{ background: colorAviso[n.tipo], opacity: leida ? 0.4 : 1 }} />
-              <div>
-                <b style={{ fontWeight: leida ? 400 : 500 }}>{n.titulo}</b>
-                <span>{n.detalle}</span>
-                <time>{haceCuanto(n.creadaEn)}</time>
+        <div className="ntabs" role="tablist">
+          <button type="button" role="tab" aria-selected={pestana === 'avisos'} className={pestana === 'avisos' ? 'on' : undefined} onClick={() => setPestana('avisos')}>
+            Avisos{sinLeer > 0 && <i>{sinLeer}</i>}
+          </button>
+          <button type="button" role="tab" aria-selected={pestana === 'vencer'} className={pestana === 'vencer' ? 'on' : undefined} onClick={() => setPestana('vencer')}>
+            Por vencer{porVencer.length > 0 && <i className="am">{porVencer.length}</i>}
+          </button>
+        </div>
+        {pestana === 'avisos' && (
+          <>
+            {lista.length === 0 && <div className="nft" style={{ textAlign: 'center', padding: 24 }}>Bandeja limpia. No tienes avisos.</div>}
+            {lista.map((n) => {
+              const leida = n.leidaPor.includes(usuario.id)
+              return (
+                <div key={n.id} className="nf">
+                  <button type="button" className="nfm" onClick={() => void api.marcarLeida(n.id, usuario.id)}>
+                    <span className="nk" style={{ background: colorAviso[n.tipo], opacity: leida ? 0.4 : 1 }} />
+                    <div>
+                      <b style={{ fontWeight: leida ? 400 : 600 }}>{n.titulo}{!leida && <i className="nn" aria-label="Nuevo" />}</b>
+                      <span>{n.detalle}</span>
+                      <time>{haceCuanto(n.creadaEn)}</time>
+                    </div>
+                  </button>
+                  <button type="button" className="nfx" aria-label={`Quitar «${n.titulo}»`} onClick={() => void api.descartarNotificacion(n.id)}>×</button>
+                </div>
+              )
+            })}
+            {lista.length > 0 && (
+              <div className="nacc">
+                <button type="button" disabled={sinLeer === 0} onClick={() => void api.marcarTodasLeidas(usuario.rol, usuario.id)}>Marcar leídas</button>
+                <button type="button" className="mal" disabled={leidas === 0} onClick={() => void api.descartarLeidas(usuario.rol, usuario.id)}>Borrar leídas{leidas > 0 ? ` (${leidas})` : ''}</button>
               </div>
-            </button>
-          )
-        })}
-        <div className="nft">Los avisos solo aparecen aquí. Ves los de tu rol.</div>
+            )}
+          </>
+        )}
+        {pestana === 'vencer' && (
+          <>
+            {porVencer.length === 0 && <div className="nft" style={{ textAlign: 'center', padding: 24 }}>Ningún lote vence pronto.</div>}
+            {porVencer.map((l) => {
+              const p = api.producto(l.productoId)
+              const d = diasRestantes(l.fechaVencimiento)
+              const tono = d <= 15 ? 'rj' : d <= 45 ? 'am' : 'vd'
+              return (
+                <button type="button" key={l.id} className="nv" onClick={() => { if (caja.current) caja.current.open = false; nav(`/inventario?q=${encodeURIComponent(p.nombreComercial)}`) }}>
+                  <span className={`nvd ${tono}`}><b>{Math.max(d, 0)}</b>días</span>
+                  <span className="nvt"><b>{p.nombreComercial}</b><small>Lote {l.codigo} · {l.cantidad} {l.cantidad === 1 ? 'caja' : 'cajas'}</small></span>
+                  <span aria-hidden="true" style={{ color: '#A5ADAA' }}>›</span>
+                </button>
+              )
+            })}
+            <div className="nft">Esta lista se actualiza sola: un lote sale cuando se vende, se devuelve o pasa a cuarentena.</div>
+          </>
+        )}
+        {pestana === 'avisos' && <div className="nft">Ves los avisos de tu rol. Lo que borres solo se quita de tu bandeja.</div>}
       </div>
     </details>
   )
