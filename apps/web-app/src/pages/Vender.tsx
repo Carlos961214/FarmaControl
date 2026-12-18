@@ -96,8 +96,11 @@ export default function Vender() {
   const nCajas = lineas.reduce((s, l) => s + l.n, 0)
   const enPago = movil && pagando && nCajas > 0
   // «Atrás» del teléfono: del pago vuelve a los productos y de la cámara a la venta, sin salir de Vender
-  useAtras(enPago, () => setPagando(false))
-  useAtras(camara, () => setCamara(false))
+  // En celular no hay pantalla intermedia: el escáner es la pantalla de venta. Del pago se vuelve al escáner y al cerrar el escáner se sale de Vender.
+  const volverAProductos = () => { setPagando(false); if (movil) setCamara(true) }
+  const cerrarEscaner = () => { setCamara(false); if (movil) nav('/inicio', { replace: true }) }
+  useAtras(enPago, volverAProductos)
+  useAtras(camara, cerrarEscaner)
   useEffect(() => { if (!nCajas) setPagando(false) }, [nCajas])
   const montoRecibido = Number(recibido || 0)
   const faltaEfectivo = medio === 'efectivo' && recibido !== '' && montoRecibido < total
@@ -549,7 +552,7 @@ export default function Vender() {
                   <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'text.primary' }}>
                     {lineas.length} {lineas.length === 1 ? 'producto' : 'productos'} · {nCajas} {nCajas === 1 ? 'caja' : 'cajas'}
                   </Typography>
-                  <Button size="small" onClick={() => setPagando(false)} sx={{ fontWeight: 700 }}>Cambiar</Button>
+                  <Button size="small" onClick={volverAProductos} sx={{ fontWeight: 700 }}>Cambiar</Button>
                 </Stack>
                 <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
                   {lineas.map(({ pid, p, n }, i) => (
@@ -607,7 +610,7 @@ export default function Vender() {
           }}
         >
           {enPago && (
-            <IconButton aria-label="Volver a los productos" onClick={() => setPagando(false)} sx={{ border: 1, borderColor: 'divider', width: 48, height: 48 }}>
+            <IconButton aria-label="Volver a los productos" onClick={volverAProductos} sx={{ border: 1, borderColor: 'divider', width: 48, height: 48 }}>
               <ArrowBackRoundedIcon />
             </IconButton>
           )}
@@ -701,7 +704,7 @@ export default function Vender() {
         >
           <EscanerCamara
             alLeer={agregarPorCodigo}
-            cerrar={() => setCamara(false)}
+            cerrar={cerrarEscaner}
             resumen="Cerrar escáner"
             carritoResumen={resumenCarrito}
             verCarrito={() => setCamara(false)}
