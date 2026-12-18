@@ -106,3 +106,19 @@ html:not([data-tema="oscuro"]) h1, html:not([data-tema="oscuro"]) .hd h1, html:n
 
 @media (max-width: 900px) { .solo-pc { display: none !important } }
 @media (min-width: 901px) { .solo-movil { display: none !important } }
+
+/* Temperatura y humedad en el teléfono: botón para empezar y estado plegado */
+@media (max-width: 900px) {
+  .amb .hd p { display: none }
+  .amb-oculto { display: none }
+}
+.amb-resumen { display: flex; flex-direction: column; gap: 10px; margin-top: 4px }
+.amb-tomar { display: flex; align-items: center; justify-content: center; gap: 10px; height: 58px; border: 0; border-radius: 18px; background: #14674A; color: #fff; font: 700 18px var(--tit); cursor: pointer; box-shadow: 0 10px 20px -12px rgba(20, 103, 74, .8); transition: transform .1s }
+.amb-tomar:active { transform: scale(.98) }
+.amb-tomar:disabled { opacity: .5 }
+.amb-estado { display: flex; flex-wrap: wrap; gap: 8px }
+.amb-estado span { font-size: 12.5px; padding: 6px 11px; border-radius: 99px; background: #fff; border: 1px solid #DCE6E3; color: #4F5855 }
+.amb-estado span.aviso { background: #FCEFD0; border-color: #F0D58A; color: #8A5300 }
+.amb-estado span.mal { background: #FBEDEB; border-color: #E8B4AF; color: #B3261E }
+.amb-plegar { display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: none; padding: 6px; font: 600 13.5px inherit; font-family: inherit; color: #14674A; cursor: pointer }
+.amb-plegar span { display: inline-block; transition: transform .18s; font-size: 16px }

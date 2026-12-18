@@ -174,6 +174,9 @@ export default function Ambiente() {
   const etiquetaDia = (f: string) => (f === hoy ? 'Hoy' : f === sumarDias(hoy, -1) ? 'Ayer' : new Date(`${f}T12:00:00`).toLocaleDateString('es-CO', { day: '2-digit', month: 'short' }))
   const estadoDia = (z: ZonaAmbiental, j: Jornada) => (falta(z.id, j) ? 'pend' : 'ok')
   const [verZonas, setVerZonas] = useState(false)
+  const [verEstado, setVerEstado] = useState(false)
+  const totalAtrasadas = activas.reduce((n, z) => n + faltantesDe(z).length, 0)
+  const iniciarLectura = (id: string | null) => { setZonaId(id); setError(null); setTardia(null); setOtra(false); setDia(hoyISO()); setJor(null); setPaso(1); setAbierto(true) }
   const [verTodos, setVerTodos] = useState(false)
   const visibles = registros.filter((r) => !filtroZona || r.zonaId === filtroZona)
   const fmtMes = (() => {
@@ -190,13 +193,32 @@ export default function Ambiente() {
         </div>
       </div>
 
+      {/* En el teléfono: un botón para empezar y el estado por zona plegado */}
+      {movil && (
+        <section className="no-print amb-resumen" aria-label="Resumen de hoy">
+          <button type="button" className="amb-tomar" disabled={!activas.length} onClick={() => iniciarLectura(zona?.id ?? activas[0]?.id ?? null)}>
+            <IcTermometro size={22} />
+            Tomar temperatura
+          </button>
+          <div className="amb-estado">
+            <span><b>{deHoy.filter((r) => activas.some((z) => z.id === r.zonaId)).length}</b> {deHoy.length === 1 ? 'lectura' : 'lecturas'} hoy</span>
+            {totalAtrasadas > 0 && <span className="aviso"><b>{totalAtrasadas}</b> atrasadas</span>}
+            {fueraPeriodo > 0 && <span className="mal"><b>{fueraPeriodo}</b> fuera de rango</span>}
+          </div>
+          <button type="button" className="amb-plegar" aria-expanded={verEstado} onClick={() => setVerEstado((v) => !v)}>
+            {verEstado ? 'Ocultar estado por zona' : 'Ver estado por zona'}
+            <span aria-hidden="true" style={{ transform: verEstado ? 'rotate(180deg)' : 'none' }}>⌄</span>
+          </button>
+        </section>
+      )}
+
       {/* Estado de hoy: una tarjeta por zona; al tocarla se elige para registrar */}
-      <section className="no-print" aria-label="Estado de hoy">
+      <section className={`no-print${movil && !verEstado ? " amb-oculto" : ""}`} aria-label="Estado de hoy">
         <div className="amb-zonas">
           {activas.map((z) => {
             const sel = zona?.id === z.id
             return (
-              <button key={z.id} type="button" className={`amb-z${sel ? ' sel' : ''}`} aria-pressed={sel} onClick={() => { setZonaId(z.id); setError(null); setTardia(null); setOtra(false); setDia(hoyISO()); setJor(null); setPaso(1); setAbierto(true) }}>
+              <button key={z.id} type="button" className={`amb-z${sel ? ' sel' : ''}`} aria-pressed={sel} onClick={() => iniciarLectura(z.id)}>
                 <span className="amb-zh">
                   <span className={`amb-ic ${z.tipo}`}><IcTermometro size={16} /></span>
                   <span className="amb-zn">{z.nombre}</span>
