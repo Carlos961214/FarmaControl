@@ -936,6 +936,21 @@ export async function marcarLeida(nid: string, uid: string): Promise<void> {
   }
 }
 
+/** Quita un aviso de la bandeja de esta persona; para las demás sigue igual. */
+export async function descartarNotificacion(nid: string): Promise<void> {
+  db.notificaciones = db.notificaciones.filter((n) => n.id !== nid)
+  cambio()
+  await http.post(`/notificaciones/${nid}/descartar`)
+}
+
+/** Quita de la bandeja todos los avisos que esta persona ya leyó. */
+export async function descartarLeidas(rol: Rol, uid: string): Promise<void> {
+  const ids = new Set(notificacionesDe(rol).filter((n) => n.leidaPor.includes(uid)).map((n) => n.id))
+  db.notificaciones = db.notificaciones.filter((n) => !ids.has(n.id))
+  cambio()
+  await http.post('/notificaciones/descartar-leidas')
+}
+
 export async function marcarTodasLeidas(rol: Rol, uid: string): Promise<void> {
   await http.post('/notificaciones/leidas')
   notificacionesDe(rol).forEach((n) => !n.leidaPor.includes(uid) && n.leidaPor.push(uid))

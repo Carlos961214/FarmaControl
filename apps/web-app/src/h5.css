@@ -122,3 +122,29 @@ html:not([data-tema="oscuro"]) h1, html:not([data-tema="oscuro"]) .hd h1, html:n
 .amb-estado span.mal { background: #FBEDEB; border-color: #E8B4AF; color: #B3261E }
 .amb-plegar { display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: none; padding: 6px; font: 600 13.5px inherit; font-family: inherit; color: #14674A; cursor: pointer }
 .amb-plegar span { display: inline-block; transition: transform .18s; font-size: 16px }
+
+/* Bandeja de notificaciones: pestañas Avisos / Por vencer, borrar leídas */
+.ntabs { display: flex; gap: 8px; padding: 10px 14px 8px; border-bottom: 1px solid var(--bd2) }
+.ntabs button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #DCE6E3; background: #fff; color: #14323A; border-radius: 99px; padding: 8px 14px; font: 650 13.5px inherit; font-family: inherit; cursor: pointer }
+.ntabs button.on { background: #14323A; color: #fff; border-color: #14323A }
+.ntabs i { font-style: normal; font-size: 11.5px; font-weight: 700; border-radius: 99px; padding: 1px 7px; background: #6EE7C0; color: #14323A }
+.ntabs button:not(.on) i { background: #E3ECE9; color: #4F5855 }
+.ntabs button:not(.on) i.am { background: #FCEFD0; color: #8A5300 }
+.np .nf { align-items: flex-start; padding: 0; gap: 0 }
+.np .nf .nfm { flex: 1; min-width: 0; display: flex; gap: 12px; padding: 12px 6px 12px 16px; border: 0; background: transparent; text-align: left; font: inherit; color: inherit; cursor: pointer }
+.np .nf .nfx { flex: none; width: 44px; height: 44px; margin: 4px 4px 0 0; border: 0; background: transparent; color: #A5ADAA; font-size: 22px; cursor: pointer; border-radius: 12px }
+.np .nf .nfx:active { background: #FBEDEB; color: #B3261E }
+.nn { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: #14674A; vertical-align: middle }
+.nacc { display: flex; gap: 8px; padding: 10px 14px; background: #FBFBF9; border-top: 1px solid var(--bd2) }
+.nacc button { flex: 1; height: 44px; border: 1px solid #DCE6E3; border-radius: 14px; background: #fff; color: #14323A; font: 700 13.5px inherit; font-family: inherit; cursor: pointer }
+.nacc button.mal { background: #FBEDEB; border-color: #F1CBC6; color: #B3261E }
+.nacc button:disabled { opacity: .45; cursor: default }
+.nv { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 16px; border: 0; border-bottom: 1px solid var(--bd2); background: #fff; text-align: left; font: inherit; color: #191C1B; cursor: pointer }
+.nvd { flex: none; width: 46px; height: 46px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 9.5px; font-weight: 600; line-height: 1 }
+.nvd b { font: 700 18px var(--tit) }
+.nvd.rj { background: #FBEDEB; color: #B3261E }
+.nvd.am { background: #FCEFD0; color: #B26A00 }
+.nvd.vd { background: #E3F5EE; color: #14674A }
+.nvt { flex: 1; min-width: 0 }
+.nvt b { display: block; font-size: 14px; font-weight: 650 }
+.nvt small { color: #6B706D; font-size: 12px }

@@ -249,6 +249,10 @@ export function notificacionDto(n: NotificacionRow, usuarioId: string) {
     loteId: n.lote_id,
     creadaEn: n.creada_en,
     leida: leidaPor.includes(usuarioId),
+    // La persona ya la quitó de su bandeja (no se muestra, pero sigue existiendo para las demás)
+    descartada: (n.lecturas ?? []).some(
+      (l) => l.usuario_id === usuarioId && !!l.descartada_en,
+    ),
     leidaPor,
   };
 }
