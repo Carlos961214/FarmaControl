@@ -274,24 +274,27 @@ export default function Ambiente() {
         </>
       </div>
 
-      <Panel
-        className="amb-reg-pn no-print"
-        titulo="Registros"
-        subtitulo={`${visibles.length} ${visibles.length === 1 ? 'lectura' : 'lecturas'}${fueraPeriodo ? ` · ${fueraPeriodo} fuera de rango` : ''}`}
-        sinPadding
-      >
-        {errorLista && <div role="alert" className="msg ba" style={{ margin: 16 }}>{errorLista}</div>}
-        {!errorLista && !cargando && visibles.length === 0 && <Vacio>No hay lecturas en estas fechas.</Vacio>}
-        {cargando && visibles.length === 0 && <Vacio>Cargando…</Vacio>}
-        <div className="amb-lista">
-          {visibles.slice(0, 3).map((r) => <FilaRegistro key={r.id} r={r} />)}
-        </div>
-        {visibles.length > 0 && (
-          <button type="button" className="amb-todos" onClick={() => setVerTodos(true)}>
-            Ver todos ({visibles.length}) <span aria-hidden="true">›</span>
-          </button>
-        )}
-      </Panel>
+      {/* En el teléfono no se muestra la lista de registros: la planilla mensual en PDF los reúne */}
+      {!movil && (
+        <Panel
+          className="amb-reg-pn no-print"
+          titulo="Registros"
+          subtitulo={`${visibles.length} ${visibles.length === 1 ? 'lectura' : 'lecturas'}${fueraPeriodo ? ` · ${fueraPeriodo} fuera de rango` : ''}`}
+          sinPadding
+        >
+          {errorLista && <div role="alert" className="msg ba" style={{ margin: 16 }}>{errorLista}</div>}
+          {!errorLista && !cargando && visibles.length === 0 && <Vacio>No hay lecturas en estas fechas.</Vacio>}
+          {cargando && visibles.length === 0 && <Vacio>Cargando…</Vacio>}
+          <div className="amb-lista">
+            {visibles.slice(0, 3).map((r) => <FilaRegistro key={r.id} r={r} />)}
+          </div>
+          {visibles.length > 0 && (
+            <button type="button" className="amb-todos" onClick={() => setVerTodos(true)}>
+              Ver todos ({visibles.length}) <span aria-hidden="true">›</span>
+            </button>
+          )}
+        </Panel>
+      )}
 
       <Dialog
         open={verTodos}
