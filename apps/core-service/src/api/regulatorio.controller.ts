@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -55,6 +56,13 @@ export class RegulatorioController {
     @Body() body: Record<string, unknown>,
   ) {
     return this.regulatorio.actualizarZona(id, body ?? {});
+  }
+
+  /** Elimina una zona creada por error o que ya no existe; solo si nunca tuvo lecturas (los registros no se borran). */
+  @Delete('ambiente/zonas/:id')
+  @Roles('regente', 'administrador')
+  eliminarZona(@Param('id') id: string) {
+    return this.regulatorio.eliminarZona(id);
   }
 
   @Get('ambiente')

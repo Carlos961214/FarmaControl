@@ -1016,6 +1016,10 @@ export function crearZona(d: DatosZona) {
   return http.post<ZonaAmbiental>('/ambiente/zonas', d).finally(invalidarAmbiente)
 }
 
+export function eliminarZona(id: string) {
+  return http.delete<{ ok: true }>(`/ambiente/zonas/${id}`).finally(invalidarAmbiente)
+}
+
 export function actualizarZona(id: string, d: Partial<Omit<DatosZona, 'tipo'>> & { activa?: boolean }) {
   return http.patch<ZonaAmbiental>(`/ambiente/zonas/${id}`, d).finally(invalidarAmbiente)
 }

@@ -196,3 +196,35 @@ describe('RegulatorioService.registrarAmbiental', () => {
     expect(obj.motivo_tardio).toBe('Se olvidó tomarla');
   });
 });
+
+describe('RegulatorioService.eliminarZona', () => {
+  function servicio(lecturas: number) {
+    const mutate = jest.fn(() =>
+      Promise.resolve({ delete_zona_ambiental_by_pk: { id: 'z-nev' } }),
+    );
+    const query = jest.fn((q: string) =>
+      Promise.resolve(
+        q.includes('registro_ambiental_aggregate')
+          ? { registro_ambiental_aggregate: { aggregate: { count: lecturas } } }
+          : { zona_ambiental: [ambiente, nevera, apagada] },
+      ),
+    );
+    const hasura = { mutate, query } as unknown as HasuraService;
+    const datos = {} as unknown as DatosService;
+    return { s: new RegulatorioService(hasura, datos), mutate };
+  }
+
+  it('elimina una zona sin lecturas', async () => {
+    const { s, mutate } = servicio(0);
+    await expect(s.eliminarZona('z-nev')).resolves.toEqual({ ok: true });
+    expect(mutate).toHaveBeenCalledTimes(1);
+  });
+
+  it('no elimina una zona con lecturas: los registros no se borran', async () => {
+    const { s, mutate } = servicio(3);
+    await expect(s.eliminarZona('z-nev')).rejects.toMatchObject({
+      codigo: 'ZONA_CON_LECTURAS',
+    });
+    expect(mutate).not.toHaveBeenCalled();
+  });
+});
