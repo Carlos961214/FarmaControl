@@ -656,6 +656,20 @@ function ZonasPanel({ zonas, opera24h, esAdmin, onCambio, onMsg }: { zonas: Zona
     }
   }
 
+  const [porEliminar, setPorEliminar] = useState<ZonaAmbiental | null>(null)
+  const eliminar = async (z: ZonaAmbiental) => {
+    setError(null)
+    try {
+      await api.eliminarZona(z.id)
+      setPorEliminar(null)
+      onMsg(`«${z.nombre}» eliminada.`)
+      onCambio()
+    } catch (e) {
+      setPorEliminar(null)
+      setError((e as ApiError).message)
+    }
+  }
+
   const campo = (k: 'nombre' | 'tMin' | 'tMax' | 'hMin' | 'hMax') => ({
     value: b?.[k] ?? '',
     onChange: (e: { target: { value: string } }) => setB((x) => (x ? { ...x, [k]: k === 'nombre' ? e.target.value.slice(0, 60) : decimal(e.target.value).slice(0, 5) } : x)),
@@ -695,6 +709,15 @@ function ZonasPanel({ zonas, opera24h, esAdmin, onCambio, onMsg }: { zonas: Zona
             </div>
             <button type="button" className="b s sm" onClick={() => { setError(null); setB({ id: z.id, nombre: z.nombre, tipo: z.tipo, tMin: String(z.tempMin), tMax: String(z.tempMax), hMin: z.humedadMin === null ? '' : String(z.humedadMin), hMax: z.humedadMax === null ? '' : String(z.humedadMax) }) }}>Editar</button>
             <button type="button" className="b g sm" onClick={() => void alternar(z)}>{z.activa ? 'Desactivar' : 'Activar'}</button>
+            {porEliminar?.id === z.id
+              ? (
+                <span style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: 13, color: 'var(--ba, #B3261E)' }}>¿Eliminar «{z.nombre}»?</span>
+                  <button type="button" className="b sm" style={{ background: '#B3261E', borderColor: '#B3261E', color: '#fff' }} onClick={() => void eliminar(z)}>Sí, eliminar</button>
+                  <button type="button" className="b g sm" onClick={() => setPorEliminar(null)}>No</button>
+                </span>
+              )
+              : <button type="button" className="b g sm" style={{ color: 'var(--ba, #B3261E)' }} onClick={() => { setError(null); setPorEliminar(z) }}>Eliminar</button>}
           </div>
         ))}
 

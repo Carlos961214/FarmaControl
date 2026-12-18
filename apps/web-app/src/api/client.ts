@@ -69,7 +69,7 @@ function mensajePorEstado(status: number): string {
 const ESPERA_MS = 25_000
 const ESPERA_FOTO_MS = 45_000
 
-async function pedir<T>(metodo: 'GET' | 'POST' | 'PATCH' | 'PUT', path: string, cuerpo?: unknown): Promise<T> {
+async function pedir<T>(metodo: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', path: string, cuerpo?: unknown): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' }
   const formData = typeof FormData !== 'undefined' && cuerpo instanceof FormData
   if (cuerpo !== undefined && !formData) headers['Content-Type'] = 'application/json'
@@ -128,4 +128,5 @@ export const http = {
   postForm: <T>(path: string, cuerpo: FormData) => pedir<T>('POST', path, cuerpo),
   patch: <T>(path: string, cuerpo?: unknown) => pedir<T>('PATCH', path, cuerpo),
   put: <T>(path: string, cuerpo?: unknown) => pedir<T>('PUT', path, cuerpo),
+  delete: <T>(path: string) => pedir<T>('DELETE', path),
 }

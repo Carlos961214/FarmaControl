@@ -138,6 +138,44 @@ export class RegulatorioService {
     private readonly datos: DatosService,
   ) {}
 
+  /** Solo se elimina una zona sin lecturas: las lecturas son un registro oficial y no se pueden borrar. */
+  async eliminarZona(id: string) {
+    const zonas = await this.listarZonas(true);
+    const zona = zonas.find((z) => z.id === id);
+    if (!zona)
+      throw new ApiError(404, 'ZONA_NO_ENCONTRADA', 'La zona no existe.');
+    if (
+      zonas.filter((z) => z.activa && z.id !== id).length === 0 &&
+      zona.activa
+    ) {
+      throw new ApiError(
+        409,
+        'ZONA_ULTIMA',
+        'Debe quedar al menos una zona activa.',
+      );
+    }
+    const lect = await this.hasura.query<{
+      registro_ambiental_aggregate: { aggregate: { count: number } };
+    }>(
+      `query Lecturas($id: uuid!) {
+        registro_ambiental_aggregate(where: { zona_id: { _eq: $id } }) { aggregate { count } }
+      }`,
+      { id },
+    );
+    if (lect.registro_ambiental_aggregate.aggregate.count > 0) {
+      throw new ApiError(
+        409,
+        'ZONA_CON_LECTURAS',
+        'Esta zona ya tiene lecturas registradas y no se puede eliminar, porque los registros no se borran. Desactívala para dejar de usarla; sus lecturas se conservan en la planilla.',
+      );
+    }
+    await this.hasura.mutate(
+      `mutation Eliminar($id: uuid!) { delete_zona_ambiental_by_pk(id: $id) { id } }`,
+      { id },
+    );
+    return { ok: true };
+  }
+
   // ───────────── Temperatura y humedad ─────────────
 
   // ───────────── Zonas (neveras y áreas con nombre) ─────────────
