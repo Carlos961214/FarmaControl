@@ -382,18 +382,13 @@ function BarraInferior() {
     if (g) g[1].push(it); else acc.push([it.grupo, [it]])
     return acc
   }, [])
-  const [cerrados, setCerrados] = useState<GrupoId[]>(() => {
-    try { return JSON.parse(localStorage.getItem('farmacontrol.mas.cerrados') ?? '[]') } catch { return [] }
-  })
-  const alternar = (g: GrupoId) => setCerrados((c) => {
-    const n = c.includes(g) ? c.filter((x) => x !== g) : [...c, g]
-    try { localStorage.setItem('farmacontrol.mas.cerrados', JSON.stringify(n)) } catch { /* sin almacenamiento */ }
-    return n
-  })
-  // Al abrir «Más» se muestra el bloque de la sección en la que estás; después puedes plegarlo como cualquier otro
+  // Acordeón: solo un bloque queda desplegado; al tocar otro, el anterior se pliega
+  const [desplegado, setDesplegado] = useState<GrupoId | null>(null)
+  const alternar = (g: GrupoId) => setDesplegado((d) => (d === g ? null : g))
+  // Al abrir «Más» se muestra el bloque de la sección en la que estás (o el primero)
   const abrirMas = () => {
-    const activos = gruposResto.filter(([, its]) => its.some((it) => loc.pathname.startsWith(it.ruta))).map(([g]) => g)
-    if (activos.some((g) => cerrados.includes(g))) setCerrados((c) => c.filter((g) => !activos.includes(g)))
+    const activo = gruposResto.find(([, its]) => its.some((it) => loc.pathname.startsWith(it.ruta)))?.[0]
+    setDesplegado(activo ?? gruposResto[0]?.[0] ?? null)
     setMas(true)
     requestAnimationFrame(() => hoja.current?.focus({ preventScroll: true }))
   }
@@ -431,7 +426,7 @@ function BarraInferior() {
         <div style={{ width: 36, height: 4, borderRadius: 4, background: 'var(--bd, #CFD9D6)', margin: '10px auto 4px' }} aria-hidden="true" />
         <div style={{ padding: '8px 20px 8px', fontWeight: 600, fontSize: 16, color: 'var(--tx, #14323A)' }}>Más secciones</div>
         {gruposResto.map(([g, items]) => {
-          const abierto = !cerrados.includes(g)
+          const abierto = desplegado === g
           return (
             <div key={g}>
               <button
@@ -444,8 +439,8 @@ function BarraInferior() {
                 <span style={{ flex: 1 }}>{etiquetaGrupo(g)}</span>
                 <span aria-hidden="true" style={{ display: 'grid', placeItems: 'center', transition: 'transform .12s ease-out', transform: abierto ? 'rotate(0)' : 'rotate(-90deg)' }}><IcChevronAbajo size={16} /></span>
               </button>
-              <div hidden={!abierto}>
-                <div>
+              <div style={{ display: 'grid', gridTemplateRows: abierto ? '1fr' : '0fr', transition: 'grid-template-rows .2s cubic-bezier(.22,1,.36,1)' }}>
+                <div style={{ overflow: 'hidden', minHeight: 0 }} inert={!abierto}>
                   {items.map((it) => {
                     const on = loc.pathname.startsWith(it.ruta)
                     return (
