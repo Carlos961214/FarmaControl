@@ -5,7 +5,7 @@ import EscanerCamara from '../components/EscanerCamara'
 import { leerCodigoEnFotos } from '../utils/codigoBarras'
 import * as api from '../api/store'
 import { ApiError, type DatosProductoAnalizado, type EvidenciaReconocimiento, type ItemCatalogo, type MotivoApagado, type PrincipioEnProducto, type UnidadContenido } from '../api/types'
-import { Panel, Tile } from '../components/ui'
+import { Falta, Panel, Tile } from '../components/ui'
 import { IcAlerta, IcBasura, IcCamara, IcChevronIzquierda, IcMas, IcSubir } from '../components/iconos'
 import { cop, miles } from '../utils/formato'
 import {
@@ -217,6 +217,7 @@ export default function ProductoForm() {
   const datosValidos = principiosOk && presentacionOk && !eanDuplicado && !eanCorto && !!f.nombreComercial.trim() && f.invimaVigente !== null
   const pasoOk = (n: number) => n === 2 ? !!f.nombreComercial.trim() && presentacionOk && !eanDuplicado && !eanCorto : n === 3 ? f.invimaVigente !== null : n === 4 ? principiosOk : true
   const listo = puedeGuardarTrasOCR(datosValidos, analisisOCR !== null, revisadoOCR)
+  const faltanProducto = [!f.nombreComercial.trim() && 'el nombre comercial', !presentacionOk && 'la forma, la presentación y el contenido', eanCorto && 'el código de barras (8 a 14 dígitos)', eanDuplicado && 'un código de barras distinto', f.invimaVigente === null && 'confirmar el registro INVIMA', !principiosOk && 'los principios activos con su concentración', datosValidos && !listo && 'revisar los datos leídos de las fotos'].filter(Boolean) as string[]
   const sugerenciasPrincipios = analisisOCR?.relaciones_catalogo.principios_activos
     .map((relacion) => relacion.sugerencia)
     .filter((sugerencia): sugerencia is string => !!sugerencia) ?? []
@@ -655,6 +656,7 @@ export default function ProductoForm() {
             {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
 
             {!movil && <button type="button" className={`b lg ${listo ? 'p' : 'off'}`} style={{ width: '100%' }} disabled={!listo} onClick={() => void guardar()}>Guardar producto</button>}
+            {!movil && !listo && <Falta items={faltanProducto} />}
             {!movil && <RouterLink className="b s lg" to="/catalogo" style={{ width: '100%' }}>Cancelar</RouterLink>}
             {existente && existente.activo && (
               <button type="button" className="b g lg" style={{ width: '100%', color: 'var(--ba)' }} onClick={() => {

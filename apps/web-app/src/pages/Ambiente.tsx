@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogTitle, IconButton, Slide, Snackbar } from 
 import * as api from '../api/store'
 import type { ApiError, RegistroAmbiental, ZonaAmbiental } from '../api/types'
 import { useUsuario } from '../auth/AuthContext'
-import { Panel, Tag, Vacio } from '../components/ui'
+import { Falta, Panel, Tag, Vacio } from '../components/ui'
 import { BotonSiguiente, PiePasos, PasosDialogo, PreguntaPaso } from '../components/Pasos'
 import { useMovil } from '../utils/useMovil'
 import { IcAlerta, IcTermometro } from '../components/iconos'
@@ -110,6 +110,7 @@ export default function Ambiente() {
   const tFuera = !!zona && t !== null && !Number.isNaN(t) && (t < tMin || t > tMax)
   const hFuera = !!zona && !esNevera && h !== null && !Number.isNaN(h) && (h < hMin || h > hMax)
   const fuera = tFuera || hFuera
+  const faltanLectura = [!zona && 'elegir la zona', (t === null || Number.isNaN(t)) && 'la temperatura', !esNevera && (h === null || Number.isNaN(h)) && 'la humedad', fuera && !accion.trim() && 'la acción correctiva (la lectura está fuera de rango)', tardia && motivo.trim().length < 5 && 'el motivo del registro tardío'].filter(Boolean) as string[]
   const valido = !!zona && t !== null && !Number.isNaN(t) && (esNevera || (h !== null && !Number.isNaN(h))) && (!fuera || accion.trim().length > 0) && (!tardia || motivo.trim().length >= 5)
 
   const lecturaOk = !!zona && t !== null && !Number.isNaN(t) && (esNevera || (h !== null && !Number.isNaN(h))) && (!fuera || accion.trim().length > 0)
@@ -581,6 +582,7 @@ export default function Ambiente() {
             <button type="button" className="b p amb-reg" disabled={!valido || guardando} onClick={() => void registrar()}>
               <IcTermometro size={16} /> {guardando ? 'Registrando…' : tardia ? 'Registrar lectura tardía' : 'Registrar lectura'}
             </button>
+            {!valido && <Falta items={faltanLectura} />}
           </div>
         </DialogContent>
       </Dialog>

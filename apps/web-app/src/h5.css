@@ -157,3 +157,15 @@ html:not([data-tema="oscuro"]) h1, html:not([data-tema="oscuro"]) .hd h1, html:n
 .fa-chips button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #85CED1; background: #DCEFF0; color: #2E4A4F; border-radius: 99px; padding: 6px 8px 6px 12px; font: 600 13px inherit; font-family: inherit; cursor: pointer }
 .fa-chips button svg { opacity: .75 }
 .fa-chips button.fa-todo { background: none; border-color: transparent; color: #2E4A4F; text-decoration: underline; padding: 6px 8px }
+
+/* Qué falta para continuar y reglas a la vista */
+.falta { margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: #6B706D }
+.reglas { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px }
+.reglas li { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 1.4; color: #6B706D }
+.reglas i { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid #B8C4C2; display: grid; place-items: center; font: 700 10px/1 inherit; font-style: normal; color: #fff }
+.reglas li.ok { color: #2E4A4F }
+.reglas li.ok i { background: #2E4A4F; border-color: #2E4A4F }
+
+/* Texto corrido: de 120 % a 150 % del tamaño de la letra (apretado se vuelve un bloque difícil de leer) */
+p, .hd p, .m-hero p, .fl .h, .mu, .msg { line-height: 1.45 }
+p:where(.m-nota, .falta) { line-height: 1.5 }

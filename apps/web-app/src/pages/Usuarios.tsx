@@ -4,7 +4,7 @@ import { useAvisos } from '../components/Avisos'
 import { useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { ApiError, type Rol } from '../api/types'
-import { Avatar, Panel, Tag } from '../components/ui'
+import { Avatar, Falta, Panel, Reglas, Tag } from '../components/ui'
 import { IcAlerta } from '../components/iconos'
 import { fechaHora } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
@@ -26,6 +26,7 @@ export default function Usuarios() {
   const desactivados = db.usuarios.length - activos
   const duplicado = db.usuarios.some((u) => u.usuario === nuevo.usuario.trim().toLowerCase())
   const puedeCrear = !!nuevo.nombre && !!nuevo.usuario && !duplicado && nuevo.passwordTemporal.length >= 8
+  const faltanUsuario = [!nuevo.nombre.trim() && 'el nombre completo', !nuevo.usuario && 'un usuario', duplicado && 'otro usuario (ese ya existe)', nuevo.passwordTemporal.length < 8 && 'una contraseña de 8 caracteres o más'].filter(Boolean) as string[]
 
   const crear = async () => {
     if (!puedeCrear) return
@@ -97,10 +98,12 @@ export default function Usuarios() {
       <label className="fl">
         Contraseña temporal
         <input type="password" autoComplete="new-password" value={nuevo.passwordTemporal} onChange={(e) => setNuevo({ ...nuevo, passwordTemporal: e.target.value })} />
-        <span className="h">Mínimo 8 caracteres. Se cambia en el primer ingreso.</span>
+        <span className="h">Se cambia en el primer ingreso.</span>
+        <Reglas items={[{ ok: nuevo.passwordTemporal.length >= 8, texto: 'Mínimo 8 caracteres' }]} />
       </label>
       {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
       <button type="button" className={`b ${puedeCrear ? 'p' : 'off'}${movil ? ' m-full' : ''}`} style={movil ? undefined : { alignSelf: 'flex-start' }} onClick={() => void crear()}>Crear usuario</button>
+      <Falta items={faltanUsuario} />
     </div>
   )
 
@@ -254,7 +257,7 @@ export default function Usuarios() {
                     <td>{etiqueta} {nota}</td>
                     <td className="r">
                       {clave
-                        ? <input className="num" value={cfg[clave] as number} onChange={numero(clave)} aria-label={etiqueta} style={{ width: 64, textAlign: 'right', border: '1px solid var(--bd)', borderRadius: 6, height: 30, padding: '0 8px', font: 'inherit', fontWeight: 600 }} />
+                        ? <input className="num" inputMode="numeric" value={cfg[clave] as number} onChange={numero(clave)} aria-label={etiqueta} style={{ width: 64, textAlign: 'right', border: '1px solid var(--bd)', borderRadius: 6, height: 30, padding: '0 8px', font: 'inherit', fontWeight: 600 }} />
                         : <span className="num" style={{ fontWeight: 600 }}>30</span>}
                       {' '}<span className="mu">{unidad}</span>
                     </td>

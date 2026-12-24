@@ -330,7 +330,7 @@
   .m-mov-b { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--mu) }
   .m-mov-b b { color: #2E4A4F; font-weight: 600 }
   .m-mov-who { font-size: 12.5px; color: #3F4F4C }
-  .m-nota { padding: 0 4px; font-size: 12.5px; color: var(--mu); text-align: center; line-height: 1.5 }
+  .m-nota { padding: 0 4px; font-size: 12.5px; color: var(--mu); text-align: left; line-height: 1.5 }
 
   /* ---------- Paneles y tablas‑tarjeta del resto de pantallas ---------- */
   .hd h1 { font-size: 24px; letter-spacing: -.02em }

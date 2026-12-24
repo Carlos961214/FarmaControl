@@ -227,3 +227,18 @@ export function Vacio({ children }: { children: ReactNode }) {
 export function Cantidad({ n }: { n: number }) {
   return <span className={n > 0 ? 'pos' : n < 0 ? 'neg' : 'zero'}>{n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0'}</span>
 }
+
+/** Dice qué falta para poder continuar: un botón apagado sin explicación parece un error de la app. */
+export function Falta({ items }: { items: string[] }) {
+  if (items.length === 0) return null
+  return <p className="falta" role="status">Para continuar: {items.join(', ')}.</p>
+}
+
+/** Reglas visibles desde el inicio, con una marca cuando se cumplen. */
+export function Reglas({ items }: { items: { ok: boolean; texto: string }[] }) {
+  return (
+    <ul className="reglas" aria-label="Requisitos">
+      {items.map((r) => <li key={r.texto} className={r.ok ? 'ok' : ''}><i aria-hidden="true">{r.ok ? '✓' : ''}</i>{r.texto}</li>)}
+    </ul>
+  )
+}

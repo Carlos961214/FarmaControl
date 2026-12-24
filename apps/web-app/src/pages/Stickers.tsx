@@ -50,7 +50,7 @@ export default function Stickers() {
                 <span className="mono">(10) L2301</span>
               </div>
             </div>
-            <p className="mu" style={{ fontSize: 12.5, textAlign: 'center' }}>Un mismo lote siempre dará el mismo código GS1 DataMatrix.</p>
+            <p className="mu" style={{ fontSize: 12.5 }}>Un mismo lote siempre dará el mismo código GS1 DataMatrix.</p>
           </div>
         </div>
 
