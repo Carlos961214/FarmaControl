@@ -8,7 +8,7 @@ import { conAviso, fechaCuarentena } from '../api/store'
 export { Marca } from './iconos'
 
 export function Logo({ claro = false, size = 16 }: { claro?: boolean; size?: number }) {
-  return <b style={{ fontSize: size, fontWeight: 600, letterSpacing: '-0.01em', color: claro ? '#fff' : '#14323A' }}>FarmaControl</b>
+  return <b style={{ fontSize: size, fontWeight: 600, letterSpacing: '-0.01em', color: claro ? '#fff' : '#2E4A4F' }}>FarmaControl</b>
 }
 
 export function Panel({ titulo, subtitulo, acciones, children, sinPadding, className }: {
@@ -77,7 +77,7 @@ export function Mono({ children, className }: { children: ReactNode; className?:
   return <span className={className ? `mono ${className}` : 'mono'}>{children}</span>
 }
 
-const coloresAvatar = ['#14674A', '#2C6DB0', '#8F5B00', '#6B4FA0', '#14323A']
+const coloresAvatar = ['#2E4A4F', '#2C6DB0', '#8F5B00', '#6B4FA0', '#2E4A4F']
 
 export function Avatar({ nombre, size = 28 }: { nombre: string; size?: number }) {
   const idx = [...nombre].reduce((s, ch) => s + ch.charCodeAt(0), 0) % coloresAvatar.length
@@ -88,7 +88,7 @@ export function Avatar({ nombre, size = 28 }: { nombre: string; size?: number })
   )
 }
 
-const coloresTile = ['#14674A', '#2C6DB0', '#C2410C', '#7A5AC2', '#0E7490', '#B4235A']
+const coloresTile = ['#2E4A4F', '#2C6DB0', '#C2410C', '#7A5AC2', '#0E7490', '#B4235A']
 
 /** Cuadrito con la inicial del producto. El color se reparte por nombre, como en los mockups. */
 export function Tile({ texto }: { texto: string }) {
@@ -178,7 +178,7 @@ export function Vence({ lote }: { lote: Lote }) {
         <span className="lg2">
           <span><i style={{ background: '#D9483B' }} />0–30</span>
           <span><i style={{ background: '#D08A0E' }} />31–90</span>
-          <span><i style={{ background: '#14674A' }} />más de 90</span>
+          <span><i style={{ background: '#2E4A4F' }} />más de 90</span>
         </span>
       </span>
     </span>

@@ -390,7 +390,7 @@ export default function Vender() {
 
   return (
     <Box sx={{ minHeight: { xs: '100dvh', sm: '100vh' }, display: 'flex', flexDirection: 'column', bgcolor: 'background.default' }}>
-      <AppBar component="header" position="static" elevation={0} sx={{ bgcolor: '#14323A', color: '#fff', borderRadius: '0 0 22px 22px', boxShadow: '0 8px 20px -14px rgba(20,50,58,.6)' }}>
+      <AppBar component="header" position="static" elevation={0} sx={{ bgcolor: '#2E4A4F', color: '#fff', borderRadius: '0 0 22px 22px', boxShadow: '0 8px 20px -14px rgba(46, 74, 79,.6)' }}>
         <Toolbar sx={{ minHeight: { xs: 'calc(58px + env(safe-area-inset-top))', sm: 64 }, pt: { xs: 'env(safe-area-inset-top)', sm: 0 }, gap: { xs: 1, sm: 1.5 }, px: { xs: 1.5, sm: 3 } }}>
           <Marca size={32} />
           <Box sx={{ minWidth: 0 }}>
@@ -412,7 +412,7 @@ export default function Vender() {
             <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>{usuario.rol === 'auxiliar' ? 'Modos' : 'Inicio'}</Box>
             <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Cambiar de vista</Box>
           </Button>
-          <MuiAvatar sx={{ width: 32, height: 32, bgcolor: '#6EE7C0', color: '#14323A', fontWeight: 700, fontSize: 14 }}>{inicial}</MuiAvatar>
+          <MuiAvatar sx={{ width: 32, height: 32, bgcolor: '#85CED1', color: '#2E4A4F', fontWeight: 700, fontSize: 14 }}>{inicial}</MuiAvatar>
           <Typography variant="body2" sx={{ display: { xs: 'none', md: 'block' }, whiteSpace: 'nowrap' }}>{usuario.nombre}</Typography>
           <Tooltip title="Cerrar sesión">
             <IconButton color="inherit" aria-label="Cerrar sesión" onClick={() => { salir(); nav('/ingreso') }} sx={{ width: 40, height: 40, color: '#fff' }}>
@@ -454,7 +454,7 @@ export default function Vender() {
                 }}
               />
               {movil && (
-                <Button variant="contained" onClick={() => { setAviso(null); setCamara(true) }} aria-label="Escanear con la cámara" sx={{ minWidth: 56, height: 56, borderRadius: 2.5, flexShrink: 0, bgcolor: '#6EE7C0', color: '#14323A', '&:hover': { bgcolor: '#5FD9B2' } }}>
+                <Button variant="contained" onClick={() => { setAviso(null); setCamara(true) }} aria-label="Escanear con la cámara" sx={{ minWidth: 56, height: 56, borderRadius: 2.5, flexShrink: 0, bgcolor: '#85CED1', color: '#2E4A4F', '&:hover': { bgcolor: '#5FD9B2' } }}>
                   <IcCamara size={22} />
                 </Button>
               )}
@@ -604,7 +604,7 @@ export default function Vender() {
           sx={{
             position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 1100,
             bgcolor: 'background.paper', backdropFilter: 'blur(14px)',
-            borderRadius: '22px 22px 0 0', boxShadow: '0 -10px 24px -14px rgba(20,50,58,.35)',
+            borderRadius: '22px 22px 0 0', boxShadow: '0 -10px 24px -14px rgba(46, 74, 79,.35)',
             px: 2, pt: 1.25, pb: 'calc(12px + env(safe-area-inset-bottom))',
             display: 'flex', alignItems: 'center', gap: 1.5,
           }}

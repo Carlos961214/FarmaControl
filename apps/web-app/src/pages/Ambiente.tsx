@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { FilasEsqueleto } from '../components/Esqueleto'
 import { Dialog, DialogContent, DialogTitle, IconButton, Slide, Snackbar } from '@mui/material'
 import * as api from '../api/store'
 import type { ApiError, RegistroAmbiental, ZonaAmbiental } from '../api/types'
@@ -284,7 +285,7 @@ export default function Ambiente() {
         >
           {errorLista && <div role="alert" className="msg ba" style={{ margin: 16 }}>{errorLista}</div>}
           {!errorLista && !cargando && visibles.length === 0 && <Vacio>No hay lecturas en estas fechas.</Vacio>}
-          {cargando && visibles.length === 0 && <Vacio>Cargando…</Vacio>}
+          {cargando && visibles.length === 0 && <FilasEsqueleto filas={3} etiqueta="Cargando lecturas" />}
           <div className="amb-lista">
             {visibles.slice(0, 3).map((r) => <FilaRegistro key={r.id} r={r} />)}
           </div>
@@ -360,7 +361,7 @@ export default function Ambiente() {
           {desde > hasta && <Vacio>La fecha inicial debe ser anterior a la final.</Vacio>}
           {errorLista && <div role="alert" className="msg ba" style={{ margin: 16 }}>{errorLista}</div>}
           {!errorLista && !cargando && registros.length === 0 && <Vacio>No hay lecturas en estas fechas.</Vacio>}
-          {cargando && registros.length === 0 && <Vacio>Cargando…</Vacio>}
+          {cargando && registros.length === 0 && <FilasEsqueleto filas={3} etiqueta="Cargando lecturas" />}
         </div>
       </div>
 

@@ -116,7 +116,7 @@ export default function FotoProducto({ src, nombre, size = 40, info }: { src: st
         <Button
           onClick={() => { setHoja(false); setCompleta(true) }}
           startIcon={<OpenInFullRounded sx={{ fontSize: 20 }} />}
-          sx={{ position: 'absolute', top: 18, right: 14, zIndex: 2, height: 42, px: 2, borderRadius: 999, textTransform: 'none', fontWeight: 600, fontSize: 15, color: '#fff', bgcolor: 'rgba(8,43,34,.72)', backdropFilter: 'blur(8px)', '&:hover': { bgcolor: 'rgba(8,43,34,.88)' } }}
+          sx={{ position: 'absolute', top: 18, right: 14, zIndex: 2, height: 42, px: 2, borderRadius: 999, textTransform: 'none', fontWeight: 600, fontSize: 15, color: '#fff', bgcolor: 'rgba(31, 52, 56,.72)', backdropFilter: 'blur(8px)', '&:hover': { bgcolor: 'rgba(31, 52, 56,.88)' } }}
         >
           Ver
         </Button>

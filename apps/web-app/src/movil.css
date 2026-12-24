@@ -125,18 +125,18 @@
   box-shadow: 0 0 0 9999px rgba(0, 0, 0, .45); border: 3px solid rgba(255, 255, 255, .85);
   transition: border-color .15s, box-shadow .15s;
 }
-.cam-marco.ok { border-color: #3BC99A; box-shadow: 0 0 0 9999px rgba(30, 122, 98, .45) }
+.cam-marco.ok { border-color: #85CED1; box-shadow: 0 0 0 9999px rgba(46, 74, 79, .45) }
 .cam-marco.mal { border-color: #FF6B6B; box-shadow: 0 0 0 9999px rgba(179, 38, 30, .45) }
-.cam-linea { position: absolute; left: 12px; right: 12px; top: 50%; height: 2px; background: #3BC99A; box-shadow: 0 0 12px 2px rgba(59, 201, 154, .7); animation: fcScan 2s ease-in-out infinite }
+.cam-linea { position: absolute; left: 12px; right: 12px; top: 50%; height: 2px; background: #85CED1; box-shadow: 0 0 12px 2px rgba(59, 201, 154, .7); animation: fcScan 2s ease-in-out infinite }
 .cam-top { position: relative; display: flex; align-items: center; gap: 10px; padding: 14px; padding-top: max(14px, env(safe-area-inset-top)); background: linear-gradient(rgba(0,0,0,.6), transparent) }
 .cam-top span { flex: 1; text-align: center; font-size: 14px; font-weight: 500 }
 .cam-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .16); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer }
-.cam-btn.on { background: #F5C451; color: #14323A }
+.cam-btn.on { background: #F5C451; color: #2E4A4F }
 .cam-abajo { position: relative; margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; padding-bottom: max(16px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(0,0,0,.7)) }
 .cam-msg { background: rgba(255, 255, 255, .95); color: var(--tx); border-radius: 12px; padding: 12px 14px; font-size: 14px; display: flex; flex-direction: column; gap: 2px }
 .cam-msg b { font-size: 15.5px; font-weight: 600 }
 .cam-msg span { font-size: 13px; color: var(--mu) }
-.cam-msg.ok { border-left: 5px solid #14674A }
+.cam-msg.ok { border-left: 5px solid #2E4A4F }
 .cam-msg.mal { border-left: 5px solid #D9483B }
 .cam-msg.mal b { color: #B3261E }
 .cam-listo { width: 100%; height: 52px; font-size: 16px }
@@ -146,7 +146,7 @@
 }
 .cam-carrito { display: flex; justify-content: space-between; align-items: center; padding: 0 14px }
 .cam-carrito b { font-size: 14px; font-weight: 600 }
-.cam-manual { background: rgba(255,255,255,.94); color: #14323A; font-weight: 600 }
+.cam-manual { background: rgba(255,255,255,.94); color: #2E4A4F; font-weight: 600 }
 
 /* En celular se escanea con la cámara: los botones de prueba no se muestran */
 @media (max-width: 900px) {
@@ -159,7 +159,7 @@
 .foto-mini .pimg { object-fit: contain; background: #fff }
 .foto-flota {
   position: fixed; z-index: 3000; pointer-events: none; background: #fff; border: 1px solid var(--bd); border-radius: 12px;
-  padding: 10px; box-shadow: 0 24px 60px -18px rgba(20, 50, 58, .45); display: flex; flex-direction: column; gap: 8px;
+  padding: 10px; box-shadow: 0 24px 60px -18px rgba(46, 74, 79, .45); display: flex; flex-direction: column; gap: 8px;
   animation: fcIn .14s cubic-bezier(.2,.8,.2,1) both;
 }
 .foto-flota img { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 8px; background: #F7F9F8 }
@@ -258,18 +258,18 @@
 
 /* Lector de lote y vencimiento: recuadro bajo y ancho para una línea de texto */
 .cam-marco.texto { top: 38%; width: min(88vw, 440px); height: min(30vw, 130px); overflow: hidden }
-.cam-marco.texto.quieto { border-color: #3BC99A }
+.cam-marco.texto.quieto { border-color: #85CED1 }
 .cam-leyendo { position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(59, 201, 154, .35), transparent); background-size: 50% 100%; background-repeat: no-repeat; animation: camLeyendo 1s linear infinite }
 @keyframes camLeyendo { from { background-position: -50% 0 } to { background-position: 150% 0 } }
 @media (prefers-reduced-motion: reduce) { .cam-leyendo { animation: none; background: rgba(59, 201, 154, .2) } }
 .cam-guia { position: relative; margin: 0; padding: 0 20px; text-align: center; font-size: 15px; font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,.8) }
 .cam-seg { flex: 1; display: flex; justify-content: center; gap: 4px; background: rgba(255,255,255,.16); border-radius: 999px; padding: 4px; max-width: 280px; margin: 0 auto }
 .cam-seg button { flex: 1; min-height: 36px; border: 0; border-radius: 999px; background: transparent; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer }
-.cam-seg button.on { background: #fff; color: #14323A }
+.cam-seg button.on { background: #fff; color: #2E4A4F }
 .cam-opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
 .cam-opcion, .voz-opcion {
   display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 56px; padding: 10px 12px;
-  border: 2px solid #3BC99A; border-radius: 12px; background: #fff; color: var(--tx); font: inherit; text-align: left; cursor: pointer;
+  border: 2px solid #85CED1; border-radius: 12px; background: #fff; color: var(--tx); font: inherit; text-align: left; cursor: pointer;
 }
 .cam-opcion b, .voz-opcion b { font-size: 18px; font-weight: 600; letter-spacing: .02em }
 .cam-opcion span, .voz-opcion span { font-size: 12px; color: var(--mu) }
@@ -295,7 +295,7 @@
 .voz-cab b { font-size: 16px; font-weight: 600 }
 .voz-mic { align-self: center; width: 84px; height: 84px; border-radius: 50%; border: 0; background: var(--pr); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer }
 .voz-mic.on { animation: vozPulso 1.4s ease-out infinite }
-@keyframes vozPulso { 0% { box-shadow: 0 0 0 0 rgba(30, 122, 98, .45) } 100% { box-shadow: 0 0 0 22px rgba(30, 122, 98, 0) } }
+@keyframes vozPulso { 0% { box-shadow: 0 0 0 0 rgba(46, 74, 79, .45) } 100% { box-shadow: 0 0 0 22px rgba(46, 74, 79, 0) } }
 @media (prefers-reduced-motion: reduce) { .voz-mic.on { animation: none } }
 .voz-oido { margin: 0; text-align: center; font-size: 17px; font-weight: 500; min-height: 24px; word-break: break-word }
 .voz-ej { margin: 0; text-align: center; font-size: 13px; color: var(--mu) }
@@ -305,7 +305,7 @@
 .voz-acciones .b { flex: 1; min-height: 46px; justify-content: center; gap: 6px }
 
 /* Escáner con carrito en vivo (Vender): cámara arriba, carrito abajo */
-.cam3 { background: #F2F6F5; color: #191C1B }
+.cam3 { background: #F7F5F0; color: #191C1B }
 .cam3-vista { position: relative; flex: none; height: 44dvh; min-height: 280px; overflow: hidden; background: #000; border-radius: 0 0 24px 24px }
 .cam3-vista .cam-video { border-radius: 0 }
 .cam3-top { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; padding: 14px; padding-top: max(14px, env(safe-area-inset-top)) }
@@ -316,21 +316,21 @@
 .cam3-marco i:nth-child(2) { right: 0; top: 0; border-width: 4px 4px 0 0; border-top-right-radius: 16px }
 .cam3-marco i:nth-child(3) { left: 0; bottom: 0; border-width: 0 0 4px 4px; border-bottom-left-radius: 16px }
 .cam3-marco i:nth-child(4) { right: 0; bottom: 0; border-width: 0 4px 4px 0; border-bottom-right-radius: 16px }
-.cam3-marco.ok i { border-color: #6EE7C0 }
+.cam3-marco.ok i { border-color: #85CED1 }
 .cam3-marco.mal i { border-color: #FF8A80 }
-.cam3-marco .cam-linea { left: 12px; right: 12px; background: #6EE7C0 }
+.cam3-marco .cam-linea { left: 12px; right: 12px; background: #85CED1 }
 .cam3-estado { position: absolute; left: 16px; right: 16px; bottom: 14px; padding: 10px 14px; border-radius: 12px; background: rgba(0, 0, 0, .6); color: #fff; font-size: 14px; text-align: center }
 .cam3-estado.mal { background: #B3261E }
 .cam3-hoja { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 16px }
 .cam3-aviso { position: absolute; left: 16px; right: 16px; top: -20px; z-index: 2; display: flex; flex-direction: column; gap: 1px; padding: 10px 14px; border-radius: 14px; color: #fff; font-size: 14px; box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .45); animation: fcIn .14s ease-out both }
 .cam3-aviso b { font-weight: 700 }
 .cam3-aviso span { font-size: 12.5px; opacity: .9 }
-.cam3-aviso.ok { background: #14674A }
+.cam3-aviso.ok { background: #2E4A4F }
 .cam3-aviso.mal { background: #B3261E }
 .cam3-cab { display: flex; justify-content: space-between; align-items: center; padding: 16px 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #5D6561 }
-.cam3-cab button { border: 0; background: transparent; color: #14674A; font: inherit; font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; padding: 6px 0 6px 10px; cursor: pointer }
+.cam3-cab button { border: 0; background: transparent; color: #2E4A4F; font: inherit; font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; padding: 6px 0 6px 10px; cursor: pointer }
 .cam3-lista { flex: 1; min-height: 0; overflow-y: auto; list-style: none; margin: 0; padding: 0; overscroll-behavior: contain }
-.cam3-lista li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #DCE6E3 }
+.cam3-lista li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #D9E5E4 }
 .cam3-lista li.nuevo { background: #E6F6EF; margin: 0 -16px; padding-left: 16px; padding-right: 16px; transition: background .6s }
 .cam3-vacio { color: #5D6561; font-size: 14px; justify-content: center; padding: 28px 0 !important; border: 0 !important }
 .cam3-nom { flex: 1; min-width: 0; display: flex; flex-direction: column }
@@ -338,18 +338,18 @@
 .cam3-nom small { font-size: 12px; color: #5D6561 }
 .cam3-sub { font-weight: 700; font-size: 14px; white-space: nowrap }
 .cam3-cant { display: inline-flex; align-items: center; background: #EEF3F1; border-radius: 12px }
-.cam3-cant button { width: 38px; height: 38px; border: 0; background: transparent; font-size: 20px; font-weight: 700; color: #14323A; cursor: pointer; border-radius: 12px }
-.cam3-cant button:active { background: #DCE6E3 }
+.cam3-cant button { width: 38px; height: 38px; border: 0; background: transparent; font-size: 20px; font-weight: 700; color: #2E4A4F; cursor: pointer; border-radius: 12px }
+.cam3-cant button:active { background: #D9E5E4 }
 .cam3-cant b { min-width: 20px; text-align: center; font-size: 15px }
-.cam3-pie { display: flex; align-items: center; gap: 14px; margin: 0 -16px; padding: 12px 16px; padding-bottom: max(14px, env(safe-area-inset-bottom)); background: #fff; border-radius: 22px 22px 0 0; box-shadow: 0 -8px 20px -14px rgba(20, 50, 58, .4) }
+.cam3-pie { display: flex; align-items: center; gap: 14px; margin: 0 -16px; padding: 12px 16px; padding-bottom: max(14px, env(safe-area-inset-bottom)); background: #fff; border-radius: 22px 22px 0 0; box-shadow: 0 -8px 20px -14px rgba(46, 74, 79, .4) }
 .cam3-pie > div { flex: 1; display: flex; flex-direction: column }
 .cam3-pie small { font-size: 12px; color: #5D6561 }
 .cam3-pie b { font-size: 24px; font-weight: 800; line-height: 1.15 }
-.cam3-cobrar { height: 54px; padding: 0 30px; border: 0; border-radius: 17px; background: #14674A; color: #fff; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer }
-.cam3-cobrar:disabled { background: #DCE6E3; color: #8A9490 }
+.cam3-cobrar { height: 54px; padding: 0 30px; border: 0; border-radius: 17px; background: #2E4A4F; color: #fff; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer }
+.cam3-cobrar:disabled { background: #D9E5E4; color: #8A9490 }
 .cam3-cobrar:active:not(:disabled) { transform: scale(.97) }
 /* Al buscar, la hoja sube sobre la cámara: solo transform (sin recalcular el diseño) */
-.cam3-hoja { transition: transform .24s cubic-bezier(.22, 1, .36, 1); will-change: transform; border-radius: 24px 24px 0 0; background: #F2F6F5 }
+.cam3-hoja { transition: transform .24s cubic-bezier(.22, 1, .36, 1); will-change: transform; border-radius: 24px 24px 0 0; background: #F7F5F0 }
 .cam3.escribiendo .cam3-hoja { transform: translate3d(0, -12dvh, 0); box-shadow: 0 -10px 26px -12px rgba(0, 0, 0, .35) }
 /* La hoja se extiende bajo la pantalla lo mismo que sube, y la barra de cobro se contrarresta: no queda franja vacía abajo */
 .cam3-hoja { margin-bottom: -12dvh }
@@ -357,23 +357,23 @@
 .cam3.escribiendo .cam3-pie { transform: translate3d(0, 12dvh, 0) }
 .cam3-cab { position: relative; gap: 10px; min-height: 60px }
 .cam3-tit { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden }
-.cam3-buscar-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border: 2px solid #DCE6E3; border-radius: 22px; background: #fff; color: #14323A; font: inherit; font-size: 14px; font-weight: 700; text-transform: none; letter-spacing: 0; cursor: pointer; transition: opacity .14s, transform .2s cubic-bezier(.22, 1, .36, 1) }
-.cam3-buscar-btn svg { color: #14674A }
+.cam3-buscar-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border: 2px solid #D9E5E4; border-radius: 22px; background: #fff; color: #2E4A4F; font: inherit; font-size: 14px; font-weight: 700; text-transform: none; letter-spacing: 0; cursor: pointer; transition: opacity .14s, transform .2s cubic-bezier(.22, 1, .36, 1) }
+.cam3-buscar-btn svg { color: #2E4A4F }
 .cam3-cab.abierta .cam3-buscar-btn { opacity: 0; transform: scale(.92); pointer-events: none }
-.cam3-buscar { position: absolute; left: 0; right: 0; bottom: 4px; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 14px; border: 2px solid #14674A; border-radius: 22px; background: #fff; text-transform: none; letter-spacing: 0;
+.cam3-buscar { position: absolute; left: 0; right: 0; bottom: 4px; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 14px; border: 2px solid #2E4A4F; border-radius: 22px; background: #fff; text-transform: none; letter-spacing: 0;
   opacity: 0; transform: translate3d(28%, 0, 0) scaleX(.6); transform-origin: right center; pointer-events: none; transition: opacity .16s, transform .26s cubic-bezier(.22, 1, .36, 1) }
 .cam3-cab.abierta .cam3-buscar { opacity: 1; transform: none; pointer-events: auto }
-.cam3-buscar svg { flex: none; color: #14674A }
+.cam3-buscar svg { flex: none; color: #2E4A4F }
 .cam3-buscar input { flex: 1; min-width: 0; height: 100%; border: 0; padding: 0; background: transparent; font: inherit; font-size: 16px; font-weight: 500; color: #191C1B }
 .cam3-buscar input:focus { outline: 0 }
-.cam3-buscar-x { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: #EEF3F1; color: #14323A; font-size: 22px; line-height: 1; cursor: pointer }
+.cam3-buscar-x { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: #EEF3F1; color: #2E4A4F; font-size: 22px; line-height: 1; cursor: pointer }
 .cam3-sugs { display: flex; flex-direction: column; gap: 6px; padding: 2px 0 8px; max-height: 40dvh; overflow-y: auto }
 .cam3-sin { padding: 14px; text-align: center; font-size: 14px; color: #5D6561 }
 .cam3-sug { opacity: 0; animation: cam3Sug .22s cubic-bezier(.22, 1, .36, 1) forwards }
-.cam3-sug.codigo { background: #14323A; border-color: #14323A }
-.cam3-sug.codigo b, .cam3-sug.codigo small { color: #6EE7C0 }
+.cam3-sug.codigo { background: #2E4A4F; border-color: #2E4A4F }
+.cam3-sug.codigo b, .cam3-sug.codigo small { color: #85CED1 }
 @keyframes cam3Sug { from { opacity: 0; transform: translate3d(0, -8px, 0) } to { opacity: 1; transform: none } }
-.cam3-sug { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 48px; padding: 6px 14px; border: 1px solid #DCE6E3; border-radius: 12px; background: #fff; font: inherit; text-align: left; cursor: pointer }
+.cam3-sug { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 48px; padding: 6px 14px; border: 1px solid #D9E5E4; border-radius: 12px; background: #fff; font: inherit; text-align: left; cursor: pointer }
 .cam3-sug b { font-size: 14.5px; font-weight: 700; color: #191C1B }
 .cam3-sug small { font-size: 12px; color: #5D6561; white-space: nowrap }
 .cam3.escribiendo .cam3-aviso { top: 76px }

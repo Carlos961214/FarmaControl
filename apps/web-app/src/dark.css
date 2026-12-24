@@ -2,7 +2,7 @@
 html[data-tema="oscuro"]{
   color-scheme:dark;
   --bg:#1C1B19;--sf:#262522;--bd:#3A3834;--bd2:#31302C;--tx:#EDEBE4;--mu:#A5A196;--fa:#9B978B;
-  --br:#EDEBE4;--pr:#2E9E74;--prh:#3DB387;--prs:#1F3A31;
+  --br:#EDEBE4;--pr:#3B8389;--prh:#4E9AA0;--prs:#223B3F;
   --ok:#6FD3A6;--okb:#1D3329;--okl:#2D5845;--wa:#E8B64F;--wab:#3A3019;--wal:#5E4A1E;
   --ba:#F2766E;--bab:#3C2321;--bal:#6A302C;--in:#7FB2EA;--inb:#1F2E40;--inl:#35506E;--mub:#2E2D29;
   --papel:#262522;--tinta:#EDEBE4;--tenue:#A5A196;
@@ -40,7 +40,7 @@ html[data-tema="oscuro"] .aviso-copiado{background:#EDEBE4;color:#1C1B19}
   html[data-tema="oscuro"] .bnav .bn{color:#8E8B81}
   html[data-tema="oscuro"] .bnav .bn.on{color:var(--tx)}
   html[data-tema="oscuro"] .bnav .bn.on .bn-ic{background:#33322E;color:var(--tx)}
-  html[data-tema="oscuro"] .bnav .bn-c .bn-ic,html[data-tema="oscuro"] .bnav .bn-c.on .bn-ic{background:#2E9E74;border-color:#1C1B19;color:#fff}
+  html[data-tema="oscuro"] .bnav .bn-c .bn-ic,html[data-tema="oscuro"] .bnav .bn-c.on .bn-ic{background:#3B8389;border-color:#1C1B19;color:#fff}
   html[data-tema="oscuro"] .bnav .bn-c span{color:var(--tx)}
   html[data-tema="oscuro"] .wz-mov{background:var(--bg)}
   html[data-tema="oscuro"] .wz-mov .wz{background:var(--sf);border-color:var(--bd)}
@@ -212,7 +212,7 @@ html[data-tema="oscuro"] .desliza-fila{background:var(--sf)}
 /* La pantalla de ingreso siempre es clara: vuelve a la paleta clara y no hereda nada del modo oscuro */
 html[data-tema="oscuro"] .lg-claro{
   color-scheme:light;
-  --bg:#F2F6F5;--sf:#fff;--bd:#DCE6E3;--bd2:#E9F0EE;--tx:#191C1B;--mu:#6B706D;--fa:#9CA09D;--br:#14323A;--pr:#14674A;--prh:#0F5238;--prs:#E9F3EF;
+  --bg:#F7F5F0;--sf:#fff;--bd:#D9E5E4;--bd2:#E8EFEE;--tx:#191C1B;--mu:#6B706D;--fa:#9CA09D;--br:#2E4A4F;--pr:#2E4A4F;--prh:#223A3E;--prs:#DCEFF0;
   --ok:#17703F;--okb:#EDF6F0;--wa:#8F5B00;--ba:#B3261E;--mub:#EEF3F1;--papel:#fff;--tinta:#191C1B;--tenue:#6B706D
 }
 @media (max-width:899.95px){

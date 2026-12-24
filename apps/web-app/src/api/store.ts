@@ -9,7 +9,7 @@ import {
   type MedioPago, type MotivoAjuste, type MotivoApagado, type Movimiento, type Notificacion, type Producto, type Rol,
   type Stock, type TipoMovimiento, type ZonaAmbiental, type LibroControl, type RegistroAmbiental, type UnidadContenido, type Usuario, type Venta, type DatosProductoAnalizado,
 } from './types'
-import { diasRestantes, hoyISO, signo, sumarDias } from '../utils/formato'
+import { cop, diasRestantes, hoyISO, signo, sumarDias } from '../utils/formato'
 import { leerUsos, normalizar, palabrasDe, preparar, puntajePreparado, type BuscablePreparado } from '../utils/busqueda'
 import { borrarLocal, guardarLocal, leerLocal } from './offline'
 
@@ -626,7 +626,7 @@ function encolarVenta(
     creadaEn: venta.fecha,
     ambigua,
     datos,
-    resumen: `Venta de ${cajas} ${cajas === 1 ? 'caja' : 'cajas'} · ${venta.total.toLocaleString('es-CO')}`,
+    resumen: `Venta de ${cajas} ${cajas === 1 ? 'caja' : 'cajas'} · ${cop(venta.total)}`,
     estado: 'pendiente',
   })
   return venta

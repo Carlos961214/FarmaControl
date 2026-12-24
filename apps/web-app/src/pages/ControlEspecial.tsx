@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { FilasEsqueleto } from '../components/Esqueleto'
 import { useNavigate } from 'react-router-dom'
 import * as api from '../api/store'
 import type { ApiError, LibroControl } from '../api/types'
@@ -132,7 +133,7 @@ export default function ControlEspecial() {
           />
 
           {error && <div role="alert" className="msg ba">{error}</div>}
-          {cargando && !libros.length && <Vacio>Cargando…</Vacio>}
+          {cargando && !libros.length && <FilasEsqueleto filas={4} etiqueta="Cargando informe" />}
 
           <Panel titulo="Informe mensual" subtitulo={`Del ${fecha(desde)} al ${fecha(hasta)}`} sinPadding>
             <div className="tbl">

@@ -23,7 +23,7 @@ export function esOscuro(modo: ModoTema = modoGuardado()): boolean {
 function aplicar() {
   const oscuro = esOscuro()
   document.documentElement.dataset.tema = oscuro ? 'oscuro' : 'claro'
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', oscuro ? '#1C1B19' : '#14323A')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', oscuro ? '#1C1B19' : '#2E4A4F')
 }
 
 export function fijarTema(modo: ModoTema) {

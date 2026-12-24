@@ -3,11 +3,13 @@ import * as api from '../api/store'
 import type { ApiError, Movimiento, TipoMovimiento } from '../api/types'
 import { Cantidad, Indicadores, Panel, Tag, Vacio, type Tono } from '../components/ui'
 import { IcCalendario, IcLista } from '../components/iconos'
-import { fechaHora, hoyISO, iniciales, sumarDias } from '../utils/formato'
+import { FiltrosActivos, type FiltroActivo } from '../components/FiltrosActivos'
+import { FilasEsqueleto } from '../components/Esqueleto'
+import { fecha, fechaHora, hoyISO, iniciales, sumarDias } from '../utils/formato'
 
 const tonoTipo: Record<TipoMovimiento, Tono> = { entrada: 'ok', salida: 'ba', ajuste: 'in', devolucion: 'mu' }
 
-const coloresResponsable = ['#14674A', '#2C6DB0', '#8F5B00', '#5B3E96', '#14323A']
+const coloresResponsable = ['#2E4A4F', '#2C6DB0', '#8F5B00', '#5B3E96', '#3F8A90']
 function colorDe(nombre: string) {
   return coloresResponsable[[...nombre].reduce((s, ch) => s + ch.charCodeAt(0), 0) % coloresResponsable.length]
 }
@@ -65,6 +67,14 @@ export default function Historial() {
     setProductoId(''); setUsuarioId(''); setTipo(''); setDesde(sumarDias(hoyISO(), -30)); setHasta(hoyISO())
   }
 
+  const desdeInicial = sumarDias(hoyISO(), -30)
+  const activos: FiltroActivo[] = [
+    productoId && { id: 'p', etiqueta: db.productos.find((p) => p.id === productoId)?.nombreComercial ?? 'Producto', quitar: () => setProductoId('') },
+    usuarioId && { id: 'u', etiqueta: db.usuarios.find((u) => u.id === usuarioId)?.nombre ?? 'Usuario', quitar: () => setUsuarioId('') },
+    tipo && { id: 't', etiqueta: api.etiquetaMovimiento[tipo], quitar: () => setTipo('') },
+    (desde !== desdeInicial || hasta !== hoyISO()) && { id: 'f', etiqueta: `${desde ? fecha(desde).slice(0, 5) : '…'} – ${hasta ? fecha(hasta).slice(0, 5) : '…'}`, quitar: () => { setDesde(desdeInicial); setHasta(hoyISO()) } },
+  ].filter(Boolean) as FiltroActivo[]
+
   return (
     <>
       <div className="hd">
@@ -109,6 +119,7 @@ export default function Historial() {
 
         <button type="button" className="b g sm" style={{ color: 'var(--pr)' }} onClick={limpiar}>Limpiar filtros</button>
       </div>
+      <FiltrosActivos filtros={activos} limpiar={limpiar} />
 
       <Indicadores
         items={[
@@ -153,13 +164,14 @@ export default function Historial() {
               })}
             </tbody>
           </table>
+          {filtrosValidos && cargando && !lista.length && <FilasEsqueleto filas={5} etiqueta="Cargando movimientos" />}
           {!filtrosValidos && <Vacio>La fecha inicial debe ser anterior a la final.</Vacio>}
           {filtrosValidos && error && <div role="alert" className="msg ba" style={{ margin: 16 }}>{error}</div>}
           {filtrosValidos && !error && !cargando && lista.length === 0 && <Vacio>No hay movimientos con estos filtros.</Vacio>}
         </div>
         <div className="mu" style={{ padding: '10px 16px', fontSize: 12.5, borderTop: '1px solid var(--bd2)', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <span aria-live="polite">
-            {cargando && !lista.length ? 'Cargando…' : `${lista.length} de ${pagina?.total ?? lista.length} ${pagina?.total === 1 ? 'movimiento' : 'movimientos'}`}
+            {cargando && !lista.length ? 'Buscando movimientos' : `${lista.length} de ${pagina?.total ?? lista.length} ${pagina?.total === 1 ? 'movimiento' : 'movimientos'}`}
           </span>
           {quedan > 0 && (
             <button type="button" className="b s sm" disabled={cargando} onClick={() => setNumPagina((n) => n + 1)}>

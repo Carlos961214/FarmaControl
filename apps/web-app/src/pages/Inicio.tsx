@@ -111,7 +111,7 @@ export default function Inicio() {
   }
   const colorDe: Record<string, string> = {
     '/ambiente': '#0E7C86', '/cuarentena': '#B26A00', '/control-especial': '#6B4FBB', '/historial': '#3B6EA5',
-    '/ajustes': '#14674A', '/catalogo': '#C2410C', '/usuarios': '#475569', '/reportes': '#14674A',
+    '/ajustes': '#2E4A4F', '/catalogo': '#C2410C', '/usuarios': '#475569', '/reportes': '#2E4A4F',
   }
   const hayAlgo = tareas.length > 0 || porVencer.length > 0
   const ventasHoy = db.ventas.filter((v) => toISODate(new Date(v.fecha)) === hoy)
@@ -187,7 +187,7 @@ export default function Inicio() {
           <h2 className="h5-t" style={{ margin: '0 0 9px', fontSize: 17, fontWeight: 700 }}>Más secciones</h2>
           <div className="h5-sec">
             {otras.map((it) => {
-              const color = colorDe[it.ruta] ?? '#14674A'
+              const color = colorDe[it.ruta] ?? '#2E4A4F'
               return (
                 <RouterLink key={it.ruta} to={it.ruta}>
                   <span style={{ color, display: 'block' }}>{cloneElement(it.icono as ReactElement<{ size?: number }>, { size: 22 })}</span>
@@ -206,9 +206,9 @@ export default function Inicio() {
         onClick={() => setHoja('tareas')}
         sx={{
           overflow: 'hidden', display: 'flex', width: '100%', alignItems: 'center', gap: 1.75, textAlign: 'left', px: 2, py: 1.75, minHeight: 76,
-          bgcolor: 'background.paper', border: `1px solid ${hayAlgo ? '#F0D58A' : BORDE}`, boxShadow: '0 1px 2px rgba(8,43,34,.06)',
+          bgcolor: 'background.paper', border: `1px solid ${hayAlgo ? '#F0D58A' : BORDE}`, boxShadow: '0 1px 2px rgba(31, 52, 56,.06)',
           borderRadius: '20px', animation: `${entrar} .28s ${CURVA} both`,
-          transition: 'transform .16s cubic-bezier(.22,1,.36,1), box-shadow .2s', '&:hover': { boxShadow: '0 10px 22px -14px rgba(8,43,34,.45)' }, '&:active': { transform: 'scale(.985)' },
+          transition: 'transform .16s cubic-bezier(.22,1,.36,1), box-shadow .2s', '&:hover': { boxShadow: '0 10px 22px -14px rgba(31, 52, 56,.45)' }, '&:active': { transform: 'scale(.985)' },
         }}
       >
         <Box sx={{ display: 'grid', placeItems: 'center', width: 46, height: 46, borderRadius: '50%', flex: 'none', bgcolor: hayAlgo ? 'var(--wab)' : VERDE_SUAVE, color: hayAlgo ? '#B26A00' : VERDE_MARCA }}>
@@ -230,9 +230,9 @@ export default function Inicio() {
             Otras secciones
             <Box component="i" sx={{ flex: 1, height: '1px', bgcolor: 'divider' }} />
           </Typography>
-          <Box sx={{ bgcolor: 'background.paper', border: `1px solid ${BORDE}`, borderRadius: '20px', overflow: 'hidden', boxShadow: '0 1px 2px rgba(8,43,34,.05)' }}>
+          <Box sx={{ bgcolor: 'background.paper', border: `1px solid ${BORDE}`, borderRadius: '20px', overflow: 'hidden', boxShadow: '0 1px 2px rgba(31, 52, 56,.05)' }}>
             {otras.map((it, n) => {
-              const color = colorDe[it.ruta] ?? '#14674A'
+              const color = colorDe[it.ruta] ?? '#2E4A4F'
               return (
                 <ButtonBase
                   key={it.ruta}

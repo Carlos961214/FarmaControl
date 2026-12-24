@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { FilasEsqueleto } from '../components/Esqueleto'
 import { useSearchParams } from 'react-router-dom'
 import FotoProducto from '../components/FotoProducto'
 import { infoFoto } from '../components/fotoInfo'
@@ -265,7 +266,7 @@ export default function Inventario() {
   )
 }
 
-const coloresResponsable = ['#14674A', '#2C6DB0', '#8F5B00', '#6B4FA0', '#14323A']
+const coloresResponsable = ['#2E4A4F', '#2C6DB0', '#8F5B00', '#6B4FA0', '#2E4A4F']
 function colorDe(nombre: string) {
   return coloresResponsable[[...nombre].reduce((s, ch) => s + ch.charCodeAt(0), 0) % coloresResponsable.length]
 }
@@ -358,7 +359,7 @@ function Kardex({ producto, cerrar }: { producto: Producto; cerrar: () => void }
       >
         <td className="nofull" data-label="Orden" style={{ width: 56 }}>
           {pos >= 0 ? (
-            <span className="t" style={{ background: pos === 0 ? '#14674A' : 'var(--mub)', color: pos === 0 ? '#fff' : 'var(--mu)', borderColor: 'transparent', minWidth: 22, justifyContent: 'center' }}>
+            <span className="t" style={{ background: pos === 0 ? '#2E4A4F' : 'var(--mub)', color: pos === 0 ? '#fff' : 'var(--mu)', borderColor: 'transparent', minWidth: 22, justifyContent: 'center' }}>
               {pos + 1}
             </span>
           ) : <span className="mu">—</span>}
@@ -463,7 +464,7 @@ function Kardex({ producto, cerrar }: { producto: Producto; cerrar: () => void }
                 <div className="fin"><span>Saldo final</span><b className="num">{kFin}</b></div>
               </div>
               {filas.length === 0 ? (
-                <div className="m-vacio plano"><span>{!rangoValido ? 'La fecha inicial debe ser anterior a la final.' : errorKardex ?? (cargandoKardex ? 'Cargando kardex…' : 'No hay movimientos en este periodo.')}</span></div>
+                cargandoKardex && rangoValido && !errorKardex ? <FilasEsqueleto filas={3} etiqueta="Cargando kardex" /> : <div className="m-vacio plano"><span>{!rangoValido ? 'La fecha inicial debe ser anterior a la final.' : errorKardex ?? 'No hay movimientos en este periodo.'}</span></div>
               ) : (
                 <ol className="m-movs">
                   {filas.map(({ m, saldo: sl }) => {
@@ -608,7 +609,7 @@ function Kardex({ producto, cerrar }: { producto: Producto; cerrar: () => void }
                   })}
                 </tbody>
               </table>
-              {filas.length === 0 && <Vacio>{!rangoValido ? 'La fecha inicial debe ser anterior a la final.' : errorKardex ?? (cargandoKardex ? 'Cargando kardex…' : 'No hay movimientos en este periodo.')}</Vacio>}
+              {filas.length === 0 && (cargandoKardex && rangoValido && !errorKardex ? <FilasEsqueleto filas={3} etiqueta="Cargando kardex" /> : <Vacio>{!rangoValido ? 'La fecha inicial debe ser anterior a la final.' : errorKardex ?? 'No hay movimientos en este periodo.'}</Vacio>)}
             </div>
           </Panel>
 

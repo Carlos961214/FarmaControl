@@ -13,3 +13,17 @@ export function PantallaCarga({ etiqueta = 'Cargando' }: { etiqueta?: string }) 
     </div>
   )
 }
+
+/** Filas de relleno mientras llega una lista: anticipan la forma del contenido en vez de un texto «Cargando…». */
+export function FilasEsqueleto({ filas = 4, etiqueta = 'Cargando' }: { filas?: number; etiqueta?: string }) {
+  return (
+    <div role="status" aria-label={etiqueta} className="esq-filas">
+      {Array.from({ length: filas }, (_, i) => (
+        <div key={i} className="esq-fila">
+          <i className="skel esq-redondo" />
+          <div><i className="skel esq-linea" style={{ width: `${62 - (i % 3) * 12}%` }} /><i className="skel esq-linea" style={{ width: `${38 + (i % 2) * 14}%`, height: 11 }} /></div>
+        </div>
+      ))}
+    </div>
+  )
+}
