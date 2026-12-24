@@ -169,3 +169,19 @@ html:not([data-tema="oscuro"]) h1, html:not([data-tema="oscuro"]) .hd h1, html:n
 /* Texto corrido: de 120 % a 150 % del tamaño de la letra (apretado se vuelve un bloque difícil de leer) */
 p, .hd p, .m-hero p, .fl .h, .mu, .msg { line-height: 1.45 }
 p:where(.m-nota, .falta) { line-height: 1.5 }
+
+/* Lectura de temperatura y humedad: el valor en grande y su rango */
+.amb-lect { background: #fff; border: 1px solid #D9E5E4; border-radius: 20px; padding: 18px 16px 16px; text-align: center }
+.amb-lect-et { font-size: 13px; color: #4F5855 }
+.amb-lect-v { display: flex; align-items: baseline; justify-content: center; gap: 6px; margin: 4px 0 14px }
+.amb-lect-v input { width: 4.6ch; border: 0; border-bottom: 2px solid #85CED1; border-radius: 0; background: transparent; text-align: center; font: 700 54px/1.1 var(--tit); color: #2E4A4F; padding: 0 0 2px; outline: none }
+.amb-lect-v input:focus { border-bottom-color: #2E4A4F }
+.amb-lect-v b { font: 600 24px var(--tit); color: #2E4A4F }
+.amb-lect.fuera .amb-lect-v input, .amb-lect.fuera .amb-lect-v b { color: #B3261E }
+.amb-lect-barra { position: relative; height: 10px; border-radius: 5px; margin: 0 6px; background: linear-gradient(90deg, #F0CBC6 0 25%, #CFE6D8 25% 75%, #F0CBC6 75%) }
+.amb-lect-barra i { position: absolute; top: -4px; width: 6px; height: 18px; margin-left: -3px; border-radius: 3px; background: #2E4A4F; transition: left .15s }
+.amb-lect-rango { position: relative; height: 18px; margin: 6px 6px 0; font-size: 12px; color: #4F5855 }
+.amb-lect-rango span { position: absolute; transform: translateX(-50%); white-space: nowrap }
+.amb-lect-est { margin-top: 12px; border-radius: 14px; padding: 11px 14px; font: 600 14px/1.35 inherit; font-family: inherit; background: #EEF3F1; color: #4F5855 }
+.amb-lect-est.ok { background: #E1F1E8; color: #14522F }
+.amb-lect-est.ba { background: #FBEDEB; color: #8F1D16 }

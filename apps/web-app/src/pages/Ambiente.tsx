@@ -19,6 +19,30 @@ const decimal = (v: string) => v.replace(',', '.').replace(/[^\d.-]/g, '')
 const num = (v: string) => (v.trim() === '' ? null : Number(decimal(v)))
 const uno = (n: number) => n.toLocaleString('es-CO', { maximumFractionDigits: 1 })
 
+/** Lectura en grande: lo que marca el termómetro, una barra con el rango permitido y si está dentro o fuera. */
+function LecturaGrande({ etiqueta, unidad, valor, onCambio, min, max, fuera, placeholder }: {
+  etiqueta: string; unidad: string; valor: string; onCambio: (v: string) => void; min: number; max: number; fuera: boolean; placeholder: string
+}) {
+  const n = num(valor)
+  const hay = n !== null && !Number.isNaN(n)
+  const tramo = Math.max(max - min, 1)
+  const pos = hay ? Math.min(1, Math.max(0, (n - (min - tramo / 2)) / (tramo * 2))) : null
+  return (
+    <div className={`amb-lect${hay && fuera ? ' fuera' : ''}`}>
+      <span className="amb-lect-et">{etiqueta}</span>
+      <div className="amb-lect-v">
+        <input type="text" inputMode="decimal" aria-label={`${etiqueta} (${unidad})`} value={valor} placeholder={placeholder} onChange={(e) => onCambio(e.target.value)} />
+        <b>{unidad}</b>
+      </div>
+      <div className="amb-lect-barra" aria-hidden="true">{pos !== null && <i style={{ left: `${pos * 100}%` }} />}</div>
+      <div className="amb-lect-rango" aria-hidden="true"><span style={{ left: '25%' }}>{uno(min)} {unidad}</span><span style={{ left: '75%' }}>{uno(max)} {unidad}</span></div>
+      <div className={`amb-lect-est ${!hay ? '' : fuera ? 'ba' : 'ok'}`} role="status">
+        {!hay ? 'Escribe lo que marca el termómetro' : fuera ? `Fuera del rango permitido (${uno(min)} a ${uno(max)} ${unidad})` : 'Dentro del rango permitido'}
+      </div>
+    </div>
+  )
+}
+
 export default function Ambiente() {
   const db = api.useDb()
   const c = db.configuracion
@@ -457,18 +481,8 @@ export default function Ambiente() {
         {paso === 4 && zona && (
           <>
             <PreguntaPaso titulo="¿Qué marca el termómetro?" ayuda={esNevera ? 'Anota la temperatura.' : 'Anota la temperatura y la humedad.'} />
-            <label className={tFuera ? 'fl err' : 'fl'}>
-              Temperatura (°C)
-              <input type="text" inputMode="decimal" value={temp} placeholder={esNevera ? '5' : '24'} onChange={(e) => setTemp(decimal(e.target.value).slice(0, 5))} />
-              <span className="h">{tFuera ? 'Fuera del rango ' : 'Rango '}{uno(tMin)}–{uno(tMax)} °C</span>
-            </label>
-            {!esNevera && (
-              <label className={hFuera ? 'fl err' : 'fl'}>
-                Humedad relativa (%)
-                <input type="text" inputMode="decimal" value={hum} placeholder="55" onChange={(e) => setHum(decimal(e.target.value).slice(0, 5))} />
-                <span className="h">{hFuera ? 'Fuera del rango ' : 'Rango '}{uno(hMin)}–{uno(hMax)} %</span>
-              </label>
-            )}
+            <LecturaGrande etiqueta="Temperatura actual" unidad="°C" valor={temp} onCambio={(v) => setTemp(decimal(v).slice(0, 5))} min={tMin} max={tMax} fuera={tFuera} placeholder={esNevera ? '5' : '24'} />
+            {!esNevera && <LecturaGrande etiqueta="Humedad relativa" unidad="%" valor={hum} onCambio={(v) => setHum(decimal(v).slice(0, 5))} min={hMin} max={hMax} fuera={hFuera} placeholder="55" />}
             {fuera && (
               <div className="amb-accion">
                 <b><IcAlerta size={16} /> Lectura fuera de rango</b>
