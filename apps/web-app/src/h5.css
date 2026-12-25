@@ -468,7 +468,7 @@ html[data-tema="oscuro"] .hub-ic { background: #223B3F; color: #85CED1 }
 .fr-pila { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; border-radius: 26px 26px 0 0 }
 .fr-pila::-webkit-scrollbar { display: none }
 /* Mazo: cada tarjeta se queda arriba y la siguiente le pasa por encima */
-.fr-item { position: sticky; flex: 1 0 170px; display: flex; align-items: flex-start; gap: 16px; margin-bottom: -46px; padding: 24px 24px 0; border: 0; border-radius: 26px; box-shadow: 0 -6px 14px -8px rgba(0, 0, 0, .3); color: #fff; text-align: left; cursor: pointer; transition: transform .1s var(--ease) }
+.fr-item { position: sticky; flex: 0 0 170px; display: flex; align-items: flex-start; gap: 16px; margin-bottom: -46px; padding: 24px 24px 0; border: 0; border-radius: 26px; box-shadow: 0 -6px 14px -8px rgba(0, 0, 0, .3); color: #fff; text-align: left; cursor: pointer; transition: transform .1s var(--ease) }
 .fr-item:last-child { margin-bottom: 0 }
 .fr-item:active { transform: scale(.965) }
 /* La pila no lleva la animación general de pantalla: tiene la suya */
