@@ -1,11 +1,12 @@
 // Inicio del celular: las secciones apiladas en franjas. Las que agrupan varias pantallas (Inventario,
 // Normativa) abren sus propias franjas; la abierta vive en la dirección (?s=), así «atrás» vuelve al inicio.
-import { cloneElement, type ReactElement } from 'react'
+import { cloneElement, useLayoutEffect, useRef, type ReactElement } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { itemsNav } from '../layout/nav'
 import type { Rol } from '../api/types'
 import { CabeceraSeccion, useSeccion } from './Secciones'
 import { IcChevronDerecha } from './iconos'
+import { entrar, mostrar, salir } from './franjasAnim'
 
 interface Franja { id: string; titulo: string; detalle: string; rutas: string[]; aviso?: number }
 
@@ -43,25 +44,32 @@ export default function FranjasInicio({ rol, cuarentena, faltantes, pendientes, 
   const grupo = visibles.find((f) => f.id === sec.actual && f.rutas.length > 1)
   const lista = grupo ? grupo.rutas.filter(permitido).map((r) => hijas[r]) : visibles
 
-  const tocar = (f: Franja) => {
+  const vista = grupo?.id ?? 'inicio'
+  const pila = useRef<HTMLElement>(null)
+  useLayoutEffect(() => { if (pila.current) mostrar(pila.current, vista) }, [vista])
+
+  const tocar = (f: Franja, tarjeta: HTMLElement) => {
     const rutas = f.rutas.filter(permitido)
-    if (!grupo && rutas.length > 1) sec.abrir(f.id)
-    else nav(rutas[0])
+    entrar(tarjeta, vista, f.id, () => {
+      if (!grupo && rutas.length > 1) sec.abrir(f.id)
+      else nav(rutas[0])
+    })
   }
+  const volver = () => { if (pila.current) salir(pila.current, sec.volver) }
 
   return (
     <div className="fr solo-movil">
-      {grupo ? <div className="fr-cab"><CabeceraSeccion titulo={grupo.titulo} volver={sec.volver} /></div>
+      {grupo ? <div className="fr-cab"><CabeceraSeccion titulo={grupo.titulo} volver={volver} /></div>
         : pendientes > 0 && (
           <button type="button" className="fr-pend" onClick={verPendientes}>
             <b>{pendientes}</b>{pendientes === 1 ? 'pendiente hoy' : 'pendientes hoy'}<IcChevronDerecha size={16} />
           </button>
         )}
-      <nav className="fr-pila" aria-label={grupo ? grupo.titulo : 'Secciones'}>
+      <nav ref={pila} className="fr-pila" aria-label={grupo ? grupo.titulo : 'Secciones'}>
         {lista.map((f, n) => {
           const tono = tonos[lista.length > 1 ? Math.round((n * (tonos.length - 1)) / (lista.length - 1)) : 0]
           return (
-            <button key={f.id} type="button" className={claros.has(tono) ? 'fr-item claro' : 'fr-item'} style={{ background: tono }} onClick={() => tocar(f)}>
+            <button key={f.id} type="button" className={claros.has(tono) ? 'fr-item claro' : 'fr-item'} style={{ background: tono }} data-id={f.id} onClick={(e) => tocar(f, e.currentTarget)}>
               {cloneElement(permitido(f.rutas.find(permitido)!)!.icono as ReactElement<{ size?: number }>, { size: 26 })}
               <span><b>{f.titulo}</b><small>{f.detalle}</small></span>
               {!!f.aviso && <em aria-label={`${f.aviso} pendientes`}>{f.aviso}</em>}
