@@ -1,4 +1,5 @@
 import { Box, keyframes } from '@mui/material'
+import OlaPuntos from './OlaPuntos'
 
 // Se mueve solo con transform: el navegador no vuelve a pintar las luces en cada cuadro.
 const deriva = keyframes`
@@ -14,7 +15,7 @@ const LUCES = [
   { x: '98%', y: '98%', r: 220, c: '#85CED1', o: 0.45, s: 13 },
 ]
 
-/** Fondo «aurora de cristal» del ingreso en el celular: luces suaves y una trama fina de puntos que se desvanece. */
+/** Fondo «aurora de cristal» del ingreso en el celular: luces suaves y una trama de puntos en ola que se desvanece. */
 export default function Aurora() {
   return (
     <Box aria-hidden="true" sx={{ display: { md: 'none' }, position: 'fixed', inset: 0, overflow: 'hidden', pointerEvents: 'none' }}>
@@ -28,13 +29,7 @@ export default function Aurora() {
           }}
         />
       ))}
-      <Box
-        sx={{
-          position: 'absolute', inset: 0,
-          backgroundImage: 'radial-gradient(rgba(255,255,255,.19) 1px, transparent 1.7px)', backgroundSize: '13px 13px', backgroundPosition: 'center top',
-          WebkitMaskImage: 'linear-gradient(#000, rgba(0,0,0,.6) 38%, transparent 74%)', maskImage: 'linear-gradient(#000, rgba(0,0,0,.6) 38%, transparent 74%)',
-        }}
-      />
+      <OlaPuntos />
     </Box>
   )
 }
