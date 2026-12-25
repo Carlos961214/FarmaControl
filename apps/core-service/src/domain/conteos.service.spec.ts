@@ -91,12 +91,20 @@ describe('conteos de inventario', () => {
     ).rejects.toMatchObject({ status: 422 });
   });
 
-  it('quien contó no puede aprobar lo suyo', async () => {
+  it('administrador y regente pueden aprobar lo que contaron', async () => {
     const { s, inventario } = armar(
       fila('por_aprobar', { contado: 8, sistema: 10, contado_por: 'u1' }),
     );
+    await s.resolver('c1', 'aprobar', 'u1', 'administrador', 'ingreso');
+    expect(inventario.registrarAjuste).toHaveBeenCalled();
+  });
+
+  it('un auxiliar aprobador no puede aprobar lo suyo', async () => {
+    const { s, inventario } = armar(
+      fila('por_aprobar', { contado: 8, sistema: 10, contado_por: 'jefe2' }),
+    );
     await expect(
-      s.resolver('c1', 'aprobar', 'u1', 'administrador'),
+      s.resolver('c1', 'aprobar', 'jefe2', 'auxiliar'),
     ).rejects.toMatchObject({ status: 403 });
     expect(inventario.registrarAjuste).not.toHaveBeenCalled();
   });

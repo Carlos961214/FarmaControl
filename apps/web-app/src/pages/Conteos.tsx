@@ -409,6 +409,7 @@ function Aprobacion({ f, ocupado, resolver }: {
   resolver: (id: string, accion: 'aprobar' | 'recontar', causa?: Causa, nota?: string) => Promise<void>
 }) {
   const db = api.useDb()
+  const [abierto, setAbierto] = useState(false)
   const [ver, setVer] = useState(false)
   const [causa, setCausa] = useState<Causa | null>(null)
   const [nota, setNota] = useState('')
@@ -419,22 +420,26 @@ function Aprobacion({ f, ocupado, resolver }: {
 
   return (
     <article className="ent-tarjeta">
-      <div className="cto-ficha">
-        {p && <Foto p={p} size={56} />}
-        <div>
-          <b>{p?.nombreComercial}</b>
-          <small>Lote <span className="mono">{f.lote}</span></small>
-          <small>Contó {(f.contadoPor && api.usuario(f.contadoPor)?.nombre) || '—'}{f.contadoEn ? ` · ${fechaHora(f.contadoEn)}` : ''}</small>
+      <button type="button" className="cto-abrir" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
+        <div className="cto-ficha">
+          {p && <Foto p={p} size={56} />}
+          <div>
+            <b>{p?.nombreComercial}</b>
+            <small>Lote <span className="mono">{f.lote}</span></small>
+            <small>Contó {(f.contadoPor && api.usuario(f.contadoPor)?.nombre) || '—'}{f.contadoEn ? ` · ${fechaHora(f.contadoEn)}` : ''}</small>
+            {!f.propio && dif !== 0 && <Tag tono="ba">{dif < 0 ? 'Faltan' : 'Sobran'} {cajas(Math.abs(dif))}</Tag>}
+          </div>
         </div>
-      </div>
-      {f.propio ? (
+        <span className={`cto-flecha${abierto ? ' on' : ''}`} aria-hidden="true"><IcChevronDerecha size={20} /></span>
+      </button>
+      {!abierto ? null : f.propio ? (
         <p className="mu">Tú hiciste este conteo: lo debe revisar otra persona.</p>
       ) : (
         <>
           <div className="ent-resumen">
-            <div><span>Sistema</span><b>{cajas(f.sistema ?? 0)}</b></div>
-            <div><span>Primer conteo</span><b>{cajas(f.primero ?? 0)}</b></div>
-            <div><span>Segundo conteo</span><b>{cajas(f.segundo ?? 0)}</b></div>
+            <div><span>{f.mio ? 'Contaste' : 'Contó'}</span><b>{cajas(f.segundo ?? 0)}</b></div>
+            {f.primero !== null && f.primero !== f.segundo && <div><span>Primer conteo</span><b>{cajas(f.primero)}</b></div>}
+            <div><span>El sistema dice</span><b>{cajas(f.sistema ?? 0)}</b></div>
             <div><span>{dif < 0 ? 'Faltan' : dif > 0 ? 'Sobran' : 'Diferencia'}</span><b>{cajas(Math.abs(dif))}</b></div>
           </div>
           <p className="mu">{f.ultimoCorrecto ? <>Último conteo correcto: <b>{fechaHora(f.ultimoCorrecto)}</b></> : 'Este lote nunca ha cuadrado: se muestran los últimos 90 días.'}</p>
@@ -461,7 +466,7 @@ function Aprobacion({ f, ocupado, resolver }: {
             )
           )}
           <fieldset className="cto-causas">
-            <legend>¿Qué pasó?</legend>
+            <legend>Motivo del ajuste</legend>
             {CAUSAS.map((c) => (
               <label key={c.id}>
                 <input type="radio" name={`causa-${f.id}`} checked={causa === c.id} onChange={() => setCausa(c.id)} />
@@ -471,7 +476,7 @@ function Aprobacion({ f, ocupado, resolver }: {
           </fieldset>
           {causa && <input type="text" className="cto-nota" maxLength={200} value={nota} onChange={(e) => setNota(e.target.value)} aria-label="Factura o dato que lo explica (opcional)" placeholder="Factura o dato que lo explica (opcional)" />}
           <button type="button" className={`b lg ${causa ? 'p' : 'off'}`} disabled={!causa || !!ocupado} onClick={() => void resolver(f.id, 'aprobar', causa!, nota)}>{ocupado === f.id ? 'Guardando…' : 'Aprobar y ajustar'}</button>
-          <button type="button" className="cto-mal" disabled={!!ocupado} onClick={() => void resolver(f.id, 'recontar')}>El conteo estaba mal: volver a contar</button>
+          <button type="button" className="b g lg cto-quitar" disabled={!!ocupado} onClick={() => void resolver(f.id, 'recontar')}>Fue un error al digitar: quitar y contar de nuevo</button>
         </>
       )}
     </article>

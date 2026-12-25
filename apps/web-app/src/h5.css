@@ -525,7 +525,9 @@ html[data-tema="oscuro"] .hub-ic { background: #223B3F; color: #85CED1 }
 .cto-causas b { font-size: 13.5px }
 .cto-causas small { color: var(--mu); font-size: 12px }
 .cto-nota { width: 100%; min-height: 46px; padding: 0 14px; border: 1px solid var(--bd2); border-radius: 14px; font-size: 16px; background: transparent; color: inherit }
-.cto-mal { border: 0; background: transparent; color: var(--mu); text-decoration: underline; font-size: 13px; min-height: 40px; cursor: pointer }
+.cto-abrir { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer }
+.cto-flecha { display: flex; flex: none; color: var(--mu); transition: transform .15s }
+.cto-flecha.on { transform: rotate(90deg) }
 .cto-totales { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
 .cto-totales div { background: var(--bd2); border-radius: 16px; padding: 10px; display: flex; flex-direction: column; align-items: center; text-align: center }
 .cto-totales b { font-size: 24px }
@@ -533,3 +535,4 @@ html[data-tema="oscuro"] .hub-ic { background: #223B3F; color: #85CED1 }
 .cto-nota { font-family: inherit }
 .cto-totales small::first-letter { text-transform: uppercase }
 .cto-totales small { display: block }
+.cto-quitar { border: 1px solid #2E4A4F; font-size: 14px; white-space: normal; min-height: 46px }

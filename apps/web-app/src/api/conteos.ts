@@ -24,6 +24,7 @@ export interface PorAprobar {
   contadoPor: string | null
   contadoEn: string | null
   propio: boolean
+  mio?: boolean
   sistema: number | null
   primero: number | null
   segundo: number | null

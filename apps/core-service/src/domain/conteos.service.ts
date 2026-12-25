@@ -27,6 +27,10 @@ export const CAUSAS: Record<string, string> = {
 /** Si el lote nunca ha cuadrado, se revisan estos días. */
 const DIAS_REVISION = 90;
 
+/** Administrador y regente pueden revisar también lo que contaron; los demás aprobadores, solo lo ajeno. */
+const bloqueado = (contadoPor: unknown, usuarioId: string, rol: Rol) =>
+  contadoPor === usuarioId && rol !== 'administrador' && rol !== 'regente';
+
 interface MovimientoRevision {
   id: string;
   lote_id: string;
@@ -587,7 +591,7 @@ export class ConteosService {
     );
   }
 
-  /** Bandeja de aprobación. Quien contó no ve las cifras de su propio conteo ni puede resolverlo. */
+  /** Bandeja de aprobación. Quien no puede resolver un conteo tampoco ve sus cifras. */
   async bandeja(usuarioId: string, rol: Rol) {
     if (!(await this.puedeAprobar(usuarioId, rol))) {
       throw new ApiError(
@@ -608,7 +612,8 @@ export class ConteosService {
     const revision = await this.revision(data.conteo.map((c) => c.lote_id));
     return data.conteo.map((c) => {
       const l = porLote.get(c.lote_id);
-      const propio = c.contado_por === usuarioId;
+      const propio = bloqueado(c.contado_por, usuarioId, rol);
+      const mio = c.contado_por === usuarioId;
       const dif = (c.contado ?? 0) - (c.sistema ?? 0);
       const contadoEn = Date.parse(c.contado_en ?? '');
       // Otro lote del mismo producto con la diferencia contraria: se pudo vender el lote equivocado
@@ -616,7 +621,7 @@ export class ConteosService {
         const lo = porLote.get(o.lote_id);
         const d = (o.contado ?? 0) - (o.sistema ?? 0);
         return o.id !== c.id &&
-          o.contado_por !== usuarioId &&
+          !bloqueado(o.contado_por, usuarioId, rol) &&
           lo?.producto_id === l?.producto_id &&
           d * dif < 0
           ? [{ lote: lo!.codigo, diferencia: d }]
@@ -630,6 +635,7 @@ export class ConteosService {
         contadoPor: c.contado_por,
         contadoEn: c.contado_en,
         propio,
+        mio,
         sistema: propio ? null : c.sistema,
         primero: propio ? null : c.primer_contado,
         segundo: propio ? null : c.contado,
@@ -755,7 +761,7 @@ export class ConteosService {
     if (c.estado !== 'por_aprobar') {
       throw new ApiError(409, 'CONTEO_CAMBIADO', 'Este conteo ya se resolvió.');
     }
-    if (c.contado_por === usuarioId) {
+    if (bloqueado(c.contado_por, usuarioId, rol)) {
       throw new ApiError(
         403,
         'CONTEO_PROPIO',
