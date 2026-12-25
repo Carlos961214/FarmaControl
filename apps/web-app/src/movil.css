@@ -305,7 +305,7 @@
 .voz-acciones .b { flex: 1; min-height: 46px; justify-content: center; gap: 6px }
 
 /* Escáner con carrito en vivo (Vender): cámara arriba, carrito abajo */
-.cam3 { background: #F7F5F0; color: #191C1B }
+.cam3 { background: #FFFFFF; color: #191C1B }
 .cam3-vista { position: relative; flex: none; height: 44dvh; min-height: 280px; overflow: hidden; background: #000; border-radius: 0 0 24px 24px }
 .cam3-vista .cam-video { border-radius: 0 }
 .cam3-top { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; padding: 14px; padding-top: max(14px, env(safe-area-inset-top)) }
@@ -349,7 +349,7 @@
 .cam3-cobrar:disabled { background: #D9E5E4; color: #8A9490 }
 .cam3-cobrar:active:not(:disabled) { transform: scale(.97) }
 /* Al buscar, la hoja sube sobre la cámara: solo transform (sin recalcular el diseño) */
-.cam3-hoja { transition: transform .24s cubic-bezier(.22, 1, .36, 1); will-change: transform; border-radius: 24px 24px 0 0; background: #F7F5F0 }
+.cam3-hoja { transition: transform .24s cubic-bezier(.22, 1, .36, 1); will-change: transform; border-radius: 24px 24px 0 0; background: #FFFFFF }
 .cam3.escribiendo .cam3-hoja { transform: translate3d(0, -12dvh, 0); box-shadow: 0 -10px 26px -12px rgba(0, 0, 0, .35) }
 /* La hoja se extiende bajo la pantalla lo mismo que sube, y la barra de cobro se contrarresta: no queda franja vacía abajo */
 .cam3-hoja { margin-bottom: -12dvh }

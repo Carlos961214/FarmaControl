@@ -8,7 +8,7 @@ export const crearTema = (oscuro: boolean) => createTheme({
     mode: oscuro ? 'dark' : 'light',
     primary: { main: oscuro ? '#3B8389' : '#2E4A4F', dark: '#223A3E', contrastText: '#fff' },
     error: { main: oscuro ? '#F2766E' : '#B3261E' },
-    background: oscuro ? { default: '#1C1B19', paper: '#262522' } : { default: '#F7F5F0', paper: '#FFFFFF' },
+    background: oscuro ? { default: '#1C1B19', paper: '#262522' } : { default: '#FFFFFF', paper: '#FFFFFF' },
     text: oscuro ? { primary: '#EDEBE4', secondary: '#A5A196' } : { primary: '#191C1B', secondary: '#6B706D' },
     divider: oscuro ? '#3A3834' : '#D9E5E4',
   },

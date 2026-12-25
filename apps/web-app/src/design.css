@@ -1,6 +1,6 @@
 /* Sistema de diseno v3.1 - CSS tomado tal cual de los mockups (canvas FarmaControl - Mockups MVP). */
 
-:root{--bg:#F7F5F0;--sf:#fff;--bd:#D9E5E4;--bd2:#E8EFEE;--tx:#191C1B;--mu:#6B706D;--fa:#9CA09D;--br:#2E4A4F;--pr:#2E4A4F;--prh:#223A3E;--prs:#DCEFF0;--ok:#17703F;--okb:#EDF6F0;--okl:#CFE6D8;--wa:#8F5B00;--wab:#FBF4E2;--wal:#EEDDB0;--ba:#B3261E;--bab:#FBEDEB;--bal:#F0CBC6;--in:#2C6DB0;--inb:#EDF3FA;--inl:#C9DBEF;--mub:#EEF3F1}
+:root{--bg:#FFFFFF;--sf:#fff;--bd:#D9E5E4;--bd2:#E8EFEE;--tx:#191C1B;--mu:#6B706D;--fa:#9CA09D;--br:#2E4A4F;--pr:#2E4A4F;--prh:#223A3E;--prs:#DCEFF0;--ok:#17703F;--okb:#EDF6F0;--okl:#CFE6D8;--wa:#8F5B00;--wab:#FBF4E2;--wal:#EEDDB0;--ba:#B3261E;--bab:#FBEDEB;--bal:#F0CBC6;--in:#2C6DB0;--inb:#EDF3FA;--inl:#C9DBEF;--mub:#EEF3F1}
 *{box-sizing:border-box}
 body{margin:0;font:400 14px/1.5 'Geist',system-ui,sans-serif;color:var(--tx);background:var(--bg);-webkit-font-smoothing:antialiased}
 a{color:var(--pr);text-decoration:none}a:hover{color:var(--prh)}
@@ -327,7 +327,7 @@ tr.off td{opacity:.55}
 
 /* --- Salida: vender a pantalla completa --- */
 
-.posw{min-height:100vh;display:flex;flex-direction:column;background:#F7F5F0}
+.posw{min-height:100vh;display:flex;flex-direction:column;background:#FFFFFF}
 .pt{height:60px;flex:none;display:flex;align-items:center;gap:14px;padding:0 24px;background:#2E4A4F;color:#DCE7E8}
 .pt .md{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:99px;background:#2E4A4F;color:#fff;font-size:13px;font-weight:600}
 .pt .sw{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:8px;border:1px solid #4C6E74;color:#DCE7E8;font-size:13px;font-weight:500}
@@ -415,7 +415,7 @@ tr.off td{opacity:.55}
 .receipt-total{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid #2E4A4F;padding-top:12px}
 .receipt-total span{font-size:13px;font-weight:600}
 .receipt-total b{font-size:22px;font-weight:700;color:#2E4A4F}
-.receipt-note{margin:16px 0 0;padding:9px 10px;border-radius:8px;background:#F7F5F0;text-align:center;font-size:11px;color:var(--mu)}
+.receipt-note{margin:16px 0 0;padding:9px 10px;border-radius:8px;background:#FFFFFF;text-align:center;font-size:11px;color:var(--mu)}
 
 @media print {
   @page{margin:12mm}

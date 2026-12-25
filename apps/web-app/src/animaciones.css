@@ -46,7 +46,7 @@
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
 
 /* Esqueletos de carga */
-.esq-pantalla{min-height:100vh;background:var(--bg,#F7F5F0)}
+.esq-pantalla{min-height:100vh;background:var(--bg,#FFFFFF)}
 .esq-barra{display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;border-bottom:1px solid var(--bd,#D9E5E4)}
 .esq-cuerpo{display:flex;flex-direction:column;gap:14px;padding:20px 16px;max-width:720px}
 .skel{display:block;border-radius:10px}

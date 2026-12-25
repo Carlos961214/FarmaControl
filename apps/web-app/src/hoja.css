@@ -1,7 +1,7 @@
 /* Hoja «Más» del celular: solo se mueven capas (transform y opacity); el contenido no cambia de tamaño al abrir ni cerrar. */
 .hoja-fondo{position:fixed;inset:0;z-index:1250;background:rgba(30,45,48,.45);opacity:0;visibility:hidden;touch-action:none;transition:opacity .16s ease-out,visibility 0s .16s;will-change:opacity}
 .hoja-fondo.on{opacity:1;visibility:visible;transition:opacity .16s ease-out}
-.hoja{position:fixed;left:0;right:0;bottom:0;z-index:1251;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--bg,#F7F5F0);color:var(--tx);border-radius:24px 24px 0 0;border-top:1px solid #E8EFEE;padding-bottom:calc(16px + env(safe-area-inset-bottom));outline:none;transform:translate3d(0,100%,0);visibility:hidden;transition:transform .2s cubic-bezier(.32,.72,0,1),visibility 0s .2s;will-change:transform;contain:layout paint style}
+.hoja{position:fixed;left:0;right:0;bottom:0;z-index:1251;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--bg,#FFFFFF);color:var(--tx);border-radius:24px 24px 0 0;border-top:1px solid #E8EFEE;padding-bottom:calc(16px + env(safe-area-inset-bottom));outline:none;transform:translate3d(0,100%,0);visibility:hidden;transition:transform .2s cubic-bezier(.32,.72,0,1),visibility 0s .2s;will-change:transform;contain:layout paint style}
 .hoja.on{transform:translate3d(0,0,0);visibility:visible;transition:transform .2s cubic-bezier(.32,.72,0,1)}
 .hoja-asa{width:40px;height:4px;border-radius:4px;background:#CFE0E0;margin:10px auto 2px}
 .hoja-tit{padding:10px 20px 6px;font:600 20px/1.2 var(--tit,inherit);color:#2E4A4F}

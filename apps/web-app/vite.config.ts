@@ -37,7 +37,7 @@ export default defineConfig(({ mode }) => ({
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#F7F5F0',
+        background_color: '#FFFFFF',
         theme_color: '#2E4A4F',
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
