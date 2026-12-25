@@ -320,3 +320,28 @@ html[data-tema="oscuro"] .hub-ic { background: #223B3F; color: #85CED1 }
 .amb-tk b.mal { color: var(--ba) }
 .amb-tk span { font-size: 13px; color: var(--mu) }
 .amb-ponerse { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px; border: 0; border-radius: 16px; background: var(--wab); color: var(--wa); font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1.3; text-align: left; cursor: pointer }
+.cto { min-height: calc(100dvh - 250px) }
+.cto-fila { display: flex; align-items: center; gap: 14px; flex: none; width: 100%; min-height: 66px; padding: 8px 14px; border: 1px solid var(--bd2); border-radius: 14px; background: var(--sf); box-shadow: 0 2px 8px rgba(25, 28, 27, .08); color: inherit; font: inherit; text-align: left; cursor: pointer }
+.cto-ic { flex: none; display: inline-flex; color: #3B8389 }
+.cto-ic svg { width: 30px; height: 30px }
+.cto-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px }
+.cto-tx b { font-size: 17px; font-weight: 500 }
+.cto-tx small { font-size: 12.5px; color: var(--mu) }
+.cto-anillo { position: relative; flex: none; width: 48px; height: 48px; display: inline-flex; align-items: center; justify-content: center }
+.cto-anillo svg { position: absolute; inset: 0; transform: rotate(-90deg) }
+.cto-anillo circle { fill: none; stroke: var(--bd2); stroke-width: 4 }
+.cto-anillo circle.v { stroke: #3B8389 }
+.cto-anillo b { font: 600 14.5px/1 var(--tit) }
+.cto-prod { display: flex; gap: 14px; align-items: center; flex: 1; min-width: 0 }
+.cto-foto { flex: none; width: 88px; display: flex; justify-content: center }
+.cto-datos { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0 }
+.cto-datos p { margin: 0; font-size: 16px; line-height: 1.35 }
+.cto-datos small { font-size: 13px; color: var(--mu) }
+.cto-ean { display: inline-flex; align-items: center; gap: 7px; color: var(--mu) }
+.cto-ean .mono { font-size: 18px; font-weight: 600; color: var(--tx); letter-spacing: .06em }
+.cto-pie { margin-top: auto; position: sticky; bottom: calc(108px + env(safe-area-inset-bottom)); z-index: 3; padding-top: 8px }
+.cto-pie .b { width: 100%; justify-content: center; min-height: 56px; font-size: 16px }
+.cto-cantidad { flex: 1 }
+@media (min-width: 900px) { .cto { min-height: 0 } .cto-pie { position: static } }
+.cto-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap }
+.cto-cab h1 { margin: 0; font-size: 22px }

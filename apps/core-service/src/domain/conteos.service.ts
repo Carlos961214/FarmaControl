@@ -40,9 +40,10 @@ interface ConteoRow {
   contado_en: string | null;
   resuelto_por: string | null;
   resuelto_en: string | null;
+  creado_en: string;
 }
 
-const CAMPOS = `id tipo lote_id estado asignado primer_contado contado sistema contado_por contado_en resuelto_por resuelto_en`;
+const CAMPOS = `creado_en id tipo lote_id estado asignado primer_contado contado sistema contado_por contado_en resuelto_por resuelto_en`;
 const LOTE = `id producto_id codigo cantidad estado retenido fecha_vencimiento`;
 
 /** ABC por cajas vendidas en 90 días: el 20 % que más sale es alta, el 30 % siguiente media y el resto baja. */
@@ -57,6 +58,49 @@ export function rotaciones(productos: string[], vendidas: Map<string, number>) {
     if (i < nAlta) out.set(p, 'alta');
     else if (i < nAlta + nMedia) out.set(p, 'media');
   });
+  return out;
+}
+
+export interface Avance {
+  hechos: number;
+  total: number;
+}
+
+/**
+ * Avance de cada grupo: por rotación, los lotes contados dentro de su plazo; en el general,
+ * lo contado desde que se abrió la ronda que sigue pendiente.
+ */
+export function avance(
+  lotes: { id: string; producto_id: string }[],
+  rot: Map<string, Rotacion>,
+  hechos: { lote_id: string; tipo: TipoConteo; contado_en: string }[],
+  generalAbiertos: { creado_en: string }[],
+  hoy: string,
+) {
+  const out: Record<Rotacion | 'general', Avance> = {
+    alta: { hechos: 0, total: 0 },
+    media: { hechos: 0, total: 0 },
+    baja: { hechos: 0, total: 0 },
+    general: { hechos: 0, total: 0 },
+  };
+  for (const l of lotes) {
+    const r = rot.get(l.producto_id) ?? 'baja';
+    const desde = sumarDias(hoy, -DIAS_ROTACION[r]);
+    out[r].total += 1;
+    if (
+      hechos.some(
+        (h) => h.lote_id === l.id && h.contado_en.slice(0, 10) > desde,
+      )
+    )
+      out[r].hechos += 1;
+  }
+  if (generalAbiertos.length) {
+    const inicio = generalAbiertos.map((c) => c.creado_en).sort()[0];
+    const listos = hechos.filter(
+      (h) => h.tipo === 'general' && h.contado_en >= inicio,
+    ).length;
+    out.general = { hechos: listos, total: listos + generalAbiertos.length };
+  }
   return out;
 }
 
@@ -262,8 +306,26 @@ export class ConteosService {
           rotacion: rot.get(l.producto_id) ?? 'baja',
         };
       });
+    const hoy = hoyISO();
+    const data = await this.hasura.query<{
+      conteo: { lote_id: string; tipo: TipoConteo; contado_en: string }[];
+    }>(
+      `query Avance($desde: timestamptz!) {
+        conteo(where: { estado: { _in: ["correcto", "aprobado", "por_aprobar"] }, contado_en: { _gte: $desde } }) { lote_id tipo contado_en }
+      }`,
+      { desde: `${sumarDias(hoy, -90)}T00:00:00-05:00` },
+    );
     return {
       pendientes,
+      avance: avance(
+        lotes,
+        rot,
+        data.conteo,
+        abiertos.filter(
+          (c) => c.tipo === 'general' && c.estado !== 'por_aprobar',
+        ),
+        hoy,
+      ),
       porAprobar: abiertos.filter((c) => c.estado === 'por_aprobar').length,
       puedeAprobar: await this.puedeAprobar(usuarioId, rol),
     };

@@ -1,20 +1,29 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
 import * as api from '../api/store'
 import * as conteos from '../api/conteos'
-import type { ConteoPendiente, PorAprobar, ResumenConteos, TipoConteo } from '../api/conteos'
+import type { Avance, ConteoPendiente, Grupo, PorAprobar, ResumenConteos } from '../api/conteos'
 import type { ApiError, Producto } from '../api/types'
 import { useUsuario } from '../auth/AuthContext'
+import FotoProducto from '../components/FotoProducto'
 import TarjetaDeslizar from '../components/TarjetaDeslizar'
 import { FilasEsqueleto } from '../components/Esqueleto'
-import { CabeceraSeccion, MenuSecciones, useSeccion, type ItemHub } from '../components/Secciones'
+import { CabeceraSeccion, useSeccion } from '../components/Secciones'
 import { Tag, Tile, Vacio } from '../components/ui'
-import { IcAlerta, IcBuscar, IcChequeo, IcEscanear, IcHistorial, IcInventario, IcUsuarios } from '../components/iconos'
+import { IcAlerta, IcBuscar, IcChequeo, IcChevronDerecha, IcDataMatrix, IcEscanear, IcInventario, IcUsuarios } from '../components/iconos'
 import { useAtras } from '../utils/atras'
 import { fecha, fechaHora } from '../utils/formato'
 
 const EscanerCamara = lazy(() => import('../components/EscanerCamara'))
 
-const TITULOS: Record<string, string> = { ciclico: 'Conteos cíclicos', general: 'Conteo general', libre: 'Conteo libre', aprobar: 'Por aprobar', personas: 'Quién aprueba' }
+const ROTACIONES = [
+  { id: 'alta', titulo: 'Alta rotación', plazo: 'Cada 7 días' },
+  { id: 'media', titulo: 'Media rotación', plazo: 'Cada 30 días' },
+  { id: 'baja', titulo: 'Baja rotación', plazo: 'Cada 90 días' },
+] as const
+const TITULOS: Record<string, string> = { alta: 'Alta rotación', media: 'Media rotación', baja: 'Baja rotación', general: 'Conteo general', libre: 'Conteo libre', aprobar: 'Por aprobar', personas: 'Quién aprueba' }
+/** Lotes que hay por contar en un grupo. */
+const delGrupo = (pendientes: ConteoPendiente[], g: string) => pendientes.filter((c) =>
+  g === 'general' || g === 'libre' ? c.tipo === g : c.tipo === 'ciclico' && c.rotacion === g)
 const soloDigitos = (t: string) => t.replace(/\D/g, '')
 const mismoEan = (a: string, b: string) => a.replace(/^0+/, '') === b.replace(/^0+/, '')
 const cajas = (n: number) => `${n} ${n === 1 ? 'caja' : 'cajas'}`
@@ -26,18 +35,50 @@ function Foto({ p, size }: { p: Producto; size: number }) {
     : <Tile texto={p.nombreComercial} />
 }
 
-/** Producto con foto, lote y los 6 últimos dígitos del EAN. */
-function Ficha({ p, c, size = 72 }: { p: Producto; c: ConteoPendiente; size?: number }) {
+const Barras = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M8 9v6M12 9v6M16 9v6" /></svg>
+)
+
+/** Producto con foto que se amplía, nombre, lote y los 6 últimos dígitos del EAN. */
+function Ficha({ p, c, orden }: { p: Producto; c: ConteoPendiente; orden?: string }) {
   return (
-    <div className="cto-ficha">
-      <Foto p={p} size={size} />
-      <div>
-        <b>{p.nombreComercial}</b>
+    <div className="cto-prod">
+      {/* Tocar la foto la amplía; no debe contar como deslizar la tarjeta */}
+      <div className="cto-foto" onPointerDown={(e) => e.stopPropagation()}>
+        {p.imagenUrl ? <FotoProducto src={p.imagenUrl} nombre={p.nombreComercial} size={88} /> : <Tile texto={p.nombreComercial} />}
+      </div>
+      <div className="cto-datos">
+        <p>{orden && <b>{orden} </b>}{p.nombreComercial}{p.principios.some((x) => p.nombreComercial.includes(String(x.concentracion))) ? '' : ` ${p.principios.map((x) => `${x.concentracion}${x.unidad}`).join(' / ')}`}</p>
         <small>Lote <span className="mono">{c.lote}</span> · vence {fecha(c.vence)}</small>
-        <span className="cto-ean">EAN …<span className="mono">{p.ean.slice(-6)}</span></span>
+        <span className="cto-ean"><Barras /><span className="mono">{p.ean.slice(-6)}</span></span>
         {c.estado === 'recontar' && <Tag tono="wa">Segundo conteo</Tag>}
       </div>
     </div>
+  )
+}
+
+/** Anillo con el porcentaje contado. */
+function Anillo({ a }: { a: Avance }) {
+  const pct = a.total ? Math.round((a.hechos / a.total) * 100) : 0
+  const largo = 2 * Math.PI * 24
+  return (
+    <span className="cto-anillo" role="img" aria-label={`${pct} por ciento contado`}>
+      <svg viewBox="0 0 56 56" aria-hidden="true">
+        <circle cx="28" cy="28" r="24" />
+        {pct > 0 && <circle className="v" cx="28" cy="28" r="24" strokeDasharray={`${(largo * pct) / 100} ${largo}`} />}
+      </svg>
+      <b>{pct}</b>
+    </span>
+  )
+}
+
+function Fila({ icono, titulo, detalle, fin, abrir }: { icono: ReactNode; titulo: string; detalle: string; fin?: ReactNode; abrir: () => void }) {
+  return (
+    <button type="button" className="cto-fila" onClick={abrir}>
+      <span className="cto-ic">{icono}</span>
+      <span className="cto-tx"><b>{titulo}</b><small>{detalle}</small></span>
+      {fin ?? <IcChevronDerecha size={20} />}
+    </button>
   )
 }
 
@@ -60,7 +101,7 @@ export default function Conteos() {
   useAtras(!!activo, () => setActivo(null))
 
   const producto = (id: string) => db.productos.find((p) => p.id === id)
-  const de = (tipo: TipoConteo) => (datos?.pendientes ?? []).filter((c) => c.tipo === tipo)
+  const de = (g: string) => delGrupo(datos?.pendientes ?? [], g)
   const q = buscar.trim().toLowerCase()
   const coincide = (p: Producto) => !q || p.nombreComercial.toLowerCase().includes(q) || p.ean.includes(q)
 
@@ -79,7 +120,16 @@ export default function Conteos() {
           c={activo}
           volver={() => setActivo(null)}
           recontar={() => { setActivo({ ...activo, estado: 'recontar' }); void cargar() }}
-          terminado={(texto) => { setAviso(texto); setActivo(null); void cargar() }}
+          terminado={(texto) => {
+            // Como una meta: se pasa solo al siguiente del mismo grupo
+            const grupo = activo.tipo === 'ciclico' ? activo.rotacion : activo.tipo
+            const siguiente = de(grupo).find((c) => c.id !== activo.id) ?? null
+            setAviso(texto)
+            setDatos((d) => d && { ...d, pendientes: d.pendientes.filter((c) => c.id !== activo.id) })
+            setActivo(siguiente)
+            void cargar()
+          }}
+          aviso={aviso}
         />
       )
     }
@@ -103,24 +153,43 @@ export default function Conteos() {
     </>
   )
 
+  const abrir = (id: string) => { setAviso(null); setBuscar(''); sec.abrir(id) }
+
   if (!abierta) {
-    const items: ItemHub[] = [
-      { id: 'ciclico', titulo: 'Conteos cíclicos', detalle: datos ? lotes(de('ciclico').length) : 'Asignados por rotación', icono: <IcHistorial /> },
-      { id: 'general', titulo: 'Conteo general', detalle: datos && de('general').length ? lotes(de('general').length) : 'Todos los productos', icono: <IcInventario /> },
-      { id: 'libre', titulo: 'Conteo libre', detalle: 'El producto que tú elijas', icono: <IcBuscar /> },
-      ...(datos?.puedeAprobar ? [{ id: 'aprobar', titulo: 'Por aprobar', detalle: 'Conteos que no cuadraron', icono: <IcChequeo />, aviso: datos.porAprobar ? <Tag tono="ba">{datos.porAprobar}</Tag> : undefined }] : []),
-      ...(usuario.rol === 'administrador' ? [{ id: 'personas', titulo: 'Quién aprueba', detalle: 'Además del administrador', icono: <IcUsuarios /> }] : []),
-    ]
+    const pendientes = datos?.pendientes ?? []
+    // «Iniciar conteo» empieza por lo que más rota
+    const primero = [...ROTACIONES.map((r) => r.id), 'general', 'libre'].flatMap((g) => delGrupo(pendientes, g))[0]
+    const porContar = (g: string) => { const n = de(g).length; return n ? lotes(n) : 'Nada pendiente hoy' }
+    const avanceDe = (g: Grupo) => datos?.avance?.[g] ?? { hechos: 0, total: 0 }
     return (
       <div className="cto">
-        <div className="hd"><div><h1>Conteos de inventario</h1><p>Cuentas lo que hay en el estante y el sistema lo compara.</p></div></div>
+        <div className="cto-cab">
+          <h1>Progreso de conteos</h1>
+          {usuario.rol === 'administrador' && <button type="button" className="b g sm" onClick={() => abrir('personas')}><IcUsuarios size={18} />Quién aprueba</button>}
+        </div>
         {mensajes}
-        <MenuSecciones items={items} onElegir={(id) => { setAviso(null); setBuscar(''); sec.abrir(id) }} />
+        {!datos && !error && <FilasEsqueleto filas={3} etiqueta="Cargando conteos" />}
+        {datos && (
+          <>
+            {ROTACIONES.map((r) => (
+              <Fila key={r.id} icono={<IcInventario />} titulo={r.titulo} detalle={`${r.plazo} · ${porContar(r.id)}`} fin={<Anillo a={avanceDe(r.id)} />} abrir={() => abrir(r.id)} />
+            ))}
+            <Fila icono={<IcDataMatrix />} titulo="Conteo general" detalle={de('general').length ? lotes(de('general').length) : 'Todos los productos'} fin={avanceDe('general').total ? <Anillo a={avanceDe('general')} /> : undefined} abrir={() => abrir('general')} />
+            <Fila icono={<IcBuscar />} titulo="Conteo libre" detalle={de('libre').length ? lotes(de('libre').length) : 'El producto que tú elijas'} abrir={() => abrir('libre')} />
+            {datos.puedeAprobar && <Fila icono={<IcChequeo />} titulo="Por aprobar" detalle="Conteos que no cuadraron" fin={datos.porAprobar ? <Tag tono="ba">{datos.porAprobar}</Tag> : undefined} abrir={() => abrir('aprobar')} />}
+            <div className="cto-pie">
+              <button type="button" className={`b lg ${primero ? 'p' : 'off'}`} disabled={!primero} onClick={() => { setAviso(null); setActivo(primero) }}>
+                {primero ? 'Iniciar conteo' : 'Estás al día por hoy'}
+              </button>
+            </div>
+          </>
+        )}
       </div>
     )
   }
 
-  const lista = abierta === 'ciclico' || abierta === 'general' || abierta === 'libre' ? de(abierta) : []
+  const esRotacion = ROTACIONES.some((r) => r.id === abierta)
+  const lista = esRotacion || abierta === 'general' || abierta === 'libre' ? de(abierta) : []
   const visibles = lista.filter((c) => { const p = producto(c.productoId); return p && coincide(p) })
 
   return (
@@ -160,19 +229,25 @@ export default function Conteos() {
         </>
       )}
 
-      {(abierta === 'ciclico' || abierta === 'general') && lista.length > 6 && (
+      {(esRotacion || abierta === 'general') && lista.length > 6 && (
         <input type="text" className="cto-filtro" aria-label="Filtrar productos" value={buscar} placeholder="Filtrar por nombre o EAN" onChange={(e) => setBuscar(e.target.value)} />
       )}
-      {datos && abierta === 'ciclico' && lista.length === 0 && <Vacio>No tienes conteos cíclicos pendientes por hoy.</Vacio>}
+      {datos && esRotacion && lista.length === 0 && <Vacio>Hoy no hay lotes asignados en este grupo.</Vacio>}
       {visibles.length > 0 && <p className="cto-guia">Desliza el producto de derecha a izquierda para contarlo.</p>}
-      {(abierta === 'libre' && q ? [] : visibles).map((c) => {
+      {(abierta === 'libre' && q ? [] : visibles).map((c, i) => {
         const p = producto(c.productoId)!
         return (
           <TarjetaDeslizar key={c.id} etiqueta={`Contar ${p.nombreComercial} lote ${c.lote}`} elegir={() => { setAviso(null); setActivo(c) }}>
-            <Ficha p={p} c={c} />
+            <Ficha p={p} c={c} orden={`${i + 1}/${visibles.length}`} />
           </TarjetaDeslizar>
         )
       })}
+
+      {visibles.length > 0 && !(abierta === 'libre' && q) && (
+        <div className="cto-pie">
+          <button type="button" className="b p lg" onClick={() => { setAviso(null); setActivo(visibles[0]) }}>Iniciar conteo</button>
+        </div>
+      )}
 
       {abierta === 'aprobar' && <Bandeja cambiada={() => void cargar()} />}
       {abierta === 'personas' && usuario.rol === 'administrador' && <Personas />}
@@ -181,9 +256,11 @@ export default function Conteos() {
 }
 
 /** Un lote: confirmar el producto con su EAN y escribir lo que hay en físico. No muestra lo que dice el sistema. */
-function Contar({ p, c, volver, recontar, terminado }: {
+function Contar({ p, c, aviso, volver, recontar, terminado }: {
   p: Producto
   c: ConteoPendiente
+  /** Resultado del lote anterior. */
+  aviso: string | null
   volver: () => void
   recontar: () => void
   terminado: (texto: string) => void
@@ -227,7 +304,8 @@ function Contar({ p, c, volver, recontar, terminado }: {
   return (
     <div className="cto">
       <CabeceraSeccion titulo={c.estado === 'recontar' ? 'Segundo conteo' : 'Contar'} volver={volver} />
-      <div className="ent-tarjeta"><Ficha p={p} c={c} size={96} /></div>
+      {aviso && <div role="status" className="msg ok"><IcChequeo size={18} /><span>{aviso}</span></div>}
+      <div className="ent-tarjeta"><Ficha p={p} c={c} /></div>
 
       {noCuadra && (
         <div role="alert" className="msg ba"><IcAlerta size={18} /><span>El conteo no coincide. Verifica y vuelve a contar.</span></div>
@@ -235,7 +313,6 @@ function Contar({ p, c, volver, recontar, terminado }: {
 
       {!ean ? (
         <>
-          <button type="button" className="b p lg" onClick={() => { setError(null); setCamara(true) }}><IcEscanear size={20} />Escanear código para confirmar</button>
           <form className="cto-escribir" onSubmit={(e) => { e.preventDefault(); if (confirmar(escrito)) setEscrito('') }}>
             <label className="fl">
               O escribe el EAN completo
@@ -243,6 +320,9 @@ function Contar({ p, c, volver, recontar, terminado }: {
             </label>
             <button type="submit" className={`b ${escrito.length >= 8 ? 's' : 'off'}`} disabled={escrito.length < 8}>Confirmar</button>
           </form>
+          <div className="cto-pie">
+            <button type="button" className="b p lg" onClick={() => { setError(null); setCamara(true) }}><IcEscanear size={20} />Escanear código para confirmar</button>
+          </div>
         </>
       ) : (
         <form className="cto-cantidad" onSubmit={(e) => { e.preventDefault(); void guardar() }}>
@@ -251,7 +331,9 @@ function Contar({ p, c, volver, recontar, terminado }: {
             ¿Cuántas cajas hay en físico?
             <input type="text" inputMode="numeric" autoFocus className="cto-num" value={cantidad} onChange={(e) => setCantidad(soloDigitos(e.target.value).slice(0, 5))} />
           </label>
-          <button type="submit" className={`b lg ${cantidad !== '' && !guardando ? 'p' : 'off'}`} disabled={cantidad === '' || guardando}>{guardando ? 'Comparando…' : 'Guardar conteo'}</button>
+          <div className="cto-pie">
+            <button type="submit" className={`b lg ${cantidad !== '' && !guardando ? 'p' : 'off'}`} disabled={cantidad === '' || guardando}>{guardando ? 'Comparando…' : 'Guardar conteo'}</button>
+          </div>
         </form>
       )}
       {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}

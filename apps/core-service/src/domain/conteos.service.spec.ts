@@ -1,4 +1,4 @@
-import { ConteosService, rotaciones } from './conteos.service';
+import { avance, ConteosService, rotaciones } from './conteos.service';
 
 const fila = (estado: string, extra: Record<string, unknown> = {}) => ({
   id: 'c1',
@@ -119,5 +119,33 @@ describe('conteos de inventario', () => {
       r.get('d'),
       r.get('f'),
     ]).toEqual(['alta', 'media', 'media', 'baja', 'baja']);
+  });
+
+  it('calcula el avance de cada grupo según su plazo', () => {
+    const lotes = [
+      { id: 'l1', producto_id: 'a' },
+      { id: 'l2', producto_id: 'a' },
+    ];
+    const hechos = [
+      {
+        lote_id: 'l1',
+        tipo: 'ciclico' as const,
+        contado_en: '2026-12-22T10:00:00Z',
+      },
+      {
+        lote_id: 'l2',
+        tipo: 'ciclico' as const,
+        contado_en: '2026-12-01T10:00:00Z',
+      },
+    ];
+    const r = avance(
+      lotes,
+      new Map([['a', 'alta' as const]]),
+      hechos,
+      [],
+      '2026-12-25',
+    );
+    expect(r.alta).toEqual({ hechos: 1, total: 2 });
+    expect(r.general).toEqual({ hechos: 0, total: 0 });
   });
 });

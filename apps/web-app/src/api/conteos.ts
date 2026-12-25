@@ -13,7 +13,9 @@ export interface ConteoPendiente {
   productoId: string
   rotacion: 'alta' | 'media' | 'baja'
 }
-export interface ResumenConteos { pendientes: ConteoPendiente[]; porAprobar: number; puedeAprobar: boolean }
+export interface Avance { hechos: number; total: number }
+export type Grupo = 'alta' | 'media' | 'baja' | 'general'
+export interface ResumenConteos { pendientes: ConteoPendiente[]; porAprobar: number; puedeAprobar: boolean; avance?: Record<Grupo, Avance> }
 export interface PorAprobar {
   id: string
   tipo: TipoConteo
