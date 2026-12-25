@@ -2,7 +2,8 @@ import { useMemo, useState, type CSSProperties } from 'react'
 import * as api from '../api/store'
 import { ApiError, type MotivoAjuste } from '../api/types'
 import { Cantidad, Panel, Tag, Tile, Vacio } from '../components/ui'
-import { IcAlerta, IcBandera, IcChequeo } from '../components/iconos'
+import { IcAjustes, IcAlerta, IcBandera, IcChequeo, IcHistorial } from '../components/iconos'
+import { CabeceraSeccion, MenuSecciones, useSeccion } from '../components/Secciones'
 import { fecha, fechaHora, hoyISO, toISODate } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
 import { BarraPasos, BotonSiguiente, PiePasos, PreguntaPaso } from '../components/Pasos'
@@ -59,7 +60,7 @@ export default function Ajustes() {
     }
   }
 
-  if (movil) return <AjustesPasos lotes={lotes} actaNum={actaNum} />
+  if (movil) return <AjustesMovil lotes={lotes} actaNum={actaNum} />
 
   const recientes = db.movimientos.filter((m) => m.tipo === 'ajuste').sort((a, b) => b.fecha.localeCompare(a.fecha))
   const loteElegido = loteId ? api.lote(loteId) : null
@@ -257,6 +258,63 @@ export default function Ajustes() {
   )
 }
 
+/** En el celular: menú con «contar y ajustar» y «ajustes recientes», cada uno en su pantalla. */
+function AjustesMovil({ lotes, actaNum }: { lotes: ReturnType<typeof api.lote>[]; actaNum: string }) {
+  const db = api.useDb()
+  const sec = useSeccion()
+  const recientes = db.movimientos.filter((m) => m.tipo === 'ajuste').sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 30)
+  const faltantes = db.faltantes.filter((f) => f.estado === 'abierto').length
+
+  if (sec.actual === 'contar') {
+    return (
+      <>
+        <CabeceraSeccion titulo="Contar y ajustar" detalle={`Acta ${actaNum}`} volver={sec.volver} />
+        <AjustesPasos lotes={lotes} actaNum={actaNum} />
+      </>
+    )
+  }
+  if (sec.actual === 'recientes') {
+    return (
+      <>
+        <CabeceraSeccion titulo="Ajustes recientes" detalle="Del más nuevo al más antiguo" volver={sec.volver} />
+        {recientes.length === 0 ? <Vacio>Sin ajustes.</Vacio> : (
+          <div className="m-card m-list usr-datos">
+            {recientes.map((m) => {
+              const l = api.lote(m.loteId)
+              return (
+                <div key={m.id}>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <b style={{ display: 'block', textAlign: 'left' }}>{api.producto(l.productoId).nombreComercial} · <span className="mono">{l.codigo}</span></b>
+                    <small>{fechaHora(m.fecha)} · {m.motivo}</small>
+                  </span>
+                  <Cantidad n={m.cantidad} />
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </>
+    )
+  }
+  return (
+    <>
+      <div className="hd">
+        <div>
+          <h1>Ajustes y conteo físico</h1>
+          <p>Cuando el estante y el sistema no coinciden, cuentas y registras un ajuste.</p>
+        </div>
+      </div>
+      <MenuSecciones
+        onElegir={sec.abrir}
+        items={[
+          { id: 'contar', titulo: 'Contar y ajustar', detalle: `${lotes.length} ${lotes.length === 1 ? 'lote' : 'lotes'} para contar`, icono: <IcAjustes />, aviso: faltantes ? <Tag tono="ba">{faltantes} {faltantes === 1 ? 'faltante' : 'faltantes'}</Tag> : undefined },
+          { id: 'recientes', titulo: 'Ajustes recientes', detalle: recientes[0] ? `Último: ${fechaHora(recientes[0].fecha)}` : 'Todavía no hay ajustes', icono: <IcHistorial /> },
+        ]}
+      />
+    </>
+  )
+}
+
 const ETAPAS_AJUSTE = ['Lote', 'Conteo', 'Motivo', 'Revisión']
 
 /** Ajuste de inventario en el celular: un paso por pantalla, como Registrar entrada. */
@@ -279,7 +337,6 @@ function AjustesPasos({ lotes, actaNum }: { lotes: ReturnType<typeof api.lote>[]
     const q = buscar.trim().toLowerCase()
     return lotes.filter((l) => !q || api.producto(l.productoId).nombreComercial.toLowerCase().includes(q) || l.codigo.toLowerCase().includes(q)).slice(0, 30)
   }, [lotes, buscar])
-  const recientes = db.movimientos.filter((m) => m.tipo === 'ajuste').sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 5)
 
   const elegir = (l: (typeof lotes)[number]) => {
     setLoteId(l.id); setContado(l.cantidad); setHecho(null); setError(null); setPaso(2)
@@ -347,20 +404,6 @@ function AjustesPasos({ lotes, actaNum }: { lotes: ReturnType<typeof api.lote>[]
               })}
             </div>
             {sugeridos.length === 0 && <Vacio>No hay lotes disponibles para contar.</Vacio>}
-            {recientes.length > 0 && (
-              <div className="ent-tarjeta">
-                <b style={{ fontSize: 14 }}>Ajustes recientes</b>
-                {recientes.map((m) => {
-                  const l = api.lote(m.loteId)
-                  return (
-                    <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13.5 }}>
-                      <span style={{ minWidth: 0 }}>{api.producto(l.productoId).nombreComercial} · <span className="mono">{l.codigo}</span><br /><small className="mu">{fechaHora(m.fecha)} · {m.motivo}</small></span>
-                      <Cantidad n={m.cantidad} />
-                    </div>
-                  )
-                })}
-              </div>
-            )}
           </>
         )}
 

@@ -7,7 +7,8 @@ import { useUsuario } from '../auth/AuthContext'
 import { Falta, Panel, Tag, Vacio } from '../components/ui'
 import { BotonSiguiente, PiePasos, PasosDialogo, PreguntaPaso } from '../components/Pasos'
 import { useMovil } from '../utils/useMovil'
-import { IcAlerta, IcTermometro } from '../components/iconos'
+import { IcAjustes, IcAlerta, IcDescargar, IcTermometro } from '../components/iconos'
+import { CabeceraSeccion, MenuSecciones, useSeccion } from '../components/Secciones'
 import { etiquetaJornada, horaInicio, jornadaDe, jornadasDe, type Jornada } from '../utils/jornadas'
 import { descargarPlanilla } from '../utils/planillaAmbiental'
 import { fechaHora, hoyISO, sumarDias, toISODate } from '../utils/formato'
@@ -67,6 +68,7 @@ export default function Ambiente() {
   const [zonaId, setZonaId] = useState<string | null>(null)
   const [abierto, setAbierto] = useState(false)
   const movil = useMovil()
+  const sec = useSeccion()
   const [paso, setPaso] = useState(1)
   const [dia, setDia] = useState(hoyISO())
   const [jor, setJor] = useState<Jornada | null>(null)
@@ -215,7 +217,6 @@ export default function Ambiente() {
   const etiquetaDia = (f: string) => (f === hoy ? 'Hoy' : f === sumarDias(hoy, -1) ? 'Ayer' : new Date(`${f}T12:00:00`).toLocaleDateString('es-CO', { day: '2-digit', month: 'short' }))
   const estadoDia = (z: ZonaAmbiental, j: Jornada) => (falta(z.id, j) ? 'pend' : 'ok')
   const [verZonas, setVerZonas] = useState(false)
-  const [verEstado, setVerEstado] = useState(false)
   const totalAtrasadas = activas.reduce((n, z) => n + faltantesDe(z).length, 0)
   const iniciarLectura = (id: string | null) => { setZonaId(id); setError(null); setTardia(null); setOtra(false); setDia(hoyISO()); setJor(null); setPaso(1); setAbierto(true) }
   const [verTodos, setVerTodos] = useState(false)
@@ -225,36 +226,47 @@ export default function Ambiente() {
     return y && m ? new Date(y, m - 1, 1).toLocaleDateString('es-CO', { month: 'long', year: 'numeric' }) : ''
   })()
 
+  const abierta = movil && (sec.actual === 'estado' || sec.actual === 'planilla') ? sec.actual : null
+
   return (
     <div className="planilla amb">
-      <div className="hd">
+      {abierta && <CabeceraSeccion titulo={abierta === 'estado' ? 'Estado de hoy por zona' : 'Planilla mensual'} volver={sec.volver} />}
+      {!abierta && <div className="hd">
         <div>
           <h1>Temperatura y humedad</h1>
           <p>Registro diario de las neveras y áreas, mañana y tarde. Los registros no se modifican ni se borran.</p>
         </div>
-      </div>
+      </div>}
 
-      {/* En el teléfono: un botón para empezar y el estado por zona plegado */}
-      {movil && (
-        <section className="no-print amb-resumen" aria-label="Resumen de hoy">
-          <button type="button" className="amb-tomar" disabled={!activas.length} onClick={() => iniciarLectura(zona?.id ?? activas[0]?.id ?? null)}>
-            <IcTermometro size={22} />
-            Tomar temperatura
-          </button>
-          <div className="amb-estado">
-            <span><b>{deHoy.filter((r) => activas.some((z) => z.id === r.zonaId)).length}</b> {deHoy.length === 1 ? 'lectura' : 'lecturas'} hoy</span>
-            {totalAtrasadas > 0 && <span className="aviso"><b>{totalAtrasadas}</b> atrasadas</span>}
-            {fueraPeriodo > 0 && <span className="mal"><b>{fueraPeriodo}</b> fuera de rango</span>}
+      {/* En el teléfono: un botón para empezar y el resto en un menú */}
+      {movil && !abierta && (
+        <>
+          <section className="no-print amb-resumen" aria-label="Resumen de hoy">
+            <button type="button" className="amb-tomar" disabled={!activas.length} onClick={() => iniciarLectura(zona?.id ?? activas[0]?.id ?? null)}>
+              <IcTermometro size={22} />
+              Tomar temperatura
+            </button>
+            <div className="amb-estado">
+              <span><b>{deHoy.filter((r) => activas.some((z) => z.id === r.zonaId)).length}</b> {deHoy.length === 1 ? 'lectura' : 'lecturas'} hoy</span>
+              {totalAtrasadas > 0 && <span className="aviso"><b>{totalAtrasadas}</b> atrasadas</span>}
+              {fueraPeriodo > 0 && <span className="mal"><b>{fueraPeriodo}</b> fuera de rango</span>}
+            </div>
+          </section>
+          <div className="no-print">
+            <MenuSecciones
+              onElegir={(id) => (id === 'zonas' ? setVerZonas(true) : sec.abrir(id))}
+              items={[
+                { id: 'estado', titulo: 'Estado de hoy por zona', detalle: `${activas.length} ${activas.length === 1 ? 'zona activa' : 'zonas activas'}`, icono: <IcTermometro /> },
+                { id: 'planilla', titulo: 'Planilla mensual', detalle: 'PDF con las lecturas del mes', icono: <IcDescargar /> },
+                ...(puedeZonas ? [{ id: 'zonas', titulo: 'Zonas', detalle: 'Neveras y áreas con su rango', icono: <IcAjustes /> }] : []),
+              ]}
+            />
           </div>
-          <button type="button" className="amb-plegar" aria-expanded={verEstado} onClick={() => setVerEstado((v) => !v)}>
-            {verEstado ? 'Ocultar estado por zona' : 'Ver estado por zona'}
-            <span aria-hidden="true" style={{ transform: verEstado ? 'rotate(180deg)' : 'none' }}>⌄</span>
-          </button>
-        </section>
+        </>
       )}
 
       {/* Estado de hoy: una tarjeta por zona; al tocarla se elige para registrar */}
-      <section className={`no-print${movil && !verEstado ? " amb-oculto" : ""}`} aria-label="Estado de hoy">
+      {(!movil || abierta === 'estado') && <section className="no-print" aria-label="Estado de hoy">
         <div className="amb-zonas">
           {activas.map((z) => {
             const sel = zona?.id === z.id
@@ -286,9 +298,9 @@ export default function Ambiente() {
             <span className="amb-zr">en las fechas del registro</span>
           </div>
         </div>
-      </section>
+      </section>}
 
-      <div className="amb-grid no-print">
+      {(!movil || abierta === 'planilla') && <div className="amb-grid no-print">
         <>
           <Panel titulo="Planilla mensual" subtitulo="PDF en el formato oficial, llenado con las lecturas del mes. Una hoja por zona.">
             <div className="amb-pdf">
@@ -299,7 +311,7 @@ export default function Ambiente() {
             </div>
           </Panel>
 
-          {puedeZonas && (
+          {puedeZonas && !movil && (
             <div className="amb-zp" role="button" tabIndex={0} aria-label="Administrar zonas" onClick={() => setVerZonas(true)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setVerZonas(true) } }}>
               <Panel
                 titulo="Zonas"
@@ -313,7 +325,7 @@ export default function Ambiente() {
             </div>
           )}
         </>
-      </div>
+      </div>}
 
       {/* En el teléfono no se muestra la lista de registros: la planilla mensual en PDF los reúne */}
       {!movil && (

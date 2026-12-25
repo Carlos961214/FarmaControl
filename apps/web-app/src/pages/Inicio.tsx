@@ -74,7 +74,7 @@ export default function Inicio() {
         titulo: <>Contar {p.nombreComercial} · <Mono>{l.codigo}</Mono></>,
         detalle: 'Faltante reportado en mostrador. Cuenta y registra el ajuste.',
         atraso: 0,
-        accion: { texto: 'Ir a ajustes', ruta: '/ajustes' },
+        accion: { texto: 'Ir a ajustes', ruta: '/ajustes?s=contar' },
       })
     }
     for (const l of db.lotes.filter((x) => (x.estado === 'cuarentena' || x.estado === 'vencido') && x.cantidad > 0)) {
@@ -85,7 +85,7 @@ export default function Inicio() {
         titulo: <>Devolver {p.nombreComercial} · <Mono>{l.codigo}</Mono></>,
         detalle: `${l.cantidad} cajas · ${l.estado === 'vencido' ? 'vencido en la farmacia' : `a más tardar ${fecha(api.devolverAMasTardar(l))}`}`,
         atraso: l.estado === 'vencido' ? -diasRestantes(l.fechaVencimiento) : 0,
-        accion: { texto: 'Registrar devolución', ruta: '/cuarentena' },
+        accion: { texto: 'Registrar devolución', ruta: '/cuarentena?s=lotes' },
       })
     }
   }

@@ -5,7 +5,8 @@ import * as api from '../api/store'
 import { lotesHistoricos } from '../data/demo'
 import { ApiError, type Lote } from '../api/types'
 import { Panel, Tag, Tile, Vacio } from '../components/ui'
-import { IcAlerta, IcCamion } from '../components/iconos'
+import { IcAlerta, IcCamion, IcCampana, IcCuarentena, IcHistorial } from '../components/iconos'
+import { CabeceraSeccion, MenuSecciones, useSeccion } from '../components/Secciones'
 import { diasEntre, diasRestantes, fecha, hoyISO } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
 import { BotonSiguiente, PiePasos, PasosDialogo, PreguntaPaso } from '../components/Pasos'
@@ -14,6 +15,7 @@ export default function Cuarentena() {
   const usuario = useUsuario()
   const db = api.useDb()
   const movil = useMovil()
+  const sec = useSeccion()
   const hoy = hoyISO()
   const lotes = db.lotes
     .filter((l) => (l.estado === 'cuarentena' || l.estado === 'vencido') && l.cantidad > 0)
@@ -63,16 +65,23 @@ export default function Cuarentena() {
     return i.estado === 'abierto' && l && l.cantidad === 0 ? [{ i, l }] : []
   })
 
+  // En el celular la pantalla es un menú y cada parte se abre sola; en computador se ve todo junto
+  const titulos: Record<string, string> = { lotes: 'Lotes en cuarentena', plazos: 'Plazos y avisos', devueltos: 'Devueltos recientemente' }
+  const abierta = movil && sec.actual && titulos[sec.actual] ? sec.actual : null
+  const menu = movil && !abierta
+  const ver = (id: string) => !movil || abierta === id
+
   return (
     <>
-      <div className="hd">
+      {abierta && <CabeceraSeccion titulo={titulos[abierta]} volver={sec.volver} />}
+      {!abierta && <div className="hd">
         <div>
           <h1>Cuarentena y devolución</h1>
           <p>Nada se vence en la farmacia. A {db.configuracion.diasCuarentena} días del vencimiento el lote se bloquea y solo sale por devolución al proveedor o a la bodega.</p>
         </div>
-      </div>
+      </div>}
 
-      <div className="cua-lotes" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
+      {ver('lotes') && <div className="cua-lotes" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
         {lotes.length === 0 && <Panel><Vacio>No hay lotes en cuarentena.</Vacio></Panel>}
         {lotes.map((l) => (
           <TarjetaLote
@@ -85,9 +94,9 @@ export default function Cuarentena() {
             onMensaje={setMsg}
           />
         ))}
-      </div>
+      </div>}
 
-      {incidentesSinSaldo.map(({ i, l }) => {
+      {!abierta && incidentesSinSaldo.map(({ i, l }) => {
         return (
           <div key={i.id} className="msg wa">
             <IcAlerta size={18} />
@@ -102,13 +111,13 @@ export default function Cuarentena() {
         )
       })}
 
-      <div className="pn">
-        <div className="ph">
+      {ver('plazos') && <div className="pn">
+        {!movil && <div className="ph">
           <div>
             <h2>Plazos y avisos</h2>
             <p>Si un paso no se cumple, el aviso sube al siguiente responsable.</p>
           </div>
-        </div>
+        </div>}
         <div className="cua-pasos" style={{ display: 'flex', flexWrap: 'wrap' }}>
           {pasos.map(([cuando, que, detalle, color], i) => (
             <div key={que} style={{ flex: '1 1 200px', padding: '16px 18px', borderLeft: i === 0 ? 0 : '1px solid var(--bd2)' }}>
@@ -123,10 +132,18 @@ export default function Cuarentena() {
             </div>
           ))}
         </div>
-      </div>
+      </div>}
 
-      {movil && lotes.length > 0 && usuario.rol !== 'auxiliar' && (
-        <button type="button" className="b p lg" style={{ width: '100%' }} onClick={() => abrirAsistente(null)}><IcCamion size={18} />Registrar devolución</button>
+      {menu && (
+        <MenuSecciones
+          onElegir={(id) => (id === 'devolver' ? abrirAsistente(null) : sec.abrir(id))}
+          items={[
+            { id: 'lotes', titulo: 'Lotes en cuarentena', detalle: lotes.length === 0 ? 'No hay lotes separados' : `${lotes.length} ${lotes.length === 1 ? 'lote' : 'lotes'} por devolver`, icono: <IcCuarentena /> },
+            ...(lotes.length > 0 && usuario.rol !== 'auxiliar' ? [{ id: 'devolver', titulo: 'Registrar devolución', detalle: 'Al proveedor o a la bodega, paso a paso', icono: <IcCamion /> }] : []),
+            { id: 'devueltos', titulo: 'Devueltos recientemente', detalle: `${db.devoluciones.length} ${db.devoluciones.length === 1 ? 'devolución' : 'devoluciones'}`, icono: <IcHistorial /> },
+            { id: 'plazos', titulo: 'Plazos y avisos', detalle: 'Qué pasa y a quién se le avisa', icono: <IcCampana /> },
+          ]}
+        />
       )}
 
       <div className="pn cua-dev" id="cua-form" style={movil ? { display: 'none' } : undefined}>
@@ -173,8 +190,9 @@ export default function Cuarentena() {
         )}
       </div>
 
-      <div className="pn" style={{ overflow: 'hidden' }}>
-        <div className="ph"><h2>Devueltos recientemente</h2></div>
+      {ver('devueltos') && <div className="pn" style={{ overflow: 'hidden' }}>
+        {!movil && <div className="ph"><h2>Devueltos recientemente</h2></div>}
+        {movil && db.devoluciones.length === 0 && <Vacio>Todavía no hay devoluciones.</Vacio>}
         <div className="tbl">
           <table className="tarj cua-tbl">
             <thead>
@@ -199,7 +217,7 @@ export default function Cuarentena() {
             </tbody>
           </table>
         </div>
-      </div>
+      </div>}
 
       <PasosDialogo
         abierto={movil && asistente && !!elegido}
