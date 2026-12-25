@@ -6,6 +6,7 @@ import type { Avance, ConteoPendiente, Grupo, PorAprobar, ResumenConteos } from 
 import type { ApiError, Producto } from '../api/types'
 import { useUsuario } from '../auth/AuthContext'
 import FotoProducto from '../components/FotoProducto'
+import ConteoPartes, { usePartes } from '../components/ConteoPartes'
 import TarjetaDeslizar from '../components/TarjetaDeslizar'
 import { FilasEsqueleto } from '../components/Esqueleto'
 import { CabeceraSeccion, useSeccion } from '../components/Secciones'
@@ -274,7 +275,9 @@ function Contar({ p, c, aviso, volver, recontar, terminado }: {
   const campoEan = useRef<HTMLInputElement>(null)
   const [escrito, setEscrito] = useState('')
   const [ean, setEan] = useState('')
-  const [cantidad, setCantidad] = useState('')
+  // El segundo conteo empieza de cero: se guarda aparte del primero
+  const usuario = useUsuario()
+  const [partes, setPartes] = usePartes(`farmacontrol.partes.${usuario.id}.${c.id}.${c.estado}`)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [noCuadra, setNoCuadra] = useState(c.estado === 'recontar')
@@ -290,15 +293,16 @@ function Contar({ p, c, aviso, volver, recontar, terminado }: {
     return true
   }
 
-  const guardar = async () => {
-    if (!ean || cantidad === '' || guardando) return
+  const guardar = async (total: number) => {
+    if (!ean || guardando) return
     setGuardando(true); setError(null)
     try {
-      const { resultado } = await conteos.contar(c.id, Number(cantidad), ean)
+      const { resultado } = await conteos.contar(c.id, total, ean)
+      setPartes([])
       if (resultado === 'correcto') terminado(`✓ Correcto: ${p.nombreComercial} lote ${c.lote}.`)
       else if (resultado === 'por_aprobar') terminado(`${p.nombreComercial} lote ${c.lote} no cuadró en el segundo conteo y quedó enviado a aprobación.`)
       else {
-        setNoCuadra(true); setCantidad('')
+        setNoCuadra(true)
         navigator.vibrate?.([60, 60, 60])
         recontar()
       }
@@ -311,7 +315,9 @@ function Contar({ p, c, aviso, volver, recontar, terminado }: {
 
   return (
     <div className="cto">
-      <CabeceraSeccion titulo={c.estado === 'recontar' ? 'Segundo conteo' : 'Contar'} volver={volver} />
+      <CabeceraSeccion titulo={c.estado === 'recontar' ? 'Segundo conteo' : 'Contar'} volver={volver}>
+        {ean && <span className="pt-verificado" role="status"><IcChequeo size={14} />Verificado</span>}
+      </CabeceraSeccion>
       {aviso && <div role="status" className="msg ok"><IcChequeo size={18} /><span>{aviso}</span></div>}
       <div className="ent-tarjeta"><Ficha p={p} c={c} conLote /></div>
 
@@ -333,16 +339,7 @@ function Contar({ p, c, aviso, volver, recontar, terminado }: {
           </div>
         </>
       ) : (
-        <form className="cto-cantidad" onSubmit={(e) => { e.preventDefault(); void guardar() }}>
-          <div role="status" className="msg ok"><IcChequeo size={18} /><span>Producto confirmado</span></div>
-          <label className="fl">
-            ¿Cuántas cajas hay en físico?
-            <input type="text" inputMode="numeric" autoFocus className="cto-num" value={cantidad} onChange={(e) => setCantidad(soloDigitos(e.target.value).slice(0, 5))} />
-          </label>
-          <div className="cto-pie">
-            <button type="submit" className={`b lg ${cantidad !== '' && !guardando ? 'p' : 'off'}`} disabled={cantidad === '' || guardando}>{guardando ? 'Comparando…' : 'Guardar conteo'}</button>
-          </div>
-        </form>
+        <ConteoPartes partes={partes} cambiar={setPartes} guardando={guardando} finalizar={(total) => void guardar(total)} />
       )}
       {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
 
