@@ -14,6 +14,10 @@ interface Franja { id: string; titulo: string; detalle: string; rutas: string[];
 /** Del más oscuro al más claro; con menos secciones se reparten para conservar el degradado. */
 const tonos = ['#22393D', '#2E4A4F', '#3B6A70', '#35777E', '#6DB8BC', '#85CED1', '#DCEFF0']
 const claros = new Set(['#6DB8BC', '#85CED1', '#DCEFF0'])
+/** Alto de cada tarjeta (igual que en h5.css) y cuánto asoman las comprimidas abajo: con 62 px se lee el nombre. */
+const ALTO = 170
+const ASOMA = 62
+const MIN_ASOMA = 11
 /** Hasta dónde se había deslizado cada vista. */
 const posiciones = new Map<string, number>()
 
@@ -55,7 +59,12 @@ export default function FranjasInicio({ rol, cuarentena, faltantes, pendientes, 
     if (!el || !marco || !marco.getClientRects().length) return
     // La pantalla no se desplaza: la caja llega hasta el borde de abajo y solo se mueven las tarjetas
     document.documentElement.classList.add('fr-fijo')
-    const medir = () => { marco.style.height = `${window.innerHeight - marco.getBoundingClientRect().top - window.scrollY}px` }
+    const medir = () => {
+      marco.style.height = `${window.innerHeight - marco.getBoundingClientRect().top - window.scrollY}px`
+      // Lo que asoma cada tarjeta comprimida abajo: en pantallas bajas se aprietan más para que la última quepa entera
+      const hueco = (el.clientHeight - ALTO) / Math.max(1, el.children.length - 1)
+      el.style.setProperty('--asoma', `${Math.max(MIN_ASOMA, Math.min(ASOMA, hueco))}px`)
+    }
     medir()
     window.addEventListener('resize', medir)
     const vigia = window.ResizeObserver ? new ResizeObserver(medir) : null
@@ -95,7 +104,7 @@ export default function FranjasInicio({ rol, cuarentena, faltantes, pendientes, 
         {lista.map((f, n) => {
           const tono = tonos[lista.length > 1 ? Math.round((n * (tonos.length - 1)) / (lista.length - 1)) : 0]
           return (
-            <button key={f.id} type="button" className={claros.has(tono) ? 'fr-item claro' : 'fr-item'} style={{ background: tono, top: n * 11 }} data-id={f.id} onClick={(e) => tocar(f, e.currentTarget)}>
+            <button key={f.id} type="button" className={claros.has(tono) ? 'fr-item claro' : 'fr-item'} style={{ background: tono, top: n * 11, bottom: `calc(${lista.length - 1 - n} * var(--asoma, ${ASOMA}px))` }} data-id={f.id} onClick={(e) => tocar(f, e.currentTarget)}>
               <IcFranja id={f.id} />
               <span><b>{f.titulo}</b><small>{f.detalle}</small></span>
               {!!f.aviso && <em aria-label={`${f.aviso} pendientes`}>{f.aviso}</em>}
