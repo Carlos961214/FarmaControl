@@ -1,7 +1,8 @@
 // Animaciones del inicio en franjas. La «capa» vive en el body para sobrevivir al cambio de pantalla:
 // al entrar, la tarjeta crece hasta llenarla; al volver, se encoge de nuevo hasta la tarjeta de donde se salió.
-const CURVA = 'cubic-bezier(.7,0,.2,1)'
-const LLENA = 'inset(0px 0px 0px 0px round 0px)'
+// Solo se anima «transform» y «opacity»: las mueve la tarjeta gráfica, así no se traban mientras se pinta la pantalla.
+const CURVA = 'cubic-bezier(.3,.7,.2,1)'
+const LLENA = 'none'
 
 /** De dónde se entró en cada vista, para saber a qué tarjeta volver. */
 const camino: { vista: string; id: string }[] = []
@@ -9,9 +10,10 @@ let ocupado = false
 
 const quieto = () => !Element.prototype.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-const recorte = (el: Element) => {
+/** La capa, a pantalla completa, reducida hasta coincidir con la tarjeta. */
+const sobre = (el: Element) => {
   const r = el.getBoundingClientRect()
-  return `inset(${r.top}px ${window.innerWidth - r.right}px ${window.innerHeight - r.bottom}px ${r.left}px round 26px)`
+  return `translate(${r.left}px, ${r.top}px) scale(${r.width / window.innerWidth}, ${r.height / window.innerHeight})`
 }
 
 function crearCapa(tarjeta: HTMLElement) {
@@ -39,24 +41,24 @@ export function entrar(tarjeta: HTMLElement, vista: string, id: string, ir: () =
   if (quieto()) return ir()
   ocupado = true
   const { capa, centro } = crearCapa(tarjeta)
-  capa.animate([{ clipPath: recorte(tarjeta) }, { clipPath: LLENA }], { duration: 300, easing: CURVA, fill: 'both' })
-  centro.animate([{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'none' }], { duration: 240, delay: 80, fill: 'backwards' })
-  window.setTimeout(() => {
+  capa.animate([{ transform: sobre(tarjeta) }, { transform: LLENA }], { duration: 180, easing: CURVA, fill: 'both' })
+  centro.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 100, delay: 80, fill: 'both' })
+  // La pantalla se abre enseguida, debajo de la capa que crece: no se espera a que termine la animación
+  requestAnimationFrame(() => requestAnimationFrame(() => {
     ir()
-    // Un momento para que la pantalla nueva se pinte debajo antes de destaparla
     window.setTimeout(() => {
       capa.style.pointerEvents = 'none'
-      capa.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'both' })
-      retirar(capa, 190)
-    }, 90)
-  }, 310)
+      capa.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, fill: 'both' })
+      retirar(capa, 120)
+    }, 170)
+  }))
 }
 
 /** Las tarjetas suben una tras otra desde abajo. */
 function cascada(pila: HTMLElement) {
   const alto = window.innerHeight
   Array.from(pila.children).forEach((t, n) => {
-    t.animate([{ transform: `translateY(${alto}px)` }, { transform: 'none' }], { duration: 400, delay: n * 38, easing: 'cubic-bezier(.2,.85,.25,1.04)', fill: 'backwards' })
+    t.animate([{ transform: `translateY(${alto}px)` }, { transform: 'none' }], { duration: 260, delay: n * 18, easing: 'cubic-bezier(.2,.85,.25,1.03)', fill: 'backwards' })
   })
 }
 
@@ -74,10 +76,10 @@ export function mostrar(pila: HTMLElement, vista: string) {
   document.querySelectorAll('.fr-capa').forEach((c) => c.remove())
   const { capa, centro } = crearCapa(tarjeta)
   capa.style.pointerEvents = 'none'
-  const a = capa.animate([{ clipPath: LLENA }, { clipPath: recorte(tarjeta) }], { duration: 320, easing: CURVA, fill: 'both' })
-  centro.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'both' })
+  const a = capa.animate([{ transform: LLENA, opacity: 1 }, { opacity: 1, offset: 0.6 }, { transform: sobre(tarjeta), opacity: 0 }], { duration: 210, easing: CURVA, fill: 'both' })
+  centro.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, fill: 'both' })
   a.onfinish = () => capa.remove()
-  window.setTimeout(() => capa.remove(), 500)
+  window.setTimeout(() => capa.remove(), 350)
 }
 
 /** Las tarjetas bajan antes de salir de una sección (flecha de la pantalla). */
@@ -87,10 +89,10 @@ export function salir(pila: HTMLElement, ir: () => void) {
   ocupado = true
   const alto = window.innerHeight
   const hijas = Array.from(pila.children)
-  const animaciones = hijas.map((t, n) => t.animate([{ transform: 'none' }, { transform: `translateY(${alto}px)` }], { duration: 190, delay: (hijas.length - 1 - n) * 20, easing: 'ease-in', fill: 'forwards' }))
+  const animaciones = hijas.map((t, n) => t.animate([{ transform: 'none' }, { transform: `translateY(${alto}px)` }], { duration: 120, delay: (hijas.length - 1 - n) * 10, easing: 'ease-in', fill: 'forwards' }))
   window.setTimeout(() => {
     ocupado = false
     ir()
     window.setTimeout(() => animaciones.forEach((a) => a.cancel()), 60)
-  }, 190 + (hijas.length - 1) * 20)
+  }, 120 + (hijas.length - 1) * 10)
 }
