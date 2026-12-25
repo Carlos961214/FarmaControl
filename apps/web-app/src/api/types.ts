@@ -15,6 +15,8 @@ export interface Usuario {
   activo: boolean
   debeCambiarPassword: boolean
   ultimoIngreso: string | null
+  /** Cuándo se registró (puede faltar en datos guardados antes) */
+  creadoEn?: string | null
 }
 
 export type UnidadContenido = 'und' | 'ml' | 'g'

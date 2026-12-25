@@ -116,7 +116,7 @@ const MAX_EDAD_CURSOR_MS = 3 * 24 * 60 * 60 * 1000;
 const INTERVALO_MANTENIMIENTO_MS = 60 * 1000;
 
 export const USUARIO_FIELDS = `
-  id nombre usuario rol activo debe_cambiar_password ultimo_ingreso
+  id nombre usuario rol activo debe_cambiar_password ultimo_ingreso creado_en
 `;
 
 interface SyncData {

@@ -78,7 +78,7 @@ export class AdminService {
     }>(
       `mutation CrearUsuario($object: usuario_insert_input!) {
         insert_usuario_one(object: $object) {
-          id nombre usuario rol activo debe_cambiar_password ultimo_ingreso
+          id nombre usuario rol activo debe_cambiar_password ultimo_ingreso creado_en
         }
       }`,
       {
@@ -155,7 +155,7 @@ export class AdminService {
     }>(
       `mutation EditarUsuario($id: uuid!, $set: usuario_set_input!) {
         update_usuario_by_pk(pk_columns: { id: $id }, _set: $set) {
-          id nombre usuario rol activo debe_cambiar_password ultimo_ingreso
+          id nombre usuario rol activo debe_cambiar_password ultimo_ingreso creado_en
         }
       }`,
       { id, set },

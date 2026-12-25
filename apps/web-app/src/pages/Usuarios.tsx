@@ -139,6 +139,7 @@ export default function Usuarios() {
           <div><span>Usuario</span><b className="mono">{seleccionado.usuario}</b></div>
           <div><span>Rol</span><b>{rolTexto[seleccionado.rol]}</b></div>
           <div><span>Estado</span><b>{seleccionado.activo ? 'Activo' : 'Desactivado'}</b></div>
+          {seleccionado.creadoEn && <div><span>Registrado</span><b>{fechaHora(seleccionado.creadoEn)}</b></div>}
           <div><span>Último ingreso</span><b>{seleccionado.ultimoIngreso ? fechaHora(seleccionado.ultimoIngreso) : 'Nunca'}</b></div>
           <div><span>Contraseña</span><b>{seleccionado.debeCambiarPassword ? 'Temporal: la cambia al ingresar' : 'Propia'}</b></div>
         </div>

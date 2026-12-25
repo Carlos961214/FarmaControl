@@ -17,6 +17,7 @@ export interface UsuarioRow {
   activo: boolean;
   debe_cambiar_password: boolean;
   ultimo_ingreso: string | null;
+  creado_en?: string | null;
 }
 
 export interface UsuarioPublico {
@@ -27,6 +28,7 @@ export interface UsuarioPublico {
   activo: boolean;
   debeCambiarPassword: boolean;
   ultimoIngreso: string | null;
+  creadoEn: string | null;
 }
 
 export interface ConfiguracionRow {
