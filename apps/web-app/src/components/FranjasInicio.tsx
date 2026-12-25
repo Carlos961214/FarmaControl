@@ -18,6 +18,8 @@ const claros = new Set(['#6DB8BC', '#85CED1', '#DCEFF0'])
 const ALTO = 170
 const PASO = 124
 const MIN_ASOMA = 11
+/** Lo mínimo para que en la última quepan icono, nombre y detalle. */
+const MIN_ULTIMA = 88
 /** Hasta dónde se había deslizado cada vista. */
 const posiciones = new Map<string, number>()
 
@@ -61,9 +63,15 @@ export default function FranjasInicio({ rol, cuarentena, faltantes, pendientes, 
     document.documentElement.classList.add('fr-fijo')
     const medir = () => {
       marco.style.height = `${window.innerHeight - marco.getBoundingClientRect().top - window.scrollY}px`
-      // Al abrir, todas asoman lo mismo y la última se ve entera: el alto libre se reparte en partes iguales
-      const hueco = (el.clientHeight - ALTO) / Math.max(1, el.children.length - 1)
+      // Si no caben enteras, al abrir todas muestran el mismo alto y la última termina donde acaba su texto,
+      // sin sobrante debajo. Si caben (pocas tarjetas), conservan su tamaño de siempre.
+      // (en las demás, el tope de abajo descuenta que la última es más corta)
+      const n = el.children.length
+      const caben = (n - 1) * PASO + ALTO <= el.clientHeight
+      const ultima = caben ? ALTO : Math.max(MIN_ULTIMA, el.clientHeight / n)
+      const hueco = (el.clientHeight - ultima) / Math.max(1, n - 1)
       el.style.setProperty('--asoma', `${Math.max(MIN_ASOMA, Math.min(PASO, hueco))}px`)
+      el.style.setProperty('--ultima', `${ultima}px`)
     }
     medir()
     window.addEventListener('resize', medir)
@@ -104,7 +112,7 @@ export default function FranjasInicio({ rol, cuarentena, faltantes, pendientes, 
         {lista.map((f, n) => {
           const tono = tonos[lista.length > 1 ? Math.round((n * (tonos.length - 1)) / (lista.length - 1)) : 0]
           return (
-            <button key={f.id} type="button" className={claros.has(tono) ? 'fr-item claro' : 'fr-item'} style={{ background: tono, top: n * 11, bottom: `calc(${lista.length - 1 - n} * var(--asoma, ${PASO}px))` }} data-id={f.id} onClick={(e) => tocar(f, e.currentTarget)}>
+            <button key={f.id} type="button" className={claros.has(tono) ? 'fr-item claro' : 'fr-item'} style={{ background: tono, top: n * 11, bottom: n === lista.length - 1 ? 0 : `calc(${lista.length - 1 - n} * var(--asoma, ${PASO}px) + var(--ultima, ${ALTO}px) - ${ALTO}px)` }} data-id={f.id} onClick={(e) => tocar(f, e.currentTarget)}>
               <IcFranja id={f.id} />
               <span><b>{f.titulo}</b><small>{f.detalle}</small></span>
               {!!f.aviso && <em aria-label={`${f.aviso} pendientes`}>{f.aviso}</em>}
