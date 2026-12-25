@@ -375,7 +375,7 @@
   .b:not(.sm) { min-height: 44px; border-radius: 10px }
   .b.sm { min-height: 38px; border-radius: 9px }
   .fl input, .fl select { height: 46px; border-radius: 10px }
-  .MuiSnackbar-root { bottom: calc(84px + env(safe-area-inset-bottom)) !important }
+  .MuiSnackbar-root { bottom: calc(114px + env(safe-area-inset-bottom)) !important }
 }
 
 /* ==================================================================
@@ -531,7 +531,7 @@
   .ent [role=status] .dl { grid-template-columns: 1fr 1fr }
 
   .m-actbar {
-    position: fixed; left: 0; right: 0; bottom: calc(68px + env(safe-area-inset-bottom)); z-index: 36;
+    position: fixed; left: 0; right: 0; bottom: calc(106px + env(safe-area-inset-bottom)); z-index: 36;
     display: flex; flex-direction: column; gap: 8px; padding: 10px 16px 12px;
     background: rgba(255, 255, 255, .95);
     border-top: 1px solid var(--bd); box-shadow: 0 -10px 24px -18px rgba(46, 74, 79, .35);
@@ -540,7 +540,7 @@
   .m-actbar-tx { font-size: 13px; color: var(--mu); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
   .m-actbar-tx b { color: var(--ok); font-weight: 700 }
   .m-actbar .b { min-height: 50px; border-radius: 14px; font-size: 15.5px; font-weight: 600 }
-  main:has(.m-actbar) { padding-bottom: calc(190px + env(safe-area-inset-bottom)) }
+  main:has(.m-actbar) { padding-bottom: calc(226px + env(safe-area-inset-bottom)) }
 }
 
 /* ==================================================================
@@ -592,10 +592,10 @@
   .pf .up { flex-wrap: nowrap; align-items: flex-start }
   .pf .up .b { min-height: 42px }
   .pf .pn:last-child .b.g { min-height: 46px }
-  .m-actbar-2 { flex-direction: row; bottom: calc(68px + env(safe-area-inset-bottom)) }
+  .m-actbar-2 { flex-direction: row; bottom: calc(106px + env(safe-area-inset-bottom)) }
   .m-actbar-2 > .b { flex: 1 }
   .m-actbar-2 > .b.s { flex: 0 0 34% }
-  main:has(.m-actbar-2) { padding-bottom: calc(160px + env(safe-area-inset-bottom)) }
+  main:has(.m-actbar-2) { padding-bottom: calc(196px + env(safe-area-inset-bottom)) }
 
   /* ---------- Buscador global ---------- */
   .m-busca { background: var(--bg) !important; border-radius: 0 !important; padding: 0 !important; animation: none !important }

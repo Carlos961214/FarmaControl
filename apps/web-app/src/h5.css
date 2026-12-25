@@ -90,7 +90,7 @@ html:not([data-tema="oscuro"]) h1, html:not([data-tema="oscuro"]) .hd h1, html:n
 
 /* Aviso flotante de nueva versión */
 .pwa-act {
-  position: fixed; z-index: 1500; left: 12px; right: 12px; bottom: calc(82px + env(safe-area-inset-bottom));
+  position: fixed; z-index: 1500; left: 12px; right: 12px; bottom: calc(114px + env(safe-area-inset-bottom));
   display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; border-radius: 18px;
   background: #2E4A4F; color: #fff; box-shadow: 0 14px 32px -10px rgba(46, 74, 79, .65);
   animation: pwaEntra .22s cubic-bezier(.22, 1, .36, 1) both; max-width: 460px; margin: 0 auto;
