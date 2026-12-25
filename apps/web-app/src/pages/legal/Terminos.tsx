@@ -174,6 +174,11 @@ export default function Terminos() {
           {legal.correo}. Teléfono: {legal.telefono}.
         </p>
       </Seccion>
+
+      <p style={{ fontSize: 12.5, opacity: 0.75 }}>
+        Créditos: iconos del inicio «Solar» de 480 Design, licencia{' '}
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>.
+      </p>
     </LegalLayout>
   )
 }

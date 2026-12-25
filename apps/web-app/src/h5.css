@@ -476,7 +476,7 @@ html[data-tema="oscuro"] .hub-ic { background: #223B3F; color: #85CED1 }
 .fr-capa.claro { color: #17363A }
 .fr-capa div { display: flex; flex-direction: column; align-items: center; gap: 12px; font: 700 22px 'Outfit', sans-serif }
 .fr-capa svg { width: 54px; height: 54px }
-.fr-item svg { flex: none; width: 26px; height: 26px }
+.fr-item svg { flex: none; width: 32px; height: 32px }
 .fr-item span { flex: 1; min-width: 0 }
 .fr-item b { display: block; font: 600 17px 'Outfit', sans-serif }
 .fr-item small { display: block; font-size: 12.5px; color: rgba(255, 255, 255, .8) }

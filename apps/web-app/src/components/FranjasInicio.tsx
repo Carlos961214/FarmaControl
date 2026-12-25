@@ -1,11 +1,12 @@
 // Inicio del celular: las secciones apiladas en franjas. Las que agrupan varias pantallas (Inventario,
 // Normativa) abren sus propias franjas; la abierta vive en la dirección (?s=), así «atrás» vuelve al inicio.
-import { cloneElement, useLayoutEffect, useRef, type ReactElement } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { itemsNav } from '../layout/nav'
 import type { Rol } from '../api/types'
 import { CabeceraSeccion, useSeccion } from './Secciones'
 import { IcChevronDerecha } from './iconos'
+import IcFranja from './iconosFranjas'
 import { entrar, mostrar, salir } from './franjasAnim'
 
 interface Franja { id: string; titulo: string; detalle: string; rutas: string[]; aviso?: number }
@@ -70,7 +71,7 @@ export default function FranjasInicio({ rol, cuarentena, faltantes, pendientes, 
           const tono = tonos[lista.length > 1 ? Math.round((n * (tonos.length - 1)) / (lista.length - 1)) : 0]
           return (
             <button key={f.id} type="button" className={claros.has(tono) ? 'fr-item claro' : 'fr-item'} style={{ background: tono }} data-id={f.id} onClick={(e) => tocar(f, e.currentTarget)}>
-              {cloneElement(permitido(f.rutas.find(permitido)!)!.icono as ReactElement<{ size?: number }>, { size: 26 })}
+              <IcFranja id={f.id} />
               <span><b>{f.titulo}</b><small>{f.detalle}</small></span>
               {!!f.aviso && <em aria-label={`${f.aviso} pendientes`}>{f.aviso}</em>}
             </button>
