@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { FilasEsqueleto } from '../components/Esqueleto'
 import { Dialog, DialogContent, DialogTitle, IconButton, Slide, Snackbar } from '@mui/material'
 import * as api from '../api/store'
@@ -219,6 +219,19 @@ export default function Ambiente() {
   const [verZonas, setVerZonas] = useState(false)
   const totalAtrasadas = activas.reduce((n, z) => n + faltantesDe(z).length, 0)
   const iniciarLectura = (id: string | null) => { setZonaId(id); setError(null); setTardia(null); setOtra(false); setDia(hoyISO()); setJor(null); setPaso(1); setAbierto(true) }
+  /** Casilla de la tabla: abre el registro ya en su zona y jornada (si es una jornada anterior, pide el motivo). */
+  const tomarCasilla = (id: string, j: Jornada) => {
+    iniciarLectura(id)
+    setJor(j)
+    aplicarMomento(hoy, j)
+    setPaso(j === jornadaDe(new Date().toISOString(), opera24h) ? 4 : 3)
+  }
+  const ponerseAlDia = () => {
+    const z = [...activas].sort((x, y) => faltantesDe(y).length - faltantesDe(x).length)[0]
+    if (!z) return
+    iniciarLectura(z.id)
+    setPaso(2)
+  }
   const [verTodos, setVerTodos] = useState(false)
   const visibles = registros.filter((r) => !filtroZona || r.zonaId === filtroZona)
   const fmtMes = (() => {
@@ -266,7 +279,46 @@ export default function Ambiente() {
       )}
 
       {/* Estado de hoy: una tarjeta por zona; al tocarla se elige para registrar */}
-      {(!movil || abierta === 'estado') && <section className="no-print" aria-label="Estado de hoy">
+      {/* En el teléfono: tabla del día (zonas × jornadas); cada casilla pendiente abre el registro */}
+      {abierta === 'estado' && (
+        <section className="no-print amb-tabla" aria-label="Estado de hoy">
+          <p className="mu">Toca una casilla con + para registrar.</p>
+          <div className="amb-t" style={{ gridTemplateColumns: `minmax(0, 1.5fr) repeat(${jornadas.length}, minmax(0, 1fr))` }}>
+            <span />
+            {jornadas.map((j) => <b key={j} className={j === jornadaDe(new Date().toISOString(), opera24h) ? 'amb-th ahora' : 'amb-th'}>{etiquetaJornada[j]}</b>)}
+            {activas.map((z) => (
+              <Fragment key={z.id}>
+                <span className="amb-tz"><b>{z.nombre}</b><small>{uno(z.tempMin)}–{uno(z.tempMax)} °C</small></span>
+                {jornadas.map((j) => {
+                  const lectura = deHoy.find((r) => r.zonaId === z.id && jornadaDe(r.fecha, opera24h) === j)
+                  const nombre = `${z.nombre}, ${etiquetaJornada[j]}`
+                  if (lectura) {
+                    return lectura.fueraRango
+                      ? <button key={j} type="button" className="amb-c mal" aria-label={`${nombre}: fuera de rango`} onClick={() => setVerTodos(true)}>!</button>
+                      : <span key={j} className="amb-c ok" role="img" aria-label={`${nombre}: registrada`}>✓</span>
+                  }
+                  const futura = jornadas.indexOf(j) > jornadas.indexOf(jornadaDe(new Date().toISOString(), opera24h)) || (opera24h && new Date().getHours() < horaInicio[j])
+                  return futura
+                    ? <span key={j} className="amb-c despues" role="img" aria-label={`${nombre}: todavía no`} />
+                    : <button key={j} type="button" className="amb-c pend" aria-label={`Registrar ${nombre}`} onClick={() => tomarCasilla(z.id, j)}>+</button>
+                })}
+              </Fragment>
+            ))}
+          </div>
+          <div className="amb-tk">
+            <div><b className="bien">{deHoy.filter((r) => activas.some((z) => z.id === r.zonaId)).length}<small> / {activas.length * jornadas.length}</small></b><span>lecturas hoy</span></div>
+            <button type="button" disabled={!fueraPeriodo} onClick={() => setVerTodos(true)}><b className={fueraPeriodo ? 'mal' : 'bien'}>{fueraPeriodo}</b><span>fuera de rango</span></button>
+          </div>
+          {totalAtrasadas > 0 && (
+            <button type="button" className="amb-ponerse" onClick={ponerseAlDia}>
+              <span>Ponerse al día · {totalAtrasadas} {totalAtrasadas === 1 ? 'lectura atrasada' : 'lecturas atrasadas'}</span>
+              <span aria-hidden="true">›</span>
+            </button>
+          )}
+        </section>
+      )}
+
+      {!movil && <section className="no-print" aria-label="Estado de hoy">
         <div className="amb-zonas">
           {activas.map((z) => {
             const sel = zona?.id === z.id
