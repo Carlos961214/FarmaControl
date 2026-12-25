@@ -158,6 +158,7 @@ export default function ProductoForm() {
     laboratorio: existente?.laboratorio ?? '',
     registroInvima: existente?.registroInvima ?? '',
     ean: existente?.ean ?? '',
+    eansExtra: existente?.eansExtra ?? ([] as string[]),
     stockMinimo: String(existente?.stockMinimo ?? db.configuracion.stockMinimoDefecto),
     precioVenta: existente ? String(existente.precioVenta) : '',
     invimaVigente: existente?.invimaVigente ?? null,
@@ -179,7 +180,7 @@ export default function ProductoForm() {
   const [codigoLeido, setCodigoLeido] = useState('')
   const [codigoEnFoto, setCodigoEnFoto] = useState<string | null>(null)
   const [pasoOCR, setPasoOCR] = useState(0)
-  const [escanerAbierto, setEscanerAbierto] = useState(false)
+  const [escanerAbierto, setEscanerAbierto] = useState<boolean | 'extra'>(false)
   // En el celular el formulario va por pasos; al editar se empieza en los datos
   const [paso, setPaso] = useState(existente ? 2 : 1)
   useEffect(() => { window.scrollTo(0, 0) }, [paso])
@@ -210,8 +211,12 @@ export default function ProductoForm() {
         : {}),
     }))
   }
-  const eanDuplicado = f.ean.length >= 8 && db.productos.some((p) => api.mismoEan(p.ean, f.ean) && p.id !== id)
-  const eanCorto = f.ean.length < 8
+  // El código principal y los adicionales: ninguno puede pertenecer a otro producto
+  const enOtro = (codigo: string) => codigo.length >= 8 && db.productos.some((p) => p.id !== id && api.tieneEan(p, codigo))
+  const eanDuplicado = [f.ean, ...f.eansExtra].some(enOtro)
+  const extraCorto = f.eansExtra.some((e) => e && e.length < 8)
+  const eanCorto = f.ean.length < 8 || extraCorto
+  const ponerExtra = (i: number, valor: string) => set('eansExtra', f.eansExtra.map((e, j) => (j === i ? valor : e)))
   const principiosOk = principios.length > 0 && principios.every((p) => p.nombre.trim() && p.concentracion > 0)
   const presentacionOk = !!f.formaId && !!f.presentacionId && Number(f.contenido) > 0 && !!f.contenidoUnidad
   const datosValidos = principiosOk && presentacionOk && !eanDuplicado && !eanCorto && !!f.nombreComercial.trim() && f.invimaVigente !== null
@@ -235,6 +240,7 @@ export default function ProductoForm() {
       registroInvima: f.registroInvima.trim(),
       invimaVigente: f.invimaVigente,
       ean: f.ean,
+      eansExtra: [...new Set(f.eansExtra.filter((e) => e && e !== f.ean))],
       stockMinimo: Number(f.stockMinimo || 0),
       precioVenta: Number(f.precioVenta || 0),
       aLaVenta: f.aLaVenta,
@@ -493,9 +499,25 @@ export default function ProductoForm() {
               <label className={`${eanDuplicado || eanCorto ? 'fl err' : 'fl'} ${analisisOCR?.evidencia_campos.ean.valor !== null && analisisOCR ? 'ocr-reconocido' : ''}`}>
                 Código de barras de la caja (EAN)
                 <input className="mono" type="text" inputMode="numeric" value={f.ean} onChange={(e) => { setCodigoLeido(''); setCodigoEnFoto(null); set('ean', e.target.value.replace(/\D/g, '').slice(0, 14)) }} />
-                <span className="h">{eanDuplicado ? 'Ya existe un producto con este código' : eanCorto ? 'Ingresa un código EAN/GTIN de 8 a 14 dígitos.' : 'Escanéalo con el lector o escríbelo (8 a 14 dígitos)'}</span>
+                <span className="h">{enOtro(f.ean) ? 'Ya existe un producto con este código' : f.ean.length < 8 ? 'Ingresa un código EAN/GTIN de 8 a 14 dígitos.' : 'Escanéalo con el lector o escríbelo (8 a 14 dígitos)'}</span>
                 <button type="button" className="b s sm" style={{ alignSelf: 'flex-start' }} onClick={() => setEscanerAbierto(true)}><IcCamara size={14} />Escanear código</button>
               </label>
+              <div className="ean-extra">
+                {f.eansExtra.map((e, i) => (
+                  <label key={i} className={enOtro(e) || (e && e.length < 8) ? 'fl err' : 'fl'}>
+                    Código de barras adicional {i + 1}
+                    <span className="ean-fila">
+                      <input className="mono" type="text" inputMode="numeric" value={e} onChange={(ev) => ponerExtra(i, ev.target.value.replace(/\D/g, '').slice(0, 14))} />
+                      <button type="button" className="b s sm" onClick={() => set('eansExtra', f.eansExtra.filter((_, j) => j !== i))}>Quitar</button>
+                    </span>
+                    {(enOtro(e) || (e && e.length < 8)) && <span className="h">{enOtro(e) ? 'Ya existe un producto con este código' : 'De 8 a 14 dígitos.'}</span>}
+                  </label>
+                ))}
+                <div className="ean-fila">
+                  <button type="button" className="b s sm" onClick={() => setEscanerAbierto('extra')}><IcCamara size={14} />Escanear otro código</button>
+                  <button type="button" className="b s sm" onClick={() => set('eansExtra', [...f.eansExtra, ''])}>Escribir otro código</button>
+                </div>
+              </div>
               <label className="fl">
                 Stock mínimo (cajas disponibles)
                 <input type="text" inputMode="numeric" value={f.stockMinimo} onChange={(e) => set('stockMinimo', e.target.value.replace(/\D/g, ''))} />
@@ -692,8 +714,15 @@ export default function ProductoForm() {
             if (!/^\d{8,14}$/.test(codigo)) {
               return { ok: false, titulo: 'Código no compatible', detalle: 'Usa un EAN/GTIN de 8 a 14 dígitos.' }
             }
-            setCodigoLeido(codigo)
-            set('ean', codigo)
+            if (escanerAbierto === 'extra') {
+              if ([f.ean, ...f.eansExtra].some((e) => api.mismoEan(e, codigo))) {
+                return { ok: false, titulo: 'Ya está en este producto', detalle: 'Escanea un código distinto.' }
+              }
+              set('eansExtra', [...f.eansExtra.filter(Boolean), codigo])
+            } else {
+              setCodigoLeido(codigo)
+              set('ean', codigo)
+            }
             setEscanerAbierto(false)
             return { ok: true, titulo: 'Código leído', detalle: 'Se añadió al formulario.' }
           }}

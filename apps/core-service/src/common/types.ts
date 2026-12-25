@@ -83,6 +83,7 @@ export interface ProductoRow {
   registro_invima: string;
   invima_vigente: boolean;
   ean: string;
+  eans_extra?: string[] | null;
   stock_minimo: number;
   precio_venta: string | number;
   a_la_venta: boolean;

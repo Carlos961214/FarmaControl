@@ -94,6 +94,8 @@ export interface Producto {
   registroInvima: string
   invimaVigente: boolean
   ean: string
+  /** Otros códigos de barras del mismo producto (p. ej. otra presentación del empaque) */
+  eansExtra?: string[]
   stockMinimo: number
   precioVenta: number
   aLaVenta: boolean

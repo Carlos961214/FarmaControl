@@ -98,7 +98,7 @@ export default function Entrada() {
   }
 
   const leerCodigo = (codigo: string): ResultadoLectura => {
-    const encontrado = activos.find((p) => api.mismoEan(p.ean, codigo))
+    const encontrado = activos.find((p) => api.tieneEan(p, codigo))
     if (!encontrado) {
       setProducto(null)
       setBuscar(codigo)
@@ -482,7 +482,7 @@ export default function Entrada() {
                   <Dato etiqueta="Principio activo" valor={producto.principios.map((x) => `${x.nombre} ${x.concentracion}${x.unidad}`).join(' · ')} />
                   <Dato etiqueta="Presentación" valor={`${api.nombreForma(producto)} · ${api.textoPresentacion(producto)}`} />
                   <Dato etiqueta="Registro INVIMA" valor={<span className="mono" style={{ color: 'var(--tx)', fontSize: 13 }}>{producto.registroInvima}</span>} />
-                  <Dato etiqueta="Código de barras" valor={<span className="mono" style={{ color: 'var(--tx)', fontSize: 13 }}>{producto.ean}</span>} />
+                  <Dato etiqueta="Código de barras" valor={<span className="mono" style={{ color: 'var(--tx)', fontSize: 13 }}>{api.codigosDe(producto).join(' · ')}</span>} />
                 </div>
                 <div className="mu" style={{ fontSize: 12.5 }}>Producto confirmado. Ahora completa los datos del lote.</div>
               </div>

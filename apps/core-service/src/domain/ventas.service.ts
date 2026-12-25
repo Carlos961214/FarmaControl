@@ -18,9 +18,6 @@ import { validarFormula, type FormulaInput } from './formula';
 const MEDIOS_PAGO = ['efectivo', 'tarjeta', 'transferencia'] as const;
 const MOTIVO_SALIDA = 'Dispensación';
 
-const mismoEan = (a: string, b: string) =>
-  a.trim().replace(/^0+/, '') === b.trim().replace(/^0+/, '');
-
 interface RespuestaVenta {
   insert_venta_one?: { usuario?: { id: string; nombre: string } | null };
 }
@@ -29,6 +26,8 @@ interface ItemVenta {
   productoId: string;
   cantidad: number;
 }
+
+import { tieneEan } from '../common/ean';
 
 @Injectable()
 export class VentasService {
@@ -45,7 +44,7 @@ export class VentasService {
     let producto = await this.datos.productoPorEan(codigo);
     if (!producto || !producto.activo) {
       const activos = await this.datos.productos({ activo: { _eq: true } });
-      producto = activos.find((p) => mismoEan(p.ean, codigo)) ?? null;
+      producto = activos.find((p) => tieneEan(p, codigo)) ?? null;
     }
     if (!producto) {
       throw new ApiError(

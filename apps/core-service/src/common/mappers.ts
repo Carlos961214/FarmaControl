@@ -116,6 +116,7 @@ export function productoDto(p: ProductoRow, config: ConfiguracionRow) {
     registroInvima: p.registro_invima,
     invimaVigente: p.invima_vigente,
     ean: p.ean,
+    eansExtra: p.eans_extra ?? [],
     stockMinimo: p.stock_minimo,
     precioVenta: num(p.precio_venta),
     aLaVenta: p.a_la_venta,

@@ -141,7 +141,7 @@ export default function Catalogo() {
                   </div>
                 </div>
 
-                <div className="m-cat-ean">Código de barras <span className="mono">{p.ean}</span></div>
+                <div className="m-cat-ean">Código de barras <span className="mono">{api.codigosDe(p).join(' · ')}</span></div>
               </article>
             )
           })}
@@ -221,7 +221,7 @@ export default function Catalogo() {
                       </span>
                     </div>
                   </td>
-                  <td className="mono" data-label="Código de barras">{p.ean}</td>
+                  <td className="mono" data-label="Código de barras">{api.codigosDe(p).join(' · ')}</td>
                   <td className="r num" data-label="Precio" style={{ fontWeight: 600 }}>
                     <button type="button" className="lnk" style={{ color: 'var(--tx)', fontWeight: 600 }} onClick={() => setPrecio({ p, valor: String(p.precioVenta) })}>
                       {cop(p.precioVenta)}

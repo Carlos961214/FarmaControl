@@ -32,7 +32,7 @@ import { HasuraService } from '../hasura/hasura.service';
 /** Campos del producto sin sus lotes (la sincronización manda los lotes aparte). */
 export const PRODUCTO_BASE_FIELDS = `
   id nombre_comercial contenido contenido_unidad laboratorio registro_invima
-  invima_vigente ean stock_minimo precio_venta a_la_venta motivo_apagado
+  invima_vigente ean eans_extra stock_minimo precio_venta a_la_venta motivo_apagado
   motivo_apagado_detalle imagen_url activo requiere_formula control_especial
   forma_farmaceutica { id nombre activo }
   presentacion { id nombre activo }

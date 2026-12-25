@@ -382,6 +382,10 @@ export function mismoEan(a: string, b: string): boolean {
   return a.trim().replace(/^0+/, '') === b.trim().replace(/^0+/, '')
 }
 
+/** El principal y los códigos adicionales del producto. */
+export const codigosDe = (p: { ean: string; eansExtra?: string[] }) => [p.ean, ...(p.eansExtra ?? [])].filter(Boolean)
+export const tieneEan = (p: { ean: string; eansExtra?: string[] }, codigo: string) => codigosDe(p).some((e) => mismoEan(e, codigo))
+
 /** Textos y códigos de cada producto ya normalizados; se rehace solo cuando cambian los productos o los lotes. */
 let indiceBusqueda: { productos: unknown; lotes: unknown; mapa: Map<string, BuscablePreparado> } | null = null
 function buscables(): Map<string, BuscablePreparado> {
@@ -391,7 +395,7 @@ function buscables(): Map<string, BuscablePreparado> {
       mapa.set(p.id, preparar({
         id: p.id,
         textos: [p.nombreComercial, p.laboratorio, ...p.principios.map((x) => x.nombre)],
-        codigos: [p.ean, ...lotesDe(p.id).map((l) => l.codigo)],
+        codigos: [...codigosDe(p), ...lotesDe(p.id).map((l) => l.codigo)],
       }))
     }
     indiceBusqueda = { productos: db.productos, lotes: db.lotes, mapa }
@@ -520,7 +524,7 @@ export interface Escaneo {
 
 /** Espejo local de POST /ventas/escanear: la validación final la hace el core al cobrar. */
 export function escanear(ean: string, cantidadEnCarrito: number): Escaneo {
-  const p = db.productos.find((x) => mismoEan(x.ean, ean) && x.activo)
+  const p = db.productos.find((x) => tieneEan(x, ean) && x.activo)
   if (!p) throw new ApiError(404, 'PRODUCTO_NO_ENCONTRADO', 'Este código no está en el catálogo. Aparta la caja y avísale al regente.')
   if (!p.aLaVenta) throw new ApiError(409, 'PRODUCTO_APAGADO', 'Producto apagado: no vender.')
   if (!p.invimaVigente) throw new ApiError(409, 'INVIMA_NO_VIGENTE', 'Registro INVIMA no vigente: no vender.')

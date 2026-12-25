@@ -30,6 +30,8 @@ export interface ProductoInput {
   registroInvima: string;
   invimaVigente: boolean;
   ean: string;
+  /** Otros códigos de barras del mismo producto */
+  eansExtra?: string[];
   stockMinimo?: number;
   precioVenta: number;
   aLaVenta?: boolean;
@@ -40,6 +42,13 @@ export interface ProductoInput {
   /** Control especial (FNE): implica venta con fórmula */
   controlEspecial?: boolean;
   principios: PrincipioInput[];
+}
+
+/** Códigos adicionales sin vacíos, repetidos ni el principal. */
+function extrasDe(dto: { ean: string; eansExtra?: string[] }) {
+  return [
+    ...new Set((dto.eansExtra ?? []).map((e) => String(e).trim())),
+  ].filter((e) => e && e !== dto.ean);
 }
 
 /** Un medicamento de control especial siempre se vende con fórmula. */
@@ -77,17 +86,28 @@ export class CatalogService {
       ];
     }
     if (ean?.trim()) {
-      where.ean = { _eq: ean.trim() };
+      where._and = [
+        {
+          _or: [
+            { ean: { _eq: ean.trim() } },
+            { eans_extra: { _contains: ean.trim() } },
+          ],
+        },
+      ];
     }
     if (q?.trim()) {
       const texto = `%${q.trim()}%`;
       const busqueda = [
         { nombre_comercial: { _ilike: texto } },
         { ean: { _ilike: texto } },
+        { eans_extra: { _contains: q.trim() } },
         { principios: { principio_activo: { nombre: { _ilike: texto } } } },
         { lotes: { codigo: { _ilike: texto } } },
       ];
-      where._and = [{ _or: busqueda }];
+      where._and = [
+        ...((where._and as object[] | undefined) ?? []),
+        { _or: busqueda },
+      ];
     }
 
     const [productos, config] = await Promise.all([
@@ -127,6 +147,7 @@ export class CatalogService {
       registro_invima: dto.registroInvima.trim().toUpperCase(),
       invima_vigente: dto.invimaVigente,
       ean: dto.ean,
+      eans_extra: extrasDe(dto),
       stock_minimo: Number(dto.stockMinimo ?? config.stock_minimo_defecto),
       precio_venta: Number(dto.precioVenta),
       a_la_venta: dto.aLaVenta ?? true,
@@ -190,6 +211,7 @@ export class CatalogService {
       registroInvima: dto.registroInvima ?? actual.registro_invima,
       invimaVigente: dto.invimaVigente ?? actual.invima_vigente,
       ean: dto.ean ?? actual.ean,
+      eansExtra: dto.eansExtra ?? actual.eans_extra ?? [],
       stockMinimo: dto.stockMinimo ?? actual.stock_minimo,
       precioVenta: dto.precioVenta ?? Number(actual.precio_venta),
       aLaVenta: dto.aLaVenta ?? actual.a_la_venta,
@@ -222,6 +244,7 @@ export class CatalogService {
       registro_invima: merged.registroInvima.trim().toUpperCase(),
       invima_vigente: merged.invimaVigente,
       ean: merged.ean,
+      eans_extra: extrasDe(merged),
       stock_minimo: Number(merged.stockMinimo ?? 0),
       precio_venta: Number(merged.precioVenta),
       a_la_venta: merged.aLaVenta,
@@ -415,18 +438,31 @@ export class CatalogService {
       );
     }
 
+    if (extrasDe(dto).some((e) => !/^\d{8,14}$/.test(e))) {
+      throw new ApiError(
+        422,
+        'EAN_INVALIDO',
+        'Cada código de barras adicional debe tener de 8 a 14 dígitos.',
+      );
+    }
+
     const existentes = await this.hasura.query<{
       producto: { id: string; nombre_comercial: string }[];
       forma_farmaceutica: { id: string }[];
       presentacion: { id: string }[];
     }>(
-      `query ValidarProducto($ean: String!, $forma: uuid!, $presentacion: uuid!) {
-        producto(where: { ean: { _eq: $ean } }) { id nombre_comercial }
+      `query ValidarProducto($codigos: producto_bool_exp!, $forma: uuid!, $presentacion: uuid!) {
+        producto(where: $codigos) { id nombre_comercial }
         forma_farmaceutica(where: { id: { _eq: $forma } }) { id }
         presentacion(where: { id: { _eq: $presentacion } }) { id }
       }`,
       {
-        ean: dto.ean,
+        codigos: {
+          _or: [dto.ean, ...extrasDe(dto)].flatMap((e) => [
+            { ean: { _eq: e } },
+            { eans_extra: { _contains: e } },
+          ]),
+        },
         forma: dto.formaFarmaceuticaId,
         presentacion: dto.presentacionId,
       },

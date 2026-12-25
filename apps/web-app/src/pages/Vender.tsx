@@ -148,7 +148,7 @@ export default function Vender() {
 
   const agregarPorCodigo = (codigo: string): ResultadoLectura => {
     const limpio = codigo.trim()
-    const p = db.productos.find((x) => api.mismoEan(x.ean, limpio) && x.activo)
+    const p = db.productos.find((x) => api.tieneEan(x, limpio) && x.activo)
     if (!p) {
       const texto = 'No aparece en el catálogo. Aparta la caja y avísale al regente.'
       setAviso({ tipo: 'error', titulo: `Código ${limpio} no encontrado`, texto })

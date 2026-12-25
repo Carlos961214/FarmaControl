@@ -355,3 +355,8 @@ html[data-tema="oscuro"] .hub-ic { background: #223B3F; color: #85CED1 }
 .cto-busca button { flex: none; width: 36px; height: 36px; border: 0; background: transparent; color: var(--mu); font-size: 24px; line-height: 1; cursor: pointer }
 @keyframes cto-abre { from { transform: scaleX(.15); opacity: 0 } }
 @media (prefers-reduced-motion: reduce) { .cto-busca { animation: none } }
+
+/* Códigos de barras adicionales en el formulario de producto */
+.ean-extra { display: flex; flex-direction: column; gap: 10px; min-width: 0 }
+.ean-fila { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
+.ean-fila input { flex: 1; min-width: 0 }

@@ -407,7 +407,7 @@ function Kardex({ producto, cerrar }: { producto: Producto; cerrar: () => void }
               <div><dt>Presentación</dt><dd>{api.nombreForma(producto)} · {api.textoPresentacion(producto)}</dd></div>
               <div><dt>Laboratorio</dt><dd>{producto.laboratorio}</dd></div>
               <div><dt>Registro INVIMA</dt><dd className="mono">{producto.registroInvima}</dd></div>
-              <div><dt>EAN</dt><dd className="mono">{producto.ean}</dd></div>
+              <div><dt>EAN</dt><dd className="mono">{api.codigosDe(producto).join(' · ')}</dd></div>
             </dl>
           </section>
 
@@ -519,7 +519,7 @@ function Kardex({ producto, cerrar }: { producto: Producto; cerrar: () => void }
               <span>Presentación <b>{api.nombreForma(producto)} · {api.textoPresentacion(producto)}</b></span>
               <span>Laboratorio <b>{producto.laboratorio}</b></span>
               <span>INVIMA <b className="mono">{producto.registroInvima}</b></span>
-              <span>EAN <b className="mono">{producto.ean}</b></span>
+              <span>EAN <b className="mono">{api.codigosDe(producto).join(' · ')}</b></span>
             </div>
           </div>
           <button className="b s" type="button" onClick={() => window.print()}><IcImprimir size={15} />Imprimir</button>

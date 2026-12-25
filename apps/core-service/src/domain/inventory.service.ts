@@ -8,11 +8,7 @@ import {
   num,
   productoDto,
 } from '../common/mappers';
-import type {
-  LoteRow,
-  MovimientoRow,
-  TipoMovimiento,
-} from '../common/types';
+import type { LoteRow, MovimientoRow, TipoMovimiento } from '../common/types';
 import { HasuraService } from '../hasura/hasura.service';
 import { DatosService, MOVIMIENTO_FIELDS } from './datos.service';
 
@@ -22,6 +18,8 @@ const MOTIVOS_AJUSTE: Record<string, string> = {
   error_registro: 'Error de registro',
   sobrante_conteo: 'Sobrante en conteo físico',
 };
+
+import { codigosDe } from '../common/ean';
 
 @Injectable()
 export class InventoryService {
@@ -42,7 +40,7 @@ export class InventoryService {
       productos = productos.filter(
         (p) =>
           p.nombre_comercial.toLowerCase().includes(t) ||
-          p.ean.includes(t) ||
+          codigosDe(p).some((e) => e.includes(t)) ||
           (p.principios ?? []).some((x) =>
             x.principio_activo.nombre.toLowerCase().includes(t),
           ) ||

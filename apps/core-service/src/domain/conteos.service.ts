@@ -104,6 +104,8 @@ export function avance(
   return out;
 }
 
+import { tieneEan } from '../common/ean';
+
 @Injectable()
 export class ConteosService {
   constructor(
@@ -428,10 +430,7 @@ export class ConteosService {
       throw new ApiError(404, 'LOTE_NO_ENCONTRADO', 'El lote no existe.');
     const producto = await this.datos.productoPorId(lote.producto_id);
     const ean = (dto.ean ?? '').replace(/\D/g, '');
-    if (
-      producto?.ean &&
-      ean.replace(/^0+/, '') !== producto.ean.replace(/^0+/, '')
-    ) {
+    if (producto?.ean && !tieneEan(producto, ean)) {
       throw new ApiError(
         422,
         'EAN_NO_COINCIDE',

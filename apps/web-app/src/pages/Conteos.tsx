@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import * as api from '../api/store'
+import { codigosDe, tieneEan } from '../api/store'
 import * as conteos from '../api/conteos'
 import type { Avance, ConteoPendiente, Grupo, PorAprobar, ResumenConteos } from '../api/conteos'
 import type { ApiError, Producto } from '../api/types'
@@ -25,7 +26,6 @@ const TITULOS: Record<string, string> = { alta: 'Alta rotación', media: 'Media 
 const delGrupo = (pendientes: ConteoPendiente[], g: string) => pendientes.filter((c) =>
   g === 'general' || g === 'libre' ? c.tipo === g : c.tipo === 'ciclico' && c.rotacion === g)
 const soloDigitos = (t: string) => t.replace(/\D/g, '')
-const mismoEan = (a: string, b: string) => a.replace(/^0+/, '') === b.replace(/^0+/, '')
 const cajas = (n: number) => `${n} ${n === 1 ? 'caja' : 'cajas'}`
 const lotes = (n: number) => `${n} ${n === 1 ? 'lote' : 'lotes'} por contar`
 
@@ -50,7 +50,7 @@ function Ficha({ p, c, conLote }: { p: Producto; c: ConteoPendiente; /** Al cont
       <div className="cto-datos">
         <p>{p.nombreComercial}{p.principios.some((x) => p.nombreComercial.includes(String(x.concentracion))) ? '' : ` ${p.principios.map((x) => `${x.concentracion}${x.unidad}`).join(' / ')}`}</p>
         {conLote && <small>Lote <span className="mono">{c.lote}</span> · vence {fecha(c.vence)}</small>}
-        <span className="cto-ean"><Barras /><span className="mono">{p.ean.slice(-6)}</span></span>
+        <span className="cto-ean"><Barras /><span className="mono">{codigosDe(p).map((e) => e.slice(-6)).join(' · ')}</span></span>
         {c.estado === 'recontar' && <Tag tono="wa">Segundo conteo</Tag>}
       </div>
     </div>
@@ -104,7 +104,7 @@ export default function Conteos() {
   const producto = (id: string) => db.productos.find((p) => p.id === id)
   const de = (g: string) => delGrupo(datos?.pendientes ?? [], g)
   const q = buscar.trim().toLowerCase()
-  const coincide = (p: Producto) => !q || p.nombreComercial.toLowerCase().includes(q) || p.ean.includes(q)
+  const coincide = (p: Producto) => !q || p.nombreComercial.toLowerCase().includes(q) || codigosDe(p).some((e) => e.includes(q))
 
   const hacer = async (accion: () => Promise<unknown>) => {
     setOcupado(true); setError(null)
@@ -279,9 +279,11 @@ function Contar({ p, c, aviso, volver, recontar, terminado }: {
   const [error, setError] = useState<string | null>(null)
   const [noCuadra, setNoCuadra] = useState(c.estado === 'recontar')
 
+  const terminaciones = codigosDe(p).map((e) => e.slice(-6)).join(' o ')
+
   const confirmar = (codigo: string) => {
-    if (!mismoEan(codigo, p.ean)) {
-      setError(`Ese código no es de ${p.nombreComercial}. Busca el EAN que termina en ${p.ean.slice(-6)}.`)
+    if (!tieneEan(p, codigo)) {
+      setError(`Ese código no es de ${p.nombreComercial}. Busca el EAN que termina en ${terminaciones}.`)
       return false
     }
     setEan(codigo); setError(null); navigator.vibrate?.(30)
@@ -352,7 +354,7 @@ function Contar({ p, c, aviso, volver, recontar, terminado }: {
             textoManual="Ingreso manual"
             ingresarCodigo={() => { setCamara(false); setError(null); campoEan.current?.focus() }}
             alLeer={(codigo) => {
-              if (!confirmar(codigo)) return { ok: false, titulo: 'No es este producto', detalle: `El EAN debe terminar en ${p.ean.slice(-6)}.` }
+              if (!confirmar(codigo)) return { ok: false, titulo: 'No es este producto', detalle: `El EAN debe terminar en ${terminaciones}.` }
               setCamara(false)
               return { ok: true, titulo: 'Producto confirmado' }
             }}
