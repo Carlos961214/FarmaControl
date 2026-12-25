@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { FilasEsqueleto } from '../components/Esqueleto'
 import Progreso from '../components/Progreso'
 import { Dialog, DialogContent, DialogTitle, IconButton, Slide } from '@mui/material'
@@ -13,9 +13,13 @@ import { CabeceraSeccion, MenuSecciones, useSeccion } from '../components/Seccio
 import { apilar } from '../components/pila'
 import { etiquetaJornada, horaInicio, jornadaDe, jornadasDe, type Jornada } from '../utils/jornadas'
 import { descargarPlanilla } from '../utils/planillaAmbiental'
+import { compartir, guardar, sePuedeCompartir } from '../utils/archivo'
 import { fechaHora, hoyISO, sumarDias, toISODate } from '../utils/formato'
 
 /** Las ventanas suben desde abajo con una curva rápida y suave (solo transform y opacidad). */
+// El visor pesa: solo se trae al tocar «Abrir»
+const VisorPdf = lazy(() => import('../components/VisorPdf'))
+
 const HOJA = { direction: 'up' as const, easing: { enter: 'cubic-bezier(.22,1,.36,1)', exit: 'cubic-bezier(.4,0,1,1)' } }
 
 const decimal = (v: string) => v.replace(',', '.').replace(/[^\d.-]/g, '')
@@ -124,6 +128,15 @@ export default function Ambiente() {
   const [mesPdf, setMesPdf] = useState(() => hoyISO().slice(0, 7))
   const [progreso, setProgreso] = useState<{ paso: string; porciento: number } | null>(null)
   const generando = !!progreso
+  const [planilla, setPlanilla] = useState<File | null>(null)
+  const [viendo, setViendo] = useState(false)
+  const cerrarPlanilla = () => { setViendo(false); setPlanilla(null) }
+  const puedeCompartir = !!planilla && sePuedeCompartir(planilla)
+  const entregar = () => {
+    if (!planilla) return
+    if (!puedeCompartir) return guardar(planilla)
+    compartir(planilla).catch(() => guardar(planilla))
+  }
   // Un segundo toque puede llegar antes de que se pinte la ventana: se descarta aquí
   const descargando = useRef(false)
 
@@ -139,14 +152,11 @@ export default function Ambiente() {
       // Una hoja por zona activa y por cada zona desactivada que tenga lecturas ese mes
       const conLecturas = new Set(datos.registros.map((r) => r.zonaId))
       const hojas = zonas.filter((z) => z.activa || conLecturas.has(z.id))
-      await descargarPlanilla(
+      const archivo = await descargarPlanilla(
         { mes: mesPdf, opera24h, nombreDrogueria: c.nombreDrogueria, zonas: hojas, registros: datos.registros },
         (parte) => setProgreso({ paso: 'Armando la planilla', porciento: Math.round(30 + parte * 65) }),
       )
-      // Se deja ver el final antes de cerrar la ventana
-      setProgreso({ paso: 'Lista', porciento: 100 })
-      await new Promise((ok) => setTimeout(ok, 500))
-      apilar('Planilla descargada.')
+      setPlanilla(archivo)
     } catch (e) {
       setError((e as Error).message || 'No se pudo generar el PDF.')
     } finally {
@@ -382,7 +392,21 @@ export default function Ambiente() {
               <button type="button" className="b p" disabled={generando || !mesPdf} onClick={bajarPdf}>
                 {generando ? 'Generando…' : `Descargar ${fmtMes}`}
               </button>
-              {progreso && <Progreso titulo={`Descargando ${fmtMes}`} {...progreso} />}
+              {progreso && <Progreso titulo={`Preparando ${fmtMes}`} {...progreso} />}
+              {planilla && !viendo && (
+                <Progreso titulo="Planilla lista" paso="Lista" porciento={100}>
+                  <div className="centro-acc">
+                    <button type="button" className="fuerte" autoFocus onClick={() => setViendo(true)}>Abrir</button>
+                    <button type="button" onClick={entregar}>{puedeCompartir ? 'Compartir o guardar' : 'Descargar'}</button>
+                    <button type="button" className="plano" onClick={cerrarPlanilla}>Cerrar</button>
+                  </div>
+                </Progreso>
+              )}
+              {planilla && viendo && (
+                <Suspense fallback={null}>
+                  <VisorPdf archivo={planilla} accion={puedeCompartir ? 'Compartir' : 'Descargar'} onAccion={entregar} onCerrar={() => setViendo(false)} />
+                </Suspense>
+              )}
             </div>
           </Panel>
 
