@@ -209,3 +209,29 @@ p:where(.m-nota, .falta) { line-height: 1.5 }
 .ent-sinfoto .tile { width: 64px; height: 64px; border-radius: 14px; font-size: 22px }
 .ent-sinfoto i { font-style: normal; font-size: 11px; color: #6B7C7A }
 .ent-sinfoto .tile { color: #fff }
+
+/* Menú por secciones (celular) */
+.hub-lista { display: flex; flex-direction: column; gap: 10px; margin-top: 14px }
+.hub-item { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 12px 14px; background: #fff; border: 1px solid #E8EFEE; border-radius: 18px; text-align: left; font: inherit; color: #2E4A4F; cursor: pointer; -webkit-tap-highlight-color: transparent }
+.hub-item:active { background: #F1F7F7 }
+.hub-ic { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 14px; background: #DCEFF0; color: #2E4A4F }
+.hub-ic svg { width: 24px; height: 24px }
+.hub-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px }
+.hub-tx b { font-size: 16px; font-weight: 600 }
+.hub-tx small { font-size: 13px; color: #5F706E; line-height: 1.35 }
+.hub-item > svg { flex: none; color: #9DB2B2 }
+.hub-cab { display: flex; align-items: center; gap: 10px; margin: 2px 0 14px }
+.hub-cab h1 { margin: 0; font: 600 22px/1.2 var(--tit) }
+.hub-cab p { margin: 2px 0 0; font-size: 13px; color: #5F706E }
+.hub-volver { display: grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 50%; border: 1px solid #D9E5E4; background: #fff; color: #2E4A4F; cursor: pointer }
+.hub-volver:active { background: #DCEFF0 }
+html[data-tema="oscuro"] .hub-item, html[data-tema="oscuro"] .hub-volver { background: #262523; border-color: #323836; color: #E8F0EF }
+html[data-tema="oscuro"] .hub-ic { background: #223B3F; color: #85CED1 }
+
+/* Tira de botones en una sola línea (celular): se desliza de lado, sin saltar a otra fila */
+@media (max-width: 900px) {
+  .rp-acc, .tira { display: flex; flex-wrap: nowrap; gap: 8px; align-items: center; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-left: -16px; margin-right: -16px; padding: 2px 16px 6px; -webkit-overflow-scrolling: touch }
+  .rp-acc::-webkit-scrollbar, .tira::-webkit-scrollbar { display: none }
+  .rp-acc > *, .tira > * { flex: none; white-space: nowrap }
+  .rp-acc .b.sm { min-height: 40px; border-radius: 20px; padding: 0 16px }
+}

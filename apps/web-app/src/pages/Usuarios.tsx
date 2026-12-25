@@ -5,7 +5,8 @@ import { useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { ApiError, type Rol } from '../api/types'
 import { Avatar, Falta, Panel, Reglas, Tag } from '../components/ui'
-import { IcAlerta } from '../components/iconos'
+import { IcAlerta, IcAjustes, IcUsuarios, IcCampana } from '../components/iconos'
+import { CabeceraSeccion, MenuSecciones, useSeccion } from '../components/Secciones'
 import { fechaHora } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
 
@@ -15,6 +16,7 @@ export default function Usuarios() {
   const yo = useUsuario()
   const db = api.useDb()
   const movil = useMovil()
+  const sec = useSeccion()
   const [nuevo, setNuevo] = useState({ nombre: '', usuario: '', rol: 'auxiliar' as Rol, passwordTemporal: '' })
   const [error, setError] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
@@ -35,6 +37,7 @@ export default function Usuarios() {
       await api.crearUsuario(nuevo)
       setMsg(`Usuario ${nuevo.usuario} creado. Deberá cambiar la contraseña al ingresar.`)
       setNuevo({ nombre: '', usuario: '', rol: 'auxiliar', passwordTemporal: '' })
+      if (movil) sec.abrir('equipo', { reemplazar: true })
     } catch (e) {
       setError((e as ApiError).message)
     }
@@ -108,75 +111,83 @@ export default function Usuarios() {
   )
 
   if (movil) {
+    const equipo = (
+      <div className="m-card m-list">
+        {db.usuarios.map((u) => {
+          const puede = u.id !== yo.id && u.rol !== 'administrador'
+          return (
+            <div key={u.id} className={`m-user${u.activo ? '' : ' off'}`}>
+              <div className="m-row">
+                <Avatar nombre={u.nombre} size={44} />
+                <div className="m-row-tx">
+                  <b>{u.nombre}{u.id === yo.id && <span className="m-yo">Tú</span>}</b>
+                  <small><span className="mono">{u.usuario}</span> · {rolTexto[u.rol]}</small>
+                </div>
+                {u.activo ? <Tag tono="ok">Activo</Tag> : <Tag>Desactivado</Tag>}
+              </div>
+              <div className="m-user-pie">
+                <span>Último ingreso: <b>{u.ultimoIngreso ? fechaHora(u.ultimoIngreso) : 'Nunca'}</b></span>
+                {u.debeCambiarPassword && u.activo && <Tag tono="wa">Contraseña temporal</Tag>}
+              </div>
+              {puede && (
+                <button type="button" className={`b ${u.activo ? 's m-peligro' : 's'} m-full`} onClick={() => alternar(u)}>
+                  {u.activo ? 'Desactivar usuario' : 'Activar usuario'}
+                </button>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    )
+    const vencimientos = (
+      <div className="m-card m-list">
+        {ajustes.map(([etiqueta, nota, clave, unidad]) => (
+          <label key={etiqueta} className="m-ajuste">
+            <span className="m-ajuste-tx">
+              {etiqueta}
+              {nota && <small>Fija por la regla del INVIMA</small>}
+            </span>
+            <span className="m-ajuste-v">
+              {clave
+                ? <input className="num" inputMode="numeric" value={cfg[clave] as number} onChange={numero(clave)} aria-label={etiqueta} />
+                : <b className="num">30</b>}
+              <small>{unidad}</small>
+            </span>
+          </label>
+        ))}
+        <div style={{ padding: 14 }}>
+          {nevera}
+          {errorCfg && <div role="alert" className="msg ba" style={{ marginBottom: 12 }}><IcAlerta size={18} /><span>{errorCfg}</span></div>}
+          <button type="button" className="b p m-full" onClick={() => void guardarCfg()}>Guardar cambios</button>
+        </div>
+      </div>
+    )
+    const secciones: Record<string, { titulo: string; detalle: string; contenido: React.ReactNode }> = {
+      equipo: { titulo: 'Equipo', detalle: `${activos} activos · ${desactivados} desactivado${desactivados === 1 ? '' : 's'}`, contenido: equipo },
+      crear: { titulo: 'Crear usuario', detalle: 'Deberá cambiar la contraseña al ingresar', contenido: <div className="m-card" style={{ padding: 16 }}>{formulario}</div> },
+      vencimientos: { titulo: 'Vencimientos y avisos', detalle: 'Al cambiar un valor, las alertas se recalculan', contenido: vencimientos },
+    }
+    const abierta = sec.actual ? secciones[sec.actual] : undefined
     return (
       <>
-        <section className="m-hero">
-          <h1>Usuarios y ajustes</h1>
-          <p>Solo el administrador ve esta sección. Un usuario con movimientos se desactiva, nunca se borra.</p>
-        </section>
-
-        <section className="m-sec">
-          <div className="m-sec-h">
-            <div><h2>Equipo</h2><p>{activos} activos · {desactivados} desactivado{desactivados === 1 ? '' : 's'}</p></div>
-          </div>
-          <div className="m-card m-list">
-            {db.usuarios.map((u) => {
-              const puede = u.id !== yo.id && u.rol !== 'administrador'
-              return (
-                <div key={u.id} className={`m-user${u.activo ? '' : ' off'}`}>
-                  <div className="m-row">
-                    <Avatar nombre={u.nombre} size={44} />
-                    <div className="m-row-tx">
-                      <b>{u.nombre}{u.id === yo.id && <span className="m-yo">Tú</span>}</b>
-                      <small><span className="mono">{u.usuario}</span> · {rolTexto[u.rol]}</small>
-                    </div>
-                    {u.activo ? <Tag tono="ok">Activo</Tag> : <Tag>Desactivado</Tag>}
-                  </div>
-                  <div className="m-user-pie">
-                    <span>Último ingreso: <b>{u.ultimoIngreso ? fechaHora(u.ultimoIngreso) : 'Nunca'}</b></span>
-                    {u.debeCambiarPassword && u.activo && <Tag tono="wa">Contraseña temporal</Tag>}
-                  </div>
-                  {puede && (
-                    <button type="button" className={`b ${u.activo ? 's m-peligro' : 's'} m-full`} onClick={() => alternar(u)}>
-                      {u.activo ? 'Desactivar usuario' : 'Activar usuario'}
-                    </button>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        </section>
-
-        <section className="m-sec">
-          <div className="m-sec-h"><div><h2>Crear usuario</h2><p>Deberá cambiar la contraseña al ingresar</p></div></div>
-          <div className="m-card" style={{ padding: 16 }}>{formulario}</div>
-        </section>
-
-        <section className="m-sec">
-          <div className="m-sec-h"><div><h2>Vencimientos y avisos</h2><p>Al cambiar un valor, las alertas se recalculan</p></div></div>
-          <div className="m-card m-list">
-            {ajustes.map(([etiqueta, nota, clave, unidad]) => (
-              <label key={etiqueta} className="m-ajuste">
-                <span className="m-ajuste-tx">
-                  {etiqueta}
-                  {nota && <small>Fija por la regla del INVIMA</small>}
-                </span>
-                <span className="m-ajuste-v">
-                  {clave
-                    ? <input className="num" inputMode="numeric" value={cfg[clave] as number} onChange={numero(clave)} aria-label={etiqueta} />
-                    : <b className="num">30</b>}
-                  <small>{unidad}</small>
-                </span>
-              </label>
-            ))}
-            <div style={{ padding: 14 }}>
-              {nevera}
-              {errorCfg && <div role="alert" className="msg ba" style={{ marginBottom: 12 }}><IcAlerta size={18} /><span>{errorCfg}</span></div>}
-              <button type="button" className="b p m-full" onClick={() => void guardarCfg()}>Guardar cambios</button>
-            </div>
-          </div>
-        </section>
-
+        {abierta ? (
+          <>
+            <CabeceraSeccion titulo={abierta.titulo} detalle={abierta.detalle} volver={sec.volver} />
+            {abierta.contenido}
+          </>
+        ) : (
+          <>
+            <section className="m-hero">
+              <h1>Usuarios y ajustes</h1>
+              <p>Solo el administrador ve esta sección. Un usuario con movimientos se desactiva, nunca se borra.</p>
+            </section>
+            <MenuSecciones onElegir={sec.abrir} items={[
+              { id: 'equipo', titulo: 'Equipo', detalle: `${activos} activos · ${desactivados} desactivado${desactivados === 1 ? '' : 's'}`, icono: <IcUsuarios /> },
+              { id: 'crear', titulo: 'Crear usuario', detalle: 'Agrega a una persona al equipo', icono: <IcAjustes /> },
+              { id: 'vencimientos', titulo: 'Vencimientos y avisos', detalle: `Aviso a ${cfg.diasAvisoVencimiento} días, plazos de cuarentena y stock`, icono: <IcCampana /> },
+            ]} />
+          </>
+        )}
         <Snackbar open={!!msg} autoHideDuration={3500} onClose={() => setMsg(null)} message={msg} />
       </>
     )
