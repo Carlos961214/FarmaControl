@@ -59,6 +59,19 @@ describe('conteos de inventario', () => {
     });
   });
 
+  it('un lote con faltante abierto se pide contar de inmediato', async () => {
+    const { s, hasura } = armar(fila('pendiente'));
+    hasura.query.mockResolvedValueOnce({
+      faltante: [{ lote_id: 'l1' }, { lote_id: 'l2' }],
+    });
+    await s['asignarFaltantes']([fila('pendiente') as never]);
+    const [, variables] = hasura.mutate.mock.calls[0] as [
+      string,
+      { filas: { lote_id: string }[] },
+    ];
+    expect(variables.filas.map((f) => f.lote_id)).toEqual(['l2']);
+  });
+
   it('la primera diferencia pide recontar y la segunda va a aprobación', async () => {
     await expect(
       armar(fila('pendiente')).s.contar('c1', { cantidad: 8, ean }, 'u1'),

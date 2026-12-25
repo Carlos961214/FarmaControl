@@ -22,12 +22,11 @@ export default function FranjasInicio({ rol, cuarentena, faltantes, pendientes, 
   const nav = useNavigate()
   const permitido = (ruta: string) => itemsNav.find((i) => i.ruta === ruta && i.roles.includes(rol) && !i.proximamente)
   const veCuarentena = !!permitido('/cuarentena')
-  const veAjustes = !!permitido('/ajustes')
 
   const principales: Franja[] = [
     { id: 'vender', titulo: 'Vender', detalle: 'Escanear y cobrar', rutas: ['/vender'] },
     { id: 'entrada', titulo: 'Registrar entrada', detalle: 'Recibir mercancía', rutas: ['/entrada'] },
-    { id: 'inventario', titulo: 'Inventario', detalle: veAjustes ? 'Existencias, conteos y ajustes' : 'Existencias y conteos', rutas: ['/inventario', '/conteos', '/ajustes', '/cuarentena', '/historial'], aviso: (veCuarentena ? cuarentena : 0) + (veAjustes ? faltantes : 0) },
+    { id: 'inventario', titulo: 'Inventario', detalle: 'Existencias y conteos', rutas: ['/inventario', '/conteos', '/cuarentena', '/historial'], aviso: (veCuarentena ? cuarentena : 0) + faltantes },
     { id: 'normativa', titulo: 'Normativa', detalle: permitido('/control-especial') ? 'Temperatura y control especial' : 'Temperatura y humedad', rutas: ['/ambiente', '/control-especial'] },
     { id: 'reportes', titulo: 'Reportes', detalle: 'Ventas y vencimientos', rutas: ['/reportes'] },
     { id: 'catalogo', titulo: 'Catálogo', detalle: 'Productos de la farmacia', rutas: ['/catalogo'] },
@@ -35,8 +34,7 @@ export default function FranjasInicio({ rol, cuarentena, faltantes, pendientes, 
   ]
   const hijas: Record<string, Franja> = {
     '/inventario': { id: '/inventario', titulo: 'Ver inventario', detalle: 'Existencias por lote', rutas: ['/inventario'] },
-    '/conteos': { id: '/conteos', titulo: 'Conteos', detalle: 'Por rotación y general', rutas: ['/conteos'] },
-    '/ajustes': { id: '/ajustes', titulo: 'Ajustes y conteo', detalle: 'Corregir cantidades', rutas: ['/ajustes'], aviso: faltantes },
+    '/conteos': { id: '/conteos', titulo: 'Conteos', detalle: 'Por rotación y general', rutas: ['/conteos'], aviso: faltantes },
     '/cuarentena': { id: '/cuarentena', titulo: 'Cuarentena', detalle: 'Lotes separados y devoluciones', rutas: ['/cuarentena'], aviso: cuarentena },
     '/historial': { id: '/historial', titulo: 'Historial', detalle: 'Entradas y salidas', rutas: ['/historial'] },
     '/ambiente': { id: '/ambiente', titulo: 'Temperatura y humedad', detalle: 'Registro diario', rutas: ['/ambiente'] },

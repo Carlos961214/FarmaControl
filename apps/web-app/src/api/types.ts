@@ -5,7 +5,6 @@ export type MedioPago = 'efectivo' | 'tarjeta' | 'transferencia'
 export type TipoMovimiento = 'entrada' | 'salida' | 'ajuste' | 'devolucion'
 export type EstadoLote = 'disponible' | 'cuarentena' | 'vencido' | 'devuelto' | 'agotado'
 export type MotivoApagado = 'retiro_laboratorio' | 'alerta_sanitaria' | 'revision_calidad' | 'otro'
-export type MotivoAjuste = 'faltante_conteo' | 'caja_danada' | 'error_registro' | 'sobrante_conteo'
 
 export interface Usuario {
   id: string

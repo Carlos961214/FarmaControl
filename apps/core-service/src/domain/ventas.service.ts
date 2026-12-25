@@ -425,7 +425,7 @@ export class VentasService {
         usuarioId: usuario.id,
         productoId: lote.producto_id,
         titulo: `Faltante reportado · ${producto} · ${lote.codigo}`,
-        detalle: `${usuario.nombre} no encontró cajas en el estante. Cuéntalo y registra el ajuste.`,
+        detalle: `${usuario.nombre} no encontró cajas en el estante. Cuéntalo en Conteos.`,
       },
     );
   }

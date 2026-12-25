@@ -6,7 +6,7 @@ import { useSyncExternalStore } from 'react'
 import { borrarToken, guardarToken, hayToken, http } from './client'
 import {
   ApiError, type Configuracion, type Devolucion, type Faltante, type Incidente, type ItemCatalogo, type LecturaLote, type Lote,
-  type MedioPago, type MotivoAjuste, type MotivoApagado, type Movimiento, type Notificacion, type Producto, type Rol,
+  type MedioPago, type MotivoApagado, type Movimiento, type Notificacion, type Producto, type Rol,
   type Stock, type TipoMovimiento, type ZonaAmbiental, type LibroControl, type RegistroAmbiental, type UnidadContenido, type Usuario, type Venta, type DatosProductoAnalizado,
 } from './types'
 import { cop, diasRestantes, hoyISO, signo, sumarDias } from '../utils/formato'
@@ -881,23 +881,6 @@ export async function registrarDevolucion(
 export async function cerrarIncidente(incidenteId: string, acta: string): Promise<void> {
   await http.post(`/incidentes/${incidenteId}/cierre`, { acta })
   await recargar()
-}
-
-// ───────────── Ajustes ─────────────
-
-export const MOTIVOS_AJUSTE: Record<MotivoAjuste, string> = {
-  faltante_conteo: 'Faltante en conteo físico',
-  caja_danada: 'Caja dañada',
-  error_registro: 'Error de registro',
-  sobrante_conteo: 'Sobrante en conteo físico',
-}
-
-export async function registrarAjuste(
-  d: { loteId: string; cantidad: number; motivo: MotivoAjuste; soporte: string },
-): Promise<Movimiento> {
-  const mov = await http.post<Movimiento>('/ajustes', d)
-  await recargar()
-  return mov
 }
 
 // ───────────── Administración ─────────────

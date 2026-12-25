@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import {
-  IcAjustes, IcCaja, IcCatalogo, IcCuarentena, IcDataMatrix, IcEscanear, IcHistorial, IcInicio, IcInventario, IcLibro, IcTermometro, IcUsuarios,
+  IcCaja, IcCatalogo, IcCuarentena, IcDataMatrix, IcEscanear, IcHistorial, IcInicio, IcInventario, IcLibro, IcTermometro, IcUsuarios,
 } from '../components/iconos'
 import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined'
 import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined'
@@ -47,8 +47,7 @@ export const itemsNav: ItemNav[] = [
   { ruta: '/inventario', etiqueta: 'Inventario', icono: <IcInventario />, roles: todos, grupo: 'inventario' },
   { ruta: '/historial', etiqueta: 'Historial', icono: <IcHistorial />, roles: todos, grupo: 'inventario' },
   { ruta: '/cuarentena', etiqueta: 'Cuarentena', icono: <IcCuarentena />, roles: ['regente', 'administrador'], grupo: 'inventario', contador: 'cuarentena' },
-  { ruta: '/conteos', etiqueta: 'Conteos', icono: <ChecklistRounded />, roles: todos, grupo: 'inventario', enMas: true },
-  { ruta: '/ajustes', etiqueta: 'Ajustes y conteo', icono: <IcAjustes />, roles: ['regente', 'administrador'], grupo: 'inventario', contador: 'faltantes' },
+  { ruta: '/conteos', etiqueta: 'Conteos', icono: <ChecklistRounded />, roles: todos, grupo: 'inventario', contador: 'faltantes', enMas: true },
   { ruta: '/reportes', etiqueta: 'Reportes', icono: <BarChartOutlined />, roles: ['regente', 'administrador'], grupo: 'inventario', enMas: true },
   { ruta: '/control-especial', etiqueta: 'Control especial', icono: <IcLibro />, roles: ['regente', 'administrador'], grupo: 'normativa', enMas: true },
   { ruta: '/ambiente', etiqueta: 'Temperatura y humedad', icono: <IcTermometro />, roles: todos, grupo: 'normativa', enMas: true },

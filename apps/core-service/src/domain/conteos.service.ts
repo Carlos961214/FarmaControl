@@ -325,6 +325,19 @@ export class ConteosService {
     return elegidos.length > 0;
   }
 
+  /** Un faltante reportado en mostrador deja el lote retenido: se pide contarlo ya, sin esperar su turno. */
+  private async asignarFaltantes(abiertos: ConteoRow[]) {
+    const data = await this.hasura.query<{ faltante: { lote_id: string }[] }>(
+      `query FaltantesAbiertos { faltante(where: { estado: { _eq: "abierto" } }) { lote_id } }`,
+    );
+    const ocupados = new Set(abiertos.map((c) => c.lote_id));
+    const nuevos = [...new Set(data.faltante.map((f) => f.lote_id))].filter(
+      (id) => !ocupados.has(id),
+    );
+    await this.insertar('ciclico', nuevos);
+    return nuevos.length > 0;
+  }
+
   private async aprobadores() {
     const data = await this.hasura.query<{
       conteo_aprobador: { usuario_id: string }[];
@@ -344,6 +357,8 @@ export class ConteosService {
   async listar(usuarioId: string, rol: Rol) {
     const lotes = await this.lotesConExistencia();
     let abiertos = await this.abiertos();
+    if (await this.asignarFaltantes(abiertos))
+      abiertos = await this.abiertos();
     // La rotación también se calcula para lo que ya está asignado y se agotó
     const productos = [...new Set(lotes.map((l) => l.producto_id))];
     let rot = await this.rotacionPorProducto(productos);

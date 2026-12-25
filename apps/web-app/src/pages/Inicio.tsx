@@ -73,9 +73,9 @@ export default function Inicio() {
         clave: `fal-${f.id}`,
         inicial: p.nombreComercial,
         titulo: <>Contar {p.nombreComercial} · <Mono>{l.codigo}</Mono></>,
-        detalle: 'Faltante reportado en mostrador. Cuenta y registra el ajuste.',
+        detalle: 'Faltante reportado en mostrador. Cuéntalo en Conteos.',
         atraso: 0,
-        accion: { texto: 'Ir a ajustes', ruta: '/ajustes?s=contar' },
+        accion: { texto: 'Ir a conteos', ruta: '/conteos' },
       })
     }
     for (const l of db.lotes.filter((x) => (x.estado === 'cuarentena' || x.estado === 'vencido') && x.cantidad > 0)) {
@@ -98,7 +98,7 @@ export default function Inicio() {
   // Inicio no repite lo que ya está en la barra inferior: muestra lo pendiente y las demás secciones.
   const permitidos = itemsNav.filter((it) => it.ruta !== '/inicio' && !it.proximamente && it.roles.includes(usuario.rol))
   const enBarra = itemsBarra(itemsNav.filter((i) => i.roles.includes(usuario.rol)))
-  const orden = ['/conteos', '/reportes', '/ambiente', '/cuarentena', '/control-especial', '/historial', '/ajustes', '/catalogo', '/usuarios']
+  const orden = ['/conteos', '/reportes', '/ambiente', '/cuarentena', '/control-especial', '/historial', '/catalogo', '/usuarios']
   const otras = permitidos.filter((it) => !enBarra.some((b) => b.ruta === it.ruta)).sort((a, b) => orden.indexOf(a.ruta) - orden.indexOf(b.ruta))
   const descripcion: Record<string, string> = {
     '/ambiente': 'Registro diario',
@@ -106,14 +106,13 @@ export default function Inicio() {
     '/control-especial': 'Libro oficial de medicamentos',
     '/historial': 'Movimientos de inventario',
     '/conteos': 'Cíclicos, general y libres',
-    '/ajustes': 'Conteos y ajustes de stock',
     '/catalogo': 'Productos de la farmacia',
     '/usuarios': 'Equipo y configuración',
     '/reportes': 'Ventas, vencimientos e informes',
   }
   const colorDe: Record<string, string> = {
     '/ambiente': '#0E7C86', '/cuarentena': '#B26A00', '/control-especial': '#6B4FBB', '/historial': '#3B6EA5',
-    '/conteos': '#0E7C86', '/ajustes': '#2E4A4F', '/catalogo': '#C2410C', '/usuarios': '#475569', '/reportes': '#2E4A4F',
+    '/conteos': '#0E7C86', '/catalogo': '#C2410C', '/usuarios': '#475569', '/reportes': '#2E4A4F',
   }
   const hayAlgo = tareas.length > 0 || porVencer.length > 0
   return (
