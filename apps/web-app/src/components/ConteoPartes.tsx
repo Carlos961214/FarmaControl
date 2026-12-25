@@ -94,7 +94,7 @@ export default function ConteoPartes({ partes, cambiar, guardando, finalizar }: 
       <div className="cto-pie pt-pie">
         <button type="button" className={`pt-fin ${listo ? '' : 'off'}`} disabled={!listo} onClick={() => finalizar(total)}>{guardando ? 'Comparando…' : 'Finalizar conteo'}</button>
         <button type="button" className="pt-mas" aria-label="Agregar lo que conté" onClick={() => setTeclado(true)}>
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         </button>
       </div>
 

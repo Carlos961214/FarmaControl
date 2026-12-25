@@ -424,3 +424,38 @@ html[data-tema="oscuro"] .hub-ic { background: #223B3F; color: #85CED1 }
 .cto-lote { display: block; width: 100%; margin-top: 8px; padding: 14px 16px; border: 1px solid #D5E4E5; border-radius: 18px; background: #fff; color: #17282B; text-align: left; cursor: pointer }
 .cto-lote b { display: block; font-size: 16px }
 .cto-lote small { font-size: 13px; color: #6D7D80 }
+
+/* Aviso en el medio de la pantalla */
+.centro-velo { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; padding: 24px; background: rgba(14, 30, 33, .5) }
+.centro { width: 100%; max-width: 300px; padding: 22px 20px 16px; border-radius: 26px; background: #fff; color: #17282B; text-align: center; box-shadow: 0 24px 50px -16px rgba(14, 30, 33, .5); animation: pgIn .16s var(--ease) backwards }
+.centro i { display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 12px; border-radius: 50%; background: #E8F5EE; color: #1F8A5B }
+.centro.mal i { background: #FCEBE9; color: #C2382B }
+.centro.info i { background: #DCEFF0; color: #3B8389 }
+.centro p { margin: 0 0 16px; font-size: 15px; font-weight: 500; line-height: 1.45 }
+.centro button { width: 100%; min-height: 44px; border: 0; border-radius: 99px; background: #2E4A4F; color: #fff; font: 600 14.5px 'Geist', sans-serif; cursor: pointer }
+
+/* Contar: todo más compacto y los botones abajo, junto a la barra */
+.pt-contar { gap: 10px; padding-bottom: 72px }
+.pt-contar .hub-cab h1 { font-size: 21px }
+.pt-contar .hub-volver { width: 38px; height: 38px }
+.pt-contar .pt-verificado { font-size: 11.5px; padding: 5px 9px }
+.pt-contar .ent-tarjeta { padding: 10px 12px }
+.pt-contar .cto-prod { height: auto }
+.pt-contar .cto-foto { width: 64px; height: 64px }
+.pt-contar .cto-foto .foto-mini, .pt-contar .cto-foto .pimg { width: 64px !important; height: 64px !important }
+.pt-contar .cto-datos { gap: 3px }
+.pt-contar .cto-datos p { font-size: 14.5px }
+.pt-contar .cto-datos small { font-size: 12px }
+.pt-contar .pt-total { padding: 12px 16px; border-radius: 22px }
+.pt-contar .pt-total span, .pt-contar .pt-total em { font-size: 12px }
+.pt-contar .pt-total strong { font-size: 52px }
+.pt-contar .pt-vacio { padding: 12px }
+.pt-contar .pt-vacio b { font-size: 14px }
+.pt-contar .pt-vacio small { font-size: 12px }
+.pt-contar .pt-lista li { padding: 8px 0 }
+.pt-contar .pt-lista b { font-size: 14px }
+.pt-contar .pt-lista strong { font-size: 21px }
+.pt-contar .pt-fin { min-height: 48px; font-size: 14.5px }
+.pt-contar .pt-mas { width: 48px; height: 48px; box-shadow: 0 0 0 4px #DCEFF0, 0 8px 16px -8px rgba(59, 131, 137, .7) }
+.pt-contar .pt-pie { gap: 12px }
+@media (max-width: 899px) { .pt-contar .pt-pie { position: fixed; left: 16px; right: 16px; bottom: calc(92px + env(safe-area-inset-bottom)); margin: 0; padding: 0 4px 0 0 } }

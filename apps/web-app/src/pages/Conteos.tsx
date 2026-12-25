@@ -350,7 +350,7 @@ function Contar({ p, c, eanLeido, volver, recontar, terminado }: {
   }
 
   return (
-    <div className="cto">
+    <div className="cto pt-contar">
       <CabeceraSeccion titulo={c.estado === 'recontar' ? 'Segundo conteo' : 'Contar'} volver={volver}>
         {ean && <span className="pt-verificado" role="status"><IcChequeo size={14} />Verificado</span>}
       </CabeceraSeccion>
