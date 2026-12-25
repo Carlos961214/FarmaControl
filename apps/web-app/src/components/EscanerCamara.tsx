@@ -6,13 +6,15 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { codigoAceptable, crearLector, type Lectura } from '../utils/lectorRapido'
 import { ajustarPista, ERROR_CAMARA_INSEGURA, mensajeErrorCamara, pedirCamara, pitar } from '../utils/camara'
-import { IcCerrar } from './iconos'
+import { IcCerrar, IcAlerta, IcChequeo } from './iconos'
 import { useAtras } from '../utils/atras'
 
 export interface ResultadoLectura {
   ok: boolean
   titulo: string
   detalle?: string
+  /** Cajas de ese producto que ya van en la venta */
+  cantidad?: number
 }
 
 /** Venta en curso que se muestra bajo la cámara: así se cobra sin salir del escáner. */
@@ -243,10 +245,15 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
           {estado === 'error' && <div className="cam3-estado mal">{error}</div>}
         </div>
         <div className="cam3-hoja">
+          {/* La llave cambia con cada caja: cada lectura vuelve a entrar desde abajo */}
           {ultimo && estado === 'listo' && (
-            <div className={`cam3-aviso ${ultimo.ok ? 'ok' : 'mal'}`} role="status">
-              <b>{ultimo.titulo}</b>
-              {ultimo.detalle && <span>{ultimo.detalle}</span>}
+            <div key={`${ultimo.titulo}|${ultimo.cantidad}`} className={`cam3-aviso ${ultimo.ok ? 'ok' : 'mal'}`} role="status">
+              <i aria-hidden="true">{ultimo.ok ? <IcChequeo size={20} /> : <IcAlerta size={20} />}</i>
+              <div>
+                <b>{ultimo.titulo}</b>
+                {ultimo.detalle && <span>{ultimo.detalle}</span>}
+              </div>
+              {ultimo.cantidad !== undefined && <em><strong>{ultimo.cantidad}</strong>en la venta</em>}
             </div>
           )}
           <div className={`cam3-cab${escribiendo ? ' abierta' : ''}`}>

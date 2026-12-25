@@ -143,7 +143,7 @@ export default function Vender() {
     setAviso({ tipo: 'ok', titulo: `+${n} ${p.nombreComercial}`, texto: detalle, deshacer: { pid: p.id, cantidad: enCarrito } })
     setConsulta('')
     setResaltado(0)
-    return { ok: true, titulo: `+${n} ${p.nombreComercial}`, detalle: `${nueva} en la venta · ${detalle}` }
+    return { ok: true, titulo: `+${n} ${p.nombreComercial}`, detalle, cantidad: nueva }
   }
 
   const agregarPorCodigo = (codigo: string): ResultadoLectura => {
