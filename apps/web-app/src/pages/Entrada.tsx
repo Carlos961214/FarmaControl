@@ -4,6 +4,8 @@ import { useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { ApiError, type Producto } from '../api/types'
 import { Panel, Tag, Tile } from '../components/ui'
+import FotoProducto from '../components/FotoProducto'
+import { infoFoto } from '../components/fotoInfo'
 import type { ResultadoLectura } from '../components/EscanerCamara'
 import type { CampoLote } from '../components/EscanerTexto'
 import { MicIcono } from '../components/DictadoVoz'
@@ -18,6 +20,13 @@ const EscanerTexto = lazy(() => import('../components/EscanerTexto'))
 const DictadoVoz = lazy(() => import('../components/DictadoVoz'))
 
 type Origen = 'camara' | 'voz'
+
+/** Miniatura del producto para listas (la foto si la tiene, si no la inicial). */
+function Miniatura({ p, size = 40 }: { p: Producto; size?: number }) {
+  return p.imagenUrl
+    ? <img className="ent-foto" src={p.imagenUrl} alt="" loading="lazy" decoding="async" width={size} height={size} style={{ width: size, height: size }} />
+    : <Tile texto={p.nombreComercial} />
+}
 
 export default function Entrada() {
   const usuario = useUsuario()
@@ -218,9 +227,16 @@ export default function Entrada() {
     <button type="button" className={`b ${ok ? 'p' : 'off'}`} disabled={!ok} onClick={alPulsar}>{texto}</button>
   )
   const resumenProducto = producto && (
-    <div className="ent-chip">
-      <Tile texto={producto.nombreComercial} />
-      <div><b>{producto.nombreComercial}</b><span>{producto.laboratorio}</span></div>
+    <div className="ent-chip ent-chip-prod">
+      {producto.imagenUrl
+        ? <FotoProducto src={producto.imagenUrl} nombre={producto.nombreComercial} size={64} info={infoFoto(producto)} />
+        : <span className="ent-sinfoto"><Tile texto={producto.nombreComercial} /><i>Sin foto</i></span>}
+      <div>
+        <b>{producto.nombreComercial}</b>
+        <span>{producto.principios.map((x) => `${x.nombre} ${x.concentracion}${x.unidad}`).join(' · ')}</span>
+        <span>{producto.laboratorio}</span>
+        {producto.ean && <span className="ent-ean">{producto.ean}</span>}
+      </div>
       {vista < 4 && <button type="button" className="b g sm" onClick={() => { setVista(1); }}>Cambiar</button>}
     </div>
   )
@@ -259,7 +275,7 @@ export default function Entrada() {
                     <div className="ent-lista">
                       {sugerencias.map((p) => (
                         <button key={p.id} type="button" onClick={() => seleccionarProducto(p)}>
-                          <Tile texto={p.nombreComercial} />
+                          <Miniatura p={p} />
                           <div><b>{p.nombreComercial}</b><span>{p.principios.map((x) => `${x.nombre} ${x.concentracion}${x.unidad}`).join(' · ')}</span></div>
                         </button>
                       ))}
@@ -430,7 +446,7 @@ export default function Entrada() {
                         onClick={() => seleccionarProducto(p)}
                         style={{ display: 'flex', gap: 10, alignItems: 'center', width: '100%', padding: '10px 14px', border: 0, borderBottom: '1px solid var(--bd2)', background: 'var(--sf)', color: 'var(--tx)', textAlign: 'left', cursor: 'pointer' }}
                       >
-                        <Tile texto={p.nombreComercial} />
+                        <Miniatura p={p} />
                         <div>
                           <b style={{ fontWeight: 500 }}>{p.nombreComercial}</b>
                           <div className="mu" style={{ fontSize: 12.5 }}>
@@ -456,7 +472,7 @@ export default function Entrada() {
             ) : (
               <div ref={paso1Ref} style={{ border: '1px solid var(--bd2)', borderRadius: 8, padding: 14, display: 'flex', flexDirection: 'column', gap: 14, background: 'var(--mub)', color: 'var(--tx)' }} role="status">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <Tile texto={producto.nombreComercial} />
+                  {producto.imagenUrl ? <FotoProducto src={producto.imagenUrl} nombre={producto.nombreComercial} size={56} info={infoFoto(producto)} /> : <Tile texto={producto.nombreComercial} />}
                   <div style={{ flex: 1 }}>
                     <b style={{ fontWeight: 500 }}>{producto.nombreComercial}</b>
                     <div className="mu" style={{ fontSize: 12.5 }}>{producto.laboratorio}</div>

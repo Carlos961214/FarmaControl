@@ -197,3 +197,15 @@ p:where(.m-nota, .falta) { line-height: 1.5 }
 .amb-lect-est { margin-top: 12px; border-radius: 14px; padding: 11px 14px; font: 600 14px/1.35 inherit; font-family: inherit; background: #EEF3F1; color: #4F5855 }
 .amb-lect-est.ok { background: #E1F1E8; color: #14522F }
 .amb-lect-est.ba { background: #FBEDEB; color: #8F1D16 }
+
+/* Entrada: la foto del producto para confirmar que es el correcto */
+.ent-foto { flex: none; border-radius: 10px; object-fit: cover; background: #fff; border: 1px solid #D9E5E4 }
+.ent-chip-prod { align-items: center; gap: 14px; padding: 12px 14px }
+.ent-chip-prod .pimg, .ent-chip-prod > button img { border-radius: 14px; object-fit: cover }
+.ent-chip-prod div b { font-size: 16px; line-height: 1.25 }
+.ent-chip-prod div span { line-height: 1.35 }
+.ent-ean { font-family: var(--mono, ui-monospace, monospace); font-size: 12px; letter-spacing: .02em }
+.ent-sinfoto { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; flex: none }
+.ent-sinfoto .tile { width: 64px; height: 64px; border-radius: 14px; font-size: 22px }
+.ent-sinfoto i { font-style: normal; font-size: 11px; color: #6B7C7A }
+.ent-sinfoto .tile { color: #fff }
