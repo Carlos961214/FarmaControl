@@ -536,3 +536,22 @@ html[data-tema="oscuro"] .hub-ic { background: #223B3F; color: #85CED1 }
 .cto-totales small::first-letter { text-transform: uppercase }
 .cto-totales small { display: block }
 .cto-quitar { border: 1px solid #2E4A4F; font-size: 14px; white-space: normal; min-height: 46px }
+/* Desliza para confirmar */
+.dz { --mov: calc(var(--p) * (100cqw - 58px)); container-type: inline-size; position: relative; flex: none; height: 58px; border-radius: 99px; background: #EEF3F3; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; transition: background-color .3s }
+.dz-rastro { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50px + var(--mov)); border-radius: 99px; background: rgba(234, 110, 24, .28); transition: width .5s cubic-bezier(.34, 1.56, .64, 1), opacity .3s }
+.dz-perilla { position: absolute; top: 4px; left: 4px; width: 50px; height: 50px; display: grid; place-items: center; border-radius: 50%; background: #EA6E18; color: #fff; box-shadow: 0 4px 12px rgba(234, 110, 24, .4); cursor: grab; touch-action: none; transform: translateX(var(--mov)); transition: transform .5s cubic-bezier(.34, 1.56, .64, 1), background-color .3s }
+.dz-perilla:focus-visible { outline: 3px solid #2E4A4F; outline-offset: 1px }
+.dz.arrastrando .dz-perilla { cursor: grabbing; transition: none }
+.dz.arrastrando .dz-rastro { transition: none }
+.dz-texto, .dz-hecho { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; pointer-events: none; font-weight: 600; font-size: 14.5px }
+.dz-texto { padding: 0 16px 0 62px; text-align: center; line-height: 1.2; color: transparent; background: linear-gradient(100deg, #4d6266 40%, #b9cdd0 50%, #4d6266 60%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; animation: dz-brillo 2.2s linear infinite }
+@keyframes dz-brillo { from { background-position: 100% 0 } to { background-position: -50% 0 } }
+.dz-hecho { color: #4d6266 }
+.dz.apagado { opacity: .55 }
+.dz.apagado .dz-perilla { background: #9aa9ab; box-shadow: none; cursor: default }
+.dz.apagado .dz-texto { animation: none }
+.dz.hecho { background: #1F8A5B }
+.dz.hecho .dz-hecho { color: #fff }
+.dz.hecho .dz-rastro { opacity: 0 }
+.dz.hecho .dz-perilla { background: #fff; color: #1F8A5B; box-shadow: none }
+@media (prefers-reduced-motion: reduce) { .dz-texto { animation: none } .dz-perilla, .dz-rastro { transition: none } }

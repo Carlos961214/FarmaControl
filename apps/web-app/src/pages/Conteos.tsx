@@ -8,6 +8,7 @@ import { useUsuario } from '../auth/AuthContext'
 import FotoProducto from '../components/FotoProducto'
 import { useAvisos } from '../components/Avisos'
 import ConteoPartes, { usePartes } from '../components/ConteoPartes'
+import DeslizarConfirmar from '../components/DeslizarConfirmar'
 import TarjetaDeslizar from '../components/TarjetaDeslizar'
 import { FilasEsqueleto } from '../components/Esqueleto'
 import { CabeceraSeccion, useSeccion } from '../components/Secciones'
@@ -406,7 +407,7 @@ const NOMBRE_MOV: Record<string, string> = { entrada: 'Entrada', salida: 'Venta'
 function Aprobacion({ f, ocupado, resolver }: {
   f: PorAprobar
   ocupado: string | null
-  resolver: (id: string, accion: 'aprobar' | 'recontar', causa?: Causa, nota?: string) => Promise<void>
+  resolver: (id: string, accion: 'aprobar' | 'recontar', causa?: Causa, nota?: string) => Promise<boolean>
 }) {
   const db = api.useDb()
   const [abierto, setAbierto] = useState(false)
@@ -475,7 +476,12 @@ function Aprobacion({ f, ocupado, resolver }: {
             ))}
           </fieldset>
           {causa && <input type="text" className="cto-nota" maxLength={200} value={nota} onChange={(e) => setNota(e.target.value)} aria-label="Factura o dato que lo explica (opcional)" placeholder="Factura o dato que lo explica (opcional)" />}
-          <button type="button" className={`b lg ${causa ? 'p' : 'off'}`} disabled={!causa || !!ocupado} onClick={() => void resolver(f.id, 'aprobar', causa!, nota)}>{ocupado === f.id ? 'Guardando…' : 'Aprobar y ajustar'}</button>
+          <DeslizarConfirmar
+            texto={causa ? 'Desliza para aprobar y ajustar' : 'Elige el motivo del ajuste'}
+            hecho="Ajuste aprobado"
+            apagado={!causa || (!!ocupado && ocupado !== f.id)}
+            alConfirmar={() => resolver(f.id, 'aprobar', causa!, nota)}
+          />
           <button type="button" className="b g lg cto-quitar" disabled={!!ocupado} onClick={() => void resolver(f.id, 'recontar')}>Fue un error al digitar: quitar y contar de nuevo</button>
         </>
       )}
@@ -493,16 +499,24 @@ function Bandeja({ cambiada }: { cambiada: () => void }) {
 
   const resolver = async (id: string, accion: 'aprobar' | 'recontar', causa?: Causa, nota?: string) => {
     setOcupado(id); setError(null)
-    try {
-      await conteos.resolver(id, accion, causa, nota)
-      if (accion === 'aprobar') await api.recargar()
-    } catch (e) {
-      setError((e as ApiError).message)
-    } finally {
+    const refrescar = async () => {
+      // Se deja ver «Ajuste aprobado» antes de que la tarjeta salga de la bandeja
+      if (accion === 'aprobar') { await new Promise((ok) => setTimeout(ok, 1100)); await api.recargar() }
       await cargar()
       cambiada()
       setOcupado(null)
     }
+    try {
+      await conteos.resolver(id, accion, causa, nota)
+    } catch (e) {
+      setError((e as ApiError).message)
+      await cargar()
+      cambiada()
+      setOcupado(null)
+      return false
+    }
+    void refrescar().catch((e: ApiError) => { setError(e.message); setOcupado(null) })
+    return true
   }
 
   return (
