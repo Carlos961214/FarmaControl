@@ -28,7 +28,7 @@ export interface VentaEnEscaner {
   agregarProducto: (id: string) => ResultadoLectura
 }
 
-export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial = '', carritoResumen, verCarrito, ingresarCodigo, venta }: {
+export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial = '', carritoResumen, verCarrito, ingresarCodigo, textoManual = 'Ingresar código', venta }: {
   /** Recibe el código leído y devuelve qué pasó, para mostrarlo sobre la cámara. */
   alLeer: (codigo: string) => ResultadoLectura
   cerrar: () => void
@@ -37,6 +37,7 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
   carritoResumen?: string
   verCarrito?: () => void
   ingresarCodigo?: () => void
+  textoManual?: string
   venta?: VentaEnEscaner
 }) {
   const video = useRef<HTMLVideoElement>(null)
@@ -344,7 +345,7 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
           </button>
         )}
         {ingresarCodigo && (
-          <button type="button" className="cam-manual" onClick={ingresarCodigo}>Ingresar código</button>
+          <button type="button" className="cam-manual" onClick={ingresarCodigo}>{textoManual}</button>
         )}
         <button type="button" className="b p lg cam-listo" onClick={cerrar}>{resumen}</button>
       </div>

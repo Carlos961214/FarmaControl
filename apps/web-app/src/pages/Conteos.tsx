@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import * as api from '../api/store'
 import * as conteos from '../api/conteos'
 import type { Avance, ConteoPendiente, Grupo, PorAprobar, ResumenConteos } from '../api/conteos'
@@ -265,7 +265,10 @@ function Contar({ p, c, aviso, volver, recontar, terminado }: {
   recontar: () => void
   terminado: (texto: string) => void
 }) {
-  const [camara, setCamara] = useState(false)
+  // La cámara se abre sola apenas se elige el producto
+  const [camara, setCamara] = useState(true)
+  const campoEan = useRef<HTMLInputElement>(null)
+  useAtras(camara, () => setCamara(false))
   const [escrito, setEscrito] = useState('')
   const [ean, setEan] = useState('')
   const [cantidad, setCantidad] = useState('')
@@ -316,7 +319,7 @@ function Contar({ p, c, aviso, volver, recontar, terminado }: {
           <form className="cto-escribir" onSubmit={(e) => { e.preventDefault(); if (confirmar(escrito)) setEscrito('') }}>
             <label className="fl">
               O escribe el EAN completo
-              <input type="text" inputMode="numeric" value={escrito} onChange={(e) => setEscrito(soloDigitos(e.target.value))} />
+              <input ref={campoEan} type="text" inputMode="numeric" value={escrito} onChange={(e) => setEscrito(soloDigitos(e.target.value))} />
             </label>
             <button type="submit" className={`b ${escrito.length >= 8 ? 's' : 'off'}`} disabled={escrito.length < 8}>Confirmar</button>
           </form>
@@ -342,7 +345,9 @@ function Contar({ p, c, aviso, volver, recontar, terminado }: {
         <Suspense fallback={null}>
           <EscanerCamara
             cerrar={() => setCamara(false)}
-            resumen="Cerrar cámara"
+            resumen="Cancelar"
+            textoManual="Ingreso manual"
+            ingresarCodigo={() => { setCamara(false); setError(null); campoEan.current?.focus() }}
             alLeer={(codigo) => {
               if (!confirmar(codigo)) return { ok: false, titulo: 'No es este producto', detalle: `El EAN debe terminar en ${p.ean.slice(-6)}.` }
               setCamara(false)
