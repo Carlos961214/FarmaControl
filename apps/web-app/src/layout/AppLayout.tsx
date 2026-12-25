@@ -1,18 +1,18 @@
-import { Activity, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Activity, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BarraEntrada, BarraInicio, BarraInventario, BarraMas, BarraVender } from '../components/iconosBarra'
 import LimiteErrores from '../components/LimiteErrores'
 import { JalarSincronizar } from '../components/Gestos'
 import { recordarUso } from '../utils/busqueda'
 import { Link as RouterLink, Outlet, useLocation, useNavigate, useOutlet } from 'react-router-dom'
 import { Dialog, InputBase, List, ListItemButton, ListItemText, Menu, MenuItem, useMediaQuery, useTheme } from '@mui/material'
-import { etiquetaGrupo, grupos, iconoGrupo, itemsBarra, itemsNav, type GrupoId } from './nav'
+import { etiquetaGrupo, grupos, itemsBarra, itemsNav, type GrupoId } from './nav'
 import { nombreRol, useAuth, useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { Avatar, Marca, Tile } from '../components/ui'
 import EstadoConexion from '../components/EstadoConexion'
 import GuiaInicial from '../components/GuiaInicial'
 import { guiaVista } from '../components/guiaEstado'
-import { IcBuscar, IcCampana, IcCerrar, IcChevronAbajo, IcChevronIzquierda, IcPanel, IcSalir } from '../components/iconos'
+import { IcBuscar, IcCampana, IcCerrar, IcChevronAbajo, IcChevronDerecha, IcChevronIzquierda, IcPanel, IcSalir } from '../components/iconos'
 import { diasRestantes, haceCuanto } from '../utils/formato'
 import { fijarTema, useOscuro } from '../utils/tema'
 import { fijarHaptica, hapticaActiva, hapticaDisponible } from '../utils/haptica'
@@ -392,6 +392,39 @@ function Usuario({ movil, abrirGuia }: { movil: boolean; abrirGuia: () => void }
   )
 }
 
+type ItemMas = (typeof itemsNav)[number]
+
+/** Lista de «Más»: todo visible, en tarjetas por grupo. Sin acordeón: no hay nada que despliegue ni recalcule el diseño. Memorizada: abrir y cerrar la hoja no la vuelve a pintar. */
+const ListaMas = memo(function ListaMas({ grupos: gs, ruta, ir }: { grupos: [GrupoId, ItemMas[]][]; ruta: string; ir: (ruta: string) => void }) {
+  return (
+    <div className="hoja-cuerpo">
+      {gs.map(([g, items]) => (
+        <section key={g} className="hoja-grupo">
+          <h3>{etiquetaGrupo(g)}</h3>
+          <div className="hoja-card">
+            {items.map((it) => {
+              const on = ruta.startsWith(it.ruta)
+              return (
+                <RouterLink
+                  key={it.ruta}
+                  to={it.ruta}
+                  className={`hoja-fila${on ? ' on' : ''}`}
+                  aria-current={on ? 'page' : undefined}
+                  onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); ir(it.ruta) }}
+                >
+                  <span className="hoja-ic">{it.icono}</span>
+                  <span className="hoja-et">{it.etiqueta}</span>
+                  {it.proximamente ? <span className="hoja-prox">Próximamente</span> : <IcChevronDerecha size={16} />}
+                </RouterLink>
+              )
+            })}
+          </div>
+        </section>
+      ))}
+    </div>
+  )
+})
+
 function BarraInferior() {
   const usuario = useUsuario()
   const loc = useLocation()
@@ -423,21 +456,22 @@ function BarraInferior() {
   const resto = todos.filter((i) => !visibles.includes(i))
   const corta = (t: string) => ({ 'Registrar entrada': 'Entrada', 'Ajustes y conteo': 'Ajustes', 'Usuarios y ajustes': 'Usuarios' }[t] ?? t)
   const enResto = resto.some((i) => loc.pathname.startsWith(i.ruta))
-  const gruposResto = resto.reduce<[GrupoId, typeof resto][]>((acc, it) => {
+  const gruposResto = useMemo(() => resto.reduce<[GrupoId, typeof resto][]>((acc, it) => {
     const g = acc.find(([id]) => id === it.grupo)
     if (g) g[1].push(it); else acc.push([it.grupo, [it]])
     return acc
-  }, [])
-  // Acordeón: solo un bloque queda desplegado; al tocar otro, el anterior se pliega
-  const [desplegado, setDesplegado] = useState<GrupoId | null>(null)
-  const alternar = (g: GrupoId) => setDesplegado((d) => (d === g ? null : g))
-  // Al abrir «Más» se muestra el bloque de la sección en la que estás (o el primero)
+  }, []), [resto.map((i) => i.ruta).join()]) // eslint-disable-line react-hooks/exhaustive-deps
+  const navegar = useNavigate()
+  // Al abrir «Más» no se calcula nada: la hoja ya está pintada y solo sube
   const abrirMas = () => {
-    const activo = gruposResto.find(([, its]) => its.some((it) => loc.pathname.startsWith(it.ruta)))?.[0]
-    setDesplegado(activo ?? gruposResto[0]?.[0] ?? null)
     setMas(true)
     requestAnimationFrame(() => hoja.current?.focus({ preventScroll: true }))
   }
+  // Se navega y se cierra en el mismo gesto: la hoja baja con CSS (compositor) mientras React pinta la pantalla nueva en segundo plano
+  const irA = useCallback((ruta: string) => {
+    navegar(ruta)
+    setMas(false)
+  }, [navegar])
   return (
     <>
       <nav aria-label="Menú" className="bnav">
@@ -466,47 +500,11 @@ function BarraInferior() {
         aria-modal="true"
         aria-label="Más secciones"
         tabIndex={-1}
-        inert={!mas}
         onKeyDown={(e) => { if (e.key === 'Escape') setMas(false) }}
       >
-        <div style={{ width: 36, height: 4, borderRadius: 4, background: 'var(--bd, #CFD9D6)', margin: '10px auto 4px' }} aria-hidden="true" />
-        <div style={{ padding: '8px 20px 8px', fontWeight: 600, fontSize: 16, color: 'var(--tx, #2E4A4F)' }}>Más secciones</div>
-        {gruposResto.map(([g, items]) => {
-          const abierto = desplegado === g
-          return (
-            <div key={g}>
-              <button
-                type="button"
-                aria-expanded={abierto}
-                onClick={() => alternar(g)}
-                style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '14px 22px 6px', fontSize: 12, fontWeight: 700, letterSpacing: '.04em', color: 'var(--pr)', background: 'transparent', border: 0, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}
-              >
-                <span style={{ display: 'grid', placeItems: 'center', width: 24, flex: 'none' }}>{iconoGrupo(g)}</span>
-                <span style={{ flex: 1 }}>{etiquetaGrupo(g)}</span>
-                <span aria-hidden="true" style={{ display: 'grid', placeItems: 'center', transition: 'transform .12s ease-out', transform: abierto ? 'rotate(0)' : 'rotate(-90deg)' }}><IcChevronAbajo size={16} /></span>
-              </button>
-              <div style={{ display: 'grid', gridTemplateRows: abierto ? '1fr' : '0fr', transition: 'grid-template-rows .2s cubic-bezier(.22,1,.36,1)' }}>
-                <div style={{ overflow: 'hidden', minHeight: 0 }} inert={!abierto}>
-                  {items.map((it) => {
-                    const on = loc.pathname.startsWith(it.ruta)
-                    return (
-                      <RouterLink
-                        key={it.ruta}
-                        to={it.ruta}
-                        onClick={() => setMas(false)}
-                        style={{ display: 'flex', alignItems: 'center', gap: 14, minHeight: 52, margin: '0 10px', padding: '0 12px', borderRadius: 12, background: on ? 'var(--prs)' : undefined, color: on ? 'var(--pr)' : 'var(--tx)', fontWeight: on ? 600 : 500, fontSize: 15, textDecoration: 'none' }}
-                      >
-                        <span style={{ display: 'grid', placeItems: 'center', width: 24, height: 24, flex: 'none' }}>{it.icono}</span>
-                        <span style={{ flex: 1 }}>{it.etiqueta}</span>
-                        {it.proximamente && <span className="t mu">Próximamente</span>}
-                      </RouterLink>
-                    )
-                  })}
-                </div>
-              </div>
-            </div>
-          )
-        })}
+        <div className="hoja-asa" aria-hidden="true" />
+        <div className="hoja-tit">Más secciones</div>
+        <ListaMas grupos={gruposResto} ruta={loc.pathname} ir={irA} />
       </div>
     </>
   )

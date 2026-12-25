@@ -1,6 +1,27 @@
-/* Hoja «Más» del celular: solo se mueven capas (transform y opacity), nada que recalcule el diseño. */
-.hoja-fondo{position:fixed;inset:0;z-index:1250;background:rgba(0,0,0,.4);opacity:0;visibility:hidden;touch-action:none;transition:opacity .1s linear,visibility 0s .1s;will-change:opacity}
-.hoja-fondo.on{opacity:1;visibility:visible;transition:opacity .1s linear}
-.hoja{position:fixed;left:0;right:0;bottom:0;z-index:1251;max-height:85dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--sf,#fff);color:var(--tx);border-radius:20px 20px 0 0;padding-bottom:calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 28px rgba(0,0,0,.14);outline:none;transform:translate3d(0,100%,0);visibility:hidden;transition:transform .14s cubic-bezier(.2,.8,.2,1),visibility 0s .14s;will-change:transform}
-.hoja.on{transform:translate3d(0,0,0);visibility:visible;transition:transform .14s cubic-bezier(.2,.8,.2,1)}
+/* Hoja «Más» del celular: solo se mueven capas (transform y opacity); el contenido no cambia de tamaño al abrir ni cerrar. */
+.hoja-fondo{position:fixed;inset:0;z-index:1250;background:rgba(30,45,48,.45);opacity:0;visibility:hidden;touch-action:none;transition:opacity .16s ease-out,visibility 0s .16s;will-change:opacity}
+.hoja-fondo.on{opacity:1;visibility:visible;transition:opacity .16s ease-out}
+.hoja{position:fixed;left:0;right:0;bottom:0;z-index:1251;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--bg,#F7F5F0);color:var(--tx);border-radius:24px 24px 0 0;border-top:1px solid #E8EFEE;padding-bottom:calc(16px + env(safe-area-inset-bottom));outline:none;transform:translate3d(0,100%,0);visibility:hidden;transition:transform .2s cubic-bezier(.32,.72,0,1),visibility 0s .2s;will-change:transform;contain:layout paint style}
+.hoja.on{transform:translate3d(0,0,0);visibility:visible;transition:transform .2s cubic-bezier(.32,.72,0,1)}
+.hoja-asa{width:40px;height:4px;border-radius:4px;background:#CFE0E0;margin:10px auto 2px}
+.hoja-tit{padding:10px 20px 6px;font:600 20px/1.2 var(--tit,inherit);color:#2E4A4F}
+.hoja-cuerpo{padding:0 16px}
+.hoja-grupo h3{margin:16px 6px 8px;font-size:12px;line-height:1;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#6B7C7A}
+.hoja-card{background:#fff;border:1px solid #E8EFEE;border-radius:18px;overflow:hidden}
+.hoja-fila{display:flex;align-items:center;gap:14px;min-height:58px;padding:0 14px;color:#2E4A4F;text-decoration:none;font-size:15.5px;font-weight:500;-webkit-tap-highlight-color:transparent}
+.hoja-fila + .hoja-fila{border-top:1px solid #EEF3F1}
+.hoja-fila:active{background:#F1F7F7}
+.hoja-ic{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:12px;background:#DCEFF0;color:#2E4A4F}
+.hoja-ic svg{width:21px;height:21px}
+.hoja-et{flex:1;min-width:0}
+.hoja-fila > svg{flex:none;color:#9DB2B2}
+.hoja-prox{flex:none;font-size:11.5px;font-weight:600;color:#4F6B6F;background:#EEF3F1;border-radius:999px;padding:5px 10px}
+.hoja-fila.on{font-weight:600}
+.hoja-fila.on .hoja-ic{background:#2E4A4F;color:#fff}
+html[data-tema="oscuro"] .hoja{background:#1C1B19;border-top-color:#2E3A3B}
+html[data-tema="oscuro"] .hoja-tit,html[data-tema="oscuro"] .hoja-fila{color:#E8F0EF}
+html[data-tema="oscuro"] .hoja-card{background:#262523;border-color:#323836}
+html[data-tema="oscuro"] .hoja-fila + .hoja-fila{border-top-color:#323836}
+html[data-tema="oscuro"] .hoja-ic{background:#223B3F;color:#85CED1}
+html[data-tema="oscuro"] .hoja-fila.on .hoja-ic{background:#3B8389;color:#fff}
 @media (prefers-reduced-motion:reduce){.hoja,.hoja-fondo{transition:none}}
