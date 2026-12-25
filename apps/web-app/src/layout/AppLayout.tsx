@@ -1,18 +1,17 @@
-import { Activity, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { BarraEntrada, BarraInicio, BarraInventario, BarraMas, BarraVender } from '../components/iconosBarra'
+import { Activity, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import LimiteErrores from '../components/LimiteErrores'
 import { JalarSincronizar } from '../components/Gestos'
 import { recordarUso } from '../utils/busqueda'
 import { Link as RouterLink, Outlet, useLocation, useNavigate, useOutlet } from 'react-router-dom'
 import { Dialog, InputBase, List, ListItemButton, ListItemText, Menu, MenuItem, useMediaQuery, useTheme } from '@mui/material'
-import { etiquetaGrupo, grupos, itemsBarra, itemsNav, type GrupoId } from './nav'
+import { etiquetaGrupo, grupos, itemsNav, type GrupoId } from './nav'
 import { nombreRol, useAuth, useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { Avatar, Marca, Tile } from '../components/ui'
 import EstadoConexion from '../components/EstadoConexion'
 import GuiaInicial from '../components/GuiaInicial'
 import { guiaVista } from '../components/guiaEstado'
-import { IcBuscar, IcCampana, IcCerrar, IcChevronAbajo, IcChevronDerecha, IcChevronIzquierda, IcPanel, IcSalir } from '../components/iconos'
+import { IcBuscar, IcCampana, IcCerrar, IcChevronAbajo, IcChevronIzquierda, IcPanel, IcSalir } from '../components/iconos'
 import { diasRestantes, haceCuanto } from '../utils/formato'
 import { fijarTema, useOscuro } from '../utils/tema'
 import { fijarHaptica, hapticaActiva, hapticaDisponible } from '../utils/haptica'
@@ -57,12 +56,19 @@ export default function AppLayout() {
     faltantes: db.faltantes.filter((f) => f.estado === 'abierto').length,
   }
 
+  const navegar = useNavigate()
+  // Sin barra inferior: en el celular se vuelve con la flecha. Las secciones abiertas (?s=) ya traen la suya.
+  const enInicio = loc.pathname === '/inicio'
+  const flecha = movil && !enInicio && !new URLSearchParams(loc.search).has('s')
+  const atras = () => ((window.history.state as { idx?: number } | null)?.idx ? navegar(-1) : navegar('/inicio'))
+
   return (
-    <div className="app">
+    <div className="app sin-barra">
       {!movil && <Riel items={items} contadores={contadores} />}
       <div className="main">
         <header className="top">
-          {movil && <Marca size={30} />}
+          {flecha && <button type="button" className="ib fr-atras" aria-label="Volver" onClick={atras}><IcChevronIzquierda size={20} /></button>}
+          {movil && !flecha && <Marca size={30} />}
           <div className="crumb">
             {!movil && (
               <>
@@ -71,7 +77,7 @@ export default function AppLayout() {
                 {actual && actual.grupo !== 'inicio' && <><span>{etiquetaGrupo(actual.grupo)}</span><i>/</i></>}
               </>
             )}
-            <b>{actual?.etiqueta ?? 'FarmaControl'}</b>
+            <b>{movil && enInicio ? 'FarmaControl' : actual?.etiqueta ?? 'FarmaControl'}</b>
           </div>
           {movil ? (
             <button type="button" className="ib" aria-label="Buscar" onClick={() => setBuscar(true)}><IcBuscar size={18} /></button>
@@ -91,7 +97,6 @@ export default function AppLayout() {
         </main>
       </div>
       {movil && <JalarSincronizar />}
-      {movil && <BarraInferior />}
       <Buscador abierto={buscar} cerrar={() => setBuscar(false)} movil={movil} />
       <GuiaInicial abierta={guia} uid={usuario.id} cerrar={() => setGuia(false)} />
     </div>
@@ -388,124 +393,6 @@ function Usuario({ movil, abrirGuia }: { movil: boolean; abrirGuia: () => void }
           </MenuItem>
         )}
       </Menu>
-    </>
-  )
-}
-
-type ItemMas = (typeof itemsNav)[number]
-
-/** Lista de «Más»: todo visible, en tarjetas por grupo. Sin acordeón: no hay nada que despliegue ni recalcule el diseño. Memorizada: abrir y cerrar la hoja no la vuelve a pintar. */
-const ListaMas = memo(function ListaMas({ grupos: gs, ruta, ir }: { grupos: [GrupoId, ItemMas[]][]; ruta: string; ir: (ruta: string) => void }) {
-  return (
-    <div className="hoja-cuerpo">
-      {gs.map(([g, items]) => (
-        <section key={g} className="hoja-grupo">
-          <h3>{etiquetaGrupo(g)}</h3>
-          <div className="hoja-card">
-            {items.map((it) => {
-              const on = ruta.startsWith(it.ruta)
-              return (
-                <RouterLink
-                  key={it.ruta}
-                  to={it.ruta}
-                  className={`hoja-fila${on ? ' on' : ''}`}
-                  aria-current={on ? 'page' : undefined}
-                  onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); ir(it.ruta) }}
-                >
-                  <span className="hoja-ic">{it.icono}</span>
-                  <span className="hoja-et">{it.etiqueta}</span>
-                  {it.proximamente ? <span className="hoja-prox">Próximamente</span> : <IcChevronDerecha size={16} />}
-                </RouterLink>
-              )
-            })}
-          </div>
-        </section>
-      ))}
-    </div>
-  )
-})
-
-function BarraInferior() {
-  const usuario = useUsuario()
-  const loc = useLocation()
-  const [mas, setMas] = useState(false)
-  useAtras(mas, () => setMas(false))
-  const hoja = useRef<HTMLDivElement>(null)
-  const todos = itemsNav.filter((i) => i.roles.includes(usuario.rol))
-  // Caben cinco botones; si hay más secciones, la quinta es «Más» con el resto
-  const base = itemsBarra(todos)
-  // «Vender» es lo que más se usa: va en el centro de la barra y resaltado
-  const botones = base.length + (todos.length > base.length ? 1 : 0)
-  const visibles = base.includes(todos.find((i) => i.ruta === '/vender')!) && botones >= 3
-    ? (() => {
-        const v = base.find((i) => i.ruta === '/vender')!
-        const otros = base.filter((i) => i !== v)
-        otros.splice(Math.floor(botones / 2), 0, v)
-        return otros
-      })()
-    : base
-  const iconoBarra = (ruta: string, def: ReactNode) => {
-    switch (ruta) {
-      case '/inicio': return <BarraInicio />
-      case '/vender': return <BarraVender />
-      case '/entrada': return <BarraEntrada />
-      case '/inventario': return <BarraInventario />
-      default: return def
-    }
-  }
-  const resto = todos.filter((i) => !visibles.includes(i))
-  const corta = (t: string) => ({ 'Registrar entrada': 'Entrada', 'Ajustes y conteo': 'Ajustes', 'Usuarios y ajustes': 'Usuarios' }[t] ?? t)
-  const enResto = resto.some((i) => loc.pathname.startsWith(i.ruta))
-  const gruposResto = useMemo(() => resto.reduce<[GrupoId, typeof resto][]>((acc, it) => {
-    const g = acc.find(([id]) => id === it.grupo)
-    if (g) g[1].push(it); else acc.push([it.grupo, [it]])
-    return acc
-  }, []), [resto.map((i) => i.ruta).join()]) // eslint-disable-line react-hooks/exhaustive-deps
-  const navegar = useNavigate()
-  // Al abrir «Más» no se calcula nada: la hoja ya está pintada y solo sube
-  const abrirMas = () => {
-    setMas(true)
-    requestAnimationFrame(() => hoja.current?.focus({ preventScroll: true }))
-  }
-  // Se navega y se cierra en el mismo gesto: la hoja baja con CSS (compositor) mientras React pinta la pantalla nueva en segundo plano
-  const irA = useCallback((ruta: string) => {
-    navegar(ruta)
-    setMas(false)
-  }, [navegar])
-  return (
-    <>
-      <nav aria-label="Menú" className="bnav">
-        {visibles.map((it) => {
-          const on = loc.pathname.startsWith(it.ruta)
-          return (
-            <RouterLink key={it.ruta} to={it.ruta} className={`bn${on ? ' on' : ''}${it.ruta === '/vender' ? ' bn-c' : ''}`} aria-current={on ? 'page' : undefined}>
-              <i className="bn-ic">{iconoBarra(it.ruta, it.icono)}</i>
-              <span>{corta(it.etiqueta)}</span>
-            </RouterLink>
-          )
-        })}
-        {resto.length > 0 && (
-          <button type="button" className={enResto ? 'bn on' : 'bn'} onClick={abrirMas} style={{ border: 0, background: 'transparent', cursor: 'pointer', fontFamily: 'inherit' }}>
-            <i className="bn-ic"><BarraMas /></i>
-            <span>Más</span>
-          </button>
-        )}
-      </nav>
-      {/* Hoja propia (sin Modal ni Drawer de MUI): abrir y cerrar solo mueve una capa con CSS, sin trabajo de React ni del árbol de accesibilidad */}
-      <div className={`hoja-fondo${mas ? ' on' : ''}`} onClick={() => setMas(false)} aria-hidden="true" />
-      <div
-        ref={hoja}
-        className={`hoja${mas ? ' on' : ''}`}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Más secciones"
-        tabIndex={-1}
-        onKeyDown={(e) => { if (e.key === 'Escape') setMas(false) }}
-      >
-        <div className="hoja-asa" aria-hidden="true" />
-        <div className="hoja-tit">Más secciones</div>
-        <ListaMas grupos={gruposResto} ruta={loc.pathname} ir={irA} />
-      </div>
     </>
   )
 }
