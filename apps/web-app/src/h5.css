@@ -502,3 +502,34 @@ html[data-tema="oscuro"] .hub-ic { background: #223B3F; color: #85CED1 }
   html.fr-fijo, html.fr-fijo body { overflow: hidden; overscroll-behavior: none }
   html.fr-fijo .sin-barra main { padding-bottom: 0 }
 }
+
+/* Revisión de un conteo que no cuadró */
+.cto-aviso { background: #FFF6DD; border: 1px solid #F0D58A; color: #6b4e00; border-radius: 14px; padding: 10px 12px; font-size: 13px; line-height: 1.45 }
+.cto-ver { display: flex; align-items: center; justify-content: space-between; min-height: 46px; padding: 0 16px; border: 0; border-radius: 99px; background: var(--bd2); color: inherit; font: 600 14px inherit; font-family: inherit; cursor: pointer }
+.cto-ver span { font-size: 10px }
+.cto-movs { list-style: none; margin: 0; padding: 0 }
+.cto-movs li { display: flex; gap: 10px; align-items: center; padding: 8px 4px; border-bottom: 1px solid var(--bd2) }
+.cto-movs li.despues { background: #FFF6DD; border-radius: 12px }
+.cto-movs li > div { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere }
+.cto-movs b { font-size: 13.5px }
+.cto-movs small { color: var(--mu); font-size: 12px }
+.cto-movs em { flex: none; display: grid; place-items: center; width: 40px; height: 30px; border-radius: 10px; font-style: normal; font-weight: 700; font-size: 13px }
+.cto-movs em.sale { background: #FCEBE9; color: #B33226 }
+.cto-movs em.entra { background: #E8F5EE; color: #1F8A5B }
+.cto-causas { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0 }
+.cto-causas legend { font-weight: 600; font-size: 14px; margin-bottom: 6px; padding: 0 }
+.cto-causas label { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--bd2); border-radius: 16px; cursor: pointer }
+.cto-causas label:has(input:checked) { border-color: #2E4A4F; background: var(--bd2) }
+.cto-causas input { width: 18px; height: 18px; flex: none; accent-color: #2E4A4F }
+.cto-causas label span { display: flex; flex-direction: column }
+.cto-causas b { font-size: 13.5px }
+.cto-causas small { color: var(--mu); font-size: 12px }
+.cto-nota { width: 100%; min-height: 46px; padding: 0 14px; border: 1px solid var(--bd2); border-radius: 14px; font-size: 16px; background: transparent; color: inherit }
+.cto-mal { border: 0; background: transparent; color: var(--mu); text-decoration: underline; font-size: 13px; min-height: 40px; cursor: pointer }
+.cto-totales { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
+.cto-totales div { background: var(--bd2); border-radius: 16px; padding: 10px; display: flex; flex-direction: column; align-items: center; text-align: center }
+.cto-totales b { font-size: 24px }
+.cto-totales small { color: var(--mu); font-size: 12px }
+.cto-nota { font-family: inherit }
+.cto-totales small::first-letter { text-transform: uppercase }
+.cto-totales small { display: block }

@@ -27,13 +27,20 @@ export interface PorAprobar {
   sistema: number | null
   primero: number | null
   segundo: number | null
+  ultimoCorrecto?: string | null
+  cruzados?: { lote: string; diferencia: number }[]
+  movimientos?: MovimientoRevision[]
 }
+export interface MovimientoRevision { id: string; tipo: string; cantidad: number; fecha: string; documento: string | null; motivo: string | null; usuario: string | null; despues: boolean }
+export type Causa = 'facturacion' | 'ingreso' | 'sin_explicacion'
+export interface Diferencia { id: string; causa: Causa; cantidad: number; fecha: string; nota: string | null; aprobo: string | null; producto: string; lote: string }
 export type ResultadoConteo = 'correcto' | 'recontar' | 'por_aprobar'
 
 export const listar = () => http.get<ResumenConteos>('/conteos')
 export const iniciarGeneral = () => http.post('/conteos/general')
 export const contar = (id: string, cantidad: number, ean: string) => http.post<{ resultado: ResultadoConteo }>(`/conteos/${id}/contar`, { cantidad, ean })
 export const bandeja = () => http.get<PorAprobar[]>('/conteos/aprobaciones')
-export const resolver = (id: string, accion: 'aprobar' | 'recontar') => http.post(`/conteos/${id}/resolver`, { accion })
+export const resolver = (id: string, accion: 'aprobar' | 'recontar', causa?: Causa, nota?: string) => http.post(`/conteos/${id}/resolver`, { accion, causa, nota })
+export const diferencias = () => http.get<Diferencia[]>('/conteos/diferencias')
 export const aprobadores = () => http.get<string[]>('/conteos/aprobadores')
 export const fijarAprobador = (usuarioId: string, activo: boolean) => http.post<string[]>('/conteos/aprobadores', { usuarioId, activo })

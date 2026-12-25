@@ -105,11 +105,22 @@ describe('conteos de inventario', () => {
     const { s, inventario } = armar(
       fila('por_aprobar', { contado: 8, sistema: 10, contado_por: 'u1' }),
     );
-    await s.resolver('c1', 'aprobar', 'jefe2', 'auxiliar');
+    await s.resolver('c1', 'aprobar', 'jefe2', 'auxiliar', 'facturacion', 'x');
     expect(inventario.registrarAjuste).toHaveBeenCalledWith(
-      expect.objectContaining({ cantidad: -2, motivo: 'faltante_conteo' }),
+      expect.objectContaining({ cantidad: -2, motivo: 'error_facturacion' }),
       'jefe2',
     );
+  });
+
+  it('no se puede aprobar sin decir qué pasó', async () => {
+    const { s, inventario, hasura } = armar(
+      fila('por_aprobar', { contado: 8, sistema: 10, contado_por: 'u1' }),
+    );
+    await expect(
+      s.resolver('c1', 'aprobar', 'jefe2', 'auxiliar'),
+    ).rejects.toMatchObject({ status: 422 });
+    expect(hasura.mutate).not.toHaveBeenCalled();
+    expect(inventario.registrarAjuste).not.toHaveBeenCalled();
   });
 
   it('quien no está asignado no puede aprobar', async () => {

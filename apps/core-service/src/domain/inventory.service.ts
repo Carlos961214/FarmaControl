@@ -12,11 +12,14 @@ import type { LoteRow, MovimientoRow, TipoMovimiento } from '../common/types';
 import { HasuraService } from '../hasura/hasura.service';
 import { DatosService, MOVIMIENTO_FIELDS } from './datos.service';
 
-const MOTIVOS_AJUSTE: Record<string, string> = {
+export const MOTIVOS_AJUSTE: Record<string, string> = {
   faltante_conteo: 'Faltante en conteo físico',
   caja_danada: 'Caja dañada',
   error_registro: 'Error de registro',
   sobrante_conteo: 'Sobrante en conteo físico',
+  error_facturacion: 'Error de facturación',
+  error_ingreso: 'Error de ingreso',
+  sin_explicacion: 'Sin explicación',
 };
 
 import { codigosDe } from '../common/ean';

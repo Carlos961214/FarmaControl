@@ -37,6 +37,11 @@ export class ConteosController {
     return this.conteos.bandeja(s.sub, s.rol);
   }
 
+  @Get('diferencias')
+  diferencias(@UsuarioActual() s: SesionJwt) {
+    return this.conteos.diferencias(s.sub, s.rol);
+  }
+
   @Get('aprobadores')
   @Roles('administrador')
   aprobadores() {
@@ -61,9 +66,16 @@ export class ConteosController {
   @Post(':id/resolver')
   resolver(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: { accion?: string },
+    @Body() body: { accion?: string; causa?: string; nota?: string },
     @UsuarioActual() s: SesionJwt,
   ) {
-    return this.conteos.resolver(id, body.accion, s.sub, s.rol);
+    return this.conteos.resolver(
+      id,
+      body.accion,
+      s.sub,
+      s.rol,
+      body.causa,
+      body.nota,
+    );
   }
 }

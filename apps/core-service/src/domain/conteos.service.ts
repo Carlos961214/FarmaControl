@@ -4,7 +4,7 @@ import { hoyISO, sumarDias } from '../common/fechas';
 import type { Rol } from '../common/types';
 import { HasuraService } from '../hasura/hasura.service';
 import { DatosService } from './datos.service';
-import { InventoryService } from './inventory.service';
+import { InventoryService, MOTIVOS_AJUSTE } from './inventory.service';
 
 export type TipoConteo = 'ciclico' | 'general' | 'libre';
 export type Rotacion = 'alta' | 'media' | 'baja';
@@ -17,6 +17,27 @@ export const DIAS_ROTACION: Record<Rotacion, number> = {
   baja: 90,
 };
 const ABIERTOS: Estado[] = ['pendiente', 'recontar', 'por_aprobar'];
+
+/** Por qué no cuadró. La elige quien aprueba, después de revisar los movimientos. */
+export const CAUSAS: Record<string, string> = {
+  facturacion: 'error_facturacion',
+  ingreso: 'error_ingreso',
+  sin_explicacion: 'sin_explicacion',
+};
+/** Si el lote nunca ha cuadrado, se revisan estos días. */
+const DIAS_REVISION = 90;
+
+interface MovimientoRevision {
+  id: string;
+  lote_id: string;
+  tipo: string;
+  cantidad: number;
+  fecha: string;
+  documento: string | null;
+  motivo: string | null;
+  usuario: { nombre: string } | null;
+  venta: { numero: string | number } | null;
+}
 
 interface LoteConteo {
   id: string;
@@ -357,8 +378,7 @@ export class ConteosService {
   async listar(usuarioId: string, rol: Rol) {
     const lotes = await this.lotesConExistencia();
     let abiertos = await this.abiertos();
-    if (await this.asignarFaltantes(abiertos))
-      abiertos = await this.abiertos();
+    if (await this.asignarFaltantes(abiertos)) abiertos = await this.abiertos();
     // La rotación también se calcula para lo que ya está asignado y se agotó
     const productos = [...new Set(lotes.map((l) => l.producto_id))];
     let rot = await this.rotacionPorProducto(productos);
@@ -585,9 +605,23 @@ export class ConteosService {
       { ids: data.conteo.map((c) => c.lote_id) },
     );
     const porLote = new Map(lotes.lote.map((l) => [l.id, l]));
+    const revision = await this.revision(data.conteo.map((c) => c.lote_id));
     return data.conteo.map((c) => {
       const l = porLote.get(c.lote_id);
       const propio = c.contado_por === usuarioId;
+      const dif = (c.contado ?? 0) - (c.sistema ?? 0);
+      const contadoEn = Date.parse(c.contado_en ?? '');
+      // Otro lote del mismo producto con la diferencia contraria: se pudo vender el lote equivocado
+      const cruzados = data.conteo.flatMap((o) => {
+        const lo = porLote.get(o.lote_id);
+        const d = (o.contado ?? 0) - (o.sistema ?? 0);
+        return o.id !== c.id &&
+          o.contado_por !== usuarioId &&
+          lo?.producto_id === l?.producto_id &&
+          d * dif < 0
+          ? [{ lote: lo!.codigo, diferencia: d }]
+          : [];
+      });
       return {
         id: c.id,
         tipo: c.tipo,
@@ -599,8 +633,100 @@ export class ConteosService {
         sistema: propio ? null : c.sistema,
         primero: propio ? null : c.primer_contado,
         segundo: propio ? null : c.contado,
+        ultimoCorrecto: propio
+          ? null
+          : (revision.ultimo.get(c.lote_id) ?? null),
+        cruzados: propio ? [] : cruzados,
+        movimientos: propio
+          ? []
+          : revision.movimientos
+              .filter((m) => m.lote_id === c.lote_id)
+              .map((m) => ({
+                id: m.id,
+                tipo: m.tipo,
+                cantidad: m.cantidad,
+                fecha: m.fecha,
+                documento: m.venta ? String(m.venta.numero) : m.documento,
+                motivo: m.motivo,
+                usuario: m.usuario?.nombre ?? null,
+                despues: Date.parse(m.fecha) > contadoEn,
+              })),
       };
     });
+  }
+
+  /** Desde cuándo mirar cada lote (su último conteo que cuadró) y qué se movió desde entonces. */
+  private async revision(loteIds: string[]) {
+    const { hechos } = await this.hasura.query<{
+      hechos: { lote_id: string; contado_en: string }[];
+    }>(
+      `query UltimosCorrectos($ids: [uuid!]!) {
+        hechos: conteo(where: { lote_id: { _in: $ids }, estado: { _in: ["correcto", "aprobado"] } }, order_by: { contado_en: desc }) { lote_id contado_en }
+      }`,
+      { ids: loteIds },
+    );
+    const ultimo = new Map<string, string>();
+    for (const h of hechos)
+      if (!ultimo.has(h.lote_id)) ultimo.set(h.lote_id, h.contado_en);
+    const tope = `${sumarDias(hoyISO(), -DIAS_REVISION)}T00:00:00-05:00`;
+    const { movimiento } = await this.hasura.query<{
+      movimiento: MovimientoRevision[];
+    }>(
+      `query MovimientosRevision($where: movimiento_bool_exp!) {
+        movimiento(where: $where, order_by: { fecha: desc }) { id lote_id tipo cantidad fecha documento motivo usuario { nombre } venta { numero } }
+      }`,
+      {
+        where: {
+          _or: loteIds.map((id) => ({
+            lote_id: { _eq: id },
+            fecha: { _gte: ultimo.get(id) ?? tope },
+          })),
+        },
+      },
+    );
+    return { ultimo, movimientos: movimiento };
+  }
+
+  /** Diferencias aprobadas con su causa. */
+  async diferencias(usuarioId: string, rol: Rol) {
+    if (!(await this.puedeAprobar(usuarioId, rol))) {
+      throw new ApiError(
+        403,
+        'SIN_PERMISO',
+        'No estás asignado para aprobar conteos.',
+      );
+    }
+    const porMotivo = new Map(
+      Object.entries(CAUSAS).map(([causa, clave]) => [
+        MOTIVOS_AJUSTE[clave],
+        causa,
+      ]),
+    );
+    const { movimiento } = await this.hasura.query<{
+      movimiento: (MovimientoRevision & {
+        lote: { codigo: string; producto: { nombre_comercial: string } };
+      })[];
+    }>(
+      `query Diferencias($motivos: [String!]!, $desde: timestamptz!) {
+        movimiento(where: { tipo: { _eq: "ajuste" }, motivo: { _in: $motivos }, fecha: { _gte: $desde } }, order_by: { fecha: desc }) {
+          id cantidad fecha documento motivo usuario { nombre } lote { codigo producto { nombre_comercial } }
+        }
+      }`,
+      {
+        motivos: [...porMotivo.keys()],
+        desde: `${sumarDias(hoyISO(), -DIAS_REVISION)}T00:00:00-05:00`,
+      },
+    );
+    return movimiento.map((m) => ({
+      id: m.id,
+      causa: porMotivo.get(m.motivo ?? '')!,
+      cantidad: m.cantidad,
+      fecha: m.fecha,
+      nota: m.documento,
+      aprobo: m.usuario?.nombre ?? null,
+      producto: m.lote.producto.nombre_comercial,
+      lote: m.lote.codigo,
+    }));
   }
 
   async resolver(
@@ -608,6 +734,8 @@ export class ConteosService {
     accion: string | undefined,
     usuarioId: string,
     rol: Rol,
+    causa?: string,
+    nota?: string,
   ) {
     if (accion !== 'aprobar' && accion !== 'recontar') {
       throw new ApiError(
@@ -645,21 +773,26 @@ export class ConteosService {
       });
       return { ok: true };
     }
+    // La diferencia se mide contra lo que había al contar, así las ventas posteriores no se pierden
+    const diferencia = (c.contado ?? 0) - (c.sistema ?? 0);
+    if (diferencia !== 0 && !CAUSAS[causa ?? '']) {
+      throw new ApiError(422, 'CAUSA_REQUERIDA', 'Elige qué pasó.');
+    }
     await this.cambiar(id, 'por_aprobar', {
       estado: 'aprobado',
       resuelto_por: usuarioId,
       resuelto_en: new Date().toISOString(),
     });
-    // La diferencia se mide contra lo que había al contar, así las ventas posteriores no se pierden
-    const diferencia = (c.contado ?? 0) - (c.sistema ?? 0);
     if (diferencia !== 0) {
       try {
         await this.inventario.registrarAjuste(
           {
             loteId: c.lote_id,
             cantidad: diferencia,
-            motivo: diferencia < 0 ? 'faltante_conteo' : 'sobrante_conteo',
-            soporte: `Conteo aprobado ${hoyISO()}`,
+            motivo: CAUSAS[causa!],
+            soporte: [`Conteo aprobado ${hoyISO()}`, nota?.trim().slice(0, 200)]
+              .filter(Boolean)
+              .join(' · '),
           },
           usuarioId,
         );
