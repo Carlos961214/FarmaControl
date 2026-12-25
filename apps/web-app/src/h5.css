@@ -337,8 +337,9 @@ html[data-tema="oscuro"] .hub-ic { background: #223B3F; color: #85CED1 }
 .cto-datos { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0 }
 .cto-datos p { margin: 0; font-size: 16px; line-height: 1.35 }
 .cto-datos small { font-size: 13px; color: var(--mu) }
-.cto-ean { display: inline-flex; align-items: center; gap: 7px; color: var(--mu) }
-.cto-ean .mono { font-size: 18px; font-weight: 600; color: var(--tx); letter-spacing: .06em }
+.cto-ean { display: inline-flex; align-items: center; gap: 5px; color: var(--mu) }
+.cto-ean svg { width: 14px; height: 14px }
+.cto-ean .mono { font-size: 13px; font-weight: 500 }
 .cto-pie { margin-top: auto; position: sticky; bottom: calc(108px + env(safe-area-inset-bottom)); z-index: 3; padding-top: 8px }
 .cto-pie .b { width: 100%; justify-content: center; min-height: 56px; font-size: 16px }
 .cto-cantidad { flex: 1 }

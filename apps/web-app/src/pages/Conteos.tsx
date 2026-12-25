@@ -40,7 +40,7 @@ const Barras = () => (
 )
 
 /** Producto con foto que se amplía, nombre, lote y los 6 últimos dígitos del EAN. */
-function Ficha({ p, c, orden }: { p: Producto; c: ConteoPendiente; orden?: string }) {
+function Ficha({ p, c, conLote }: { p: Producto; c: ConteoPendiente; /** Al contar hace falta saber qué lote es. */ conLote?: boolean }) {
   return (
     <div className="cto-prod">
       {/* Tocar la foto la amplía; no debe contar como deslizar la tarjeta */}
@@ -48,8 +48,8 @@ function Ficha({ p, c, orden }: { p: Producto; c: ConteoPendiente; orden?: strin
         {p.imagenUrl ? <FotoProducto src={p.imagenUrl} nombre={p.nombreComercial} size={88} directa /> : <Tile texto={p.nombreComercial} />}
       </div>
       <div className="cto-datos">
-        <p>{orden && <b>{orden} </b>}{p.nombreComercial}{p.principios.some((x) => p.nombreComercial.includes(String(x.concentracion))) ? '' : ` ${p.principios.map((x) => `${x.concentracion}${x.unidad}`).join(' / ')}`}</p>
-        <small>Lote <span className="mono">{c.lote}</span> · vence {fecha(c.vence)}</small>
+        <p>{p.nombreComercial}{p.principios.some((x) => p.nombreComercial.includes(String(x.concentracion))) ? '' : ` ${p.principios.map((x) => `${x.concentracion}${x.unidad}`).join(' / ')}`}</p>
+        {conLote && <small>Lote <span className="mono">{c.lote}</span> · vence {fecha(c.vence)}</small>}
         <span className="cto-ean"><Barras /><span className="mono">{p.ean.slice(-6)}</span></span>
         {c.estado === 'recontar' && <Tag tono="wa">Segundo conteo</Tag>}
       </div>
@@ -238,11 +238,11 @@ export default function Conteos() {
 
       {datos && esRotacion && lista.length === 0 && <Vacio>Hoy no hay lotes asignados en este grupo.</Vacio>}
       {visibles.length > 0 && <p className="cto-guia">Desliza el producto de derecha a izquierda para contarlo.</p>}
-      {(abierta === 'libre' && q ? [] : visibles).map((c, i) => {
+      {(abierta === 'libre' && q ? [] : visibles).map((c) => {
         const p = producto(c.productoId)!
         return (
           <TarjetaDeslizar key={c.id} etiqueta={`Contar ${p.nombreComercial} lote ${c.lote}`} elegir={() => { setAviso(null); setActivo(c) }}>
-            <Ficha p={p} c={c} orden={`${i + 1}/${visibles.length}`} />
+            <Ficha p={p} c={c} />
           </TarjetaDeslizar>
         )
       })}
@@ -311,7 +311,7 @@ function Contar({ p, c, aviso, volver, recontar, terminado }: {
     <div className="cto">
       <CabeceraSeccion titulo={c.estado === 'recontar' ? 'Segundo conteo' : 'Contar'} volver={volver} />
       {aviso && <div role="status" className="msg ok"><IcChequeo size={18} /><span>{aviso}</span></div>}
-      <div className="ent-tarjeta"><Ficha p={p} c={c} /></div>
+      <div className="ent-tarjeta"><Ficha p={p} c={c} conLote /></div>
 
       {noCuadra && (
         <div role="alert" className="msg ba"><IcAlerta size={18} /><span>El conteo no coincide. Verifica y vuelve a contar.</span></div>
