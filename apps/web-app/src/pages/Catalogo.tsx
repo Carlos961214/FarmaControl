@@ -10,6 +10,7 @@ import { usePorTandas } from '../utils/porTandas'
 import { MOTIVOS_APAGADO } from '../api/store'
 import { ApiError, type MotivoApagado, type Producto } from '../api/types'
 import { Panel, Tile, Vacio } from '../components/ui'
+import { Hoja } from '../components/Hoja'
 import { IcAlerta, IcLapiz, IcMas } from '../components/iconos'
 import { apilar } from '../components/pila'
 import { cop, miles } from '../utils/formato'
@@ -26,6 +27,10 @@ export default function Catalogo() {
   const [apagar, setApagar] = useState<Producto | null>(null)
   const [motivo, setMotivo] = useState<MotivoApagado>('retiro_laboratorio')
   const [precio, setPrecio] = useState<{ p: Producto; valor: string } | null>(null)
+
+  // Celular: producto cuya ficha está abierta (por id, para que refleje los cambios al momento)
+  const [fichaId, setFichaId] = useState<string | null>(null)
+  const ficha = db.productos.find((p) => p.id === fichaId)
 
   const noVendible = (p: Producto) => !p.aLaVenta || !p.invimaVigente
   const lista = db.productos.filter((p) => (filtro === 'todos' ? true : filtro === 'apagados' ? p.activo && noVendible(p) : p.activo))
@@ -65,11 +70,13 @@ export default function Catalogo() {
       .catch((e: unknown) => apilar((e as ApiError).message, { tono: 'mal' }))
   }
 
+  const iniciales = (nombre: string) => nombre.split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase()
+  const principios = (p: Producto) => p.principios.map((x) => `${x.nombre} ${String(x.concentracion).replace('.', ',')} ${x.unidad}`).join(' · ')
+
   const listaMovil = (
     <>
       <section className="m-hero">
         <h1>Catálogo</h1>
-        <p>{db.productos.filter((p) => p.activo).length} productos activos · fija precios y enciende o apaga la venta</p>
       </section>
 
       <div className="m-chips" role="tablist">
@@ -83,66 +90,23 @@ export default function Catalogo() {
       {lista.length === 0 ? (
         <div className="m-vacio"><span>No hay productos en esta vista.</span></div>
       ) : (
-        <div className="m-prods">
+        <div className="m-vit">
           {lista.slice(0, limite).map((p) => {
-            const vende = p.aLaVenta && p.invimaVigente
+            const cajas = api.stock(p.id).total
+            const aviso = !p.activo ? 'Desactivado' : !p.aLaVenta ? 'Apagado' : !p.invimaVigente ? 'INVIMA' : null
             return (
-              <article key={p.id} className={`m-prod m-cat${p.activo ? '' : ' off'}`}>
-                <div className="m-row">
-                  {p.imagenUrl
-                    ? <FotoProducto src={p.imagenUrl} nombre={p.nombreComercial} size={44} info={infoFoto(p)} />
-                    : <Tile texto={p.nombreComercial} />}
-                  <div className="m-row-tx">
-                    <b>{p.nombreComercial}</b>
-                    <small>{api.nombreForma(p)} · {api.textoPresentacion(p)}{p.activo ? '' : ' · desactivado'}</small>
-                  </div>
-                  <button type="button" className="m-icb m-icb-bd" aria-label={`Editar ${p.nombreComercial}`} onClick={() => nav(`/catalogo/${p.id}`)}>
-                    <IcLapiz size={18} />
-                  </button>
-                </div>
-
-                <div className="m-tags">
-                  {p.principios.map((x) => (
-                    <span className="pi" key={x.nombre}>{x.nombre} {String(x.concentracion).replace('.', ',')} {x.unidad}</span>
-                  ))}
-                  <EtiquetaDispensacion p={p} />
-                </div>
-
-                <div className="m-cat-cifras">
-                  <button type="button" className="m-cat-precio" onClick={() => setPrecio({ p, valor: String(p.precioVenta) })} aria-label={`Cambiar precio de ${p.nombreComercial}`}>
-                    <span>Precio por caja</span>
-                    <b className="num">{cop(p.precioVenta)}</b>
-                    <IcLapiz size={14} />
-                  </button>
-                  <div>
-                    <span>Cajas</span>
-                    <b className="num">{api.stock(p.id).total}</b>
-                  </div>
-                </div>
-
-                <div className="m-sw-list">
-                  <div className="m-sw">
-                    <div>
-                      <b>A la venta</b>
-                      <small className={vende ? '' : 'neg'}>
-                        {!p.aLaVenta
-                          ? (p.motivoApagado ? MOTIVOS_APAGADO[p.motivoApagado] : 'Apagado')
-                          : !p.invimaVigente ? 'No se vende: INVIMA no vigente' : 'Encendido · se puede vender'}
-                      </small>
-                    </div>
-                    <button type="button" role="switch" aria-checked={p.aLaVenta} aria-label={`A la venta ${p.nombreComercial}`} className={p.aLaVenta ? 'tg on' : 'tg no'} onClick={() => alternarVenta(p)} />
-                  </div>
-                  <div className="m-sw">
-                    <div>
-                      <b>Registro INVIMA</b>
-                      <small><span className="mono">{p.registroInvima}</span> · <span className={p.invimaVigente ? 'pos' : 'neg'}>{p.invimaVigente ? 'Vigente' : 'No vigente'}</span></small>
-                    </div>
-                    <button type="button" role="switch" aria-checked={p.invimaVigente} aria-label={`Registro INVIMA vigente de ${p.nombreComercial}`} className={p.invimaVigente ? 'tg on' : 'tg no'} onClick={() => cambiarInvima(p)} />
-                  </div>
-                </div>
-
-                <div className="m-cat-ean">Código de barras <span className="mono">{api.codigosDe(p).join(' · ')}</span></div>
-              </article>
+              <button key={p.id} type="button" className={`m-vit-c${p.activo ? '' : ' off'}`} onClick={() => setFichaId(p.id)}>
+                <span className="m-vit-ft">
+                  {p.imagenUrl ? <img src={p.imagenUrl} alt="" loading="lazy" decoding="async" /> : <span aria-hidden="true">{iniciales(p.nombreComercial)}</span>}
+                  {aviso && <i>{aviso}</i>}
+                </span>
+                <b>{p.nombreComercial}</b>
+                <small>{api.nombreForma(p)} · {api.textoPresentacion(p)}</small>
+                <span className="m-vit-ab">
+                  <span className="num">{cop(p.precioVenta)}</span>
+                  <em className={cajas ? 'num' : 'num no'} aria-label={`${cajas} cajas`}>{cajas}</em>
+                </span>
+              </button>
             )
           })}
           {centinela}
@@ -153,7 +117,65 @@ export default function Catalogo() {
         Un producto apagado o con el registro INVIMA no vigente no se puede vender. Un producto con movimientos no se elimina: se desactiva y su historial se conserva.
       </p>
 
-      <RouterLink className="m-fab" to="/catalogo/nuevo"><IcMas size={20} />Nuevo producto</RouterLink>
+      <RouterLink className="m-fab m-fab-r" to="/catalogo/nuevo" aria-label="Nuevo producto"><IcMas size={26} /></RouterLink>
+
+      <Hoja
+        abierta={!!ficha}
+        onCerrar={() => setFichaId(null)}
+        titulo={ficha && (
+          <span className="m-ficha-cab">
+            {ficha.imagenUrl
+              ? <FotoProducto src={ficha.imagenUrl} nombre={ficha.nombreComercial} size={56} directa />
+              : <span className="m-ficha-ini" aria-hidden="true">{iniciales(ficha.nombreComercial)}</span>}
+            <span>
+              {ficha.nombreComercial}
+              <small>{[principios(ficha), api.nombreForma(ficha), api.textoPresentacion(ficha)].filter(Boolean).join(' · ')}</small>
+            </span>
+          </span>
+        )}
+      >
+        {ficha && (
+          <div className="m-ficha">
+            <div className="m-ficha-top">
+              <EtiquetaDispensacion p={ficha} />
+            </div>
+
+            <div className="m-ficha-cifras">
+              <button type="button" onClick={() => setPrecio({ p: ficha, valor: String(ficha.precioVenta) })} aria-label={`Cambiar precio de ${ficha.nombreComercial}`}>
+                <span>Precio por caja <IcLapiz size={12} /></span>
+                <b className="num">{cop(ficha.precioVenta)}</b>
+              </button>
+              <div>
+                <span>Cajas</span>
+                <b className="num">{api.stock(ficha.id).total}</b>
+              </div>
+            </div>
+
+            <div className="m-sw">
+              <div>
+                <b>A la venta</b>
+                <small className={ficha.aLaVenta && ficha.invimaVigente ? '' : 'neg'}>
+                  {!ficha.aLaVenta
+                    ? (ficha.motivoApagado ? MOTIVOS_APAGADO[ficha.motivoApagado] : 'Apagado')
+                    : !ficha.invimaVigente ? 'No se vende: INVIMA no vigente' : 'Se puede vender'}
+                </small>
+              </div>
+              <button type="button" role="switch" aria-checked={ficha.aLaVenta} aria-label={`A la venta ${ficha.nombreComercial}`} className={ficha.aLaVenta ? 'tg on' : 'tg no'} onClick={() => alternarVenta(ficha)} />
+            </div>
+            <div className="m-sw">
+              <div>
+                <b>Registro INVIMA</b>
+                <small><span className="mono">{ficha.registroInvima}</span> · <span className={ficha.invimaVigente ? 'pos' : 'neg'}>{ficha.invimaVigente ? 'Vigente' : 'No vigente'}</span></small>
+              </div>
+              <button type="button" role="switch" aria-checked={ficha.invimaVigente} aria-label={`Registro INVIMA vigente de ${ficha.nombreComercial}`} className={ficha.invimaVigente ? 'tg on' : 'tg no'} onClick={() => cambiarInvima(ficha)} />
+            </div>
+
+            <p className="m-ficha-ean">Código de barras <span className="mono">{api.codigosDe(ficha).join(' · ')}</span></p>
+
+            <button type="button" className="m-ficha-editar" onClick={() => { setFichaId(null); nav(`/catalogo/${ficha.id}`) }}>Editar producto</button>
+          </div>
+        )}
+      </Hoja>
     </>
   )
 
