@@ -409,3 +409,12 @@ html[data-tema="oscuro"] .hub-ic { background: #223B3F; color: #85CED1 }
 .pt-teclas button { height: 54px; border: 0; border-radius: 18px; background: #F2F6F6; color: #17282B; font: 600 26px 'Outfit', sans-serif; cursor: pointer; touch-action: manipulation }
 .pt-teclas button:active { background: #DCEFF0 }
 .pt-teclas button.borrar { background: transparent }
+
+/* Aviso flotante: baja desde arriba y se va solo */
+.flota { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 440px; padding: 12px 10px 12px 12px; border-radius: 22px; background: #22393D; color: #fff; font-size: 14.5px; font-weight: 500; line-height: 1.4; box-shadow: 0 18px 36px -12px rgba(14, 30, 33, .55) }
+.flota > i { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: #2FA36B; color: #fff }
+.flota.mal > i { background: #D9493B }
+.flota.info > i { background: #3B8389 }
+.flota > span { flex: 1; min-width: 0 }
+.flota > button { display: grid; place-items: center; flex: none; min-width: 36px; height: 36px; border: 0; border-radius: 99px; background: rgba(255, 255, 255, .1); color: #fff; cursor: pointer }
+.flota > button.deshacer { padding: 0 14px; font: 700 13.5px 'Geist', sans-serif; color: #A9DFE1 }

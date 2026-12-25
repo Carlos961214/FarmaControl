@@ -6,6 +6,7 @@ import type { Avance, ConteoPendiente, Grupo, PorAprobar, ResumenConteos } from 
 import type { ApiError, Producto } from '../api/types'
 import { useUsuario } from '../auth/AuthContext'
 import FotoProducto from '../components/FotoProducto'
+import { useAvisos } from '../components/Avisos'
 import ConteoPartes, { usePartes } from '../components/ConteoPartes'
 import TarjetaDeslizar from '../components/TarjetaDeslizar'
 import { FilasEsqueleto } from '../components/Esqueleto'
@@ -89,7 +90,7 @@ export default function Conteos() {
   const sec = useSeccion()
   const [datos, setDatos] = useState<ResumenConteos | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [aviso, setAviso] = useState<string | null>(null)
+  const avisar = useAvisos()
   const [activo, setActivo] = useState<ConteoPendiente | null>(null)
   const [buscar, setBuscar] = useState('')
   const [buscando, setBuscando] = useState(false)
@@ -126,12 +127,11 @@ export default function Conteos() {
             // Como una meta: se pasa solo al siguiente del mismo grupo
             const grupo = activo.tipo === 'ciclico' ? activo.rotacion : activo.tipo
             const siguiente = de(grupo).find((c) => c.id !== activo.id) ?? null
-            setAviso(texto)
+            avisar(texto, { tono: texto.startsWith('✓') ? 'ok' : 'info', duracion: 5000 })
             setDatos((d) => d && { ...d, pendientes: d.pendientes.filter((c) => c.id !== activo.id) })
             setActivo(siguiente)
             void cargar()
           }}
-          aviso={aviso}
         />
       )
     }
@@ -140,12 +140,6 @@ export default function Conteos() {
   const abierta = sec.actual && TITULOS[sec.actual] ? sec.actual : null
   const mensajes = (
     <>
-      {aviso && (
-        <div role="status" className="msg ok">
-          <IcChequeo size={18} /><div style={{ flex: 1 }}>{aviso}</div>
-          <button type="button" className="b g sm" onClick={() => setAviso(null)}>Cerrar</button>
-        </div>
-      )}
       {error && (
         <div role="alert" className="msg ba">
           <IcAlerta size={18} /><div style={{ flex: 1 }}>{error}</div>
@@ -155,7 +149,7 @@ export default function Conteos() {
     </>
   )
 
-  const abrir = (id: string) => { setAviso(null); setBuscar(''); setBuscando(false); sec.abrir(id) }
+  const abrir = (id: string) => { setBuscar(''); setBuscando(false); sec.abrir(id) }
 
   if (!abierta) {
     const pendientes = datos?.pendientes ?? []
@@ -242,7 +236,7 @@ export default function Conteos() {
       {(abierta === 'libre' && q ? [] : visibles).map((c) => {
         const p = producto(c.productoId)!
         return (
-          <TarjetaDeslizar key={c.id} etiqueta={`Contar ${p.nombreComercial} lote ${c.lote}`} elegir={() => { setAviso(null); setActivo(c) }}>
+          <TarjetaDeslizar key={c.id} etiqueta={`Contar ${p.nombreComercial} lote ${c.lote}`} elegir={() => setActivo(c)}>
             <Ficha p={p} c={c} />
           </TarjetaDeslizar>
         )
@@ -250,7 +244,7 @@ export default function Conteos() {
 
       {visibles.length > 0 && !(abierta === 'libre' && q) && (
         <div className="cto-pie">
-          <button type="button" className="b p lg" onClick={() => { setAviso(null); setActivo(visibles[0]) }}>Iniciar conteo</button>
+          <button type="button" className="b p lg" onClick={() => setActivo(visibles[0])}>Iniciar conteo</button>
         </div>
       )}
 
@@ -261,11 +255,9 @@ export default function Conteos() {
 }
 
 /** Un lote: confirmar el producto con su EAN y escribir lo que hay en físico. No muestra lo que dice el sistema. */
-function Contar({ p, c, aviso, volver, recontar, terminado }: {
+function Contar({ p, c, volver, recontar, terminado }: {
   p: Producto
   c: ConteoPendiente
-  /** Resultado del lote anterior. */
-  aviso: string | null
   volver: () => void
   recontar: () => void
   terminado: (texto: string) => void
@@ -279,35 +271,35 @@ function Contar({ p, c, aviso, volver, recontar, terminado }: {
   const usuario = useUsuario()
   const [partes, setPartes] = usePartes(`farmacontrol.partes.${usuario.id}.${c.id}.${c.estado}`)
   const [guardando, setGuardando] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [noCuadra, setNoCuadra] = useState(c.estado === 'recontar')
+  const avisar = useAvisos()
+  const fallo = useCallback((texto: string) => avisar(texto, { tono: 'mal' }), [avisar])
 
   const terminaciones = codigosDe(p).map((e) => e.slice(-6)).join(' o ')
 
   const confirmar = (codigo: string) => {
     if (!tieneEan(p, codigo)) {
-      setError(`Ese código no es de ${p.nombreComercial}. Busca el EAN que termina en ${terminaciones}.`)
+      fallo(`Ese código no es de ${p.nombreComercial}. Busca el EAN que termina en ${terminaciones}.`)
       return false
     }
-    setEan(codigo); setError(null); navigator.vibrate?.(30)
+    setEan(codigo); navigator.vibrate?.(30)
     return true
   }
 
   const guardar = async (total: number) => {
     if (!ean || guardando) return
-    setGuardando(true); setError(null)
+    setGuardando(true)
     try {
       const { resultado } = await conteos.contar(c.id, total, ean)
       setPartes([])
       if (resultado === 'correcto') terminado(`✓ Correcto: ${p.nombreComercial} lote ${c.lote}.`)
       else if (resultado === 'por_aprobar') terminado(`${p.nombreComercial} lote ${c.lote} no cuadró en el segundo conteo y quedó enviado a aprobación.`)
       else {
-        setNoCuadra(true)
+        fallo('El conteo no coincide. Verifica y vuelve a contar.')
         navigator.vibrate?.([60, 60, 60])
         recontar()
       }
     } catch (e) {
-      setError((e as ApiError).message)
+      fallo((e as ApiError).message)
     } finally {
       setGuardando(false)
     }
@@ -318,12 +310,7 @@ function Contar({ p, c, aviso, volver, recontar, terminado }: {
       <CabeceraSeccion titulo={c.estado === 'recontar' ? 'Segundo conteo' : 'Contar'} volver={volver}>
         {ean && <span className="pt-verificado" role="status"><IcChequeo size={14} />Verificado</span>}
       </CabeceraSeccion>
-      {aviso && <div role="status" className="msg ok"><IcChequeo size={18} /><span>{aviso}</span></div>}
       <div className="ent-tarjeta"><Ficha p={p} c={c} conLote /></div>
-
-      {noCuadra && (
-        <div role="alert" className="msg ba"><IcAlerta size={18} /><span>El conteo no coincide. Verifica y vuelve a contar.</span></div>
-      )}
 
       {!ean ? (
         <>
@@ -335,13 +322,12 @@ function Contar({ p, c, aviso, volver, recontar, terminado }: {
             <button type="submit" className={`b ${escrito.length >= 8 ? 's' : 'off'}`} disabled={escrito.length < 8}>Confirmar</button>
           </form>
           <div className="cto-pie">
-            <button type="button" className="b p lg" onClick={() => { setError(null); setCamara(true) }}><IcEscanear size={20} />Escanear código para confirmar</button>
+            <button type="button" className="b p lg" onClick={() => setCamara(true)}><IcEscanear size={20} />Escanear código para confirmar</button>
           </div>
         </>
       ) : (
         <ConteoPartes partes={partes} cambiar={setPartes} guardando={guardando} finalizar={(total) => void guardar(total)} />
       )}
-      {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
 
       {camara && (
         <Suspense fallback={null}>
@@ -349,7 +335,7 @@ function Contar({ p, c, aviso, volver, recontar, terminado }: {
             cerrar={volver}
             resumen="Cancelar"
             textoManual="Ingreso manual"
-            ingresarCodigo={() => { setCamara(false); setError(null); campoEan.current?.focus() }}
+            ingresarCodigo={() => { setCamara(false); campoEan.current?.focus() }}
             alLeer={(codigo) => {
               if (!confirmar(codigo)) return { ok: false, titulo: 'No es este producto', detalle: `El EAN debe terminar en ${terminaciones}.` }
               setCamara(false)
