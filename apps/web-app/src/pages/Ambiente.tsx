@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { FilasEsqueleto } from '../components/Esqueleto'
 import Progreso from '../components/Progreso'
 import { Dialog, DialogContent, DialogTitle, IconButton, Slide, Snackbar } from '@mui/material'
@@ -19,7 +19,36 @@ const HOJA = { direction: 'up' as const, easing: { enter: 'cubic-bezier(.22,1,.3
 
 const decimal = (v: string) => v.replace(',', '.').replace(/[^\d.-]/g, '')
 const num = (v: string) => (v.trim() === '' ? null : Number(decimal(v)))
-const uno = (n: number) => n.toLocaleString('es-CO', { maximumFractionDigits: 1 })
+const unDecimal = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 })
+const uno = (n: number) => unDecimal.format(n)
+
+/** Jornadas de los últimos 30 días (y las ya pasadas de hoy) sin lectura, por zona y desde que existe. */
+function atrasadasPorZona(zonas: ZonaAmbiental[], recientes: RegistroAmbiental[], momento: string, opera24h: boolean) {
+  const [hoy, jActual, horaActual] = momento.split('|')
+  const jornadas = jornadasDe(opera24h)
+  const hechas = new Set<string>()
+  const primeras = new Map<string, string>()
+  for (const r of recientes) {
+    const d = toISODate(new Date(r.fecha))
+    hechas.add(`${r.zonaId}|${d}|${jornadaDe(r.fecha, opera24h)}`)
+    if (d < (primeras.get(r.zonaId ?? '') ?? '9999')) primeras.set(r.zonaId ?? '', d)
+  }
+  const limite = sumarDias(hoy, -30)
+  return new Map(zonas.map((z) => {
+    const creada = z.creadaEn ? toISODate(new Date(z.creadaEn)) : hoy
+    const leida = primeras.get(z.id) ?? creada
+    const primera = leida < creada ? leida : creada
+    const out: { fecha: string; j: Jornada }[] = []
+    for (let d = hoy; d >= (primera > limite ? primera : limite); d = sumarDias(d, -1)) {
+      for (const j of [...jornadas].reverse()) {
+        if (d === hoy && jornadas.indexOf(j) >= jornadas.indexOf(jActual as Jornada)) continue
+        if (d === hoy && opera24h && Number(horaActual) < horaInicio[j]) continue
+        if (!hechas.has(`${z.id}|${d}|${j}`)) out.push({ fecha: d, j })
+      }
+    }
+    return [z.id, out] as const
+  }))
+}
 
 /** Lectura en grande: se escribe o se desliza la barra; muestra el rango permitido y si está dentro o fuera. */
 function LecturaGrande({ etiqueta, unidad, valor, onCambio, min, max, fuera, placeholder }: {
@@ -73,7 +102,7 @@ export default function Ambiente() {
   const [paso, setPaso] = useState(1)
   const [dia, setDia] = useState(hoyISO())
   const [jor, setJor] = useState<Jornada | null>(null)
-  const [recientes, setRecientes] = useState<RegistroAmbiental[]>([])
+  const [otrasRecientes, setOtrasRecientes] = useState<RegistroAmbiental[]>([])
   const [tardia, setTardia] = useState<{ fecha: string; jornada: Jornada } | null>(null)
   const [otra, setOtra] = useState(false)
   const [motivo, setMotivo] = useState('')
@@ -133,12 +162,15 @@ export default function Ambiente() {
     return () => { vigente = false }
   }, [zonasVersion])
 
+  // Las atrasadas miran los últimos 30 días; si la lista ya muestra ese rango, no se vuelve a pedir
+  const rangoNormal = desde === sumarDias(hoyISO(), -30) && hasta === hoyISO()
   useEffect(() => {
+    if (rangoNormal) return
     let vigente = true
-    api.conCache(`amb:recientes:${hoyISO()}`, () => api.registrosAmbientales(sumarDias(hoyISO(), -30), hoyISO()), (r) => { if (vigente) setRecientes(r.registros) })
+    api.conCache(`amb:${sumarDias(hoyISO(), -30)}:${hoyISO()}`, () => api.registrosAmbientales(sumarDias(hoyISO(), -30), hoyISO()), (r) => { if (vigente) setOtrasRecientes(r.registros) })
       .catch(() => {})
     return () => { vigente = false }
-  }, [version])
+  }, [version, rangoNormal])
 
   useEffect(() => {
     if (!desde || !hasta || desde > hasta) return
@@ -151,6 +183,7 @@ export default function Ambiente() {
     return () => { vigente = false }
   }, [desde, hasta, version])
 
+  const recientes = rangoNormal ? registros : otrasRecientes
   const activas = zonas.filter((z) => z.activa)
   const zona = activas.find((z) => z.id === zonaId) ?? activas[0] ?? null
   const esNevera = zona?.tipo === 'nevera'
@@ -193,23 +226,11 @@ export default function Ambiente() {
   const falta = (z: string, j: Jornada) => !deHoy.some((r) => r.zonaId === z && jornadaDe(r.fecha, opera24h) === j)
   const fueraPeriodo = registros.filter((r) => r.fueraRango).length
 
-  /** Jornadas de los últimos 30 días (y las ya pasadas de hoy) sin lectura, desde que existe la zona. */
-  const faltantesDe = (z: ZonaAmbiental) => {
-    const lect = recientes.filter((r) => r.zonaId === z.id)
-    const primera = lect.reduce((m, r) => { const d = toISODate(new Date(r.fecha)); return d < m ? d : m }, z.creadaEn ? toISODate(new Date(z.creadaEn)) : hoy)
-    const inicio = primera > sumarDias(hoy, -30) ? primera : sumarDias(hoy, -30)
-    const ahora = new Date()
-    const jActual = jornadaDe(ahora.toISOString(), opera24h)
-    const out: { fecha: string; j: Jornada }[] = []
-    for (let d = hoy; d >= inicio; d = sumarDias(d, -1)) {
-      for (const j of [...jornadas].reverse()) {
-        if (d === hoy && jornadas.indexOf(j) >= jornadas.indexOf(jActual)) continue
-        if (d === hoy && opera24h && ahora.getHours() < horaInicio[j]) continue
-        if (!lect.some((r) => toISODate(new Date(r.fecha)) === d && jornadaDe(r.fecha, opera24h) === j)) out.push({ fecha: d, j })
-      }
-    }
-    return out
-  }
+  // Se calcula una vez y no en cada redibujo: al mover la barra de la lectura la página se redibuja sin parar
+  const ahora = new Date()
+  const momento = `${hoy}|${jornadaDe(ahora.toISOString(), opera24h)}|${ahora.getHours()}`
+  const atrasadas = useMemo(() => atrasadasPorZona(zonas, recientes, momento, opera24h), [zonas, recientes, momento, opera24h])
+  const faltantesDe = (z: ZonaAmbiental) => atrasadas.get(z.id) ?? []
   const faltantes = zona ? faltantesDe(zona) : []
   /** Marca la lectura como tardía si no es la jornada actual de hoy */
   const aplicarMomento = (d: string, j: Jornada) => {
@@ -443,8 +464,8 @@ export default function Ambiente() {
         </DialogContent>
       </Dialog>
 
-      {/* Solo al imprimir: la planilla completa en tabla */}
-      <div className="solo-print">
+      {/* Solo al imprimir: la planilla completa en tabla (en el celular no se dibuja) */}
+      {!movil && <div className="solo-print">
         <div className="tbl">
           <table className="tarj">
             <thead>
@@ -469,7 +490,7 @@ export default function Ambiente() {
           {!errorLista && !cargando && registros.length === 0 && <Vacio>No hay lecturas en estas fechas.</Vacio>}
           {cargando && registros.length === 0 && <FilasEsqueleto filas={3} etiqueta="Cargando lecturas" />}
         </div>
-      </div>
+      </div>}
 
       <PasosDialogo
         abierto={movil && abierto && !!zona}

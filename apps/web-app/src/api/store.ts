@@ -1041,6 +1041,16 @@ export async function registrarAmbiental(d: {
   return r
 }
 
+/** Deja en memoria lo que muestra Temperatura, para que abra ya con datos. */
+export function precargarAmbiente(): Promise<unknown> {
+  const hoy = hoyISO()
+  const desde = sumarDias(hoy, -30)
+  return Promise.all([
+    conCache('zonas:todas', () => zonasAmbientales(true), () => {}),
+    conCache(`amb:${desde}:${hoy}`, () => registrosAmbientales(desde, hoy), () => {}),
+  ])
+}
+
 export function registrosAmbientales(desde: string, hasta: string) {
   return http.get<{ desde: string; hasta: string; registros: RegistroAmbiental[] }>(
     `/ambiente?desde=${encodeURIComponent(desde)}&hasta=${encodeURIComponent(hasta)}`,

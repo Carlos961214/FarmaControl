@@ -7,6 +7,7 @@ import Ingreso from './pages/Ingreso'
 const Terminos = lazy(() => import('./pages/legal/Terminos'))
 const Privacidad = lazy(() => import('./pages/legal/Privacidad')) // sin carga diferida: la animación de entrada empieza al instante
 import type { Rol } from './api/types'
+import { precargarAmbiente } from './api/store'
 const AppLayout = lazy(() => import('./layout/AppLayout'))
 const Modo = lazy(() => import('./pages/Modo'))
 const Inicio = lazy(() => import('./pages/Inicio'))
@@ -29,6 +30,7 @@ const ControlEspecial = lazy(() => import('./pages/ControlEspecial'))
 const precargas = [
   () => import('./layout/AppLayout'), () => import('./pages/Inicio'), () => import('./pages/Inventario'), () => import('./pages/Entrada'),
   () => import('./pages/Vender'), () => import('./pages/Ambiente'), () => import('./pages/Cuarentena'), () => import('./pages/Historial'),
+  () => precargarAmbiente(),
   () => import('./pages/ControlEspecial'), () => import('./pages/Conteos'), () => import('./pages/Catalogo'), () => import('./pages/Usuarios'),
 ]
 function Precarga() {
