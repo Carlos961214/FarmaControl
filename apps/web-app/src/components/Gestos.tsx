@@ -17,6 +17,8 @@ export function JalarSincronizar() {
       const objetivo = ev.target as HTMLElement | null
       if (e.cargando || window.scrollY > 0 || ev.touches.length !== 1) return
       if (objetivo?.closest('.MuiDialog-root, .MuiDrawer-root, .MuiPopover-root, .voz-fondo, .m-sheet, input, textarea, select, [data-no-jalar]')) return
+      // Si las tarjetas del inicio están deslizadas, bajar el dedo las devuelve: no es «jalar para sincronizar»
+      if ((objetivo?.closest('.fr-pila')?.scrollTop ?? 0) > 0) return
       e.y0 = ev.touches[0].clientY
       e.activo = true
     }

@@ -14,6 +14,8 @@ interface Franja { id: string; titulo: string; detalle: string; rutas: string[];
 /** Del más oscuro al más claro; con menos secciones se reparten para conservar el degradado. */
 const tonos = ['#22393D', '#2E4A4F', '#3B6A70', '#35777E', '#6DB8BC', '#85CED1', '#DCEFF0']
 const claros = new Set(['#6DB8BC', '#85CED1', '#DCEFF0'])
+/** Hasta dónde se había deslizado cada vista. */
+const posiciones = new Map<string, number>()
 
 export default function FranjasInicio({ rol, cuarentena, faltantes, pendientes, verPendientes }: { rol: Rol; cuarentena: number; faltantes: number; pendientes: number; verPendientes: () => void }) {
   const sec = useSeccion()
@@ -47,7 +49,32 @@ export default function FranjasInicio({ rol, cuarentena, faltantes, pendientes, 
 
   const vista = grupo?.id ?? 'inicio'
   const pila = useRef<HTMLElement>(null)
-  useLayoutEffect(() => { if (pila.current) mostrar(pila.current, vista) }, [vista])
+  const caja = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = pila.current
+    const marco = caja.current
+    // En computador las franjas no se ven
+    if (!el || !marco || !marco.getClientRects().length) return
+    // La pantalla no se desplaza: la caja llega hasta el borde de abajo y solo se mueven las tarjetas
+    document.documentElement.classList.add('fr-fijo')
+    const medir = () => { marco.style.height = `${window.innerHeight - marco.getBoundingClientRect().top - window.scrollY}px` }
+    medir()
+    window.addEventListener('resize', medir)
+    const vigia = window.ResizeObserver ? new ResizeObserver(medir) : null
+    const main = marco.closest('main')
+    if (main) Array.from(main.children).forEach((h) => { if (!h.contains(marco)) vigia?.observe(h) })
+    // Al volver, las tarjetas quedan donde estaban
+    el.scrollTop = posiciones.get(vista) ?? 0
+    const guardar = () => posiciones.set(vista, el.scrollTop)
+    el.addEventListener('scroll', guardar, { passive: true })
+    mostrar(el, vista)
+    return () => {
+      document.documentElement.classList.remove('fr-fijo')
+      window.removeEventListener('resize', medir)
+      el.removeEventListener('scroll', guardar)
+      vigia?.disconnect()
+    }
+  }, [vista, pendientes > 0])
 
   const tocar = (f: Franja, tarjeta: HTMLElement) => {
     const rutas = f.rutas.filter(permitido)
@@ -59,7 +86,7 @@ export default function FranjasInicio({ rol, cuarentena, faltantes, pendientes, 
   const volver = () => { if (pila.current) salir(pila.current, sec.volver) }
 
   return (
-    <div className="fr solo-movil">
+    <div ref={caja} className="fr solo-movil">
       {grupo ? <div className="fr-cab"><CabeceraSeccion titulo={grupo.titulo} volver={volver} /></div>
         : pendientes > 0 && (
           <button type="button" className="fr-pend" onClick={verPendientes}>
@@ -70,7 +97,7 @@ export default function FranjasInicio({ rol, cuarentena, faltantes, pendientes, 
         {lista.map((f, n) => {
           const tono = tonos[lista.length > 1 ? Math.round((n * (tonos.length - 1)) / (lista.length - 1)) : 0]
           return (
-            <button key={f.id} type="button" className={claros.has(tono) ? 'fr-item claro' : 'fr-item'} style={{ background: tono }} data-id={f.id} onClick={(e) => tocar(f, e.currentTarget)}>
+            <button key={f.id} type="button" className={claros.has(tono) ? 'fr-item claro' : 'fr-item'} style={{ background: tono, top: n * 11 }} data-id={f.id} onClick={(e) => tocar(f, e.currentTarget)}>
               <IcFranja id={f.id} />
               <span><b>{f.titulo}</b><small>{f.detalle}</small></span>
               {!!f.aviso && <em aria-label={`${f.aviso} pendientes`}>{f.aviso}</em>}
