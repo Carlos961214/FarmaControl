@@ -1,7 +1,7 @@
 /** Marca original de FarmaControl (la del ícono de la app), escalable al tamaño de su contenedor. */
-export default function LogoF({ id = 'lf-g' }: { id?: string }) {
+export default function LogoF({ id = 'lf-g', sinFondo = false }: { id?: string; /** Solo la F y sus puntos, sin el cuadro del ícono. */ sinFondo?: boolean }) {
   return (
-    <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true" style={{ display: 'block' }}>
+    <svg width="100%" height="100%" viewBox={sinFondo ? '15 13 40.5 40' : '0 0 64 64'} aria-hidden="true" style={{ display: 'block' }}>
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#B5E3E5" />
@@ -9,7 +9,7 @@ export default function LogoF({ id = 'lf-g' }: { id?: string }) {
           <stop offset="1" stopColor="#5FA9AE" />
         </linearGradient>
       </defs>
-      <rect width="64" height="64" rx="16" fill="#2E4A4F" stroke="#4C6E74" strokeWidth="1.5" />
+      {!sinFondo && <rect width="64" height="64" rx="16" fill="#2E4A4F" stroke="#4C6E74" strokeWidth="1.5" />}
       <g transform="translate(6.4 6.4) scale(.8)">
         <path d="M12 16a6 6 0 0 1 6-6h18v11H23v9h11v11H23v7a6 6 0 0 1-11 0z" fill={`url(#${id})`} />
         <rect className="pix" x="39" y="10" width="7" height="7" rx="1.8" fill={`url(#${id})`} />

@@ -107,7 +107,7 @@ const PanelBlanco = memo(function PanelBlanco() {
   )
 })
 
-/** Cabecera del celular: la marca entre dos anillos y el lema. */
+/** Cabecera del celular: la F, el nombre y el lema. */
 const Heroe = memo(function Heroe() {
   return (
     <Box
@@ -119,19 +119,16 @@ const Heroe = memo(function Heroe() {
         px: 3, pt: 'max(28px, env(safe-area-inset-top))', pb: 3,
       }}
     >
-      <Box className="lg-anillo" sx={{ display: 'grid', placeItems: 'center', width: 132, height: 132, borderRadius: '50%', border: '1px solid rgba(255,255,255,.18)', background: 'rgba(255,255,255,.05)' }}>
-        <Box sx={{ display: 'grid', placeItems: 'center', width: '79%', height: '79%', borderRadius: '50%', border: '1px solid rgba(255,255,255,.28)' }}>
-          <Box
-            sx={{
-              width: '65%', height: '65%', filter: 'drop-shadow(0 10px 18px rgba(0,0,0,.25))',
-              '& path, & .pix': { transformBox: 'fill-box', transformOrigin: 'center' },
-              '& path': { animation: `${logoA} .6s ${curvaSuave} .05s both` },
-              '& .pix': { animation: `${logoB} .45s ${curvaSuave} .3s both` },
-            }}
-          >
-            <LogoF />
-          </Box>
-        </Box>
+      <Box
+        className="lg-logo"
+        sx={{
+          width: 108, height: 108, filter: 'drop-shadow(0 10px 22px rgba(0,0,0,.35))',
+          '& path, & .pix': { transformBox: 'fill-box', transformOrigin: 'center' },
+          '& path': { animation: `${logoA} .6s ${curvaSuave} .05s both` },
+          '& .pix': { animation: `${logoB} .45s ${curvaSuave} .3s both` },
+        }}
+      >
+        <LogoF sinFondo />
       </Box>
       <Typography component="h1" className="lg-h1" sx={{ mt: 2, fontFamily: 'Outfit, sans-serif !important', fontSize: '38px !important', fontWeight: '700 !important', letterSpacing: '-.02em', lineHeight: 1.1, color: '#fff !important', animation: `${revelar} .6s ${curvaSuave} .3s both` }}>
         Farma<Box component="span" sx={{ color: '#9FE3E5' }}>Control</Box>
@@ -219,7 +216,7 @@ function IngresoPantalla() {
         },
         [CORTO]: {
           '& .lg-hero': { pt: '14px', pb: '12px' },
-          '& .lg-anillo': { width: 100, height: 100 },
+          '& .lg-logo': { width: 82, height: 82 },
           '& .lg-h1': { fontSize: '30px !important', marginTop: '8px' },
           '& .lg-tag': { mt: 0.5, fontSize: 12 },
           '& .lg-form .MuiInputBase-input': { py: 1.5 },
@@ -229,7 +226,7 @@ function IngresoPantalla() {
         },
         [MUY_CORTO]: {
           '& .lg-hero': { pt: '8px', pb: '8px' },
-          '& .lg-anillo': { width: 76, height: 76 },
+          '& .lg-logo': { width: 62, height: 62 },
           '& .lg-h1': { fontSize: '25px !important', marginTop: '4px' },
           '& .lg-tag': { display: 'none' },
           '& .lg-form .MuiInputBase-input': { py: 1.2 },
