@@ -295,14 +295,21 @@ function hojaAcciones(doc: jsPDF, o: OpcionesPlanilla) {
 }
 
 /** Genera el PDF y lo descarga. */
-export async function descargarPlanilla(o: OpcionesPlanilla): Promise<void> {
+/** `alAvanzar` recibe de 0 a 1 y deja pintar la pantalla entre hojas, que se dibujan sin soltar el hilo. */
+export async function descargarPlanilla(o: OpcionesPlanilla, alAvanzar?: (parte: number) => void): Promise<void> {
+  const avanzar = async (parte: number) => {
+    alAvanzar?.(parte)
+    await new Promise((ok) => setTimeout(ok, 60))
+  }
   const { jsPDF } = await import('jspdf')
   const [anio, mes] = o.mes.split('-').map(Number)
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'letter' })
-  o.zonas.forEach((z, i) => {
+  for (const [i, z] of o.zonas.entries()) {
+    await avanzar(i / (o.zonas.length + 1))
     if (i > 0) doc.addPage('letter', 'l')
     hoja(doc, z, o, anio, mes - 1)
-  })
+  }
+  await avanzar(o.zonas.length / (o.zonas.length + 1))
   hojaAcciones(doc, o)
   doc.save(`Registro-temperatura-humedad-${o.mes}.pdf`)
 }

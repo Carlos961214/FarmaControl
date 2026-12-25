@@ -1,5 +1,6 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { FilasEsqueleto } from '../components/Esqueleto'
+import Progreso from '../components/Progreso'
 import { Dialog, DialogContent, DialogTitle, IconButton, Slide, Snackbar } from '@mui/material'
 import * as api from '../api/store'
 import type { ApiError, RegistroAmbiental, ZonaAmbiental } from '../api/types'
@@ -92,11 +93,15 @@ export default function Ambiente() {
   const [errorLista, setErrorLista] = useState<string | null>(null)
   const [version, setVersion] = useState(0)
   const [mesPdf, setMesPdf] = useState(() => hoyISO().slice(0, 7))
-  const [generando, setGenerando] = useState(false)
+  const [progreso, setProgreso] = useState<{ paso: string; porciento: number } | null>(null)
+  const generando = !!progreso
+  // Un segundo toque puede llegar antes de que se pinte la ventana: se descarta aquí
+  const descargando = useRef(false)
 
   const bajarPdf = async () => {
-    if (!mesPdf) return
-    setGenerando(true)
+    if (!mesPdf || descargando.current) return
+    descargando.current = true
+    setProgreso({ paso: 'Consultando las lecturas', porciento: 10 })
     try {
       const [y, m] = mesPdf.split('-').map(Number)
       const ini = `${mesPdf}-01`
@@ -105,12 +110,19 @@ export default function Ambiente() {
       // Una hoja por zona activa y por cada zona desactivada que tenga lecturas ese mes
       const conLecturas = new Set(datos.registros.map((r) => r.zonaId))
       const hojas = zonas.filter((z) => z.activa || conLecturas.has(z.id))
-      await descargarPlanilla({ mes: mesPdf, opera24h, nombreDrogueria: c.nombreDrogueria, zonas: hojas, registros: datos.registros })
+      await descargarPlanilla(
+        { mes: mesPdf, opera24h, nombreDrogueria: c.nombreDrogueria, zonas: hojas, registros: datos.registros },
+        (parte) => setProgreso({ paso: 'Armando la planilla', porciento: Math.round(30 + parte * 65) }),
+      )
+      // Se deja ver el final antes de cerrar la ventana
+      setProgreso({ paso: 'Lista', porciento: 100 })
+      await new Promise((ok) => setTimeout(ok, 500))
       setMsg('Planilla descargada.')
     } catch (e) {
       setError((e as Error).message || 'No se pudo generar el PDF.')
     } finally {
-      setGenerando(false)
+      descargando.current = false
+      setProgreso(null)
     }
   }
 
@@ -349,6 +361,7 @@ export default function Ambiente() {
               <button type="button" className="b p" disabled={generando || !mesPdf} onClick={bajarPdf}>
                 {generando ? 'Generando…' : `Descargar ${fmtMes}`}
               </button>
+              {progreso && <Progreso titulo={`Descargando ${fmtMes}`} {...progreso} />}
             </div>
           </Panel>
 
