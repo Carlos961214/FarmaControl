@@ -488,7 +488,7 @@ html[data-tema="oscuro"] .hub-ic { background: #223B3F; color: #85CED1 }
   .sin-barra main:has(.m-actbar) { padding-bottom: calc(130px + env(safe-area-inset-bottom)) }
   .sin-barra main:has(.m-actbar-2) { padding-bottom: calc(100px + env(safe-area-inset-bottom)) }
   .sin-barra main:has(.ent-pie) { padding-bottom: calc(90px + env(safe-area-inset-bottom)) }
-  body:has(.sin-barra) .MuiSnackbar-root, body:has(.sin-barra) .pwa-act, body:has(.sin-barra) .aviso-copiado { bottom: calc(20px + env(safe-area-inset-bottom)) !important }
+  body:has(.sin-barra) .MuiSnackbar-root, body:has(.sin-barra) .pwa-act { bottom: calc(20px + env(safe-area-inset-bottom)) !important }
 }
 
 @media (max-width: 900px) {
@@ -551,7 +551,7 @@ html[data-tema="oscuro"] .hub-ic { background: #223B3F; color: #85CED1 }
 .cto-sec { font: 600 15px var(--tit); color: var(--mu); margin: 4px 4px -2px }
 
 /* ───── Modo oscuro de estas secciones (tenían fondos claros fijos) ───── */
-html[data-tema="oscuro"] :is(.amb-lect, .hub-item, .cto-lote, .pt-hoja, .centro, .h5-turno, .h5-sec a, a.h5-acc-e, .nacc button, .ntabs button:not(.on), .amb-lect-mm, .hub-volver) { background: var(--sf); color: var(--tx); border-color: var(--bd) }
+html[data-tema="oscuro"] :is(.amb-lect, .hub-item, .cto-lote, .pt-hoja, .h5-turno, .h5-sec a, a.h5-acc-e, .nacc button, .ntabs button:not(.on), .amb-lect-mm, .hub-volver) { background: var(--sf); color: var(--tx); border-color: var(--bd) }
 html[data-tema="oscuro"] :is(.amb-lect-et, .amb-lect-rango, .cto-lote small, .cto-lote-de) { color: var(--mu) }
 html[data-tema="oscuro"] .amb-lect-v :is(input, b) { color: var(--tx) }
 html[data-tema="oscuro"] .amb-lect-v input::placeholder { color: #6E6B63 }
@@ -564,7 +564,7 @@ html[data-tema="oscuro"] .amb-lect.fuera .amb-lect-barra input[type=range]::-web
 html[data-tema="oscuro"] .amb-lect-est { background: var(--mub); color: var(--mu) }
 html[data-tema="oscuro"] .amb-lect-est.ok { background: var(--okb); color: var(--ok) }
 html[data-tema="oscuro"] :is(.amb-lect-est.ba, .nacc button.mal, .np .nf .nfx:active) { background: var(--bab); color: var(--ba) }
-html[data-tema="oscuro"] :is(.hub-ic, .pt-lista i, .nvd.vd, .fa-chips button, .centro.info i) { background: var(--prs); color: #9DDADD }
+html[data-tema="oscuro"] :is(.hub-ic, .pt-lista i, .nvd.vd, .fa-chips button) { background: var(--prs); color: #9DDADD }
 html[data-tema="oscuro"] :is(.hub-item:active, .usr-fila:active, .amb-lect-mm:active, .hub-volver:active) { background: var(--bd2) }
 html[data-tema="oscuro"] .nacc { background: var(--sf) }
 html[data-tema="oscuro"] .pt-hoja p, html[data-tema="oscuro"] .amb-lect-v input:focus { color: var(--tx) }
@@ -573,7 +573,7 @@ html[data-tema="oscuro"] .pt-hoja output.vacio { color: #6E6B63 }
 html[data-tema="oscuro"] .pt-contar .pt-mas { box-shadow: 0 0 0 4px var(--prs) }
 html[data-tema="oscuro"] :is(.cto-aviso, .cto-movs li.despues) { background: var(--wab); border-color: var(--wal) }
 html[data-tema="oscuro"] .cto-aviso { color: var(--wa) }
-html[data-tema="oscuro"] .cto-movs em.sale, html[data-tema="oscuro"] .centro.mal i { background: var(--bab); color: var(--ba) }
+html[data-tema="oscuro"] .cto-movs em.sale { background: var(--bab); color: var(--ba) }
 html[data-tema="oscuro"] .cto-movs em.entra { background: var(--okb); color: var(--ok) }
 html[data-tema="oscuro"] .cto-causas label:has(input:checked) { border-color: var(--pr) }
 html[data-tema="oscuro"] .cto-quitar { border-color: var(--bd) }
@@ -590,3 +590,29 @@ html[data-tema="oscuro"] :is(.hub-tx small, .h5-sec small) { color: var(--mu) }
 .prog-paso { display: block; font-size: 13px; color: #6D7D80; padding-bottom: 4px }
 html[data-tema="oscuro"] .prog { background: var(--mub) }
 html[data-tema="oscuro"] .prog-paso { color: var(--mu) }
+
+/* Avisos al estilo Sonner */
+.sn { position: fixed; z-index: 2147483000; left: 12px; right: 12px; bottom: calc(20px + env(safe-area-inset-bottom)); max-width: 440px; margin: 0 auto; pointer-events: none }
+.sn ol { margin: 0; padding: 0; list-style: none }
+.sn-item { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: auto; transform-origin: top center; transform: translateY(var(--y)) scale(var(--s)); transition: transform .45s cubic-bezier(.3, 1.35, .5, 1), opacity .45s }
+/* tapa el hueco de 8 px para que el despliegue no parpadee al pasar de un aviso a otro */
+.sn-item::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 9px }
+.sn-caja { height: 100%; overflow: hidden; border-radius: 22px; background: #22393D; box-shadow: 0 14px 30px -12px rgba(14, 30, 33, .55), 0 0 0 1px rgba(255, 255, 255, .08) }
+.sn .flota { max-width: none; box-shadow: none; transition: opacity .2s }
+.sn-item.atras .flota { opacity: 0 }
+.sn-item.oculto { opacity: 0; pointer-events: none }
+.sn-item.sale { opacity: 0; pointer-events: none; transform: translateY(calc(var(--y) + 120%)) scale(var(--s)) }
+@starting-style { .sn-item { opacity: 0; transform: translateY(calc(100% + 24px)) } }
+
+/* Los demás avisos: el mismo aspecto y el mismo movimiento, con su forma y tamaño de siempre */
+.centro { background: #22393D; color: #fff; box-shadow: 0 24px 50px -16px rgba(14, 30, 33, .6), 0 0 0 1px rgba(255, 255, 255, .08); animation: snSube .45s cubic-bezier(.3, 1.35, .5, 1) backwards }
+.centro i { background: #2FA36B; color: #fff }
+.centro.mal i { background: #D9493B; color: #fff }
+.centro.info i { background: #3B8389; color: #fff }
+.centro button { background: rgba(255, 255, 255, .1); color: #A9DFE1; font-weight: 700 }
+.centro .prog { background: rgba(255, 255, 255, .14) }
+.centro .prog span { background: #85CED1 }
+.centro .prog-paso { color: rgba(255, 255, 255, .75) }
+.pwa-act { background: #22393D; border-radius: 22px; box-shadow: 0 18px 36px -12px rgba(14, 30, 33, .55), 0 0 0 1px rgba(255, 255, 255, .08); animation: snSube .45s cubic-bezier(.3, 1.35, .5, 1) backwards }
+@keyframes snSube { from { opacity: 0; transform: translateY(40px) } }
+@media (prefers-reduced-motion: reduce) { .sn-item, .sn .flota { transition: none } .centro, .pwa-act { animation: none } }

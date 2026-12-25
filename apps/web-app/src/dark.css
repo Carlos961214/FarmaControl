@@ -34,7 +34,6 @@ html[data-tema="oscuro"] .conex-f button{background:var(--sf);border-color:var(-
 html[data-tema="oscuro"] .conex-f.off{background:#3A3019;border-color:#5E4A1E}.conex-f.off b{color:#E8B64F}
 html[data-tema="oscuro"] .conex-f.pen{background:#1F2E40;border-color:#35506E}
 html[data-tema="oscuro"] .conex-f.mal{background:#3C2321;border-color:#6A302C}
-html[data-tema="oscuro"] .aviso-copiado{background:#EDEBE4;color:#1C1B19}
 @media (max-width:900px){
   html[data-tema="oscuro"] .bnav{background:#1C1B19!important;border-top-color:var(--bd)}
   html[data-tema="oscuro"] .bnav .bn{color:#8E8B81}

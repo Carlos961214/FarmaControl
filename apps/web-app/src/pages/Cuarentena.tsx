@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Dialog, DialogActions, DialogContent, DialogTitle, Snackbar } from '@mui/material'
+import { Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material'
 import { useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { lotesHistoricos } from '../data/demo'
@@ -10,6 +10,7 @@ import { CabeceraSeccion, MenuSecciones, useSeccion } from '../components/Seccio
 import { diasEntre, diasRestantes, fecha, hoyISO } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
 import { BotonSiguiente, PiePasos, PasosDialogo, PreguntaPaso } from '../components/Pasos'
+import { apilar } from '../components/pila'
 
 export default function Cuarentena() {
   const usuario = useUsuario()
@@ -26,7 +27,6 @@ export default function Cuarentena() {
   const [soporte, setSoporte] = useState('')
   const [cajas, setCajas] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [msg, setMsg] = useState<string | null>(null)
   const [acta, setActa] = useState<{ incidenteId: string; valor: string } | null>(null)
 
   const [asistente, setAsistente] = useState(false)
@@ -39,7 +39,7 @@ export default function Cuarentena() {
     setError(null)
     try {
       await api.registrarDevolucion({ loteId: elegido.id, destino, documentoSoporte: soporte, cajas: cajasN })
-      setMsg(`Devolución registrada: ${cajasN} cajas de ${elegido.codigo}.`)
+      apilar(`Devolución registrada: ${cajasN} cajas de ${elegido.codigo}.`)
       setSoporte(''); setCajas(''); setSel(null)
       return true
     } catch (e) {
@@ -91,7 +91,7 @@ export default function Cuarentena() {
             onElegir={() => { setSel(l.id); setCajas('') }}
             onDevolver={movil ? () => abrirAsistente(l.id) : undefined}
             hoy={hoy}
-            onMensaje={setMsg}
+            onMensaje={apilar}
           />
         ))}
       </div>}
@@ -319,22 +319,21 @@ export default function Cuarentena() {
               if (!acta) return
               void api.cerrarIncidente(acta.incidenteId, acta.valor)
                 .then(() => {
-                  setMsg('Incidente cerrado.')
+                  apilar('Incidente cerrado.')
                   setActa(null)
                 })
-                .catch((e: unknown) => setMsg((e as ApiError).message))
+                .catch((e: unknown) => apilar((e as ApiError).message, { tono: 'mal' }))
             }}
           >
             Cerrar incidente
           </button>
         </DialogActions>
       </Dialog>
-      <Snackbar open={!!msg} autoHideDuration={3500} onClose={() => setMsg(null)} message={msg} />
     </>
   )
 }
 
-function TarjetaLote({ lote: l, activo, onElegir, onDevolver, hoy, onMensaje }: { lote: Lote; activo: boolean; onElegir: () => void; onDevolver?: () => void; hoy: string; onMensaje: (mensaje: string) => void }) {
+function TarjetaLote({ lote: l, activo, onElegir, onDevolver, hoy, onMensaje }: { lote: Lote; activo: boolean; onElegir: () => void; onDevolver?: () => void; hoy: string; onMensaje: (mensaje: string, opciones?: { tono?: 'mal' }) => void }) {
   const db = api.useDb()
   const p = api.producto(l.productoId)
   const d = diasRestantes(l.fechaVencimiento)
@@ -390,7 +389,7 @@ function TarjetaLote({ lote: l, activo, onElegir, onDevolver, hoy, onMensaje }: 
             e.stopPropagation()
             void api.confirmarSeparacion(l.id)
               .then(() => onMensaje('Separación confirmada.'))
-              .catch((error: unknown) => onMensaje((error as ApiError).message))
+              .catch((error: unknown) => onMensaje((error as ApiError).message, { tono: 'mal' }))
           }}>
             Confirmar separación
           </button>

@@ -2,9 +2,10 @@
 // y se puede revertir durante unos segundos.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Snackbar } from '@mui/material'
 import { useAtras } from '../utils/atras'
 import { IcAlerta, IcChequeo } from './iconos'
+import Pila from './Pila'
+import { apilar, type AvisoPila } from './pila'
 
 interface Opciones {
   /** Color e icono del aviso; por defecto, confirmación */
@@ -45,45 +46,26 @@ function Centro({ texto, tono, duracion, cerrar }: { texto: string; tono: 'ok' |
 }
 
 export function AvisosProveedor({ children }: { children: ReactNode }) {
-  const [actual, setActual] = useState<{ id: number; texto: string; tono: NonNullable<Opciones['tono']>; deshacer?: Opciones['deshacer']; duracion: number } | null>(null)
-  const [abierto, setAbierto] = useState(false)
+  const [actual, setActual] = useState<{ id: number; texto: string; tono: NonNullable<Opciones['tono']>; duracion: number } | null>(null)
   const id = useRef(0)
 
+  // Los que permiten «Deshacer» van a la pila de abajo; los demás, al medio de la pantalla
   const avisar = useCallback<Avisar>((texto, opciones) => {
+    if (opciones?.deshacer) return apilar(texto, { tono: opciones.tono, deshacer: opciones.deshacer })
     id.current += 1
-    setActual({ id: id.current, texto, tono: opciones?.tono ?? 'ok', deshacer: opciones?.deshacer, duracion: opciones?.duracion ?? (opciones?.deshacer || opciones?.tono === 'mal' ? 6000 : 3500) })
-    setAbierto(true)
+    setActual({ id: id.current, texto, tono: opciones?.tono ?? 'ok', duracion: opciones?.duracion ?? (opciones?.tono === 'mal' ? 6000 : 3500) })
   }, [])
   const valor = useMemo(() => avisar, [avisar])
 
-  const deshacer = () => {
-    const f = actual?.deshacer
-    setAbierto(false)
-    if (!f) return
-    Promise.resolve(f()).then(() => avisar('Acción deshecha.')).catch(() => avisar('No se pudo deshacer.', { tono: 'mal' }))
-  }
+  const deshacer = useCallback((a: AvisoPila) => {
+    Promise.resolve(a.deshacer?.()).then(() => apilar('Acción deshecha.')).catch(() => avisar('No se pudo deshacer.', { tono: 'mal' }))
+  }, [avisar])
 
   return (
     <Contexto.Provider value={valor}>
       {children}
-      {abierto && actual && !actual.deshacer && (
-        <Centro key={`centro-${actual.id}`} texto={actual.texto} tono={actual.tono} duracion={actual.duracion} cerrar={() => setAbierto(false)} />
-      )}
-      {/* Los que permiten «Deshacer» no tapan la pantalla: se puede seguir trabajando */}
-      <Snackbar
-        key={`abajo-${actual?.id}`}
-        open={abierto && !!actual?.deshacer}
-        autoHideDuration={actual?.duracion}
-        onClose={(_, razon) => { if (razon !== 'clickaway') setAbierto(false) }}
-        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-        sx={{ '&.MuiSnackbar-root': { zIndex: 2147483000, bottom: 'auto !important', top: { xs: 'calc(10px + env(safe-area-inset-top)) !important', md: '24px !important' }, left: 12, right: 12, transform: 'none', justifyContent: 'center' } }}
-      >
-        <div className="flota" role="status">
-          <i aria-hidden="true"><IcChequeo size={20} /></i>
-          <span>{actual?.texto}</span>
-          <button type="button" className="deshacer" onClick={deshacer}>Deshacer</button>
-        </div>
-      </Snackbar>
+      {actual && <Centro key={actual.id} texto={actual.texto} tono={actual.tono} duracion={actual.duracion} cerrar={() => setActual(null)} />}
+      <Pila deshacer={deshacer} />
     </Contexto.Provider>
   )
 }

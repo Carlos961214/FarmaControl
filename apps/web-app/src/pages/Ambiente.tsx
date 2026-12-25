@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { FilasEsqueleto } from '../components/Esqueleto'
 import Progreso from '../components/Progreso'
-import { Dialog, DialogContent, DialogTitle, IconButton, Slide, Snackbar } from '@mui/material'
+import { Dialog, DialogContent, DialogTitle, IconButton, Slide } from '@mui/material'
 import * as api from '../api/store'
 import type { ApiError, RegistroAmbiental, ZonaAmbiental } from '../api/types'
 import { useUsuario } from '../auth/AuthContext'
@@ -10,6 +10,7 @@ import { BotonSiguiente, PiePasos, PasosDialogo, PreguntaPaso } from '../compone
 import { useMovil } from '../utils/useMovil'
 import { IcAjustes, IcAlerta, IcDescargar, IcTermometro } from '../components/iconos'
 import { CabeceraSeccion, MenuSecciones, useSeccion } from '../components/Secciones'
+import { apilar } from '../components/pila'
 import { etiquetaJornada, horaInicio, jornadaDe, jornadasDe, type Jornada } from '../utils/jornadas'
 import { descargarPlanilla } from '../utils/planillaAmbiental'
 import { fechaHora, hoyISO, sumarDias, toISODate } from '../utils/formato'
@@ -112,7 +113,6 @@ export default function Ambiente() {
   const [hum, setHum] = useState('')
   const [accion, setAccion] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [msg, setMsg] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
 
   const [desde, setDesde] = useState(() => sumarDias(hoyISO(), -30))
@@ -146,7 +146,7 @@ export default function Ambiente() {
       // Se deja ver el final antes de cerrar la ventana
       setProgreso({ paso: 'Lista', porciento: 100 })
       await new Promise((ok) => setTimeout(ok, 500))
-      setMsg('Planilla descargada.')
+      apilar('Planilla descargada.')
     } catch (e) {
       setError((e as Error).message || 'No se pudo generar el PDF.')
     } finally {
@@ -207,7 +207,7 @@ export default function Ambiente() {
     setGuardando(true)
     try {
       const r = await api.registrarAmbiental({ ...(tardia ? { fecha: tardia.fecha, jornada: tardia.jornada, motivoTardio: motivo.trim() } : {}), zonaId: zona.id, temperatura: t, humedad: esNevera ? null : h, accionCorrectiva: accion.trim() || undefined })
-      setMsg(r.fueraRango ? 'Lectura registrada fuera de rango. Se avisó al regente.' : 'Lectura registrada.')
+      apilar(r.fueraRango ? 'Lectura registrada fuera de rango. Se avisó al regente.' : 'Lectura registrada.')
       setTemp(''); setHum(''); setAccion(''); setMotivo(''); setTardia(null); setOtra(false)
       setAbierto(false)
       setVersion((v) => v + 1)
@@ -721,11 +721,10 @@ export default function Ambiente() {
           </IconButton>
         </DialogTitle>
         <DialogContent sx={{ pt: '14px !important' }}>
-          <ZonasPanel opera24h={opera24h} esAdmin={usuario.rol === 'administrador'} zonas={zonas} onCambio={() => setZonasVersion((v) => v + 1)} onMsg={setMsg} />
+          <ZonasPanel opera24h={opera24h} esAdmin={usuario.rol === 'administrador'} zonas={zonas} onCambio={() => setZonasVersion((v) => v + 1)} onMsg={apilar} />
         </DialogContent>
       </Dialog>
 
-      <Snackbar open={!!msg} autoHideDuration={3500} onClose={() => setMsg(null)} message={msg} />
     </div>
   )
 }

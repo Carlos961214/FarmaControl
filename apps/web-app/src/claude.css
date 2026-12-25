@@ -75,7 +75,6 @@ tbody tr:hover td{background:#FBFAF7}
 .av{box-shadow:none}
 
 /* Aviso de copiado y hojas inferiores */
-.aviso-copiado{background:var(--tinta)}
 
 /* Aviso de conexión */
 .conex{display:grid;gap:6px;margin:0 0 12px}

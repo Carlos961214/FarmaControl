@@ -1,5 +1,4 @@
 import { useState, type ChangeEvent } from 'react'
-import { Snackbar } from '@mui/material'
 import { useAvisos } from '../components/Avisos'
 import { useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
@@ -7,6 +6,7 @@ import { ApiError, type Rol } from '../api/types'
 import { Avatar, Falta, Panel, Reglas, Tag } from '../components/ui'
 import { IcAlerta, IcAjustes, IcCampana, IcChevronDerecha, IcUsuarios } from '../components/iconos'
 import { CabeceraSeccion, MenuSecciones, useSeccion } from '../components/Secciones'
+import { apilar } from '../components/pila'
 import { fechaHora } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
 
@@ -19,7 +19,6 @@ export default function Usuarios() {
   const sec = useSeccion()
   const [nuevo, setNuevo] = useState({ nombre: '', usuario: '', rol: 'auxiliar' as Rol, passwordTemporal: '' })
   const [error, setError] = useState<string | null>(null)
-  const [msg, setMsg] = useState<string | null>(null)
   const avisar = useAvisos()
   const [cfg, setCfg] = useState(() => ({ ...db.configuracion }))
   const [errorCfg, setErrorCfg] = useState<string | null>(null)
@@ -35,7 +34,7 @@ export default function Usuarios() {
     setError(null)
     try {
       await api.crearUsuario(nuevo)
-      setMsg(`Usuario ${nuevo.usuario} creado. Deberá cambiar la contraseña al ingresar.`)
+      apilar(`Usuario ${nuevo.usuario} creado. Deberá cambiar la contraseña al ingresar.`)
       setNuevo({ nombre: '', usuario: '', rol: 'auxiliar', passwordTemporal: '' })
       if (movil) sec.abrir('equipo', { reemplazar: true })
     } catch (e) {
@@ -47,7 +46,7 @@ export default function Usuarios() {
     setErrorCfg(null)
     try {
       await api.guardarConfiguracion(cfg)
-      setMsg('Cambios guardados. Las alertas se recalculan con los nuevos valores.')
+      apilar('Cambios guardados. Las alertas se recalculan con los nuevos valores.')
     } catch (e) {
       setErrorCfg((e as ApiError).message)
     }
@@ -74,7 +73,7 @@ export default function Usuarios() {
     const antes = u.activo
     void api.cambiarActivo(u.id, !antes)
       .then(() => avisar(`${u.nombre} ${antes ? 'desactivado' : 'activado'}.`, { deshacer: () => api.cambiarActivo(u.id, antes) }))
-      .catch((e: unknown) => setMsg((e as ApiError).message))
+      .catch((e: unknown) => apilar((e as ApiError).message, { tono: 'mal' }))
   }
 
   const formulario = (
@@ -203,7 +202,6 @@ export default function Usuarios() {
             ]} />
           </>
         )}
-        <Snackbar open={!!msg} autoHideDuration={3500} onClose={() => setMsg(null)} message={msg} />
       </>
     )
   }
@@ -300,7 +298,6 @@ export default function Usuarios() {
         </div>
       </div>
 
-      <Snackbar open={!!msg} autoHideDuration={3500} onClose={() => setMsg(null)} message={msg} />
     </>
   )
 }

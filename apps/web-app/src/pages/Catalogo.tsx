@@ -2,7 +2,7 @@ import { EtiquetaDispensacion } from '../components/EtiquetaDispensacion'
 import { useState } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { useAvisos } from '../components/Avisos'
-import { Dialog, DialogActions, DialogContent, DialogTitle, Snackbar } from '@mui/material'
+import { Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material'
 import FotoProducto from '../components/FotoProducto'
 import { infoFoto } from '../components/fotoInfo'
 import * as api from '../api/store'
@@ -11,6 +11,7 @@ import { MOTIVOS_APAGADO } from '../api/store'
 import { ApiError, type MotivoApagado, type Producto } from '../api/types'
 import { Panel, Tile, Vacio } from '../components/ui'
 import { IcAlerta, IcLapiz, IcMas } from '../components/iconos'
+import { apilar } from '../components/pila'
 import { cop, miles } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
 
@@ -24,7 +25,6 @@ export default function Catalogo() {
   const [filtro, setFiltro] = useState<Filtro>('activos')
   const [apagar, setApagar] = useState<Producto | null>(null)
   const [motivo, setMotivo] = useState<MotivoApagado>('retiro_laboratorio')
-  const [msg, setMsg] = useState<string | null>(null)
   const [precio, setPrecio] = useState<{ p: Producto; valor: string } | null>(null)
 
   const noVendible = (p: Producto) => !p.aLaVenta || !p.invimaVigente
@@ -35,9 +35,9 @@ export default function Catalogo() {
   const intentar = async (fn: () => Promise<unknown>, ok: string) => {
     try {
       await fn()
-      setMsg(ok)
+      apilar(ok)
     } catch (e) {
-      setMsg((e as ApiError).message)
+      apilar((e as ApiError).message, { tono: 'mal' })
     }
   }
 
@@ -48,7 +48,7 @@ export default function Catalogo() {
     } else {
       void api.editarProducto(p.id, { aLaVenta: true })
         .then(() => avisar(`${p.nombreComercial} encendido para la venta.`, { deshacer: () => api.editarProducto(p.id, { aLaVenta: false }) }))
-        .catch((e: unknown) => setMsg((e as ApiError).message))
+        .catch((e: unknown) => apilar((e as ApiError).message, { tono: 'mal' }))
     }
   }
 
@@ -62,7 +62,7 @@ export default function Catalogo() {
     const antes = p.invimaVigente
     void api.editarProducto(p.id, { invimaVigente: !antes })
       .then(() => avisar(`Registro INVIMA de ${p.nombreComercial} marcado como ${antes ? 'no vigente' : 'vigente'}.`, { deshacer: () => api.editarProducto(p.id, { invimaVigente: antes }) }))
-      .catch((e: unknown) => setMsg((e as ApiError).message))
+      .catch((e: unknown) => apilar((e as ApiError).message, { tono: 'mal' }))
   }
 
   const listaMovil = (
@@ -325,7 +325,6 @@ export default function Catalogo() {
         </DialogActions>
       </Dialog>
 
-      <Snackbar open={!!msg} autoHideDuration={3500} onClose={() => setMsg(null)} message={msg} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }} />
     </>
   )
 }

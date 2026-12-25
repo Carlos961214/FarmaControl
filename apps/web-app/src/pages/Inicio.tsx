@@ -1,6 +1,6 @@
 import { cloneElement, useEffect, useState, type ReactElement } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
-import { Box, ButtonBase, Snackbar, Typography } from '@mui/material'
+import { Box, ButtonBase, Typography } from '@mui/material'
 import { keyframes } from '@mui/material/styles'
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded'
 import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded'
@@ -14,6 +14,7 @@ import { itemsBarra, itemsNav } from '../layout/nav'
 import { IcChequeo, IcChevronDerecha } from '../components/iconos'
 import { diasEntre, diasRestantes, fecha, hoyISO, sumarDias, toISODate } from '../utils/formato'
 import FranjasInicio from '../components/FranjasInicio'
+import { apilar } from '../components/pila'
 import { etiquetaJornada, horaInicio, jornadaDe, jornadasDe } from '../utils/jornadas'
 
 const INK = 'text.primary'
@@ -27,7 +28,6 @@ const VERDE_SUAVE = 'var(--prs)'
 export default function Inicio() {
   const usuario = useUsuario()
   const db = api.useDb()
-  const [mensaje, setMensaje] = useState<string | null>(null)
   const hoy = hoyISO()
   const lecturasPendientes = useLecturasPendientes(hoy, db.configuracion.opera24h)
 
@@ -49,7 +49,7 @@ export default function Inicio() {
           texto: 'Confirmar separación',
           onClick: () => {
             void api.confirmarSeparacion(l.id)
-              .catch((error: unknown) => setMensaje((error as ApiError).message))
+              .catch((error: unknown) => apilar((error as ApiError).message, { tono: 'mal' }))
           },
         },
       })
@@ -91,7 +91,6 @@ export default function Inicio() {
     }
   }
 
-  const snackbar = <Snackbar open={!!mensaje} autoHideDuration={3500} onClose={() => setMensaje(null)} message={mensaje} />
   const aviso = db.configuracion.diasAvisoVencimiento
   const [hoja, setHoja] = useState<null | 'tareas' | 'vencer'>(null)
 
@@ -237,7 +236,6 @@ export default function Inicio() {
         <RouterLink className="b s ini-btn" style={{ marginTop: 14 }} to="/inventario?filtro=con_aviso" onClick={() => setHoja(null)}>Ver en inventario<IcChevronDerecha size={14} /></RouterLink>
       </Hoja>
 
-      {snackbar}
     </Box>
   )
 }

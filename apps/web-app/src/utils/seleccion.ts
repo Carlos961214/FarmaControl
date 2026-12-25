@@ -3,30 +3,7 @@
 // escritura. Para lo que sí conviene copiar (lotes, EAN, registro INVIMA) basta mantener presionado: se copia
 // directo y aparece un aviso propio. Lo mismo con cualquier otro texto corto.
 import { haptica } from './haptica'
-
-let aviso: HTMLDivElement | null = null
-let animacion: Animation | null = null
-
-function mostrar(texto: string) {
-  if (!aviso) {
-    aviso = document.createElement('div')
-    aviso.setAttribute('aria-live', 'polite')
-    aviso.className = 'aviso-copiado'
-    document.body.appendChild(aviso)
-  }
-  aviso.textContent = texto
-  // La salida va en la propia animación (no en un temporizador): el aviso siempre termina oculto
-  animacion?.cancel()
-  animacion = aviso.animate(
-    [
-      { opacity: 0, transform: 'translateY(10px)' },
-      { opacity: 1, transform: 'none', offset: 0.1 },
-      { opacity: 1, transform: 'none', offset: 0.85 },
-      { opacity: 0, transform: 'translateY(4px)' },
-    ],
-    { duration: 1500, easing: 'ease-out' },
-  )
-}
+import { apilar } from '../components/pila'
 
 async function copiar(texto: string) {
   try {
@@ -41,7 +18,7 @@ async function copiar(texto: string) {
     try { document.execCommand('copy') } finally { t.remove() }
   }
   haptica.exito()
-  mostrar(`Copiado: ${texto.length > 28 ? `${texto.slice(0, 28)}…` : texto}`)
+  apilar(`Copiado: ${texto.length > 28 ? `${texto.slice(0, 28)}…` : texto}`)
 }
 
 export function instalarSeleccion() {
