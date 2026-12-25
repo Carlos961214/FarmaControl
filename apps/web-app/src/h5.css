@@ -269,3 +269,30 @@ html[data-tema="oscuro"] .hub-ic { background: #223B3F; color: #85CED1 }
 .usr-datos > div + div { border-top: 1px solid #EEF3F1 }
 .usr-datos span { color: #5F706E; flex: none }
 .usr-datos b { font-weight: 600; text-align: right }
+
+/* ── Conteos de inventario ── */
+.cto { display: flex; flex-direction: column; gap: 12px; max-width: 640px }
+.cto .b.lg { justify-content: center; width: 100% }
+.cto-ficha { display: flex; gap: 12px; align-items: center; min-width: 0; flex: 1 }
+.cto-ficha > div { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0 }
+.cto-ficha b { font-size: 16px; line-height: 1.25 }
+.cto-ficha small { color: var(--mu); font-size: 13px }
+.cto-ficha .ent-foto { object-fit: contain; border-radius: 12px; border: 1px solid var(--bd2); background: #fff; flex: none }
+.cto-ean { font-size: 13px; color: var(--mu) }
+.cto-ean .mono { font-size: 17px; font-weight: 600; color: var(--tx); letter-spacing: .06em }
+.cto-guia { margin: 0; font-size: 13px; color: var(--mu) }
+.desl { position: relative; border-radius: 18px; overflow: hidden; flex: none }
+.desl-fondo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 26px; background: var(--prs); color: var(--br); font-weight: 600 }
+.desl.lista .desl-fondo { background: var(--pr); color: #fff }
+.desl-cara { position: relative; display: flex; align-items: center; gap: 8px; padding: 12px; background: var(--sf); border: 1px solid var(--bd); border-radius: 18px; touch-action: pan-y; user-select: none; transition: transform .18s }
+.desl-ir { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--mu); display: inline-flex; align-items: center; justify-content: center; cursor: pointer }
+.cto-escribir { display: flex; gap: 10px; align-items: flex-end }
+.cto-escribir .fl { flex: 1; min-width: 0 }
+.cto-cantidad { display: flex; flex-direction: column; gap: 12px }
+.cto .cto-num { font-size: 34px; font-weight: 600; text-align: center; height: 72px }
+.cto-acciones { display: flex; gap: 10px; flex-wrap: wrap }
+.cto-acciones .b { flex: 1; justify-content: center; min-height: 46px }
+.cto-persona { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; border: 1px solid var(--bd); border-radius: 16px; background: var(--sf) }
+.cto-persona span { display: flex; flex-direction: column }
+.cto-persona small { color: var(--mu) }
+.cto-persona input { width: 24px; height: 24px; accent-color: var(--pr) }

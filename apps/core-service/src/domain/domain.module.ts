@@ -4,6 +4,7 @@ import { BoxVisionService } from './box-vision.service';
 import { CatalogService } from './catalog.service';
 import { GeminiOcrService } from './gemini-ocr.service';
 import { OcrRateLimitService } from './ocr-rate-limit.service';
+import { ConteosService } from './conteos.service';
 import { CuarentenaService } from './cuarentena.service';
 import { DatosService } from './datos.service';
 import { EntradasService } from './entradas.service';
@@ -25,6 +26,7 @@ import { VentasService } from './ventas.service';
     RegulatorioService,
     EntradasService,
     VentasService,
+    ConteosService,
     CuarentenaService,
     InicioService,
     AdminService,
@@ -40,6 +42,7 @@ import { VentasService } from './ventas.service';
     RegulatorioService,
     EntradasService,
     VentasService,
+    ConteosService,
     CuarentenaService,
     InicioService,
     AdminService,

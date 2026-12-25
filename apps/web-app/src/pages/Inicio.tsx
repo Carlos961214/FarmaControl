@@ -97,13 +97,14 @@ export default function Inicio() {
   // Inicio no repite lo que ya está en la barra inferior: muestra lo pendiente y las demás secciones.
   const permitidos = itemsNav.filter((it) => it.ruta !== '/inicio' && !it.proximamente && it.roles.includes(usuario.rol))
   const enBarra = itemsBarra(itemsNav.filter((i) => i.roles.includes(usuario.rol)))
-  const orden = ['/reportes', '/ambiente', '/cuarentena', '/control-especial', '/historial', '/ajustes', '/catalogo', '/usuarios']
+  const orden = ['/conteos', '/reportes', '/ambiente', '/cuarentena', '/control-especial', '/historial', '/ajustes', '/catalogo', '/usuarios']
   const otras = permitidos.filter((it) => !enBarra.some((b) => b.ruta === it.ruta)).sort((a, b) => orden.indexOf(a.ruta) - orden.indexOf(b.ruta))
   const descripcion: Record<string, string> = {
     '/ambiente': 'Registro diario',
     '/cuarentena': 'Lotes separados y devoluciones',
     '/control-especial': 'Libro oficial de medicamentos',
     '/historial': 'Movimientos de inventario',
+    '/conteos': 'Cíclicos, general y libres',
     '/ajustes': 'Conteos y ajustes de stock',
     '/catalogo': 'Productos de la farmacia',
     '/usuarios': 'Equipo y configuración',
@@ -111,7 +112,7 @@ export default function Inicio() {
   }
   const colorDe: Record<string, string> = {
     '/ambiente': '#0E7C86', '/cuarentena': '#B26A00', '/control-especial': '#6B4FBB', '/historial': '#3B6EA5',
-    '/ajustes': '#2E4A4F', '/catalogo': '#C2410C', '/usuarios': '#475569', '/reportes': '#2E4A4F',
+    '/conteos': '#0E7C86', '/ajustes': '#2E4A4F', '/catalogo': '#C2410C', '/usuarios': '#475569', '/reportes': '#2E4A4F',
   }
   const hayAlgo = tareas.length > 0 || porVencer.length > 0
   const ventasHoy = db.ventas.filter((v) => toISODate(new Date(v.fecha)) === hoy)

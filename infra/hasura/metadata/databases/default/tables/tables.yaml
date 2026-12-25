@@ -105,3 +105,5 @@
     - name: zona
       using: { foreign_key_constraint_on: zona_id }
 - table: { name: zona_ambiental, schema: public }
+- table: { name: conteo, schema: public }
+- table: { name: conteo_aprobador, schema: public }

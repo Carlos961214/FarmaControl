@@ -99,7 +99,7 @@ export default function AppLayout() {
 }
 
 /** Pantallas que se quedan abiertas (ocultas) al salir de ellas: volver es instantáneo y conservan lo que estabas haciendo. */
-const SE_CONSERVAN = new Set(['/inicio', '/inventario', '/historial', '/cuarentena', '/ajustes', '/catalogo', '/ambiente', '/reportes', '/control-especial', '/usuarios', '/stickers', '/entrada'])
+const SE_CONSERVAN = new Set(['/inicio', '/inventario', '/historial', '/cuarentena', '/ajustes', '/conteos', '/catalogo', '/ambiente', '/reportes', '/control-especial', '/usuarios', '/stickers', '/entrada'])
 const MAX_ABIERTAS = 6
 
 function Paginas() {
