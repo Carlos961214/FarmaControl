@@ -179,7 +179,7 @@ export default function Conteos() {
             <Fila icono={<IcBuscar />} titulo="Conteo libre" detalle={de('libre').length ? lotes(de('libre').length) : 'El producto que tú elijas'} abrir={() => abrir('libre')} />
             {datos.puedeAprobar && <Fila icono={<IcChequeo />} titulo="Por aprobar" detalle="Conteos que no cuadraron" fin={datos.porAprobar ? <Tag tono="ba">{datos.porAprobar}</Tag> : undefined} abrir={() => abrir('aprobar')} />}
             <div className="cto-pie">
-              <button type="button" className={`b lg ${primero ? 'p' : 'off'}`} disabled={!primero} onClick={() => { setAviso(null); setActivo(primero) }}>
+              <button type="button" className={`b lg ${primero ? 'p' : 'off'}`} disabled={!primero} onClick={() => { abrir(primero.tipo === 'ciclico' ? primero.rotacion : primero.tipo); setActivo(primero) }}>
                 {primero ? 'Iniciar conteo' : 'Estás al día por hoy'}
               </button>
             </div>
@@ -272,7 +272,6 @@ function Contar({ p, c, aviso, volver, recontar, terminado }: {
   // La cámara se abre sola apenas se elige el producto
   const [camara, setCamara] = useState(true)
   const campoEan = useRef<HTMLInputElement>(null)
-  useAtras(camara, () => setCamara(false))
   const [escrito, setEscrito] = useState('')
   const [ean, setEan] = useState('')
   const [cantidad, setCantidad] = useState('')
@@ -348,7 +347,7 @@ function Contar({ p, c, aviso, volver, recontar, terminado }: {
       {camara && (
         <Suspense fallback={null}>
           <EscanerCamara
-            cerrar={() => setCamara(false)}
+            cerrar={volver}
             resumen="Cancelar"
             textoManual="Ingreso manual"
             ingresarCodigo={() => { setCamara(false); setError(null); campoEan.current?.focus() }}
