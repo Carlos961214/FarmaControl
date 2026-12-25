@@ -1,9 +1,8 @@
 // Motor del escáner de cámara.
-// - Con lector nativo (Chrome en Android) se usa ese: corre en el sistema y es el más rápido.
-// - Sin él (iPhone y otros) se usa ZXing en un Web Worker, para no trabar la pantalla.
-// En ambos casos se analiza un recorte del centro del video (donde está el marco) en
-// resolución completa y, de forma alterna, el cuadro entero reducido: así se leen tanto los
-// códigos pequeños como los que ocupan media pantalla.
+// Cada imagen se copia sin bloquear (createImageBitmap) y se analiza en un Web Worker, para que
+// la pantalla responda mientras se escanea. Si el navegador no permite eso, se analiza aquí mismo.
+// Se alterna un recorte del centro del video (donde está el marco) con el cuadro entero: así se
+// leen tanto los códigos pequeños como los que ocupan media pantalla.
 import { crearDetector, eanValido, type Detector } from './codigoBarras'
 
 export interface Lectura { codigo: string; formato: string }
@@ -20,7 +19,7 @@ function obtenerWorker(): Worker | null {
   if (worker) return worker
   try {
     worker = new Worker(new URL('../workers/lectorCodigos.worker.ts', import.meta.url), { type: 'module' })
-    worker.onmessage = (e: MessageEvent<{ id: number; codigos: { texto: string; formato: string }[]; error?: boolean }>) => {
+    worker.onmessage = (e: MessageEvent<{ id: number; codigos: { texto: string; formato: string }[] }>) => {
       const resolver = pendientes.get(e.data.id)
       pendientes.delete(e.data.id)
       resolver?.(e.data.codigos.map((c) => ({ codigo: c.texto, formato: c.formato })))
@@ -39,27 +38,21 @@ function obtenerWorker(): Worker | null {
   }
 }
 
-function tieneNativo(): boolean {
-  return typeof (window as unknown as { BarcodeDetector?: unknown }).BarcodeDetector === 'function'
-}
+/** ¿Se puede pasar la imagen al worker sin copiar sus píxeles en el hilo de la pantalla? */
+const sinCopiar = () => typeof createImageBitmap === 'function' && typeof OffscreenCanvas === 'function'
 
 /** Carga el lector antes de abrir la cámara, para que el primer escaneo no espere descargas. */
 export function precalentarLector(): void {
-  if (tieneNativo()) {
-    void crearDetector().catch(() => {})
-    return
-  }
-  obtenerWorker()?.postMessage('precalentar')
+  const w = obtenerWorker()
+  if (w) w.postMessage('precalentar')
+  else void crearDetector().catch(() => {})
 }
 
 const lienzoCpu = typeof document !== 'undefined' ? document.createElement('canvas') : null
 const ctxCpu = lienzoCpu?.getContext('2d', { willReadFrequently: true }) ?? null
 
-/** Recorte del video: centro (zona del marco) a resolución real, o cuadro entero reducido. */
-function cuadro(video: HTMLVideoElement, completo: boolean, maximo = 960): HTMLCanvasElement | null {
-  const lienzo = lienzoCpu
-  const ctx = ctxCpu
-  if (!lienzo || !ctx) return null
+/** Zona del video que se analiza y tamaño al que se reduce. */
+function recorte(video: HTMLVideoElement, completo: boolean, maximo = 960) {
   const w = video.videoWidth
   const h = video.videoHeight
   if (!w || !h) return null
@@ -73,14 +66,29 @@ function cuadro(video: HTMLVideoElement, completo: boolean, maximo = 960): HTMLC
     sy = Math.round((h - sh) / 2)
   }
   const escala = Math.min(1, maximo / Math.max(sw, sh))
-  const dw = Math.round(sw * escala)
-  const dh = Math.round(sh * escala)
-  if (lienzo.width !== dw || lienzo.height !== dh) {
-    lienzo.width = dw
-    lienzo.height = dh
+  return { sx, sy, sw, sh, dw: Math.round(sw * escala), dh: Math.round(sh * escala) }
+}
+
+function cuadro(video: HTMLVideoElement, completo: boolean, maximo = 960): HTMLCanvasElement | null {
+  const lienzo = lienzoCpu
+  const ctx = ctxCpu
+  const r = recorte(video, completo, maximo)
+  if (!lienzo || !ctx || !r) return null
+  if (lienzo.width !== r.dw || lienzo.height !== r.dh) {
+    lienzo.width = r.dw
+    lienzo.height = r.dh
   }
-  ctx.drawImage(video, sx, sy, sw, sh, 0, 0, dw, dh)
+  ctx.drawImage(video, r.sx, r.sy, r.sw, r.sh, 0, 0, r.dw, r.dh)
   return lienzo
+}
+
+/** La imagen para el worker. Sin createImageBitmap se copian los píxeles aquí (navegadores viejos). */
+async function capturar(video: HTMLVideoElement, completo: boolean): Promise<ImageBitmap | ImageData | null> {
+  const r = recorte(video, completo)
+  if (!r) return null
+  if (sinCopiar()) return createImageBitmap(video, r.sx, r.sy, r.sw, r.sh, { resizeWidth: r.dw, resizeHeight: r.dh, resizeQuality: 'medium' })
+  const c = cuadro(video, completo)
+  return c && ctxCpu ? ctxCpu.getImageData(0, 0, c.width, c.height) : null
 }
 
 async function lectorNativo(): Promise<Lector> {
@@ -93,10 +101,9 @@ async function lectorNativo(): Promise<Lector> {
 }
 
 function lectorWorker(w: Worker): Lector {
-  return (video, completo) => {
-    const c = cuadro(video, completo)
-    if (!c || !ctxCpu) return Promise.resolve([])
-    const imagen = ctxCpu.getImageData(0, 0, c.width, c.height)
+  return async (video, completo) => {
+    const imagen = await capturar(video, completo)
+    if (!imagen) return []
     const id = siguienteId++
     return new Promise<Lectura[]>((resolve, reject) => {
       const limite = window.setTimeout(() => {
@@ -108,38 +115,29 @@ function lectorWorker(w: Worker): Lector {
         if (r === null) reject(new Error('worker'))
         else resolve(r)
       })
-      w.postMessage({ id, imagen }, [imagen.data.buffer])
+      w.postMessage({ id, imagen }, [imagen instanceof ImageData ? imagen.data.buffer : imagen])
     })
   }
 }
 
 /** Devuelve el mejor lector disponible en este navegador. */
 export async function crearLector(): Promise<Lector> {
-  if (tieneNativo()) {
-    try {
-      return await lectorNativo()
-    } catch {
-      // se usa ZXing
-    }
-  }
   const w = obtenerWorker()
-  if (w) {
-    const enWorker = lectorWorker(w)
-    let respaldo: Lector | null = null
-    // Si el worker deja de funcionar se cae al detector en el hilo principal
-    return async (video, completo) => {
-      if (!workerFallo) {
-        try {
-          return await enWorker(video, completo)
-        } catch {
-          // continúa con el respaldo
-        }
+  if (!w) return lectorNativo()
+  const enWorker = lectorWorker(w)
+  let respaldo: Lector | null = null
+  // Si el worker deja de funcionar se cae al detector en el hilo principal
+  return async (video, completo) => {
+    if (!workerFallo) {
+      try {
+        return await enWorker(video, completo)
+      } catch {
+        // continúa con el respaldo
       }
-      respaldo ??= await lectorNativo()
-      return respaldo(video, completo)
     }
+    respaldo ??= await lectorNativo()
+    return respaldo(video, completo)
   }
-  return lectorNativo()
 }
 
 /** Un código sirve si es EAN/UPC con dígito de control correcto, o Code 128 con contenido. */
