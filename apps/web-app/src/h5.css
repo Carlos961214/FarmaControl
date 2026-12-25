@@ -111,14 +111,6 @@ html:not([data-tema="oscuro"]) h1, html:not([data-tema="oscuro"]) .hd h1, html:n
 @media (max-width: 900px) {
   .amb .hd p { display: none }
 }
-.amb-resumen { display: flex; flex-direction: column; gap: 10px; margin-top: 4px }
-.amb-tomar { display: flex; align-items: center; justify-content: center; gap: 10px; height: 58px; border: 0; border-radius: 18px; background: #2E4A4F; color: #fff; font: 700 18px var(--tit); cursor: pointer; box-shadow: 0 10px 20px -12px rgba(46, 74, 79, .8); transition: transform .1s }
-.amb-tomar:active { transform: scale(.98) }
-.amb-tomar:disabled { opacity: .5 }
-.amb-estado { display: flex; flex-wrap: wrap; gap: 8px }
-.amb-estado span { font-size: 12.5px; padding: 6px 11px; border-radius: 99px; background: #fff; border: 1px solid #D9E5E4; color: #4F5855 }
-.amb-estado span.aviso { background: #FCEFD0; border-color: #F0D58A; color: #8A5300 }
-.amb-estado span.mal { background: #FBEDEB; border-color: #E8B4AF; color: #B3261E }
 
 /* Bandeja de notificaciones: pestañas Avisos / Por vencer, borrar leídas */
 .ntabs { display: flex; gap: 8px; padding: 10px 14px 8px; border-bottom: 1px solid var(--bd2) }
@@ -557,3 +549,37 @@ html[data-tema="oscuro"] .hub-ic { background: #223B3F; color: #85CED1 }
 .dz.hecho .dz-perilla { background: #fff; color: #1F8A5B; box-shadow: none }
 @media (prefers-reduced-motion: reduce) { .dz-texto { animation: none } .dz-perilla, .dz-rastro { transition: none } }
 .cto-sec { font: 600 15px var(--tit); color: var(--mu); margin: 4px 4px -2px }
+
+/* ───── Modo oscuro de estas secciones (tenían fondos claros fijos) ───── */
+html[data-tema="oscuro"] :is(.amb-lect, .hub-item, .cto-lote, .pt-hoja, .centro, .h5-turno, .h5-sec a, a.h5-acc-e, .nacc button, .ntabs button:not(.on), .amb-lect-mm, .hub-volver) { background: var(--sf); color: var(--tx); border-color: var(--bd) }
+html[data-tema="oscuro"] :is(.amb-lect-et, .amb-lect-rango, .cto-lote small, .cto-lote-de) { color: var(--mu) }
+html[data-tema="oscuro"] .amb-lect-v :is(input, b) { color: var(--tx) }
+html[data-tema="oscuro"] .amb-lect-v input::placeholder { color: #6E6B63 }
+html[data-tema="oscuro"] .amb-lect.fuera .amb-lect-v :is(input, b) { color: var(--ba) }
+html[data-tema="oscuro"] .amb-lect-barra::before { background: linear-gradient(90deg, #6A302C 0 25%, #2E5744 25% 75%, #6A302C 75%) }
+html[data-tema="oscuro"] .amb-lect-barra input[type=range]::-webkit-slider-thumb { background: #85CED1; border-color: #EDEBE4 }
+html[data-tema="oscuro"] .amb-lect-barra input[type=range]::-moz-range-thumb { background: #85CED1; border-color: #EDEBE4 }
+html[data-tema="oscuro"] .amb-lect-barra.sin input[type=range]::-webkit-slider-thumb { background: #6F8B8E }
+html[data-tema="oscuro"] .amb-lect.fuera .amb-lect-barra input[type=range]::-webkit-slider-thumb { background: var(--ba) }
+html[data-tema="oscuro"] .amb-lect-est { background: var(--mub); color: var(--mu) }
+html[data-tema="oscuro"] .amb-lect-est.ok { background: var(--okb); color: var(--ok) }
+html[data-tema="oscuro"] :is(.amb-lect-est.ba, .nacc button.mal, .np .nf .nfx:active) { background: var(--bab); color: var(--ba) }
+html[data-tema="oscuro"] :is(.hub-ic, .pt-lista i, .nvd.vd, .fa-chips button, .centro.info i) { background: var(--prs); color: #9DDADD }
+html[data-tema="oscuro"] :is(.hub-item:active, .usr-fila:active, .amb-lect-mm:active, .hub-volver:active) { background: var(--bd2) }
+html[data-tema="oscuro"] .nacc { background: var(--sf) }
+html[data-tema="oscuro"] .pt-hoja p, html[data-tema="oscuro"] .amb-lect-v input:focus { color: var(--tx) }
+html[data-tema="oscuro"] .pt-teclas button { background: var(--mub); color: var(--tx) }
+html[data-tema="oscuro"] .pt-hoja output.vacio { color: #6E6B63 }
+html[data-tema="oscuro"] .pt-contar .pt-mas { box-shadow: 0 0 0 4px var(--prs) }
+html[data-tema="oscuro"] :is(.cto-aviso, .cto-movs li.despues) { background: var(--wab); border-color: var(--wal) }
+html[data-tema="oscuro"] .cto-aviso { color: var(--wa) }
+html[data-tema="oscuro"] .cto-movs em.sale, html[data-tema="oscuro"] .centro.mal i { background: var(--bab); color: var(--ba) }
+html[data-tema="oscuro"] .cto-movs em.entra { background: var(--okb); color: var(--ok) }
+html[data-tema="oscuro"] .cto-causas label:has(input:checked) { border-color: var(--pr) }
+html[data-tema="oscuro"] .cto-quitar { border-color: var(--bd) }
+html[data-tema="oscuro"] .dz { background: var(--mub) }
+html[data-tema="oscuro"] .dz.hecho { background: #1F8A5B }
+html[data-tema="oscuro"] .dz-texto { background-image: linear-gradient(100deg, #A5A196 40%, #fff 50%, #A5A196 60%) }
+html[data-tema="oscuro"] .dz-hecho { color: var(--mu) }
+html[data-tema="oscuro"] .dz.hecho .dz-hecho { color: #fff }
+html[data-tema="oscuro"] :is(.hub-tx small, .h5-sec small) { color: var(--mu) }

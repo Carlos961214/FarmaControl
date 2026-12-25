@@ -251,20 +251,9 @@ export default function Ambiente() {
         </div>
       </div>}
 
-      {/* En el teléfono: un botón para empezar y el resto en un menú */}
+      {/* En el teléfono: menú de secciones; la lectura se toma desde «Estado de hoy por zona» */}
       {movil && !abierta && (
         <>
-          <section className="no-print amb-resumen" aria-label="Resumen de hoy">
-            <button type="button" className="amb-tomar" disabled={!activas.length} onClick={() => iniciarLectura(zona?.id ?? activas[0]?.id ?? null)}>
-              <IcTermometro size={22} />
-              Tomar temperatura
-            </button>
-            <div className="amb-estado">
-              <span><b>{deHoy.filter((r) => activas.some((z) => z.id === r.zonaId)).length}</b> {deHoy.length === 1 ? 'lectura' : 'lecturas'} hoy</span>
-              {totalAtrasadas > 0 && <span className="aviso"><b>{totalAtrasadas}</b> atrasadas</span>}
-              {fueraPeriodo > 0 && <span className="mal"><b>{fueraPeriodo}</b> fuera de rango</span>}
-            </div>
-          </section>
           <div className="no-print">
             <MenuSecciones
               onElegir={(id) => (id === 'zonas' ? setVerZonas(true) : sec.abrir(id))}
