@@ -5,7 +5,7 @@ import { useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { ApiError, type Rol } from '../api/types'
 import { Avatar, Falta, Panel, Reglas, Tag } from '../components/ui'
-import { IcAlerta, IcAjustes, IcUsuarios, IcCampana } from '../components/iconos'
+import { IcAlerta, IcAjustes, IcCampana, IcChevronDerecha, IcUsuarios } from '../components/iconos'
 import { CabeceraSeccion, MenuSecciones, useSeccion } from '../components/Secciones'
 import { fechaHora } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
@@ -113,31 +113,43 @@ export default function Usuarios() {
   if (movil) {
     const equipo = (
       <div className="m-card m-list">
-        {db.usuarios.map((u) => {
-          const puede = u.id !== yo.id && u.rol !== 'administrador'
-          return (
-            <div key={u.id} className={`m-user${u.activo ? '' : ' off'}`}>
-              <div className="m-row">
-                <Avatar nombre={u.nombre} size={44} />
-                <div className="m-row-tx">
-                  <b>{u.nombre}{u.id === yo.id && <span className="m-yo">Tú</span>}</b>
-                  <small><span className="mono">{u.usuario}</span> · {rolTexto[u.rol]}</small>
-                </div>
-                {u.activo ? <Tag tono="ok">Activo</Tag> : <Tag>Desactivado</Tag>}
-              </div>
-              <div className="m-user-pie">
-                <span>Último ingreso: <b>{u.ultimoIngreso ? fechaHora(u.ultimoIngreso) : 'Nunca'}</b></span>
-                {u.debeCambiarPassword && u.activo && <Tag tono="wa">Contraseña temporal</Tag>}
-              </div>
-              {puede && (
-                <button type="button" className={`b ${u.activo ? 's m-peligro' : 's'} m-full`} onClick={() => alternar(u)}>
-                  {u.activo ? 'Desactivar usuario' : 'Activar usuario'}
-                </button>
-              )}
-            </div>
-          )
-        })}
+        {db.usuarios.map((u) => (
+          <button key={u.id} type="button" className={`usr-fila${u.activo ? '' : ' off'}`} onClick={() => sec.abrir(`u:${u.id}`)}>
+            <Avatar nombre={u.nombre} size={44} />
+            <span className="usr-tx">
+              <b>{u.nombre}</b>
+              <small><span className="mono">{u.usuario}</span> · {rolTexto[u.rol]}{u.id === yo.id && ' · Tú'}</small>
+            </span>
+            {u.activo ? <Tag tono="ok">Activo</Tag> : <Tag>Desactivado</Tag>}
+            <IcChevronDerecha size={16} />
+          </button>
+        ))}
       </div>
+    )
+    const seleccionado = sec.actual?.startsWith('u:') ? db.usuarios.find((u) => u.id === sec.actual!.slice(2)) : undefined
+    const detalleUsuario = seleccionado && (
+      <>
+        <div className={`m-card usr-det${seleccionado.activo ? '' : ' off'}`}>
+          <Avatar nombre={seleccionado.nombre} size={72} />
+          <b>{seleccionado.nombre}{seleccionado.id === yo.id && <span className="m-yo">Tú</span>}</b>
+          <span className="mono">{seleccionado.usuario}</span>
+          {seleccionado.activo ? <Tag tono="ok">Activo</Tag> : <Tag>Desactivado</Tag>}
+        </div>
+        <div className="m-card m-list usr-datos">
+          <div><span>Usuario</span><b className="mono">{seleccionado.usuario}</b></div>
+          <div><span>Rol</span><b>{rolTexto[seleccionado.rol]}</b></div>
+          <div><span>Estado</span><b>{seleccionado.activo ? 'Activo' : 'Desactivado'}</b></div>
+          <div><span>Último ingreso</span><b>{seleccionado.ultimoIngreso ? fechaHora(seleccionado.ultimoIngreso) : 'Nunca'}</b></div>
+          <div><span>Contraseña</span><b>{seleccionado.debeCambiarPassword ? 'Temporal: la cambia al ingresar' : 'Propia'}</b></div>
+        </div>
+        {seleccionado.id !== yo.id && seleccionado.rol !== 'administrador'
+          ? (
+            <button type="button" className={`b ${seleccionado.activo ? 's m-peligro' : 'p'} m-full`} style={{ marginTop: 14 }} onClick={() => alternar(seleccionado)}>
+              {seleccionado.activo ? 'Desactivar usuario' : 'Activar usuario'}
+            </button>
+          )
+          : <p className="mu" style={{ marginTop: 12, fontSize: 13 }}>{seleccionado.id === yo.id ? 'No puedes desactivar tu propia cuenta.' : 'El administrador no se puede desactivar.'}</p>}
+      </>
     )
     const vencimientos = (
       <div className="m-card m-list">
@@ -167,7 +179,9 @@ export default function Usuarios() {
       crear: { titulo: 'Crear usuario', detalle: 'Deberá cambiar la contraseña al ingresar', contenido: <div className="m-card" style={{ padding: 16 }}>{formulario}</div> },
       vencimientos: { titulo: 'Vencimientos y avisos', detalle: 'Al cambiar un valor, las alertas se recalculan', contenido: vencimientos },
     }
-    const abierta = sec.actual ? secciones[sec.actual] : undefined
+    const abierta = detalleUsuario
+      ? { titulo: seleccionado!.nombre, detalle: `${rolTexto[seleccionado!.rol]} · ${seleccionado!.activo ? 'Activo' : 'Desactivado'}`, contenido: detalleUsuario }
+      : sec.actual ? secciones[sec.actual] : undefined
     return (
       <>
         {abierta ? (
