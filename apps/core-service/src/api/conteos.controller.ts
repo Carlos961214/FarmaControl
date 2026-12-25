@@ -21,17 +21,6 @@ export class ConteosController {
     return this.conteos.listar(s.sub, s.rol);
   }
 
-  @Post('general')
-  @Roles('regente', 'administrador')
-  general() {
-    return this.conteos.iniciarGeneral();
-  }
-
-  @Post('libre')
-  libre(@Body() body: { productoId?: string }) {
-    return this.conteos.iniciarLibre(body.productoId);
-  }
-
   @Get('aprobaciones')
   bandeja(@UsuarioActual() s: SesionJwt) {
     return this.conteos.bandeja(s.sub, s.rol);

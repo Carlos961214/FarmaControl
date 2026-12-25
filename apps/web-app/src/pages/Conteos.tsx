@@ -19,15 +19,15 @@ import { fecha, fechaHora } from '../utils/formato'
 
 const EscanerCamara = lazy(() => import('../components/EscanerCamara'))
 
-const ROTACIONES = [
-  { id: 'alta', titulo: 'Alta rotación', plazo: 'Cada 7 días' },
-  { id: 'media', titulo: 'Media rotación', plazo: 'Cada 30 días' },
-  { id: 'baja', titulo: 'Baja rotación', plazo: 'Cada 90 días' },
-] as const
-const TITULOS: Record<string, string> = { alta: 'Alta rotación', media: 'Media rotación', baja: 'Baja rotación', general: 'Conteo general', aprobar: 'Por aprobar', diferencias: 'Diferencias', personas: 'Quién aprueba' }
+const GRUPOS: { id: Grupo; titulo: string; plazo: string }[] = [
+  { id: 'semanal', titulo: 'Semanal', plazo: 'Al azar · esta semana' },
+  { id: 'bisemanal', titulo: 'Bisemanal', plazo: 'Al azar · cada 2 semanas' },
+  { id: 'mensual', titulo: 'Mensual', plazo: 'Todos · este mes' },
+  { id: 'misiones', titulo: 'Misiones', plazo: 'Quedan menos de 3' },
+]
+const TITULOS: Record<string, string> = { semanal: 'Meta semanal', bisemanal: 'Meta bisemanal', mensual: 'Meta mensual', misiones: 'Misiones', aprobar: 'Por aprobar', diferencias: 'Diferencias', personas: 'Quién aprueba' }
 /** Lotes que hay por contar en un grupo. */
-const delGrupo = (pendientes: ConteoPendiente[], g: string) => pendientes.filter((c) =>
-  g === 'general' ? c.tipo !== 'ciclico' : c.tipo === 'ciclico' && c.rotacion === g)
+const delGrupo = (pendientes: ConteoPendiente[], g: string) => pendientes.filter((c) => c.grupos.includes(g as Grupo))
 const soloDigitos = (t: string) => t.replace(/\D/g, '')
 const cajas = (n: number) => `${n} ${n === 1 ? 'caja' : 'cajas'}`
 const lotes = (n: number) => `${n} ${n === 1 ? 'lote' : 'lotes'} por contar`
@@ -62,15 +62,16 @@ function Ficha({ p, c, conLote }: { p: Producto; c: ConteoPendiente; /** Al cont
 
 /** Anillo con el porcentaje contado. */
 function Anillo({ a }: { a: Avance }) {
-  const pct = a.total ? Math.round((a.hechos / a.total) * 100) : 0
+  // Solo marca 100 cuando de verdad no falta nada
+  const pct = a.total ? Math.floor((a.hechos / a.total) * 100) : 0
   const largo = 2 * Math.PI * 24
   return (
-    <span className="cto-anillo" role="img" aria-label={`${pct} por ciento contado`}>
+    <span className="cto-anillo" role="img" aria-label={a.total ? `${a.hechos} de ${a.total} contados` : 'Sin conteos'}>
       <svg viewBox="0 0 56 56" aria-hidden="true">
         <circle cx="28" cy="28" r="24" />
         {pct > 0 && <circle className="v" cx="28" cy="28" r="24" strokeDasharray={`${(largo * pct) / 100} ${largo}`} />}
       </svg>
-      <b>{pct}</b>
+      <b>{a.total ? pct : '—'}</b>
     </span>
   )
 }
@@ -95,11 +96,10 @@ export default function Conteos() {
   const [activo, setActivo] = useState<ConteoPendiente | null>(null)
   const [buscar, setBuscar] = useState('')
   const [buscando, setBuscando] = useState(false)
-  // Conteo general: se escanea cualquier caja, en el orden que se quiera
+  // Meta mensual: se escanea cualquier caja, en el orden que se quiera
   const [escaneando, setEscaneando] = useState(false)
   const [varios, setVarios] = useState<{ ean: string; lotes: ConteoPendiente[] } | null>(null)
   const [leido, setLeido] = useState('')
-  const [ocupado, setOcupado] = useState(false)
 
   const cargar = useCallback(() => conteos.listar()
     .then((d) => { setDatos(d); setError(null) })
@@ -116,14 +116,9 @@ export default function Conteos() {
   const q = buscar.trim().toLowerCase()
   const coincide = (p: Producto) => !q || p.nombreComercial.toLowerCase().includes(q) || codigosDe(p).some((e) => e.includes(q))
 
-  const hacer = async (accion: () => Promise<unknown>) => {
-    setOcupado(true); setError(null)
-    try { await accion(); await cargar() } catch (e) { setError((e as ApiError).message) } finally { setOcupado(false) }
-  }
-
   const contarEscaneado = (c: ConteoPendiente, ean: string) => { setVarios(null); setLeido(ean); setActivo(c) }
   const alEscanear = (codigo: string) => {
-    const suyos = de('general').filter((c) => { const p = producto(c.productoId); return p && tieneEan(p, codigo) })
+    const suyos = de('mensual').filter((c) => { const p = producto(c.productoId); return p && tieneEan(p, codigo) })
     if (!suyos.length) {
       const p = db.productos.find((x) => tieneEan(x, codigo))
       return p
@@ -147,12 +142,9 @@ export default function Conteos() {
           volver={salirDelConteo}
           recontar={() => { setActivo({ ...activo, estado: 'recontar' }); void cargar() }}
           terminado={(texto) => {
-            // Como una meta: se pasa solo al siguiente del mismo grupo
-            const grupo = activo.tipo === 'ciclico' ? activo.rotacion : activo.tipo
-            const resto = de(grupo === 'libre' ? 'general' : grupo).filter((c) => c.id !== activo.id)
-            // En el general no hay orden: vuelve al escáner (o a la lista, si se eligió de ahí)
-            const libreOrden = activo.tipo !== 'ciclico'
-            const siguiente = libreOrden ? null : resto[0] ?? null
+            // Se pasa solo al siguiente; en la mensual no hay orden: se vuelve al escáner o a la lista
+            const resto = de(sec.actual ?? '').filter((c) => c.id !== activo.id)
+            const siguiente = sec.actual === 'mensual' ? null : resto[0] ?? null
             if (!resto.length) setEscaneando(false)
             avisar(texto, { tono: texto.startsWith('Correcto') ? 'ok' : 'info', duracion: 5000 })
             setDatos((d) => d && { ...d, pendientes: d.pendientes.filter((c) => c.id !== activo.id) })
@@ -179,11 +171,15 @@ export default function Conteos() {
   const abrir = (id: string) => { setBuscar(''); setBuscando(false); sec.abrir(id) }
 
   if (!abierta) {
-    const pendientes = datos?.pendientes ?? []
-    // «Iniciar conteo» empieza por lo que más rota
-    const primero = [...ROTACIONES.map((r) => r.id), 'general'].flatMap((g) => delGrupo(pendientes, g))[0]
-    const porContar = (g: string) => { const n = de(g).length; return n ? lotes(n) : 'Nada pendiente hoy' }
-    const avanceDe = (g: Grupo) => datos?.avance?.[g] ?? { hechos: 0, total: 0 }
+    // Primero las misiones, que no dan espera; luego las metas
+    const primero = (['misiones', 'semanal', 'bisemanal', 'mensual'] as const)
+      .flatMap((g) => de(g).map((c) => ({ g, c })))[0]
+    const fila = (r: (typeof GRUPOS)[number]) => {
+      const a = datos?.avance?.[r.id] ?? { hechos: 0, total: 0 }
+      const n = de(r.id).length
+      const estado = n ? lotes(n) : a.total && a.hechos >= a.total ? 'Completada' : 'Nada pendiente'
+      return <Fila key={r.id} icono={r.id === 'misiones' ? <IcDataMatrix /> : <IcInventario />} titulo={r.titulo} detalle={`${r.plazo} · ${estado}`} fin={<Anillo a={a} />} abrir={() => abrir(r.id)} />
+    }
     return (
       <div className="cto">
         <div className="cto-cab">
@@ -194,15 +190,16 @@ export default function Conteos() {
         {!datos && !error && <FilasEsqueleto filas={3} etiqueta="Cargando conteos" />}
         {datos && (
           <>
-            {ROTACIONES.map((r) => (
-              <Fila key={r.id} icono={<IcInventario />} titulo={r.titulo} detalle={`${r.plazo} · ${porContar(r.id)}`} fin={<Anillo a={avanceDe(r.id)} />} abrir={() => abrir(r.id)} />
-            ))}
-            <Fila icono={<IcDataMatrix />} titulo="Conteo general" detalle={de('general').length ? lotes(de('general').length) : 'Todos los productos'} fin={avanceDe('general').total ? <Anillo a={avanceDe('general')} /> : undefined} abrir={() => abrir('general')} />
+            <h2 className="cto-sec">Meta</h2>
+            {GRUPOS.filter((g) => g.id !== 'misiones').map(fila)}
+            <h2 className="cto-sec">Misiones</h2>
+            {GRUPOS.filter((g) => g.id === 'misiones').map(fila)}
+            {datos.puedeAprobar && <h2 className="cto-sec">Revisión</h2>}
             {datos.puedeAprobar && <Fila icono={<IcChequeo />} titulo="Por aprobar" detalle="Conteos que no cuadraron" fin={datos.porAprobar ? <Tag tono="ba">{datos.porAprobar}</Tag> : undefined} abrir={() => abrir('aprobar')} />}
             {datos.puedeAprobar && <Fila icono={<IcBuscar />} titulo="Diferencias" detalle="Facturación, ingreso o sin explicación" abrir={() => abrir('diferencias')} />}
             <div className="cto-pie">
-              <button type="button" className={`b lg ${primero ? 'p' : 'off'}`} disabled={!primero} onClick={() => { if (primero.tipo === 'ciclico') { abrir(primero.rotacion); setActivo(primero) } else { abrir('general'); setEscaneando(true) } }}>
-                {primero ? 'Iniciar conteo' : 'Estás al día por hoy'}
+              <button type="button" className={`b lg ${primero ? 'p' : 'off'}`} disabled={!primero} onClick={() => { abrir(primero.g); if (primero.g === 'mensual') setEscaneando(true); else setActivo(primero.c) }}>
+                {!primero ? 'Estás al día' : primero.g === 'misiones' ? 'Iniciar misión' : 'Iniciar meta'}
               </button>
             </div>
           </>
@@ -211,15 +208,15 @@ export default function Conteos() {
     )
   }
 
-  const esRotacion = ROTACIONES.some((r) => r.id === abierta)
-  const lista = esRotacion || abierta === 'general' ? de(abierta) : []
+  const esGrupo = GRUPOS.some((g) => g.id === abierta)
+  const lista = esGrupo ? de(abierta) : []
   const visibles = lista.filter((c) => { const p = producto(c.productoId); return p && coincide(p) })
 
   return (
     <div className="cto">
       <CabeceraSeccion titulo={TITULOS[abierta]} volver={() => { setBuscar(''); setBuscando(false); sec.volver() }}>
         {/* La búsqueda es solo una lupa; la casilla aparece al tocarla */}
-        {(esRotacion || abierta === 'general') && (
+        {esGrupo && (
           buscando ? (
             <div className="cto-busca">
               <input type="search" autoFocus aria-label="Buscar producto" value={buscar} placeholder="Nombre o EAN" onChange={(e) => setBuscar(e.target.value)} />
@@ -233,20 +230,8 @@ export default function Conteos() {
       {mensajes}
       {!datos && !error && <FilasEsqueleto filas={3} etiqueta="Cargando conteos" />}
 
-      {abierta === 'general' && datos && lista.length === 0 && (
-        usuario.rol === 'auxiliar'
-          ? <Vacio>No hay un conteo general abierto. Lo inicia el regente o el administrador.</Vacio>
-          : (
-            <div className="ent-tarjeta">
-              <b>Contar todos los productos</b>
-              <p className="mu">Se crea un conteo por cada lote con existencias. Puedes hacerlo entre varias personas.</p>
-              <button type="button" className={`b lg ${ocupado ? 'off' : 'p'}`} disabled={ocupado} onClick={() => void hacer(conteos.iniciarGeneral)}>{ocupado ? 'Preparando…' : 'Iniciar conteo general'}</button>
-            </div>
-          )
-      )}
-
-      {datos && esRotacion && lista.length === 0 && <Vacio>Hoy no hay lotes asignados en este grupo.</Vacio>}
-      {visibles.length > 0 && <p className="cto-guia">{abierta === 'general' ? 'Escanea cualquier producto, en el orden que quieras, o deslízalo para contarlo.' : 'Desliza el producto de derecha a izquierda para contarlo.'}</p>}
+      {datos && esGrupo && lista.length === 0 && <Vacio>{abierta === 'misiones' ? 'No hay misiones por ahora.' : 'Meta completada: no queda nada por contar.'}</Vacio>}
+      {visibles.length > 0 && <p className="cto-guia">{abierta === 'mensual' ? 'Escanea cualquier producto, en el orden que quieras, o deslízalo para contarlo.' : 'Desliza el producto de derecha a izquierda para contarlo.'}</p>}
       {visibles.map((c) => {
         const p = producto(c.productoId)!
         return (
@@ -258,7 +243,7 @@ export default function Conteos() {
 
       {visibles.length > 0 && (
         <div className="cto-pie">
-          {abierta === 'general'
+          {abierta === 'mensual'
             ? <button type="button" className="b p lg" onClick={() => { setLeido(''); setEscaneando(true) }}><IcEscanear size={20} />Iniciar conteo</button>
             : <button type="button" className="b p lg" onClick={() => setActivo(visibles[0])}>Iniciar conteo</button>}
         </div>

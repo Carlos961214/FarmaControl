@@ -555,3 +555,4 @@ html[data-tema="oscuro"] .hub-ic { background: #223B3F; color: #85CED1 }
 .dz.hecho .dz-rastro { opacity: 0 }
 .dz.hecho .dz-perilla { background: #fff; color: #1F8A5B; box-shadow: none }
 @media (prefers-reduced-motion: reduce) { .dz-texto { animation: none } .dz-perilla, .dz-rastro { transition: none } }
+.cto-sec { font: 600 15px var(--tit); color: var(--mu); margin: 4px 4px -2px }

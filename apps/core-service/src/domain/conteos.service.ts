@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { ApiError } from '../common/api-error';
 import { hoyISO, sumarDias } from '../common/fechas';
@@ -7,15 +8,11 @@ import { DatosService } from './datos.service';
 import { InventoryService, MOTIVOS_AJUSTE } from './inventory.service';
 
 export type TipoConteo = 'ciclico' | 'general' | 'libre';
-export type Rotacion = 'alta' | 'media' | 'baja';
+export type Meta = 'semanal' | 'bisemanal' | 'mensual';
+export type Grupo = Meta | 'misiones';
 type Estado =
   'pendiente' | 'recontar' | 'por_aprobar' | 'correcto' | 'aprobado';
 
-export const DIAS_ROTACION: Record<Rotacion, number> = {
-  alta: 7,
-  media: 30,
-  baja: 90,
-};
 const ABIERTOS: Estado[] = ['pendiente', 'recontar', 'por_aprobar'];
 
 /** Por qué no cuadró. La elige quien aprueba, después de revisar los movimientos. */
@@ -71,19 +68,72 @@ interface ConteoRow {
 const CAMPOS = `creado_en id tipo lote_id estado asignado primer_contado contado sistema contado_por contado_en resuelto_por resuelto_en`;
 const LOTE = `id producto_id codigo cantidad estado retenido fecha_vencimiento`;
 
-/** ABC por cajas vendidas en 90 días: el 20 % que más sale es alta, el 30 % siguiente media y el resto baja. */
-export function rotaciones(productos: string[], vendidas: Map<string, number>) {
-  const conVentas = productos
-    .filter((p) => (vendidas.get(p) ?? 0) > 0)
-    .sort((a, b) => vendidas.get(b)! - vendidas.get(a)!);
-  const nAlta = Math.ceil(conVentas.length * 0.2);
-  const nMedia = Math.ceil(conVentas.length * 0.3);
-  const out = new Map<string, Rotacion>(productos.map((p) => [p, 'baja']));
-  conVentas.forEach((p, i) => {
-    if (i < nAlta) out.set(p, 'alta');
-    else if (i < nAlta + nMedia) out.set(p, 'media');
-  });
-  return out;
+const METAS: Meta[] = ['semanal', 'bisemanal', 'mensual'];
+/** Parte de los productos que sale al azar en cada meta. */
+const PARTE: Record<Meta, number> = {
+  semanal: 0.1,
+  bisemanal: 0.2,
+  mensual: 1,
+};
+/** Un lunes cualquiera: desde él se cuentan las tandas de dos semanas. */
+const LUNES_BASE = '2026-01-05';
+
+/** Primer día de la meta en curso. */
+export function periodos(hoy: string): Record<Meta, string> {
+  const dia = Date.parse(`${hoy}T00:00:00Z`);
+  const lunes = sumarDias(hoy, -((new Date(dia).getUTCDay() + 6) % 7));
+  const dias = Math.round(
+    (dia - Date.parse(`${LUNES_BASE}T00:00:00Z`)) / 86400000,
+  );
+  return {
+    semanal: lunes,
+    bisemanal: sumarDias(hoy, -(((dias % 14) + 14) % 14)),
+    mensual: `${hoy.slice(0, 7)}-01`,
+  };
+}
+
+const inicioDe = (fecha: string) => Date.parse(`${fecha}T00:00:00-05:00`);
+
+/**
+ * Qué lotes entran en cada meta y cuáles ya se contaron en su periodo. El sorteo depende solo del
+ * periodo y del producto, así que no cambia mientras dure ni hace falta guardarlo.
+ */
+export function planMetas(
+  lotes: { id: string; producto_id: string }[],
+  hechos: { lote_id: string; contado_en: string }[],
+  hoy: string,
+) {
+  const desde = periodos(hoy);
+  const productos = [...new Set(lotes.map((l) => l.producto_id))];
+  const plan = {} as Record<
+    Meta,
+    { miembros: Set<string>; hechos: Set<string> }
+  >;
+  for (const meta of METAS) {
+    const suerte = (p: string) =>
+      createHash('sha1').update(`${meta}:${desde[meta]}:${p}`).digest('hex');
+    const elegidos = new Set(
+      [...productos]
+        .sort((a, b) => suerte(a).localeCompare(suerte(b)))
+        .slice(0, Math.ceil(productos.length * PARTE[meta])),
+    );
+    const miembros = new Set(
+      lotes.filter((l) => elegidos.has(l.producto_id)).map((l) => l.id),
+    );
+    const inicio = inicioDe(desde[meta]);
+    plan[meta] = {
+      miembros,
+      hechos: new Set(
+        hechos
+          .filter(
+            (h) =>
+              miembros.has(h.lote_id) && Date.parse(h.contado_en) >= inicio,
+          )
+          .map((h) => h.lote_id),
+      ),
+    };
+  }
+  return plan;
 }
 
 /** Un producto «se está agotando» cuando en total le quedan menos de estas cajas. */
@@ -124,44 +174,6 @@ export interface Avance {
   total: number;
 }
 
-/**
- * Avance de cada grupo: por rotación, los lotes contados dentro de su plazo; en el general,
- * lo contado desde que se abrió la ronda que sigue pendiente.
- */
-export function avance(
-  lotes: { id: string; producto_id: string }[],
-  rot: Map<string, Rotacion>,
-  hechos: { lote_id: string; tipo: TipoConteo; contado_en: string }[],
-  generalAbiertos: { creado_en: string }[],
-  hoy: string,
-) {
-  const out: Record<Rotacion | 'general', Avance> = {
-    alta: { hechos: 0, total: 0 },
-    media: { hechos: 0, total: 0 },
-    baja: { hechos: 0, total: 0 },
-    general: { hechos: 0, total: 0 },
-  };
-  for (const l of lotes) {
-    const r = rot.get(l.producto_id) ?? 'baja';
-    const desde = sumarDias(hoy, -DIAS_ROTACION[r]);
-    out[r].total += 1;
-    if (
-      hechos.some(
-        (h) => h.lote_id === l.id && h.contado_en.slice(0, 10) > desde,
-      )
-    )
-      out[r].hechos += 1;
-  }
-  if (generalAbiertos.length) {
-    const inicio = generalAbiertos.map((c) => c.creado_en).sort()[0];
-    const listos = hechos.filter(
-      (h) => h.tipo === 'general' && h.contado_en >= inicio,
-    ).length;
-    out.general = { hechos: listos, total: listos + generalAbiertos.length };
-  }
-  return out;
-}
-
 import { tieneEan } from '../common/ean';
 
 @Injectable()
@@ -183,25 +195,6 @@ export class ConteosService {
       { where },
     );
     return data.lote;
-  }
-
-  private async rotacionPorProducto(productos: string[]) {
-    const data = await this.hasura.query<{
-      movimiento: { cantidad: number; lote: { producto_id: string } }[];
-    }>(
-      `query Rotacion($desde: timestamptz!) {
-        movimiento(where: { tipo: { _eq: "salida" }, fecha: { _gte: $desde } }) { cantidad lote { producto_id } }
-      }`,
-      { desde: `${sumarDias(hoyISO(), -90)}T00:00:00-05:00` },
-    );
-    const vendidas = new Map<string, number>();
-    for (const m of data.movimiento) {
-      vendidas.set(
-        m.lote.producto_id,
-        (vendidas.get(m.lote.producto_id) ?? 0) - m.cantidad,
-      );
-    }
-    return rotaciones(productos, vendidas);
   }
 
   private async abiertos() {
@@ -248,74 +241,19 @@ export class ConteosService {
     }
   }
 
-  /** Tanda del día: reparte los lotes vencidos de conteo para cumplir 7 / 30 / 90 días. */
-  private async asignarCiclicos(
-    lotes: LoteConteo[],
-    rot: Map<string, Rotacion>,
-    abiertos: ConteoRow[],
-  ) {
-    const hoy = hoyISO();
-    const data = await this.hasura.query<{
-      hechos: { lote_id: string; contado_en: string }[];
-      hoy: { aggregate: { count: number } };
-    }>(
-      `query Ciclicos($desde: timestamptz!, $hoy: date!) {
-        hechos: conteo(where: { estado: { _in: ["correcto", "aprobado"] }, contado_en: { _gte: $desde } }) { lote_id contado_en }
-        hoy: conteo_aggregate(where: { tipo: { _eq: "ciclico" }, asignado: { _eq: $hoy } }) { aggregate { count } }
-      }`,
-      { desde: `${sumarDias(hoy, -90)}T00:00:00-05:00`, hoy },
+  private async cambiarTipo(ids: string[], tipo: TipoConteo) {
+    if (!ids.length) return;
+    await this.hasura.mutate(
+      `mutation TipoConteos($ids: [uuid!]!, $tipo: String!) { update_conteo(where: { id: { _in: $ids } }, _set: { tipo: $tipo }) { affected_rows } }`,
+      { ids, tipo },
     );
-    const ultimo = new Map<string, string>();
-    for (const h of data.hechos) {
-      const d = h.contado_en.slice(0, 10);
-      if (d > (ultimo.get(h.lote_id) ?? '')) ultimo.set(h.lote_id, d);
-    }
-    const cuenta = { alta: 0, media: 0, baja: 0 };
-    for (const l of lotes) cuenta[rot.get(l.producto_id) ?? 'baja'] += 1;
-    const cupo = Math.ceil(
-      cuenta.alta / DIAS_ROTACION.alta +
-        cuenta.media / DIAS_ROTACION.media +
-        cuenta.baja / DIAS_ROTACION.baja,
-    );
-    const pendientesCiclicos = abiertos.filter(
-      (c) => c.tipo === 'ciclico' && c.estado !== 'por_aprobar',
-    ).length;
-    const faltan = Math.min(
-      cupo - data.hoy.aggregate.count,
-      cupo * 3 - pendientesCiclicos,
-    );
-    if (faltan <= 0) return false;
-
-    const ocupados = new Set(abiertos.map((c) => c.lote_id));
-    const orden: Rotacion[] = ['alta', 'media', 'baja'];
-    const elegidos = lotes
-      .filter((l) => {
-        const u = ultimo.get(l.id);
-        return (
-          !ocupados.has(l.id) &&
-          (!u ||
-            u <=
-              sumarDias(hoy, -DIAS_ROTACION[rot.get(l.producto_id) ?? 'baja']))
-        );
-      })
-      .sort((a, b) => {
-        const r =
-          orden.indexOf(rot.get(a.producto_id) ?? 'baja') -
-          orden.indexOf(rot.get(b.producto_id) ?? 'baja');
-        return (
-          r || (ultimo.get(a.id) ?? '').localeCompare(ultimo.get(b.id) ?? '')
-        );
-      })
-      .slice(0, faltan);
-    await this.insertar(
-      'ciclico',
-      elegidos.map((l) => l.id),
-    );
-    return elegidos.length > 0;
   }
 
-  /** Añade a la rotación los productos que están saliendo y quedan con menos de 3 cajas. */
-  private async asignarPorAgotarse(abiertos: ConteoRow[]) {
+  /**
+   * Misiones: lo que se vende y queda con menos de 3 cajas, y los faltantes reportados en mostrador.
+   * Si el lote ya estaba en una meta, su conteo pendiente pasa a ser además una misión.
+   */
+  private async asignarMisiones(abiertos: ConteoRow[]) {
     const desde = `${sumarDias(hoyISO(), -30)}T00:00:00-05:00`;
     const data = await this.hasura.query<{
       salidas: {
@@ -324,43 +262,46 @@ export class ConteosService {
         lote: { producto_id: string };
       }[];
       hechos: { lote_id: string; contado_en: string }[];
+      faltante: { lote_id: string }[];
     }>(
-      `query PorAgotarse($desde: timestamptz!) {
+      `query Misiones($desde: timestamptz!) {
         salidas: movimiento(where: { tipo: { _eq: "salida" }, fecha: { _gte: $desde } }) { lote_id fecha lote { producto_id } }
         hechos: conteo(where: { estado: { _in: ["correcto", "aprobado"] }, contado_en: { _gte: $desde } }, order_by: { contado_en: asc }) { lote_id contado_en }
+        faltante(where: { estado: { _eq: "abierto" } }) { lote_id }
       }`,
       { desde },
     );
-    if (!data.salidas.length) return false;
-    // Incluye los lotes que quedaron en cero: también hay que confirmar que no queda nada
-    const { lote } = await this.hasura.query<{ lote: LoteConteo[] }>(
-      `query LotesVendidos($ids: [uuid!]!) { lote(where: { producto_id: { _in: $ids }, estado: { _neq: "devuelto" } }) { ${LOTE} } }`,
-      { ids: [...new Set(data.salidas.map((s) => s.lote.producto_id))] },
+    const ocupados = new Set(
+      abiertos
+        .filter((c) => c.tipo === 'libre' || c.estado === 'por_aprobar')
+        .map((c) => c.lote_id),
     );
-    const elegidos = porAgotarse(
-      lote,
-      data.salidas,
-      new Map(data.hechos.map((h) => [h.lote_id, h.contado_en])),
-      new Set(abiertos.map((c) => c.lote_id)),
+    const elegidos = new Set(
+      data.faltante.map((f) => f.lote_id).filter((id) => !ocupados.has(id)),
     );
-    await this.insertar(
-      'ciclico',
-      elegidos.map((l) => l.id),
+    if (data.salidas.length) {
+      // Incluye los lotes que quedaron en cero: también hay que confirmar que no queda nada
+      const { lote } = await this.hasura.query<{ lote: LoteConteo[] }>(
+        `query LotesVendidos($ids: [uuid!]!) { lote(where: { producto_id: { _in: $ids }, estado: { _neq: "devuelto" } }) { ${LOTE} } }`,
+        { ids: [...new Set(data.salidas.map((s) => s.lote.producto_id))] },
+      );
+      for (const l of porAgotarse(
+        lote,
+        data.salidas,
+        new Map(data.hechos.map((h) => [h.lote_id, h.contado_en])),
+        ocupados,
+      ))
+        elegidos.add(l.id);
+    }
+    if (!elegidos.size) return false;
+    const yaPendientes = abiertos.filter((c) => elegidos.has(c.lote_id));
+    for (const c of yaPendientes) elegidos.delete(c.lote_id);
+    await this.cambiarTipo(
+      yaPendientes.map((c) => c.id),
+      'libre',
     );
-    return elegidos.length > 0;
-  }
-
-  /** Un faltante reportado en mostrador deja el lote retenido: se pide contarlo ya, sin esperar su turno. */
-  private async asignarFaltantes(abiertos: ConteoRow[]) {
-    const data = await this.hasura.query<{ faltante: { lote_id: string }[] }>(
-      `query FaltantesAbiertos { faltante(where: { estado: { _eq: "abierto" } }) { lote_id } }`,
-    );
-    const ocupados = new Set(abiertos.map((c) => c.lote_id));
-    const nuevos = [...new Set(data.faltante.map((f) => f.lote_id))].filter(
-      (id) => !ocupados.has(id),
-    );
-    await this.insertar('ciclico', nuevos);
-    return nuevos.length > 0;
+    await this.insertar('libre', [...elegidos]);
+    return true;
   }
 
   private async aprobadores() {
@@ -380,110 +321,93 @@ export class ConteosService {
    * Lo que hay por contar. Es un conteo ciego: nunca se envía la cantidad del sistema ni lo contado.
    */
   async listar(usuarioId: string, rol: Rol) {
-    const lotes = await this.lotesConExistencia();
+    const existentes = await this.lotesConExistencia();
     let abiertos = await this.abiertos();
-    if (await this.asignarFaltantes(abiertos)) abiertos = await this.abiertos();
-    // La rotación también se calcula para lo que ya está asignado y se agotó
-    const productos = [...new Set(lotes.map((l) => l.producto_id))];
-    let rot = await this.rotacionPorProducto(productos);
-    if (await this.asignarCiclicos(lotes, rot, abiertos))
-      abiertos = await this.abiertos();
-    if (await this.asignarPorAgotarse(abiertos))
-      abiertos = await this.abiertos();
+    if (await this.asignarMisiones(abiertos)) abiertos = await this.abiertos();
 
-    const porLote = new Map(lotes.map((l) => [l.id, l]));
-    const sinLote = abiertos
-      .filter((c) => !porLote.has(c.lote_id))
-      .map((c) => c.lote_id);
-    if (sinLote.length) {
-      // El lote se agotó después de asignarlo: igual se muestra, para confirmar que no quedan cajas
+    const hoy = hoyISO();
+    const desde = periodos(hoy);
+    const { conteo: hechos } = await this.hasura.query<{
+      conteo: { lote_id: string; tipo: TipoConteo; contado_en: string }[];
+    }>(
+      `query Avance($desde: timestamptz!) {
+        conteo(where: { estado: { _in: ["correcto", "aprobado", "por_aprobar"] }, contado_en: { _gte: $desde } }) { lote_id tipo contado_en }
+      }`,
+      { desde: `${Object.values(desde).sort()[0]}T00:00:00-05:00` },
+    );
+
+    // Lo contado o asignado que ya se agotó sigue contando en la meta
+    const porLote = new Map(existentes.map((l) => [l.id, l]));
+    const faltan = [
+      ...new Set([...abiertos, ...hechos].map((c) => c.lote_id)),
+    ].filter((id) => !porLote.has(id));
+    if (faltan.length) {
       const data = await this.hasura.query<{ lote: LoteConteo[] }>(
         `query LotesAgotados($ids: [uuid!]!) { lote(where: { id: { _in: $ids } }) { ${LOTE} } }`,
-        { ids: sinLote },
+        { ids: faltan },
       );
       for (const l of data.lote) porLote.set(l.id, l);
-      const agotados = data.lote
-        .map((l) => l.producto_id)
-        .filter((p) => !productos.includes(p));
-      if (agotados.length)
-        rot = await this.rotacionPorProducto([
-          ...productos,
-          ...new Set(agotados),
-        ]);
+    }
+    const plan = planMetas([...porLote.values()], hechos, hoy);
+    const metasDe = (loteId: string) =>
+      METAS.filter(
+        (m) => plan[m].miembros.has(loteId) && !plan[m].hechos.has(loteId),
+      );
+
+    // Cada lote que falta en alguna meta necesita su conteo abierto
+    const ocupados = new Set(abiertos.map((c) => c.lote_id));
+    const nuevos = existentes
+      .filter((l) => !ocupados.has(l.id) && metasDe(l.id).length)
+      .map((l) => l.id);
+    if (nuevos.length) {
+      await this.insertar('ciclico', nuevos);
+      abiertos = await this.abiertos();
     }
 
     const pendientes = abiertos
       .filter((c) => c.estado !== 'por_aprobar' && porLote.has(c.lote_id))
       .map((c) => {
         const l = porLote.get(c.lote_id)!;
+        const grupos: Grupo[] = metasDe(l.id);
+        if (c.tipo === 'libre') grupos.push('misiones');
         return {
           id: c.id,
-          tipo: c.tipo,
           estado: c.estado as 'pendiente' | 'recontar',
           loteId: l.id,
           lote: l.codigo,
           vence: l.fecha_vencimiento,
           productoId: l.producto_id,
-          rotacion: rot.get(l.producto_id) ?? 'baja',
+          grupos,
         };
-      });
-    const hoy = hoyISO();
-    const data = await this.hasura.query<{
-      conteo: { lote_id: string; tipo: TipoConteo; contado_en: string }[];
-    }>(
-      `query Avance($desde: timestamptz!) {
-        conteo(where: { estado: { _in: ["correcto", "aprobado", "por_aprobar"] }, contado_en: { _gte: $desde } }) { lote_id tipo contado_en }
-      }`,
-      { desde: `${sumarDias(hoy, -90)}T00:00:00-05:00` },
-    );
+      })
+      .filter((c) => c.grupos.length);
+
+    const avance = {} as Record<Grupo, Avance>;
+    for (const m of METAS)
+      avance[m] = {
+        hechos: plan[m].hechos.size,
+        total: plan[m].miembros.size,
+      };
+    const inicioMes = inicioDe(desde.mensual);
+    const cumplidas = new Set(
+      hechos
+        .filter(
+          (h) => h.tipo === 'libre' && Date.parse(h.contado_en) >= inicioMes,
+        )
+        .map((h) => h.lote_id),
+    ).size;
+    avance.misiones = {
+      hechos: cumplidas,
+      total:
+        cumplidas +
+        pendientes.filter((c) => c.grupos.includes('misiones')).length,
+    };
     return {
       pendientes,
-      avance: avance(
-        lotes,
-        rot,
-        data.conteo,
-        abiertos.filter(
-          (c) => c.tipo === 'general' && c.estado !== 'por_aprobar',
-        ),
-        hoy,
-      ),
+      avance,
       porAprobar: abiertos.filter((c) => c.estado === 'por_aprobar').length,
       puedeAprobar: await this.puedeAprobar(usuarioId, rol),
     };
-  }
-
-  async iniciarGeneral() {
-    const lotes = await this.lotesConExistencia();
-    const abiertos = await this.abiertos();
-    // Lo que ya estaba pendiente pasa a formar parte del conteo general
-    await this.hasura.mutate(
-      `mutation AGeneral { update_conteo(where: { estado: { _in: ["pendiente", "recontar"] } }, _set: { tipo: "general" }) { affected_rows } }`,
-    );
-    const ocupados = new Set(abiertos.map((c) => c.lote_id));
-    await this.insertar(
-      'general',
-      lotes.filter((l) => !ocupados.has(l.id)).map((l) => l.id),
-    );
-    return { ok: true };
-  }
-
-  async iniciarLibre(productoId?: string) {
-    if (!productoId)
-      throw new ApiError(422, 'PRODUCTO_REQUERIDO', 'Elige el producto.');
-    const lotes = await this.lotesConExistencia(productoId);
-    if (!lotes.length) {
-      throw new ApiError(
-        409,
-        'SIN_EXISTENCIAS',
-        'Ese producto no tiene lotes con existencias para contar.',
-      );
-    }
-    const ocupados = new Set((await this.abiertos()).map((c) => c.lote_id));
-    await this.insertar(
-      'libre',
-      lotes.filter((l) => !ocupados.has(l.id)).map((l) => l.id),
-    );
-    return { ok: true };
   }
 
   private async porId(id: string) {

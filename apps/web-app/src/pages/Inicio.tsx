@@ -105,7 +105,7 @@ export default function Inicio() {
     '/cuarentena': 'Lotes separados y devoluciones',
     '/control-especial': 'Libro oficial de medicamentos',
     '/historial': 'Movimientos de inventario',
-    '/conteos': 'Cíclicos, general y libres',
+    '/conteos': 'Metas y misiones',
     '/catalogo': 'Productos de la farmacia',
     '/usuarios': 'Equipo y configuración',
     '/reportes': 'Ventas, vencimientos e informes',

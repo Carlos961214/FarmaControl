@@ -34,7 +34,7 @@ export default function FranjasInicio({ rol, cuarentena, faltantes, pendientes, 
   ]
   const hijas: Record<string, Franja> = {
     '/inventario': { id: '/inventario', titulo: 'Ver inventario', detalle: 'Existencias por lote', rutas: ['/inventario'] },
-    '/conteos': { id: '/conteos', titulo: 'Conteos', detalle: 'Por rotación y general', rutas: ['/conteos'], aviso: faltantes },
+    '/conteos': { id: '/conteos', titulo: 'Conteos', detalle: 'Metas y misiones', rutas: ['/conteos'], aviso: faltantes },
     '/cuarentena': { id: '/cuarentena', titulo: 'Cuarentena', detalle: 'Lotes separados y devoluciones', rutas: ['/cuarentena'], aviso: cuarentena },
     '/historial': { id: '/historial', titulo: 'Historial', detalle: 'Entradas y salidas', rutas: ['/historial'] },
     '/ambiente': { id: '/ambiente', titulo: 'Temperatura y humedad', detalle: 'Registro diario', rutas: ['/ambiente'] },

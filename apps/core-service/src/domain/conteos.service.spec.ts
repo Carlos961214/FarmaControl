@@ -1,7 +1,7 @@
 import {
-  avance,
   ConteosService,
-  rotaciones,
+  periodos,
+  planMetas,
   porAgotarse,
 } from './conteos.service';
 
@@ -57,19 +57,6 @@ describe('conteos de inventario', () => {
     await expect(s.contar('c1', { cantidad: 10, ean }, 'u1')).resolves.toEqual({
       resultado: 'correcto',
     });
-  });
-
-  it('un lote con faltante abierto se pide contar de inmediato', async () => {
-    const { s, hasura } = armar(fila('pendiente'));
-    hasura.query.mockResolvedValueOnce({
-      faltante: [{ lote_id: 'l1' }, { lote_id: 'l2' }],
-    });
-    await s['asignarFaltantes']([fila('pendiente') as never]);
-    const [, variables] = hasura.mutate.mock.calls[0] as [
-      string,
-      { filas: { lote_id: string }[] },
-    ];
-    expect(variables.filas.map((f) => f.lote_id)).toEqual(['l2']);
   });
 
   it('la primera diferencia pide recontar y la segunda va a aprobación', async () => {
@@ -138,26 +125,6 @@ describe('conteos de inventario', () => {
     ).rejects.toMatchObject({ status: 403 });
   });
 
-  it('clasifica la rotación por ventas', () => {
-    const r = rotaciones(
-      ['a', 'b', 'c', 'd', 'e', 'f'],
-      new Map([
-        ['a', 50],
-        ['b', 20],
-        ['c', 10],
-        ['d', 5],
-        ['e', 1],
-      ]),
-    );
-    expect([
-      r.get('a'),
-      r.get('b'),
-      r.get('c'),
-      r.get('d'),
-      r.get('f'),
-    ]).toEqual(['alta', 'media', 'media', 'baja', 'baja']);
-  });
-
   it('pide verificar lo que está saliendo y le quedan menos de 3 cajas, una vez por cada salida', () => {
     const lotes = [
       { id: 'poco', producto_id: 'a', cantidad: 2 },
@@ -180,31 +147,46 @@ describe('conteos de inventario', () => {
     expect(elegidos.map((l) => l.id)).toEqual(['poco', 'agotado']);
   });
 
-  it('calcula el avance de cada grupo según su plazo', () => {
-    const lotes = [
-      { id: 'l1', producto_id: 'a' },
-      { id: 'l2', producto_id: 'a' },
-    ];
-    const hechos = [
-      {
-        lote_id: 'l1',
-        tipo: 'ciclico' as const,
-        contado_en: '2026-12-22T10:00:00Z',
-      },
-      {
-        lote_id: 'l2',
-        tipo: 'ciclico' as const,
-        contado_en: '2026-12-01T10:00:00Z',
-      },
-    ];
-    const r = avance(
-      lotes,
-      new Map([['a', 'alta' as const]]),
-      hechos,
-      [],
-      '2026-12-25',
+  it('las metas arrancan el lunes, cada dos lunes y el primero del mes', () => {
+    expect(periodos('2026-12-25')).toEqual({
+      semanal: '2026-12-21',
+      bisemanal: '2026-12-21',
+      mensual: '2026-12-01',
+    });
+    expect(periodos('2026-12-20').semanal).toBe('2026-12-14');
+  });
+
+  it('sortea el 10 % y el 20 % de los productos, y el mes los lleva todos', () => {
+    const lotes = Array.from({ length: 50 }, (_, i) => ({
+      id: `l${i}`,
+      producto_id: `p${i}`,
+    }));
+    const hechos = [{ lote_id: 'l1', contado_en: '2026-12-02T10:00:00Z' }];
+    const plan = planMetas(lotes, hechos, '2026-12-25');
+    expect(plan.semanal.miembros.size).toBe(5);
+    expect(plan.bisemanal.miembros.size).toBe(10);
+    expect(plan.mensual.miembros.size).toBe(50);
+    expect([...plan.mensual.hechos]).toEqual(['l1']);
+    // Lo contado antes de que empezara la semana no cuenta para la semanal
+    expect(plan.semanal.hechos.size).toBe(0);
+    // El sorteo no cambia mientras dure el periodo
+    expect(planMetas(lotes, [], '2026-12-27').semanal.miembros).toEqual(
+      plan.semanal.miembros,
     );
-    expect(r.alta).toEqual({ hechos: 1, total: 2 });
-    expect(r.general).toEqual({ hechos: 0, total: 0 });
+  });
+
+  it('un faltante es una misión aunque el lote ya estuviera en una meta', async () => {
+    const { s, hasura } = armar(fila('pendiente'));
+    hasura.query.mockResolvedValueOnce({
+      salidas: [],
+      hechos: [],
+      faltante: [{ lote_id: 'l1' }, { lote_id: 'l2' }],
+    });
+    await s['asignarMisiones']([fila('pendiente') as never]);
+    const variables = hasura.mutate.mock.calls.map((c) => (c as unknown[])[1]);
+    expect(variables[0]).toEqual({ ids: ['c1'], tipo: 'libre' });
+    expect(variables[1]).toMatchObject({
+      filas: [{ lote_id: 'l2', tipo: 'libre' }],
+    });
   });
 });
