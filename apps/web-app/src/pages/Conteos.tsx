@@ -25,7 +25,7 @@ const GRUPOS: { id: Grupo; titulo: string; plazo: string }[] = [
   { id: 'mensual', titulo: 'Mensual', plazo: 'Todos · este mes' },
   { id: 'misiones', titulo: 'Misiones', plazo: 'Quedan menos de 3' },
 ]
-const TITULOS: Record<string, string> = { semanal: 'Meta semanal', bisemanal: 'Meta bisemanal', mensual: 'Meta mensual', misiones: 'Misiones', aprobar: 'Por aprobar', diferencias: 'Diferencias', personas: 'Quién aprueba' }
+const TITULOS: Record<string, string> = { meta: 'Meta', semanal: 'Meta semanal', bisemanal: 'Meta bisemanal', mensual: 'Meta mensual', misiones: 'Misiones', aprobar: 'Por aprobar', diferencias: 'Diferencias', personas: 'Quién aprueba' }
 /** Lotes que hay por contar en un grupo. */
 const delGrupo = (pendientes: ConteoPendiente[], g: string) => pendientes.filter((c) => c.grupos.includes(g as Grupo))
 const soloDigitos = (t: string) => t.replace(/\D/g, '')
@@ -170,16 +170,20 @@ export default function Conteos() {
 
   const abrir = (id: string) => { setBuscar(''); setBuscando(false); sec.abrir(id) }
 
+  const fila = (r: (typeof GRUPOS)[number]) => {
+    const a = datos?.avance?.[r.id] ?? { hechos: 0, total: 0 }
+    const n = de(r.id).length
+    const estado = n ? lotes(n) : a.total && a.hechos >= a.total ? 'Completada' : 'Nada pendiente'
+    return <Fila key={r.id} icono={r.id === 'misiones' ? <IcDataMatrix /> : <IcInventario />} titulo={r.titulo} detalle={`${r.plazo} · ${estado}`} fin={<Anillo a={a} />} abrir={() => abrir(r.id)} />
+  }
   if (!abierta) {
-    // Primero las misiones, que no dan espera; luego las metas
-    const primero = (['misiones', 'semanal', 'bisemanal', 'mensual'] as const)
-      .flatMap((g) => de(g).map((c) => ({ g, c })))[0]
-    const fila = (r: (typeof GRUPOS)[number]) => {
-      const a = datos?.avance?.[r.id] ?? { hechos: 0, total: 0 }
-      const n = de(r.id).length
-      const estado = n ? lotes(n) : a.total && a.hechos >= a.total ? 'Completada' : 'Nada pendiente'
-      return <Fila key={r.id} icono={r.id === 'misiones' ? <IcDataMatrix /> : <IcInventario />} titulo={r.titulo} detalle={`${r.plazo} · ${estado}`} fin={<Anillo a={a} />} abrir={() => abrir(r.id)} />
-    }
+    // El botón «Meta» resume las tres: lo contado sobre lo que piden
+    const metas = GRUPOS.filter((g) => g.id !== 'misiones')
+    const total = metas.reduce((t, g) => {
+      const a = datos?.avance?.[g.id]
+      return { hechos: t.hechos + (a?.hechos ?? 0), total: t.total + (a?.total ?? 0) }
+    }, { hechos: 0, total: 0 })
+    const misiones = de('misiones').length
     return (
       <div className="cto">
         <div className="cto-cab">
@@ -187,19 +191,34 @@ export default function Conteos() {
           {usuario.rol === 'administrador' && <button type="button" className="b g sm" onClick={() => abrir('personas')}><IcUsuarios size={18} />Quién aprueba</button>}
         </div>
         {mensajes}
-        {!datos && !error && <FilasEsqueleto filas={3} etiqueta="Cargando conteos" />}
+        {!datos && !error && <FilasEsqueleto filas={2} etiqueta="Cargando conteos" />}
         {datos && (
           <>
-            <h2 className="cto-sec">Meta</h2>
-            {GRUPOS.filter((g) => g.id !== 'misiones').map(fila)}
-            <h2 className="cto-sec">Misiones</h2>
-            {GRUPOS.filter((g) => g.id === 'misiones').map(fila)}
+            <Fila icono={<IcInventario />} titulo="Meta" detalle="Semanal, bisemanal y mensual" fin={<Anillo a={total} />} abrir={() => abrir('meta')} />
+            <Fila icono={<IcDataMatrix />} titulo="Misiones" detalle={misiones ? lotes(misiones) : 'Nada pendiente'} fin={<Anillo a={datos.avance?.misiones ?? { hechos: 0, total: 0 }} />} abrir={() => abrir('misiones')} />
             {datos.puedeAprobar && <h2 className="cto-sec">Revisión</h2>}
             {datos.puedeAprobar && <Fila icono={<IcChequeo />} titulo="Por aprobar" detalle="Conteos que no cuadraron" fin={datos.porAprobar ? <Tag tono="ba">{datos.porAprobar}</Tag> : undefined} abrir={() => abrir('aprobar')} />}
             {datos.puedeAprobar && <Fila icono={<IcBuscar />} titulo="Diferencias" detalle="Facturación, ingreso o sin explicación" abrir={() => abrir('diferencias')} />}
+          </>
+        )}
+      </div>
+    )
+  }
+
+  if (abierta === 'meta') {
+    const primero = (['semanal', 'bisemanal', 'mensual'] as const)
+      .flatMap((g) => de(g).map((c) => ({ g, c })))[0]
+    return (
+      <div className="cto">
+        <CabeceraSeccion titulo={TITULOS.meta} volver={sec.volver} />
+        {mensajes}
+        {!datos && !error && <FilasEsqueleto filas={3} etiqueta="Cargando conteos" />}
+        {datos && (
+          <>
+            {GRUPOS.filter((g) => g.id !== 'misiones').map(fila)}
             <div className="cto-pie">
               <button type="button" className={`b lg ${primero ? 'p' : 'off'}`} disabled={!primero} onClick={() => { abrir(primero.g); if (primero.g === 'mensual') setEscaneando(true); else setActivo(primero.c) }}>
-                {!primero ? 'Estás al día' : primero.g === 'misiones' ? 'Iniciar misión' : 'Iniciar meta'}
+                {primero ? 'Iniciar meta' : 'Estás al día'}
               </button>
             </div>
           </>
