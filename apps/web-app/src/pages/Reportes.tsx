@@ -18,16 +18,24 @@ function diaLocal(iso: string): string {
 
 function Barras({ datos, formato = (n: number) => String(n) }: { datos: { etiqueta: string; valor: number; nota?: string }[]; formato?: (n: number) => string }) {
   const max = Math.max(1, ...datos.map((d) => d.valor))
+  // Con muchos días no caben todas las etiquetas: se muestra una cada cinco, el día de hoy y el valor más alto
+  const denso = datos.length > 10
+  const iMax = datos.findIndex((d) => d.valor === max)
+  const ultimo = datos.length - 1
   return (
-    <div className="rp-barras" role="img" aria-label="Gráfico de barras">
-      {datos.map((d) => (
-        <div key={d.etiqueta} className="rp-col">
-          <span className="rp-val">{d.valor ? formato(d.valor) : ''}</span>
-          <div className="rp-bar" style={{ height: `${Math.max(2, (d.valor / max) * 100)}%` }} />
-          <span className="rp-et">{d.etiqueta}</span>
-          {d.nota && <span className="rp-nota">{d.nota}</span>}
-        </div>
-      ))}
+    <div className={`rp-barras${denso ? ' denso' : ''}`} role="img" aria-label="Gráfico de barras">
+      {datos.map((d, i) => {
+        const verEtiqueta = !denso || i === ultimo || (i % 5 === 0 && ultimo - i >= 3)
+        const verValor = !denso || i === iMax || i === ultimo
+        return (
+          <div key={d.etiqueta} className="rp-col">
+            <span className="rp-val">{d.valor && verValor ? formato(d.valor) : ''}</span>
+            <div className="rp-bar" style={{ height: `${Math.max(2, (d.valor / max) * 100)}%` }} />
+            <span className="rp-et">{verEtiqueta ? d.etiqueta : ''}</span>
+            {!denso && d.nota && <span className="rp-nota">{d.nota}</span>}
+          </div>
+        )
+      })}
     </div>
   )
 }
