@@ -488,6 +488,7 @@ html[data-tema="oscuro"] .hub-ic { background: #223B3F; color: #85CED1 }
 @media (max-width: 900px) {
   .sin-barra main { padding-bottom: calc(20px + env(safe-area-inset-bottom)) }
   .sin-barra .cto-pie { bottom: calc(14px + env(safe-area-inset-bottom)) }
+  .sin-barra .cto { min-height: calc(100dvh - 96px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) }
   .sin-barra .pt-contar .pt-pie { bottom: calc(16px + env(safe-area-inset-bottom)) }
   .sin-barra .m-fab { bottom: calc(18px + env(safe-area-inset-bottom)) }
   .sin-barra main:has(.m-fab) { padding-bottom: calc(96px + env(safe-area-inset-bottom)) }
