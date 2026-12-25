@@ -418,3 +418,9 @@ html[data-tema="oscuro"] .hub-ic { background: #223B3F; color: #85CED1 }
 .flota > span { flex: 1; min-width: 0 }
 .flota > button { display: grid; place-items: center; flex: none; min-width: 36px; height: 36px; border: 0; border-radius: 99px; background: rgba(255, 255, 255, .1); color: #fff; cursor: pointer }
 .flota > button.deshacer { padding: 0 14px; font: 700 13.5px 'Geist', sans-serif; color: #A9DFE1 }
+
+/* Elegir lote cuando el código escaneado tiene varios por contar */
+.cto-lote-de { display: block; margin: 2px 0 12px; font-size: 13.5px; color: #6D7D80 }
+.cto-lote { display: block; width: 100%; margin-top: 8px; padding: 14px 16px; border: 1px solid #D5E4E5; border-radius: 18px; background: #fff; color: #17282B; text-align: left; cursor: pointer }
+.cto-lote b { display: block; font-size: 16px }
+.cto-lote small { font-size: 13px; color: #6D7D80 }

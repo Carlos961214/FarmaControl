@@ -1,4 +1,9 @@
-import { avance, ConteosService, rotaciones } from './conteos.service';
+import {
+  avance,
+  ConteosService,
+  rotaciones,
+  porAgotarse,
+} from './conteos.service';
 
 const fila = (estado: string, extra: Record<string, unknown> = {}) => ({
   id: 'c1',
@@ -119,6 +124,28 @@ describe('conteos de inventario', () => {
       r.get('d'),
       r.get('f'),
     ]).toEqual(['alta', 'media', 'media', 'baja', 'baja']);
+  });
+
+  it('pide verificar lo que está saliendo y le quedan menos de 3 cajas, una vez por cada salida', () => {
+    const lotes = [
+      { id: 'poco', producto_id: 'a', cantidad: 2 },
+      { id: 'contado', producto_id: 'b', cantidad: 1 },
+      { id: 'mucho', producto_id: 'c', cantidad: 2 },
+      { id: 'otro', producto_id: 'c', cantidad: 5 },
+      { id: 'agotado', producto_id: 'd', cantidad: 0 },
+      { id: 'quieto', producto_id: 'e', cantidad: 1 },
+    ];
+    const salidas = ['poco', 'contado', 'mucho', 'agotado'].map((lote_id) => ({
+      lote_id,
+      fecha: '2026-12-20T10:00:00+00:00',
+    }));
+    const elegidos = porAgotarse(
+      lotes,
+      salidas,
+      new Map([['contado', '2026-12-21T10:00:00+00:00']]),
+      new Set(),
+    );
+    expect(elegidos.map((l) => l.id)).toEqual(['poco', 'agotado']);
   });
 
   it('calcula el avance de cada grupo según su plazo', () => {

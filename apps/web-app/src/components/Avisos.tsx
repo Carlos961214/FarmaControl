@@ -47,7 +47,7 @@ export function AvisosProveedor({ children }: { children: ReactNode }) {
         autoHideDuration={actual?.duracion}
         onClose={(_, razon) => { if (razon !== 'clickaway') setAbierto(false) }}
         anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-        sx={{ '&.MuiSnackbar-root': { bottom: 'auto !important', top: { xs: 'calc(10px + env(safe-area-inset-top)) !important', md: '24px !important' }, left: 12, right: 12, transform: 'none', justifyContent: 'center' } }}
+        sx={{ '&.MuiSnackbar-root': { zIndex: 2147483000, bottom: 'auto !important', top: { xs: 'calc(10px + env(safe-area-inset-top)) !important', md: '24px !important' }, left: 12, right: 12, transform: 'none', justifyContent: 'center' } }}
       >
         <div className={`flota ${actual?.tono}`} role={actual?.tono === 'mal' ? 'alert' : 'status'}>
           <i aria-hidden="true">{actual?.tono === 'mal' ? <IcAlerta size={20} /> : <IcChequeo size={20} />}</i>

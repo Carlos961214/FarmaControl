@@ -32,7 +32,6 @@ export type ResultadoConteo = 'correcto' | 'recontar' | 'por_aprobar'
 
 export const listar = () => http.get<ResumenConteos>('/conteos')
 export const iniciarGeneral = () => http.post('/conteos/general')
-export const iniciarLibre = (productoId: string) => http.post('/conteos/libre', { productoId })
 export const contar = (id: string, cantidad: number, ean: string) => http.post<{ resultado: ResultadoConteo }>(`/conteos/${id}/contar`, { cantidad, ean })
 export const bandeja = () => http.get<PorAprobar[]>('/conteos/aprobaciones')
 export const resolver = (id: string, accion: 'aprobar' | 'recontar') => http.post(`/conteos/${id}/resolver`, { accion })

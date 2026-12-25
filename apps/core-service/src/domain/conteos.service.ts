@@ -61,6 +61,39 @@ export function rotaciones(productos: string[], vendidas: Map<string, number>) {
   return out;
 }
 
+/** Un producto «se está agotando» cuando en total le quedan menos de estas cajas. */
+export const POCAS_CAJAS = 3;
+
+/**
+ * Lotes para verificar porque el producto está saliendo y le quedan pocas cajas: tienen que haber
+ * tenido una salida después de su último conteo, para no pedir el mismo lote todos los días.
+ */
+export function porAgotarse(
+  lotes: { id: string; producto_id: string; cantidad: number }[],
+  salidas: { lote_id: string; fecha: string }[],
+  ultimoConteo: Map<string, string>,
+  ocupados: Set<string>,
+) {
+  const total = new Map<string, number>();
+  for (const l of lotes)
+    total.set(l.producto_id, (total.get(l.producto_id) ?? 0) + l.cantidad);
+  const ultimaSalida = new Map<string, number>();
+  for (const s of salidas) {
+    const t = Date.parse(s.fecha);
+    if (t > (ultimaSalida.get(s.lote_id) ?? 0)) ultimaSalida.set(s.lote_id, t);
+  }
+  return lotes.filter((l) => {
+    const salio = ultimaSalida.get(l.id);
+    const contado = ultimoConteo.get(l.id);
+    return (
+      !ocupados.has(l.id) &&
+      total.get(l.producto_id)! < POCAS_CAJAS &&
+      salio !== undefined &&
+      (!contado || salio > Date.parse(contado))
+    );
+  });
+}
+
 export interface Avance {
   hechos: number;
   total: number;
@@ -256,6 +289,42 @@ export class ConteosService {
     return elegidos.length > 0;
   }
 
+  /** Añade a la rotación los productos que están saliendo y quedan con menos de 3 cajas. */
+  private async asignarPorAgotarse(abiertos: ConteoRow[]) {
+    const desde = `${sumarDias(hoyISO(), -30)}T00:00:00-05:00`;
+    const data = await this.hasura.query<{
+      salidas: {
+        lote_id: string;
+        fecha: string;
+        lote: { producto_id: string };
+      }[];
+      hechos: { lote_id: string; contado_en: string }[];
+    }>(
+      `query PorAgotarse($desde: timestamptz!) {
+        salidas: movimiento(where: { tipo: { _eq: "salida" }, fecha: { _gte: $desde } }) { lote_id fecha lote { producto_id } }
+        hechos: conteo(where: { estado: { _in: ["correcto", "aprobado"] }, contado_en: { _gte: $desde } }, order_by: { contado_en: asc }) { lote_id contado_en }
+      }`,
+      { desde },
+    );
+    if (!data.salidas.length) return false;
+    // Incluye los lotes que quedaron en cero: también hay que confirmar que no queda nada
+    const { lote } = await this.hasura.query<{ lote: LoteConteo[] }>(
+      `query LotesVendidos($ids: [uuid!]!) { lote(where: { producto_id: { _in: $ids }, estado: { _neq: "devuelto" } }) { ${LOTE} } }`,
+      { ids: [...new Set(data.salidas.map((s) => s.lote.producto_id))] },
+    );
+    const elegidos = porAgotarse(
+      lote,
+      data.salidas,
+      new Map(data.hechos.map((h) => [h.lote_id, h.contado_en])),
+      new Set(abiertos.map((c) => c.lote_id)),
+    );
+    await this.insertar(
+      'ciclico',
+      elegidos.map((l) => l.id),
+    );
+    return elegidos.length > 0;
+  }
+
   private async aprobadores() {
     const data = await this.hasura.query<{
       conteo_aprobador: { usuario_id: string }[];
@@ -274,10 +343,13 @@ export class ConteosService {
    */
   async listar(usuarioId: string, rol: Rol) {
     const lotes = await this.lotesConExistencia();
-    const productos = [...new Set(lotes.map((l) => l.producto_id))];
-    const rot = await this.rotacionPorProducto(productos);
     let abiertos = await this.abiertos();
+    // La rotación también se calcula para lo que ya está asignado y se agotó
+    const productos = [...new Set(lotes.map((l) => l.producto_id))];
+    let rot = await this.rotacionPorProducto(productos);
     if (await this.asignarCiclicos(lotes, rot, abiertos))
+      abiertos = await this.abiertos();
+    if (await this.asignarPorAgotarse(abiertos))
       abiertos = await this.abiertos();
 
     const porLote = new Map(lotes.map((l) => [l.id, l]));
@@ -291,6 +363,14 @@ export class ConteosService {
         { ids: sinLote },
       );
       for (const l of data.lote) porLote.set(l.id, l);
+      const agotados = data.lote
+        .map((l) => l.producto_id)
+        .filter((p) => !productos.includes(p));
+      if (agotados.length)
+        rot = await this.rotacionPorProducto([
+          ...productos,
+          ...new Set(agotados),
+        ]);
     }
 
     const pendientes = abiertos
