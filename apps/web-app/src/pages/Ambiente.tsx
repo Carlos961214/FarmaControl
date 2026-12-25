@@ -19,14 +19,20 @@ const decimal = (v: string) => v.replace(',', '.').replace(/[^\d.-]/g, '')
 const num = (v: string) => (v.trim() === '' ? null : Number(decimal(v)))
 const uno = (n: number) => n.toLocaleString('es-CO', { maximumFractionDigits: 1 })
 
-/** Lectura en grande: lo que marca el termómetro, una barra con el rango permitido y si está dentro o fuera. */
+/** Lectura en grande: se escribe o se desliza la barra; muestra el rango permitido y si está dentro o fuera. */
 function LecturaGrande({ etiqueta, unidad, valor, onCambio, min, max, fuera, placeholder }: {
   etiqueta: string; unidad: string; valor: string; onCambio: (v: string) => void; min: number; max: number; fuera: boolean; placeholder: string
 }) {
   const n = num(valor)
   const hay = n !== null && !Number.isNaN(n)
   const tramo = Math.max(max - min, 1)
-  const pos = hay ? Math.min(1, Math.max(0, (n - (min - tramo / 2)) / (tramo * 2))) : null
+  const lo = min - tramo / 2
+  const hi = min + tramo * 1.5
+  const paso = unidad === '%' ? 1 : 0.1
+  const medio = Math.round(((min + max) / 2) / paso) * paso
+  const actual = hay ? Math.min(hi, Math.max(lo, n)) : medio
+  const poner = (x: number) => onCambio(String(Math.round(Math.min(hi, Math.max(lo, x)) / paso) * paso).replace(/(\.\d)\d+$/, '$1'))
+  const fmt = (x: number) => (Math.round(x * 10) / 10).toString()
   return (
     <div className={`amb-lect${hay && fuera ? ' fuera' : ''}`}>
       <span className="amb-lect-et">{etiqueta}</span>
@@ -34,10 +40,19 @@ function LecturaGrande({ etiqueta, unidad, valor, onCambio, min, max, fuera, pla
         <input type="text" inputMode="decimal" aria-label={`${etiqueta} (${unidad})`} value={valor} placeholder={placeholder} onChange={(e) => onCambio(e.target.value)} />
         <b>{unidad}</b>
       </div>
-      <div className="amb-lect-barra" aria-hidden="true">{pos !== null && <i style={{ left: `${pos * 100}%` }} />}</div>
+      <div className="amb-lect-desl">
+        <button type="button" className="amb-lect-mm" aria-label={`Bajar ${fmt(paso)} ${unidad}`} onClick={() => poner((hay ? n : medio) - paso)}>−</button>
+        <div className={`amb-lect-barra${hay ? '' : ' sin'}`}>
+          <input type="range" aria-label={`${etiqueta}: desliza para elegir`} min={lo} max={hi} step={paso} value={actual}
+            style={{ ['--p' as string]: `${((actual - lo) / (hi - lo)) * 100}%` }}
+            onChange={(e) => poner(Number(e.target.value))}
+            onPointerUp={() => { if (!hay) poner(medio) }} />
+        </div>
+        <button type="button" className="amb-lect-mm" aria-label={`Subir ${fmt(paso)} ${unidad}`} onClick={() => poner((hay ? n : medio) + paso)}>+</button>
+      </div>
       <div className="amb-lect-rango" aria-hidden="true"><span style={{ left: '25%' }}>{uno(min)} {unidad}</span><span style={{ left: '75%' }}>{uno(max)} {unidad}</span></div>
       <div className={`amb-lect-est ${!hay ? '' : fuera ? 'ba' : 'ok'}`} role="status">
-        {!hay ? 'Escribe lo que marca el termómetro' : fuera ? `Fuera del rango permitido (${uno(min)} a ${uno(max)} ${unidad})` : 'Dentro del rango permitido'}
+        {!hay ? 'Desliza la barra o escribe el valor' : fuera ? `Fuera del rango permitido (${uno(min)} a ${uno(max)} ${unidad})` : 'Dentro del rango permitido'}
       </div>
     </div>
   )

@@ -178,9 +178,21 @@ p:where(.m-nota, .falta) { line-height: 1.5 }
 .amb-lect-v input:focus { border-bottom-color: #2E4A4F }
 .amb-lect-v b { font: 600 24px var(--tit); color: #2E4A4F }
 .amb-lect.fuera .amb-lect-v input, .amb-lect.fuera .amb-lect-v b { color: #B3261E }
-.amb-lect-barra { position: relative; height: 10px; border-radius: 5px; margin: 0 6px; background: linear-gradient(90deg, #F0CBC6 0 25%, #CFE6D8 25% 75%, #F0CBC6 75%) }
-.amb-lect-barra i { position: absolute; top: -4px; width: 6px; height: 18px; margin-left: -3px; border-radius: 3px; background: #2E4A4F; transition: left .15s }
-.amb-lect-rango { position: relative; height: 18px; margin: 6px 6px 0; font-size: 12px; color: #4F5855 }
+.amb-lect-desl { display: flex; align-items: center; gap: 8px }
+.amb-lect-mm { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #D9E5E4; background: #fff; color: #2E4A4F; font: 600 22px/1 var(--tit); cursor: pointer }
+.amb-lect-mm:active { background: #DCEFF0 }
+.amb-lect-barra { position: relative; flex: 1; height: 40px; display: flex; align-items: center }
+.amb-lect-barra::before { content: ''; position: absolute; left: 0; right: 0; height: 10px; border-radius: 5px; background: linear-gradient(90deg, #F0CBC6 0 25%, #CFE6D8 25% 75%, #F0CBC6 75%) }
+.amb-lect-barra input[type=range] { position: relative; width: 100%; height: 40px; margin: 0; background: transparent; -webkit-appearance: none; appearance: none; touch-action: pan-y; cursor: pointer }
+.amb-lect-barra input[type=range]::-webkit-slider-runnable-track { height: 40px; background: transparent }
+.amb-lect-barra input[type=range]::-moz-range-track { height: 40px; background: transparent }
+.amb-lect-barra input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: 6px; border-radius: 50%; background: #2E4A4F; border: 4px solid #fff; box-shadow: 0 1px 5px rgba(46,74,79,.45) }
+.amb-lect-barra input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #2E4A4F; border: 4px solid #fff; box-shadow: 0 1px 5px rgba(46,74,79,.45) }
+.amb-lect-barra.sin input[type=range]::-webkit-slider-thumb { background: #A9C4C7 }
+.amb-lect-barra.sin input[type=range]::-moz-range-thumb { background: #A9C4C7 }
+.amb-lect.fuera .amb-lect-barra input[type=range]::-webkit-slider-thumb { background: #B3261E }
+.amb-lect.fuera .amb-lect-barra input[type=range]::-moz-range-thumb { background: #B3261E }
+.amb-lect-rango { position: relative; height: 18px; margin: 0 48px 0 48px; font-size: 12px; color: #4F5855 }
 .amb-lect-rango span { position: absolute; transform: translateX(-50%); white-space: nowrap }
 .amb-lect-est { margin-top: 12px; border-radius: 14px; padding: 11px 14px; font: 600 14px/1.35 inherit; font-family: inherit; background: #EEF3F1; color: #4F5855 }
 .amb-lect-est.ok { background: #E1F1E8; color: #14522F }
