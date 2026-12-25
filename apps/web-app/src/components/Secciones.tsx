@@ -37,11 +37,12 @@ export function MenuSecciones({ items, onElegir }: { items: ItemHub[]; onElegir:
 }
 
 /** Encabezado de una sección abierta, con «volver al menú». */
-export function CabeceraSeccion({ titulo, detalle, volver }: { titulo: string; detalle?: ReactNode; volver: () => void }) {
+export function CabeceraSeccion({ titulo, detalle, volver, children }: { titulo: string; detalle?: ReactNode; volver: () => void; children?: ReactNode }) {
   return (
     <div className="hub-cab">
       <button type="button" className="hub-volver" aria-label="Volver" onClick={volver}><IcChevronIzquierda size={20} /></button>
       <div><h1>{titulo}</h1>{detalle && <p>{detalle}</p>}</div>
+      {children}
     </div>
   )
 }

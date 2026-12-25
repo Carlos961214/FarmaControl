@@ -91,6 +91,7 @@ export default function Conteos() {
   const [aviso, setAviso] = useState<string | null>(null)
   const [activo, setActivo] = useState<ConteoPendiente | null>(null)
   const [buscar, setBuscar] = useState('')
+  const [buscando, setBuscando] = useState(false)
   const [ocupado, setOcupado] = useState(false)
 
   const cargar = useCallback(() => conteos.listar()
@@ -153,7 +154,7 @@ export default function Conteos() {
     </>
   )
 
-  const abrir = (id: string) => { setAviso(null); setBuscar(''); sec.abrir(id) }
+  const abrir = (id: string) => { setAviso(null); setBuscar(''); setBuscando(false); sec.abrir(id) }
 
   if (!abierta) {
     const pendientes = datos?.pendientes ?? []
@@ -194,7 +195,19 @@ export default function Conteos() {
 
   return (
     <div className="cto">
-      <CabeceraSeccion titulo={TITULOS[abierta]} volver={sec.volver} />
+      <CabeceraSeccion titulo={TITULOS[abierta]} volver={() => { setBuscar(''); setBuscando(false); sec.volver() }}>
+        {/* La búsqueda es solo una lupa; la casilla aparece al tocarla */}
+        {(esRotacion || abierta === 'general' || abierta === 'libre') && (
+          buscando ? (
+            <div className="cto-busca">
+              <input type="search" autoFocus aria-label="Buscar producto" value={buscar} placeholder="Nombre o EAN" onChange={(e) => setBuscar(e.target.value)} />
+              <button type="button" aria-label="Cerrar búsqueda" onClick={() => { setBuscar(''); setBuscando(false) }}>×</button>
+            </div>
+          ) : (
+            <button type="button" className="cto-lupa" aria-label="Buscar producto" onClick={() => setBuscando(true)}><IcBuscar size={22} /></button>
+          )
+        )}
+      </CabeceraSeccion>
       {mensajes}
       {!datos && !error && <FilasEsqueleto filas={3} etiqueta="Cargando conteos" />}
 
@@ -210,28 +223,19 @@ export default function Conteos() {
           )
       )}
 
-      {abierta === 'libre' && (
-        <>
-          <label className="fl">
-            Busca el producto
-            <input type="text" value={buscar} placeholder="Nombre o EAN" onChange={(e) => setBuscar(e.target.value)} />
-          </label>
-          {q && (
-            <div className="ent-lista">
-              {db.productos.filter(coincide).slice(0, 8).map((p) => (
-                <button key={p.id} type="button" disabled={ocupado} onClick={() => void hacer(async () => { await conteos.iniciarLibre(p.id); setBuscar('') })}>
-                  <Foto p={p} size={40} />
-                  <div><b>{p.nombreComercial}</b><span>EAN …{p.ean.slice(-6)}</span></div>
-                </button>
-              ))}
-            </div>
-          )}
-        </>
+      {abierta === 'libre' && !q && lista.length === 0 && <Vacio>Toca la lupa para buscar el producto que quieres contar.</Vacio>}
+      {abierta === 'libre' && q && (
+        <div className="ent-lista">
+          {db.productos.filter(coincide).slice(0, 8).map((p) => (
+            <button key={p.id} type="button" disabled={ocupado} onClick={() => void hacer(async () => { await conteos.iniciarLibre(p.id); setBuscar(''); setBuscando(false) })}>
+              <Foto p={p} size={40} />
+              <div><b>{p.nombreComercial}</b><span>EAN …{p.ean.slice(-6)}</span></div>
+            </button>
+          ))}
+          {!db.productos.some(coincide) && <Vacio>Ningún producto coincide.</Vacio>}
+        </div>
       )}
 
-      {(esRotacion || abierta === 'general') && lista.length > 6 && (
-        <input type="text" className="cto-filtro" aria-label="Filtrar productos" value={buscar} placeholder="Filtrar por nombre o EAN" onChange={(e) => setBuscar(e.target.value)} />
-      )}
       {datos && esRotacion && lista.length === 0 && <Vacio>Hoy no hay lotes asignados en este grupo.</Vacio>}
       {visibles.length > 0 && <p className="cto-guia">Desliza el producto de derecha a izquierda para contarlo.</p>}
       {(abierta === 'libre' && q ? [] : visibles).map((c, i) => {

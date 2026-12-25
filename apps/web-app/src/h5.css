@@ -345,3 +345,12 @@ html[data-tema="oscuro"] .hub-ic { background: #223B3F; color: #85CED1 }
 @media (min-width: 900px) { .cto { min-height: 0 } .cto-pie { position: static } }
 .cto-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap }
 .cto-cab h1 { margin: 0; font-size: 22px }
+.cto .hub-cab > div:not(.cto-busca) { flex: 1; min-width: 0 }
+.cto-lupa { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--bd); background: var(--sf); color: inherit; display: inline-flex; align-items: center; justify-content: center; cursor: pointer }
+.cto .hub-cab:has(.cto-busca) > div:not(.cto-busca) { display: none }
+.cto-busca { flex: 1; min-width: 0; display: flex; align-items: center; height: 44px; border: 1.5px solid var(--pr); border-radius: 22px; background: var(--sf); padding: 0 4px 0 16px; animation: cto-abre .18s ease-out; transform-origin: right center }
+.cto-busca input { flex: 1; min-width: 0; height: 100%; border: 0 !important; outline: 0; box-shadow: none !important; background: transparent; color: inherit; font-size: 16px }
+.cto-busca input::-webkit-search-cancel-button { display: none }
+.cto-busca button { flex: none; width: 36px; height: 36px; border: 0; background: transparent; color: var(--mu); font-size: 24px; line-height: 1; cursor: pointer }
+@keyframes cto-abre { from { transform: scaleX(.15); opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .cto-busca { animation: none } }
