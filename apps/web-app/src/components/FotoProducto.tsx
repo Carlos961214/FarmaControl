@@ -8,6 +8,7 @@ import ScienceOutlined from '@mui/icons-material/ScienceOutlined'
 import VerifiedUserOutlined from '@mui/icons-material/VerifiedUserOutlined'
 import ImageOutlined from '@mui/icons-material/ImageOutlined'
 import OpenInFullRounded from '@mui/icons-material/OpenInFullRounded'
+import { useAtras } from '../utils/atras'
 import { IcCerrar } from './iconos'
 import type { InfoFoto } from './fotoInfo'
 
@@ -19,7 +20,11 @@ const Codigo = () => (
 /** Ícono de cada dato de la tarjeta del producto. */
 const iconoDato = (k: string) => (k === 'EAN' ? <Codigo /> : k.startsWith('Registro') ? <VerifiedUserOutlined sx={{ fontSize: 34 }} /> : <ScienceOutlined sx={{ fontSize: 34 }} />)
 
-export default function FotoProducto({ src, nombre, size = 40, info }: { src: string; nombre: string; size?: number; info?: InfoFoto }) {
+export default function FotoProducto({ src, nombre, size = 40, info, directa = false }: {
+  src: string; nombre: string; size?: number; info?: InfoFoto
+  /** Al tocar abre la foto a pantalla completa, sin pasar por la tarjeta del producto. */
+  directa?: boolean
+}) {
   const ref = useRef<HTMLButtonElement>(null)
   const temporizador = useRef(0)
   const [flotante, setFlotante] = useState<{ x: number; y: number } | null>(null)
@@ -51,7 +56,8 @@ export default function FotoProducto({ src, nombre, size = 40, info }: { src: st
   const abrir = (e: MouseEvent) => {
     e.stopPropagation() // en Inventario la fila abre el kardex: la foto no debe dispararlo
     ocultar()
-    setHoja(true)
+    if (directa) setCompleta(true)
+    else setHoja(true)
   }
 
   useEffect(() => {
@@ -67,6 +73,8 @@ export default function FotoProducto({ src, nombre, size = 40, info }: { src: st
   }, [completa])
 
   useEffect(() => () => window.clearTimeout(temporizador.current), [])
+  // Abierta directamente, «atrás» del teléfono solo cierra la foto
+  useAtras(directa && completa, () => setCompleta(false))
 
   return (
     <>
