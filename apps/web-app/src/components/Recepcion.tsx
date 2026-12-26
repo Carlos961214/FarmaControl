@@ -66,6 +66,34 @@ function VistaFoto({ p, desde, alCerrar }: { p: Producto; desde: { x: number; y:
   )
 }
 
+const DURA_CERRADO = 3200
+
+/** Confirmación en el centro de la pantalla, con el check que se dibuja. Se cierra sola o al tocar. */
+export function IngresoCerrado({ titulo, detalle, cerrar }: { titulo: string; detalle: string; cerrar: () => void }) {
+  const [saliendo, setSaliendo] = useState(false)
+  const salir = () => setSaliendo(true)
+  const cerrarRef = useRef(cerrar)
+  cerrarRef.current = cerrar
+  useAtras(!saliendo, salir)
+  useEffect(() => {
+    const t = window.setTimeout(saliendo ? () => cerrarRef.current() : salir, saliendo ? SALIDA : DURA_CERRADO)
+    return () => window.clearTimeout(t)
+  }, [saliendo])
+  return createPortal(
+    <div className={`rc-ok${saliendo ? ' saliendo' : ''}`} data-no-jalar onClick={salir}>
+      <div role="status">
+        <span className="rc-check" aria-hidden="true">
+          <i /><b />
+          <svg viewBox="0 0 104 104"><path d="M34 53l12 12 25-26" /></svg>
+        </span>
+        <h2>{titulo}</h2>
+        <p>{detalle}</p>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
 /** Lo que acaba de entrar al inventario, con la foto para reconocerlo de un vistazo. */
 export function Registrados({ titulo, items, cerrar }: {
   titulo: string

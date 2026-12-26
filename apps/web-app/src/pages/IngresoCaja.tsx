@@ -7,7 +7,7 @@ import type { CampoLote } from '../components/EscanerTexto'
 import { DeslizarDoble } from '../components/Gestos'
 import { useAvisos } from '../components/Avisos'
 import DeslizarConfirmar from '../components/DeslizarConfirmar'
-import { BarraIngreso, Foto, Pestanas, Registrados } from '../components/Recepcion'
+import { BarraIngreso, Foto, IngresoCerrado, Pestanas, Registrados } from '../components/Recepcion'
 import { MicIcono } from '../components/DictadoVoz'
 import { IcAlerta, IcCamara } from '../components/iconos'
 import { useAtras } from '../utils/atras'
@@ -57,6 +57,7 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
   const [hayVoz] = useState(vozDisponible)
   const [guardando, setGuardando] = useState(false)
   const [hecho, setHecho] = useState<{ titulo: string; lineas: LineaIngreso[] } | null>(null)
+  const [cerrado, setCerrado] = useState<{ titulo: string; detalle: string } | null>(null)
 
   // «Atrás» del teléfono vuelve a la lista, y desde la lista a la entrada de un producto
   useAtras(true, salir)
@@ -135,7 +136,7 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
   }
 
   const registrar = async () => {
-    if (guardando || lineas.length === 0) return
+    if (guardando || lineas.length === 0) return false
     setGuardando(true)
     let quedan = lineas.map((l) => ({ ...l, error: undefined as string | undefined }))
     let bien = 0
@@ -162,6 +163,18 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
     if (bien) {
       setHecho({ titulo: `${productosTexto(bien)} y ${cajasTexto(cajasBien)} registrados${pendientes ? ` · ${pendientes} por enviar` : ''}`, lineas: entraron })
     }
+    // El aviso del centro solo sale si la factura entró completa
+    if (bien && quedan.length === 0) {
+      navigator.vibrate?.([15, 60, 25])
+      setCerrado({
+        titulo: pendientes ? 'Ingreso guardado' : 'Ingreso cerrado',
+        detalle: [
+          `${productosTexto(bien)} · ${cajasTexto(cajasBien)} ${pendientes ? 'se enviarán al volver la conexión' : 'entraron al inventario'}`,
+          documento.trim() && `Factura ${documento.trim().replace(/^factura\s*/i, '')}`,
+        ].filter(Boolean).join(' · '),
+      })
+    }
+    return quedan.length === 0
   }
 
   const filas = (vacia = false) => (
@@ -276,15 +289,13 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
   } else if (revisar) {
     cuerpo = (
       <>
-        <p className="ic-sub">Toca un producto para corregirlo. Nada ha entrado al inventario todavía.</p>
+        <p className="ic-sub">Compara con el papel. Toca un producto para corregirlo; nada ha entrado al inventario todavía.</p>
         {filas()}
         {ayuda}
-        {pie(
-          <>
-            <button type="button" className="b s" disabled={guardando} onClick={() => setRevisar(false)}>Seguir agregando</button>
-            <button type="button" className={`b ${guardando || !lineas.length ? 'off' : 'p'}`} disabled={guardando || !lineas.length} onClick={() => void registrar()}>{guardando ? 'Registrando…' : 'Registrar todo'}</button>
-          </>,
-        )}
+        <div className={movil ? 'm-actbar ent-pie rc-barra' : 'rc-barra'}>
+          {lineas.length > 0 && <DeslizarConfirmar marca texto="Desliza para cerrar ingreso" hecho="Ingreso cerrado" alConfirmar={registrar} />}
+          <button type="button" className="b s rc-seguir" disabled={guardando} onClick={() => setRevisar(false)}>Seguir agregando</button>
+        </div>
       </>
     )
   } else {
@@ -312,14 +323,7 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
         ) : <>{filas(true)}{ayuda}</>}
         <BarraIngreso fija={movil} abierta={lupa} alAbrir={() => setLupa(true)} alCerrar={() => { setLupa(false); setBuscar('') }}
           texto={buscar} alCambiar={setBuscar} alEscanear={() => setCamara(true)}>
-          {lineas.length > 0 && !lupa && (
-            // Deslizar evita cerrar la caja con un toque sin querer; la pausa deja ver que llegó al final
-            <DeslizarConfirmar marca texto="Desliza para cerrar ingreso" hecho="Revisa y registra"
-              alConfirmar={async () => {
-                window.setTimeout(() => { setHecho(null); setRevisar(true) }, 350)
-                return true
-              }} />
-          )}
+          {lineas.length > 0 && !lupa && <button type="button" className="b rc-cerrar" onClick={() => { setHecho(null); setRevisar(true) }}>Revisar factura ›</button>}
         </BarraIngreso>
       </>
     )
@@ -327,8 +331,9 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
 
   return (
     <div className="ic">
+      {cerrado && <IngresoCerrado titulo={cerrado.titulo} detalle={cerrado.detalle} cerrar={() => setCerrado(null)} />}
       {!form && !revisar && <Pestanas caja alUno={salir} alCaja={() => {}} />}
-      {revisar && <div className="ic-cab"><h1>Revisa el ingreso</h1></div>}
+      {revisar && <div className="ic-cab"><h1>Revisa la factura</h1></div>}
       {cuerpo}
       {camara && (
         <Suspense fallback={<div role="status" className="msg">Preparando la cámara…</div>}>
