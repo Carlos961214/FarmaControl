@@ -30,6 +30,10 @@ export interface RequestConUsuario extends Request {
 const IS_PUBLIC = 'isPublic';
 export const Public = () => SetMetadata(IS_PUBLIC, true);
 
+const PERMITE_TEMPORAL = 'permiteTemporal';
+/** Rutas que se pueden usar mientras la contraseña todavía es la temporal. */
+export const PermiteTemporal = () => SetMetadata(PERMITE_TEMPORAL, true);
+
 const ROLES = 'roles';
 export const Roles = (...roles: Rol[]) => SetMetadata(ROLES, roles);
 
@@ -38,7 +42,7 @@ export class JwtAuthGuard implements CanActivate {
   /** usuarioId → estado leído de la base y cuándo */
   private readonly estados = new Map<
     string,
-    { activo: boolean; rol: Rol | null; leido: number }
+    { activo: boolean; rol: Rol | null; temporal: boolean; leido: number }
   >();
 
   constructor(
@@ -53,15 +57,30 @@ export class JwtAuthGuard implements CanActivate {
    */
   private async estado(usuarioId: string, ahora = Date.now()) {
     const guardado = this.estados.get(usuarioId);
-    if (guardado && ahora - guardado.leido < VIGENCIA_ESTADO_MS)
+    // Con contraseña temporal no se usa el caché: al cambiarla debe notarse enseguida
+    if (
+      guardado &&
+      !guardado.temporal &&
+      ahora - guardado.leido < VIGENCIA_ESTADO_MS
+    )
       return guardado;
     const data = await this.hasura.query<{
-      usuario_by_pk: { activo: boolean; rol: Rol } | null;
-    }>(`query Estado($id: uuid!) { usuario_by_pk(id: $id) { activo rol } }`, {
-      id: usuarioId,
-    });
+      usuario_by_pk: {
+        activo: boolean;
+        rol: Rol;
+        debe_cambiar_password: boolean;
+      } | null;
+    }>(
+      `query Estado($id: uuid!) { usuario_by_pk(id: $id) { activo rol debe_cambiar_password } }`,
+      { id: usuarioId },
+    );
     const u = data.usuario_by_pk;
-    const nuevo = { activo: !!u?.activo, rol: u?.rol ?? null, leido: ahora };
+    const nuevo = {
+      activo: !!u?.activo,
+      rol: u?.rol ?? null,
+      temporal: !!u?.debe_cambiar_password,
+      leido: ahora,
+    };
     if (this.estados.size > 500) this.estados.clear();
     this.estados.set(usuarioId, nuevo);
     return nuevo;
@@ -96,6 +115,19 @@ export class JwtAuthGuard implements CanActivate {
         estado.activo
           ? 'Tu rol cambió. Ingresa de nuevo.'
           : 'Tu usuario fue desactivado.',
+      );
+    }
+    if (
+      estado.temporal &&
+      !this.reflector.getAllAndOverride<boolean>(PERMITE_TEMPORAL, [
+        context.getHandler(),
+        context.getClass(),
+      ])
+    ) {
+      throw new ApiError(
+        403,
+        'CAMBIO_PASSWORD_REQUERIDO',
+        'Cambia tu contraseña temporal para continuar. Si no ves dónde, cierra y vuelve a abrir la app.',
       );
     }
     return true;

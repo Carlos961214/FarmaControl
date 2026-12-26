@@ -111,6 +111,9 @@ async function pedir<T>(metodo: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', pat
       borrarToken()
       window.dispatchEvent(new Event('farmacontrol:sesion-expirada'))
     }
+    if (error?.codigo === 'CAMBIO_PASSWORD_REQUERIDO') {
+      window.dispatchEvent(new Event('farmacontrol:cambiar-password'))
+    }
     if (metodo !== 'GET' && res.status !== 401) haptica.error()
     throw new ApiError(
       res.status,

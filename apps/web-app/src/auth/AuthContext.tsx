@@ -7,6 +7,7 @@ import { almacenSesion } from '../api/client'
 interface AuthValue {
   usuario: Usuario | null
   ingresar: (usuario: string, password: string, recordar?: boolean) => Promise<Usuario>
+  cambiarPassword: (actual: string, nueva: string) => Promise<void>
   salir: () => void
 }
 
@@ -61,9 +62,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUsuario(u)
       guardarSesion(u)
     }
+    // El administrador restableció la contraseña mientras la sesión estaba abierta
+    const temporal = () => {
+      setUsuario((u) => {
+        if (!u || u.debeCambiarPassword) return u
+        const marcado = { ...u, debeCambiarPassword: true }
+        guardarSesion(marcado)
+        return marcado
+      })
+    }
+    window.addEventListener('farmacontrol:cambiar-password', temporal)
     window.addEventListener('farmacontrol:sesion-expirada', expirada)
     window.addEventListener('farmacontrol:usuario', cambiado)
     return () => {
+      window.removeEventListener('farmacontrol:cambiar-password', temporal)
       window.removeEventListener('farmacontrol:sesion-expirada', expirada)
       window.removeEventListener('farmacontrol:usuario', cambiado)
     }
@@ -76,6 +88,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return user
   }
 
+  const cambiarPassword = async (actual: string, nueva: string) => {
+    const user = await api.cambiarPassword(actual, nueva)
+    setUsuario(user)
+    guardarSesion(user)
+  }
+
   const salir = () => {
     api.cerrarSesion()
     setUsuario(null)
@@ -84,7 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   if (cargando) return <PantallaCarga etiqueta="Cargando inventario" />
 
-  return <AuthContext.Provider value={{ usuario, ingresar, salir }}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{ usuario, ingresar, cambiarPassword, salir }}>{children}</AuthContext.Provider>
 }
 
 // eslint-disable-next-line react-refresh/only-export-components

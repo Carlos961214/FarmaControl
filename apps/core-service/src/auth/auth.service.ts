@@ -114,6 +114,13 @@ export class AuthService {
         'La contraseña nueva debe tener al menos 8 caracteres.',
       );
     }
+    if (nueva === actual) {
+      throw new ApiError(
+        422,
+        'PASSWORD_REPETIDA',
+        'La contraseña nueva debe ser distinta de la actual.',
+      );
+    }
     const data = await this.hasura.query<{
       usuario: { password_hash: string }[];
     }>(

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { ApiError } from '../common/api-error';
-import { diasRestantes } from '../common/fechas';
+import { diasRestantes, esFecha } from '../common/fechas';
 import { movimientoDto } from '../common/mappers';
 import type { LoteRow, MovimientoRow } from '../common/types';
 import { HasuraService } from '../hasura/hasura.service';
@@ -50,7 +50,7 @@ export class EntradasService {
       );
     }
     const fecha = (dto.fechaVencimiento ?? '').slice(0, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+    if (!esFecha(fecha)) {
       throw new ApiError(
         422,
         'FECHA_INVALIDA',

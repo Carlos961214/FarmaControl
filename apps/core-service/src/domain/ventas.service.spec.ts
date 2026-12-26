@@ -66,8 +66,8 @@ type Variables = {
   lotes: {
     where: { id: { _eq: string } };
     _inc: { cantidad: number };
-    _set: { estado: string };
   }[];
+  loteIds: string[];
 };
 
 describe('VentasService.crear (FEFO)', () => {
@@ -90,14 +90,14 @@ describe('VentasService.crear (FEFO)', () => {
       {
         where: { id: { _eq: 'VIEJO' } },
         _inc: { cantidad: -2 },
-        _set: { estado: 'agotado' },
       },
       {
         where: { id: { _eq: 'MEDIO' } },
         _inc: { cantidad: -2 },
-        _set: { estado: 'disponible' },
       },
     ]);
+    // El estado «agotado» lo decide la base según el saldo que realmente quede
+    expect(vars.loteIds).toEqual(['VIEJO', 'MEDIO']);
   });
 
   it('nunca vende un lote retenido ni uno que ya entró en la ventana de cuarentena', async () => {

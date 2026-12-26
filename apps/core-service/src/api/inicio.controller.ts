@@ -1,4 +1,12 @@
-import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+} from '@nestjs/common';
 import { Roles } from '../auth/auth.guards';
 import { UsuarioActual } from '../auth/usuario-actual.decorator';
 import type { SesionJwt } from '../auth/auth.guards';
@@ -37,14 +45,20 @@ export class InicioController {
   @Post('notificaciones/:id/descartar')
   @HttpCode(204)
   @Roles('auxiliar', 'regente', 'administrador')
-  async descartar(@Param('id') id: string, @UsuarioActual() sesion: SesionJwt) {
+  async descartar(
+    @Param('id', ParseUUIDPipe) id: string,
+    @UsuarioActual() sesion: SesionJwt,
+  ) {
     await this.inicio.descartar([id], sesion.sub);
   }
 
   @Post('notificaciones/:id/leida')
   @HttpCode(204)
   @Roles('auxiliar', 'regente', 'administrador')
-  async leida(@Param('id') id: string, @UsuarioActual() sesion: SesionJwt) {
+  async leida(
+    @Param('id', ParseUUIDPipe) id: string,
+    @UsuarioActual() sesion: SesionJwt,
+  ) {
     await this.inicio.marcarLeida(id, sesion.sub);
   }
 }

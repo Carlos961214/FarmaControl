@@ -10,6 +10,7 @@ import { Roles } from '../auth/auth.guards';
 import type { SesionJwt } from '../auth/auth.guards';
 import { UsuarioActual } from '../auth/usuario-actual.decorator';
 import { ConteosService } from '../domain/conteos.service';
+import { exigirId } from '../common/validar';
 
 @Controller('conteos')
 @Roles('auxiliar', 'regente', 'administrador')
@@ -40,6 +41,7 @@ export class ConteosController {
   @Post('aprobadores')
   @Roles('administrador')
   fijarAprobador(@Body() body: { usuarioId?: string; activo?: boolean }) {
+    exigirId(body.usuarioId);
     return this.conteos.fijarAprobador(body.usuarioId, body.activo === true);
   }
 

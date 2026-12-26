@@ -255,14 +255,12 @@ export class VentasService {
         };
       });
       const updates = asignaciones.map((a) => {
-        const saldo = a.lote.cantidad - a.cantidad;
         return {
           where: { id: { _eq: a.lote.id } },
           // Se descuenta con _inc y solo si el lote aún tiene esas cajas disponibles:
           // si otra caja vendió al mismo tiempo, la venta falla completa en vez de
           // dejar el saldo mal (la restricción cantidad >= 0 revierte la transacción).
           _inc: { cantidad: -a.cantidad },
-          _set: { estado: saldo === 0 ? 'agotado' : 'disponible' },
         };
       });
 
@@ -274,6 +272,7 @@ export class VentasService {
             $detalles: [venta_detalle_insert_input!]!,
             $movimientos: [movimiento_insert_input!]!,
             $lotes: [lote_updates!]!,
+            $loteIds: [uuid!]!,
             $formulas: [formula_medica_insert_input!]!
           ) {
             insert_venta_one(object: $venta) { id numero usuario { id nombre } }
@@ -281,6 +280,10 @@ export class VentasService {
             insert_venta_detalle(objects: $detalles) { affected_rows }
             insert_movimiento(objects: $movimientos) { affected_rows }
             update_lote_many(updates: $lotes) { affected_rows }
+            agotados: update_lote(
+              where: { id: { _in: $loteIds }, cantidad: { _eq: 0 }, estado: { _eq: "disponible" } },
+              _set: { estado: "agotado" }
+            ) { affected_rows }
           }`,
           {
             venta: {
@@ -294,6 +297,7 @@ export class VentasService {
             detalles,
             movimientos,
             lotes: updates,
+            loteIds: asignaciones.map((a) => a.lote.id),
             formulas: filaFormula
               ? [{ ...filaFormula, venta_id: ventaId }]
               : [],

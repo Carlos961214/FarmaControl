@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { itemsNav, rutaInicial } from './layout/nav'
 import Ingreso from './pages/Ingreso'
+const CambiarPassword = lazy(() => import('./pages/CambiarPassword'))
 const Terminos = lazy(() => import('./pages/legal/Terminos'))
 const Privacidad = lazy(() => import('./pages/legal/Privacidad')) // sin carga diferida: la animación de entrada empieza al instante
 import type { Rol } from './api/types'
@@ -36,7 +37,7 @@ const precargas = [
 function Precarga() {
   const { usuario } = useAuth()
   useEffect(() => {
-    if (!usuario) return
+    if (!usuario || usuario.debeCambiarPassword) return
     const w = window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }
     let i = 0
     let id = 0
@@ -60,6 +61,7 @@ function rolesDe(ruta: string): Rol[] {
 function Protegida({ ruta, children }: { ruta?: string; children: ReactNode }) {
   const { usuario } = useAuth()
   if (!usuario) return <Navigate to="/ingreso" replace />
+  if (usuario.debeCambiarPassword) return <CambiarPassword />
   if (ruta && !rolesDe(ruta).includes(usuario.rol)) return <Navigate to={rutaInicial(usuario.rol)} replace />
   return <>{children}</>
 }

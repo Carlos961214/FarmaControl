@@ -435,6 +435,8 @@ export async function login(nombreUsuario: string, password: string, recordar = 
   })
   guardarToken(r.accessToken, recordar)
   usuarioActual = r.usuario
+  // Con contraseña temporal el servidor no entrega datos: primero se cambia
+  if (r.usuario.debeCambiarPassword) return r.usuario
   try {
     await recargar(true)
     vigilarCambios()
@@ -444,6 +446,23 @@ export async function login(nombreUsuario: string, password: string, recordar = 
     throw e
   }
   return r.usuario
+}
+
+const faltaCambiarPassword = (e: unknown) => {
+  if (e instanceof ApiError && e.codigo === 'CAMBIO_PASSWORD_REQUERIDO') return
+  throw e
+}
+
+/** Cambia la contraseña temporal y, ya habilitada la cuenta, carga los datos. */
+export async function cambiarPassword(actual: string, nueva: string): Promise<Usuario> {
+  await http.post('/auth/cambiar-password', { actual, nueva })
+  const u = { ...(usuarioActual ?? (await http.get<Usuario>('/auth/me'))), debeCambiarPassword: false }
+  usuarioActual = u
+  // Si la carga falla (mala señal) la clave ya quedó cambiada: se reintenta sola
+  await recargar(true).catch(() => {})
+  vigilarCambios()
+  void enviarPendientes()
+  return u
 }
 
 /** Recupera la sesión guardada en la pestaña (token + foto del servidor). */
@@ -467,8 +486,9 @@ export async function restaurarSesion(): Promise<Usuario | null> {
   // Primera vez en este teléfono (sin copia): hay que esperar al servidor
   try {
     // La sesión y los datos se piden a la vez, no uno detrás del otro
-    const [u] = await Promise.all([http.get<Usuario>('/auth/me'), recargar(true)])
+    const [u] = await Promise.all([http.get<Usuario>('/auth/me'), recargar(true).catch(faltaCambiarPassword)])
     usuarioActual = u
+    if (u.debeCambiarPassword) return u
     guardarCopia() // los datos llegaron antes de conocer al usuario: se guarda la copia ahora
     vigilarCambios()
     void enviarPendientes()
@@ -486,12 +506,12 @@ export async function restaurarSesion(): Promise<Usuario | null> {
 /** Confirma la sesión y trae lo nuevo sin que la pantalla espere. Si la sesión venció, cierra con aviso. */
 async function validarEnSegundoPlano() {
   try {
-    const [u] = await Promise.all([http.get<Usuario>('/auth/me'), recargar()])
-    if (usuarioActual && (u.rol !== usuarioActual.rol || u.nombre !== usuarioActual.nombre)) {
+    const [u] = await Promise.all([http.get<Usuario>('/auth/me'), recargar().catch(faltaCambiarPassword)])
+    if (usuarioActual && (u.rol !== usuarioActual.rol || u.nombre !== usuarioActual.nombre || u.debeCambiarPassword !== usuarioActual.debeCambiarPassword)) {
       window.dispatchEvent(new CustomEvent('farmacontrol:usuario', { detail: u }))
     }
     usuarioActual = u
-    void enviarPendientes()
+    if (!u.debeCambiarPassword) void enviarPendientes()
   } catch (e) {
     if (e instanceof ApiError && e.statusCode === 401) {
       cerrarSesion()
@@ -752,7 +772,7 @@ export async function enviarPendientes(): Promise<void> {
         await http.post(p.tipo === 'venta' ? '/ventas' : '/entradas', p.datos)
         cola = cola.filter((x) => x.id !== p.id)
       } catch (e) {
-        if (!(e instanceof ApiError) || e.codigo === 'SIN_CONEXION' || e.codigo === 'TIEMPO_AGOTADO' || e.statusCode >= 500 || e.statusCode === 401) break
+        if (!(e instanceof ApiError) || e.codigo === 'SIN_CONEXION' || e.codigo === 'TIEMPO_AGOTADO' || e.statusCode >= 500 || e.statusCode === 401 || e.codigo === 'CAMBIO_PASSWORD_REQUERIDO') break
         // El servidor la rechazó (p. ej. ya no había cajas): queda a la vista para revisarla
         cola = cola.map((x) => (x.id === p.id ? { ...x, estado: 'rechazada' as const, error: e.message } : x))
       }

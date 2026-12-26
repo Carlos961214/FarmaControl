@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Param, Patch, Post, Put } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+} from '@nestjs/common';
 import { Roles } from '../auth/auth.guards';
 import type { Rol } from '../common/types';
 import { AdminService } from '../domain/admin.service';
@@ -30,7 +39,7 @@ export class AdminController {
   @Patch('usuarios/:id')
   @Roles('administrador')
   editarUsuario(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() body: { activo?: boolean; rol?: Rol; passwordTemporal?: string },
   ) {
     return this.admin.editarUsuario(id, body);

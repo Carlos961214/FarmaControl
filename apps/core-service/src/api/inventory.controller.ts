@@ -1,8 +1,17 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { Roles } from '../auth/auth.guards';
 import { UsuarioActual } from '../auth/usuario-actual.decorator';
 import type { SesionJwt } from '../auth/auth.guards';
 import { InventoryService } from '../domain/inventory.service';
+import { exigirFecha, exigirId } from '../common/validar';
 
 @Controller()
 export class InventoryController {
@@ -20,11 +29,14 @@ export class InventoryController {
   @Get('productos/:id/kardex')
   @Roles('auxiliar', 'regente', 'administrador')
   kardex(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Query('desde') desde?: string,
     @Query('hasta') hasta?: string,
     @Query('loteId') loteId?: string,
   ) {
+    exigirFecha(desde);
+    exigirFecha(hasta);
+    exigirId(loteId);
     return this.inventory.kardex(id, desde ?? '', hasta ?? '', loteId);
   }
 
@@ -38,6 +50,10 @@ export class InventoryController {
     @Query('hasta') hasta?: string,
     @Query('pagina') pagina?: string,
   ) {
+    exigirId(productoId);
+    exigirId(usuarioId);
+    exigirFecha(desde);
+    exigirFecha(hasta);
     return this.inventory.historial({
       productoId,
       usuarioId,
@@ -72,6 +88,7 @@ export class InventoryController {
     },
     @UsuarioActual() sesion: SesionJwt,
   ) {
+    exigirId(body?.loteId);
     return this.inventory.registrarAjuste(body, sesion.sub);
   }
 }

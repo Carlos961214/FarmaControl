@@ -296,18 +296,23 @@ export class InventoryService {
         'El ajuste dejaría el lote en negativo.',
       );
     }
-    let estado = lote.estado;
-    if (nuevoSaldo === 0 && estado === 'disponible') estado = 'agotado';
-    if (nuevoSaldo > 0 && estado === 'agotado') estado = 'disponible';
-
     const ahora = new Date().toISOString();
     const movimientoId = crypto.randomUUID();
     await this.hasura.mutate(
-      `mutation Ajuste($id: uuid!, $saldo: Int!, $estado: String!, $mov: movimiento_insert_input!, $loteId: uuid!, $ahora: timestamptz!, $usuarioId: uuid!) {
+      `mutation Ajuste($id: uuid!, $cantidad: Int!, $mov: movimiento_insert_input!, $loteId: uuid!, $ahora: timestamptz!, $usuarioId: uuid!) {
         update_lote_by_pk(
           pk_columns: { id: $id },
-          _set: { cantidad: $saldo, estado: $estado, retenido: false }
+          _inc: { cantidad: $cantidad },
+          _set: { retenido: false }
         ) { id }
+        agotar: update_lote(
+          where: { id: { _eq: $id }, cantidad: { _eq: 0 }, estado: { _eq: "disponible" } },
+          _set: { estado: "agotado" }
+        ) { affected_rows }
+        reactivar: update_lote(
+          where: { id: { _eq: $id }, cantidad: { _gt: 0 }, estado: { _eq: "agotado" } },
+          _set: { estado: "disponible" }
+        ) { affected_rows }
         update_faltante(
           where: { lote_id: { _eq: $loteId }, estado: { _eq: "abierto" } },
           _set: { estado: "resuelto", resuelto_por: $usuarioId, resuelto_en: $ahora }
@@ -320,8 +325,7 @@ export class InventoryService {
       }`,
       {
         id: lote.id,
-        saldo: nuevoSaldo,
-        estado,
+        cantidad,
         loteId: lote.id,
         ahora,
         usuarioId,

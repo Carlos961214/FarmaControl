@@ -18,6 +18,7 @@ import {
   LoteVisionService,
   MAX_FOTO_LOTE_BYTES,
 } from '../domain/lote-vision.service';
+import { exigirId } from '../common/validar';
 
 @Controller('entradas')
 export class EntradasController {
@@ -29,6 +30,7 @@ export class EntradasController {
   @Post()
   @Roles('auxiliar', 'regente', 'administrador')
   registrar(@Body() body: EntradaInput, @UsuarioActual() sesion: SesionJwt) {
+    exigirId(body?.productoId);
     return this.entradas.registrar(body, sesion.sub);
   }
 

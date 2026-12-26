@@ -25,6 +25,13 @@ export function horaColombia(d: Date = new Date()): number {
   return new Date(d.getTime() + DESFASE_COLOMBIA_MS).getUTCHours();
 }
 
+/** ¿Es un día que existe? (rechaza 2026-02-31 y textos sueltos). */
+export function esFecha(iso: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+  const [y, m, d] = iso.split('-').map(Number);
+  return formatoUTC(new Date(Date.UTC(y, m - 1, d))) === iso;
+}
+
 export function sumarDias(iso: string, dias: number): string {
   const [y, m, d] = iso.split('-').map(Number);
   return formatoUTC(new Date(Date.UTC(y, m - 1, d + dias)));

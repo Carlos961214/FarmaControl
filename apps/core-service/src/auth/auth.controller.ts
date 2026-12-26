@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
-import { Public, Roles } from './auth.guards';
+import { PermiteTemporal, Public, Roles } from './auth.guards';
 import { AuthService } from './auth.service';
 import { UsuarioActual } from './usuario-actual.decorator';
 import type { SesionJwt } from './auth.guards';
@@ -22,12 +22,14 @@ export class AuthController {
   }
 
   @Get('me')
+  @PermiteTemporal()
   @Roles('auxiliar', 'regente', 'administrador')
   me(@UsuarioActual() sesion: SesionJwt) {
     return this.auth.me(sesion.sub);
   }
 
   @Post('cambiar-password')
+  @PermiteTemporal()
   @HttpCode(204)
   @Roles('auxiliar', 'regente', 'administrador')
   async cambiarPassword(

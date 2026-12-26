@@ -4,6 +4,7 @@ import {
   Get,
   HttpStatus,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Query,
@@ -72,14 +73,14 @@ export class CatalogController {
 
   @Get('productos/:id')
   @Roles('auxiliar', 'regente', 'administrador')
-  obtener(@Param('id') id: string) {
+  obtener(@Param('id', ParseUUIDPipe) id: string) {
     return this.catalog.obtener(id);
   }
 
   @Patch('productos/:id')
   @Roles('regente', 'administrador')
   editar(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() body: Partial<ProductoInput> & { activo?: boolean },
   ) {
     return this.catalog.editar(id, body);
@@ -100,7 +101,7 @@ export class CatalogController {
   @Patch('formas-farmaceuticas/:id')
   @Roles('regente', 'administrador')
   editarForma(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() body: { nombre?: string; activo?: boolean },
   ) {
     return this.catalog.editarForma(id, body);
@@ -121,7 +122,7 @@ export class CatalogController {
   @Patch('presentaciones/:id')
   @Roles('regente', 'administrador')
   editarPresentacion(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() body: { nombre?: string; activo?: boolean },
   ) {
     return this.catalog.editarPresentacion(id, body);

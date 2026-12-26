@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Query,
@@ -12,6 +13,7 @@ import { Roles } from '../auth/auth.guards';
 import { UsuarioActual } from '../auth/usuario-actual.decorator';
 import type { SesionJwt } from '../auth/auth.guards';
 import { RegulatorioService } from '../domain/regulatorio.service';
+import { exigirId } from '../common/validar';
 
 @Controller()
 export class RegulatorioController {
@@ -52,7 +54,7 @@ export class RegulatorioController {
   @Patch('ambiente/zonas/:id')
   @Roles('regente', 'administrador')
   actualizarZona(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() body: Record<string, unknown>,
   ) {
     return this.regulatorio.actualizarZona(id, body ?? {});
@@ -61,7 +63,7 @@ export class RegulatorioController {
   /** Elimina una zona creada por error o que ya no existe; solo si nunca tuvo lecturas (los registros no se borran). */
   @Delete('ambiente/zonas/:id')
   @Roles('regente', 'administrador')
-  eliminarZona(@Param('id') id: string) {
+  eliminarZona(@Param('id', ParseUUIDPipe) id: string) {
     return this.regulatorio.eliminarZona(id);
   }
 
@@ -79,6 +81,7 @@ export class RegulatorioController {
     @Query('hasta') hasta?: string,
     @Query('productoId') productoId?: string,
   ) {
+    exigirId(productoId);
     return this.regulatorio.libroControl(desde, hasta, productoId);
   }
 }

@@ -1,9 +1,11 @@
 import {
+  HttpStatus,
   Injectable,
   InternalServerErrorException,
   Logger,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ApiError } from '../common/api-error';
 
 interface HasuraResponse<T> {
   data?: T;
@@ -12,6 +14,24 @@ interface HasuraResponse<T> {
 
 export interface HasuraRequestOptions {
   timeoutMs?: number;
+}
+
+/**
+ * Lo que ve la persona es un mensaje claro; el detalle técnico queda solo en `message`
+ * (para el registro y para reconocer choques, p. ej. «duplicate key»), no en la respuesta.
+ */
+function errorDeBase(detalle: string) {
+  const error = /lote_cantidad_check/.test(detalle)
+    ? new ApiError(
+        HttpStatus.CONFLICT,
+        'SALDO_CAMBIO',
+        'Las existencias cambiaron mientras guardabas. Actualiza e intenta de nuevo.',
+      )
+    : new InternalServerErrorException(
+        'No se pudo completar la operación. Intenta de nuevo.',
+      );
+  error.message = `Error de base de datos: ${detalle}`;
+  return error;
 }
 
 /**
@@ -67,9 +87,7 @@ export class HasuraService {
     if (body.errors?.length) {
       const mensaje = body.errors.map((e) => e.message).join('; ');
       this.logger.warn(`Hasura: ${mensaje}`);
-      throw new InternalServerErrorException(
-        `Error de base de datos: ${mensaje}`,
-      );
+      throw errorDeBase(mensaje);
     }
     if (!res.ok) {
       throw new InternalServerErrorException(`Hasura respondió ${res.status}.`);

@@ -1,11 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { ApiError } from '../common/api-error';
-import {
-  configuracionDto,
-  devolucionDto,
-  loteDto,
-} from '../common/mappers';
+import { configuracionDto, devolucionDto, loteDto } from '../common/mappers';
 import type { DevolucionRow, IncidenteRow, LoteRow } from '../common/types';
 import { HasuraService } from '../hasura/hasura.service';
 import {
@@ -132,15 +128,18 @@ export class CuarentenaService {
       `mutation Devolucion(
         $devolucion: devolucion_insert_input!,
         $loteId: uuid!,
-        $saldo: Int!,
-        $estado: String!,
+        $cajas: Int!,
         $mov: movimiento_insert_input!
       ) {
         insert_devolucion_one(object: $devolucion) { id }
         update_lote_by_pk(
           pk_columns: { id: $loteId },
-          _set: { cantidad: $saldo, estado: $estado }
+          _inc: { cantidad: $cajas }
         ) { id }
+        devuelto: update_lote(
+          where: { id: { _eq: $loteId }, cantidad: { _eq: 0 } },
+          _set: { estado: "devuelto" }
+        ) { affected_rows }
         insert_movimiento_one(object: $mov) { id }
         update_notificacion(
           where: {
@@ -161,8 +160,7 @@ export class CuarentenaService {
           usuario_id: usuarioId,
         },
         loteId: lote.id,
-        saldo: nuevoSaldo,
-        estado: nuevoSaldo === 0 ? 'devuelto' : lote.estado,
+        cajas: -cajas,
         mov: {
           id: movimientoId,
           tipo: 'devolucion',
