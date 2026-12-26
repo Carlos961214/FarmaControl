@@ -4,9 +4,10 @@ import * as api from '../api/store'
 import { ApiError, type Producto } from '../api/types'
 import type { ResultadoLectura } from '../components/EscanerCamara'
 import type { CampoLote } from '../components/EscanerTexto'
+import { BarraIngreso, Pestanas } from '../components/Recepcion'
 import { Tile } from '../components/ui'
 import { MicIcono } from '../components/DictadoVoz'
-import { IcAlerta, IcCamara, IcChequeo, IcEscanear } from '../components/iconos'
+import { IcAlerta, IcCamara, IcChequeo } from '../components/iconos'
 import { useAtras } from '../utils/atras'
 import { recordarUso } from '../utils/busqueda'
 import { diasRestantes, fecha } from '../utils/formato'
@@ -48,6 +49,7 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
   const [form, setForm] = useState<Formulario | null>(null)
   const [revisar, setRevisar] = useState(false)
   const [buscar, setBuscar] = useState('')
+  const [lupa, setLupa] = useState(false)
   const [camara, setCamara] = useState(false)
   const [lector, setLector] = useState<CampoLote | null>(null)
   const [dictado, setDictado] = useState<CampoLote | null>(null)
@@ -86,6 +88,7 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
     recordarUso(p.id)
     setForm(vacio(p.id))
     setBuscar('')
+    setLupa(false)
     setHecho(null)
   }
 
@@ -145,27 +148,38 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
     }
   }
 
-  const filas = (
-    <ul className="ic-lista">
-      {lineas.map((l) => {
-        const p = deProducto(l.productoId)
-        return (
-          <li key={l.id} className={l.error ? 'mal' : ''}>
-            <button type="button" className="ic-fila" disabled={guardando} onClick={() => corregir(l)}>
-              {p && <Foto p={p} />}
-              <span className="ic-tx">
-                <b>{p?.nombreComercial ?? 'Producto'}</b>
-                <small>Lote {l.lote} · vence {fecha(l.vence)}</small>
-                {l.error && <small className="ic-error">{l.error}</small>}
-              </span>
-              <span className="ic-n">+{l.cajas}<small>{l.cajas === 1 ? 'caja' : 'cajas'}</small></span>
-            </button>
-            <button type="button" className="ic-quitar" aria-label={`Quitar ${p?.nombreComercial ?? 'producto'} lote ${l.lote}`} disabled={guardando}
-              onClick={() => cambiar({ documento, lineas: lineas.filter((x) => x.id !== l.id) })}>×</button>
-          </li>
-        )
-      })}
-    </ul>
+  const filas = (vacia = false) => (
+    <div className="rc-doc">
+      <div className="rc-dh">
+        <label>
+          <small>Recepción de hoy</small>
+          <input type="text" placeholder="Factura (opcional)" aria-label="Factura o remisión (opcional)" value={documento} disabled={guardando} onChange={(e) => cambiar({ documento: e.target.value, lineas })} />
+        </label>
+        <div><small>Recibe</small><b>{usuario.nombre.split(' ').filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase()}</b></div>
+      </div>
+      <ul className="ic-lista">
+        {lineas.map((l, i) => {
+          const p = deProducto(l.productoId)
+          return (
+            <li key={l.id}>
+              <button type="button" className="ic-fila" disabled={guardando} onClick={() => corregir(l)}>
+                <em>{i + 1}</em>
+                <span className="ic-tx">
+                  <b>{p?.nombreComercial ?? 'Producto'}</b>
+                  <small>{l.lote} · vence {fecha(l.vence)}</small>
+                  {l.error && <small className="ic-error">{l.error}</small>}
+                </span>
+                <span className="ic-n">{l.cajas}<small>{l.cajas === 1 ? 'caja' : 'cajas'}</small></span>
+              </button>
+              <button type="button" className="ic-quitar" aria-label={`Quitar ${p?.nombreComercial ?? 'producto'} lote ${l.lote}`} disabled={guardando}
+                onClick={() => cambiar({ documento, lineas: lineas.filter((x) => x.id !== l.id) })}>×</button>
+            </li>
+          )
+        })}
+        {vacia && <li className="rc-hueco"><em>{lineas.length + 1}</em>Escanea el {lineas.length ? 'siguiente' : 'primer'} producto</li>}
+      </ul>
+      {lineas.length > 0 && <div className="rc-total"><span>{productosTexto(lineas.length)}</span><b>{cajasTexto(totalCajas)}</b></div>}
+    </div>
   )
 
   const pie = (hijos: ReactNode) => <div className={movil ? 'm-actbar m-actbar-2 ent-pie ic-pie' : 'ic-pie'}>{hijos}</div>
@@ -240,8 +254,7 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
     cuerpo = (
       <>
         <p className="ic-sub">Toca un producto para corregirlo. Nada ha entrado al inventario todavía.</p>
-        {filas}
-        <div className="ic-total"><span>{productosTexto(lineas.length)}{documento.trim() ? ` · ${documento.trim()}` : ''}</span><b>{cajasTexto(totalCajas)}</b></div>
+        {filas()}
         {pie(
           <>
             <button type="button" className="b s" disabled={guardando} onClick={() => setRevisar(false)}>Seguir agregando</button>
@@ -256,39 +269,32 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
       <>
         {hecho && <div role="status" className="msg ok"><IcChequeo size={18} /><span>{hecho}</span></div>}
         {conError > 0 && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{productosTexto(conError)} no se pudieron registrar. Revisa el motivo en la lista.</span></div>}
-        <label className="fl">
-          Factura o remisión (opcional)
-          <input type="text" placeholder="Factura FV-8812" value={documento} onChange={(e) => cambiar({ documento: e.target.value, lineas })} />
-        </label>
-        <button type="button" className="b p lg ic-escanear" onClick={() => setCamara(true)}><IcEscanear size={20} /> Escanear producto</button>
-        <label className="fl">
-          O escribe el nombre
-          <input type="text" value={buscar} placeholder="Ej. Amoxidal" onChange={(e) => setBuscar(e.target.value)} />
-        </label>
-        {sugerencias.length > 0 && (
-          <ul className="ic-lista">
-            {sugerencias.map((p) => (
-              <li key={p.id}>
-                <button type="button" className="ic-fila" onClick={() => elegir(p)}>
-                  <Foto p={p} />
-                  <span className="ic-tx"><b>{p.nombreComercial}</b><small>{p.principios.map((x) => `${x.nombre} ${x.concentracion}${x.unidad}`).join(' · ')}</small></span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {!buscar.trim() && (lineas.length > 0 ? filas : <p className="ic-sub">Escanea el primer producto de la caja. La lista se guarda en este celular hasta que la registres.</p>)}
-        {lineas.length > 0 && pie(<button type="button" className="b p" onClick={() => { setHecho(null); setRevisar(true) }}>Cerrar ingreso · {productosTexto(lineas.length)}</button>)}
+        {buscar.trim() ? (
+          sugerencias.length > 0 ? (
+            <ul className="ic-lista">
+              {sugerencias.map((p) => (
+                <li key={p.id}>
+                  <button type="button" className="ic-fila" onClick={() => elegir(p)}>
+                    <Foto p={p} />
+                    <span className="ic-tx"><b>{p.nombreComercial}</b><small>{p.principios.map((x) => `${x.nombre} ${x.concentracion}${x.unidad}`).join(' · ')}</small></span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="ic-sub">No está en el catálogo. El regente debe crearlo primero.</p>
+        ) : filas(true)}
+        <BarraIngreso fija={movil} abierta={lupa} alAbrir={() => setLupa(true)} alCerrar={() => { setLupa(false); setBuscar('') }}
+          texto={buscar} alCambiar={setBuscar} alEscanear={() => setCamara(true)}>
+          {lineas.length > 0 && !lupa && <button type="button" className="b rc-cerrar" onClick={() => { setHecho(null); setRevisar(true) }}>Cerrar ingreso</button>}
+        </BarraIngreso>
       </>
     )
   }
 
   return (
     <div className="ic">
-      <div className="ic-cab">
-        <h1>{revisar ? 'Revisa el ingreso' : 'Caja con varios productos'}</h1>
-        {!form && !revisar && <button type="button" className="b g sm" onClick={salir}>Salir</button>}
-      </div>
+      {!form && !revisar && <Pestanas caja alUno={salir} alCaja={() => {}} />}
+      {revisar && <div className="ic-cab"><h1>Revisa el ingreso</h1></div>}
       {cuerpo}
       {camara && (
         <Suspense fallback={<div role="status" className="msg">Preparando la cámara…</div>}>

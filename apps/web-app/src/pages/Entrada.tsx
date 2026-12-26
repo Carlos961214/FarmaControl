@@ -15,6 +15,7 @@ import { useMovil } from '../utils/useMovil'
 import { vozDisponible } from '../utils/voz'
 import { recordarUso } from '../utils/busqueda'
 import { leerBorrador } from '../utils/ingresoCaja'
+import { BarraIngreso, Pestanas } from '../components/Recepcion'
 import IngresoCaja from './IngresoCaja'
 
 const EscanerCamara = lazy(() => import('../components/EscanerCamara'))
@@ -53,6 +54,7 @@ export default function Entrada() {
   const [hayVoz] = useState(vozDisponible)
   const [vista, setVista] = useState(1)
   const [enCaja, setEnCaja] = useState(false)
+  const [lupa, setLupa] = useState(false)
 
   const activos = db.productos.filter((p) => p.activo)
   const texto = buscar.trim().toLowerCase()
@@ -87,6 +89,7 @@ export default function Entrada() {
 
   const seleccionarProducto = (p: Producto) => {
     recordarUso(p.id)
+    setLupa(false)
     if (producto?.id !== p.id) {
       setOrigen({})
       setLote('')
@@ -179,11 +182,18 @@ export default function Entrada() {
     </div>
   )
 
+  useEffect(() => {
+    if (!movil) return
+    document.documentElement.classList.add('cab-clara')
+    return () => document.documentElement.classList.remove('cab-clara')
+  }, [movil])
+
   if (enCaja) return <IngresoCaja salir={() => setEnCaja(false)} />
 
   const abiertas = leerBorrador(usuario.id).lineas.length
+  const abrirCaja = () => { limpiar(); setHecho(null); setLupa(false); setEnCaja(true) }
   const botonCaja = (
-    <button type="button" className="b s ic-abrir" onClick={() => { limpiar(); setHecho(null); setEnCaja(true) }}>
+    <button type="button" className="b s ic-abrir" onClick={abrirCaja}>
       <IcCaja size={20} />
       <span>
         <b>{abiertas ? 'Continuar el ingreso de la caja' : 'Llegó una caja con varios productos'}</b>
@@ -260,10 +270,14 @@ export default function Entrada() {
   if (movil) {
     return (
       <>
-        <div className="ent-prog" aria-label={`Paso ${vista} de 4: ${etapas[vista - 1]}`}>
-          <div className="ent-barras">{etapas.map((e, i) => <i key={e} className={i + 1 < vista ? 'hecho' : i + 1 === vista ? 'act' : ''} />)}</div>
-          <p><b>Paso {vista} de 4</b> · {etapas[vista - 1]}</p>
-        </div>
+        {vista === 1 && !producto ? (
+          <Pestanas caja={false} alUno={() => {}} alCaja={abrirCaja} pendientes={abiertas} />
+        ) : (
+          <div className="ent-prog" aria-label={`Paso ${vista} de 4: ${etapas[vista - 1]}`}>
+            <div className="ent-barras">{etapas.map((e, i) => <i key={e} className={i + 1 < vista ? 'hecho' : i + 1 === vista ? 'act' : ''} />)}</div>
+            <p><b>Paso {vista} de 4</b> · {etapas[vista - 1]}</p>
+          </div>
+        )}
 
         {hecho && (
           <div role="status" className="msg ok">
@@ -274,51 +288,48 @@ export default function Entrada() {
         )}
 
         <div key={vista} className="ent-vista pagina-anim">
-          {vista === 1 && (
+          {vista === 1 && !producto && (
+            <>
+              {!buscar.trim() ? (
+                <div className="rc-vacio">
+                  <h1>Escanea la caja que tienes en la mano</h1>
+                  <p>O toca la lupa para buscar el producto por su nombre.</p>
+                </div>
+              ) : sugerencias.length > 0 ? (
+                <div className="ent-lista">
+                  {sugerencias.map((p) => (
+                    <button key={p.id} type="button" onClick={() => seleccionarProducto(p)}>
+                      <Miniatura p={p} />
+                      <div><b>{p.nombreComercial}</b><span>{p.principios.map((x) => `${x.nombre} ${x.concentracion}${x.unidad}`).join(' · ')}</span></div>
+                    </button>
+                  ))}
+                </div>
+              ) : noEncontrado ? (
+                <div role="alert" className="msg ba">
+                  <IcAlerta size={18} />
+                  <div style={{ flex: 1 }}>
+                    <b>Este producto no está en el catálogo</b><br />
+                    El regente debe crearlo primero.
+                  </div>
+                </div>
+              ) : null}
+              <BarraIngreso fija abierta={lupa || !!buscar} alAbrir={() => setLupa(true)} alCerrar={() => { setLupa(false); setBuscar('') }}
+                texto={buscar} alCambiar={setBuscar} alEscanear={() => { setError(null); setCamara(true) }} />
+            </>
+          )}
+
+          {vista === 1 && producto && (
             <>
               <h1>¿Qué producto llegó?</h1>
-              <p className="ent-sub">Escanea el código de barras de la caja o busca el nombre.</p>
-              {!producto ? (
-                <>
-                  <button type="button" className="b p lg ent-grande" onClick={() => { setError(null); setCamara(true) }}>
-                    <IcEscanear size={20} /> Escanear código de barras
-                  </button>
-                  <label className="fl">
-                    O escribe el nombre
-                    <input type="text" value={buscar} placeholder="Ej. Amoxidal" onChange={(e) => { setProducto(null); setBuscar(e.target.value) }} />
-                  </label>
-                  {sugerencias.length > 0 && (
-                    <div className="ent-lista">
-                      {sugerencias.map((p) => (
-                        <button key={p.id} type="button" onClick={() => seleccionarProducto(p)}>
-                          <Miniatura p={p} />
-                          <div><b>{p.nombreComercial}</b><span>{p.principios.map((x) => `${x.nombre} ${x.concentracion}${x.unidad}`).join(' · ')}</span></div>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {noEncontrado && (
-                    <div role="alert" className="msg ba">
-                      <IcAlerta size={18} />
-                      <div style={{ flex: 1 }}>
-                        <b>Este producto no está en el catálogo</b><br />
-                        El regente debe crearlo primero.
-                      </div>
-                    </div>
-                  )}
-                  {!buscar && botonCaja}
-                </>
-              ) : (
-                <div className="ent-tarjeta">
-                  {resumenProducto}
-                  <div className="dl">
-                    <Dato etiqueta="Principio activo" valor={producto.principios.map((x) => `${x.nombre} ${x.concentracion}${x.unidad}`).join(' · ')} />
-                    <Dato etiqueta="Presentación" valor={`${api.nombreForma(producto)} · ${api.textoPresentacion(producto)}`} />
-                  </div>
-                  <button type="button" className="b g" onClick={limpiar}>Elegir otro producto</button>
+              <div className="ent-tarjeta">
+                {resumenProducto}
+                <div className="dl">
+                  <Dato etiqueta="Principio activo" valor={producto.principios.map((x) => `${x.nombre} ${x.concentracion}${x.unidad}`).join(' · ')} />
+                  <Dato etiqueta="Presentación" valor={`${api.nombreForma(producto)} · ${api.textoPresentacion(producto)}`} />
                 </div>
-              )}
-              {producto && pie(null, continuar(true, () => setVista(2)))}
+                <button type="button" className="b g" onClick={limpiar}>Elegir otro producto</button>
+              </div>
+              {pie(null, continuar(true, () => setVista(2)))}
             </>
           )}
 
