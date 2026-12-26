@@ -4,10 +4,11 @@ import * as api from '../api/store'
 import { ApiError, type Producto } from '../api/types'
 import type { ResultadoLectura } from '../components/EscanerCamara'
 import type { CampoLote } from '../components/EscanerTexto'
-import { BarraIngreso, Pestanas } from '../components/Recepcion'
-import { Tile } from '../components/ui'
+import FotoProducto from '../components/FotoProducto'
+import { infoFoto } from '../components/fotoInfo'
+import { BarraIngreso, Foto, Pestanas, Registrados } from '../components/Recepcion'
 import { MicIcono } from '../components/DictadoVoz'
-import { IcAlerta, IcCamara, IcChequeo } from '../components/iconos'
+import { IcAlerta, IcCamara } from '../components/iconos'
 import { useAtras } from '../utils/atras'
 import { recordarUso } from '../utils/busqueda'
 import { diasRestantes, fecha } from '../utils/formato'
@@ -35,12 +36,6 @@ const vacio = (productoId: string): Formulario => ({ productoId, lote: '', vence
 const cajasTexto = (n: number) => `${n} ${n === 1 ? 'caja' : 'cajas'}`
 const productosTexto = (n: number) => `${n} ${n === 1 ? 'producto' : 'productos'}`
 
-function Foto({ p }: { p: Producto }) {
-  return p.imagenUrl
-    ? <img className="ent-foto" src={p.imagenUrl} alt="" loading="lazy" decoding="async" width={44} height={44} />
-    : <Tile texto={p.nombreComercial} />
-}
-
 export default function IngresoCaja({ salir }: { salir: () => void }) {
   const usuario = useUsuario()
   const db = api.useDb()
@@ -55,7 +50,7 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
   const [dictado, setDictado] = useState<CampoLote | null>(null)
   const [hayVoz] = useState(vozDisponible)
   const [guardando, setGuardando] = useState(false)
-  const [hecho, setHecho] = useState<string | null>(null)
+  const [hecho, setHecho] = useState<{ titulo: string; lineas: LineaIngreso[] } | null>(null)
 
   // «Atrás» del teléfono vuelve a la lista, y desde la lista a la entrada de un producto
   useAtras(true, salir)
@@ -127,12 +122,14 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
     let bien = 0
     let cajasBien = 0
     let pendientes = 0
+    const entraron: LineaIngreso[] = []
     // Una por una: la que se guarda sale de la lista de inmediato, así un corte no la repite
     for (const l of quedan) {
       try {
         const mov = await api.registrarEntrada({ id: l.id, productoId: l.productoId, codigoLote: l.lote, fechaVencimiento: l.vence, cajas: l.cajas, documento })
         bien++
         cajasBien += l.cajas
+        entraron.push(l)
         if (mov.id.startsWith('local-')) pendientes++
         quedan = quedan.filter((x) => x.id !== l.id)
       } catch (e) {
@@ -144,7 +141,7 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
     setGuardando(false)
     setRevisar(false)
     if (bien) {
-      setHecho(`${productosTexto(bien)} y ${cajasTexto(cajasBien)} registrados.${pendientes ? ` ${pendientes} se enviarán al volver la conexión.` : ''}`)
+      setHecho({ titulo: `${productosTexto(bien)} y ${cajasTexto(cajasBien)} registrados${pendientes ? ` · ${pendientes} por enviar` : ''}`, lineas: entraron })
     }
   }
 
@@ -164,6 +161,7 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
             <li key={l.id}>
               <button type="button" className="ic-fila" disabled={guardando} onClick={() => corregir(l)}>
                 <em>{i + 1}</em>
+                <Foto p={p} />
                 <span className="ic-tx">
                   <b>{p?.nombreComercial ?? 'Producto'}</b>
                   <small>{l.lote} · vence {fecha(l.vence)}</small>
@@ -189,7 +187,9 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
     cuerpo = (
       <>
         <div className="ic-prod">
-          <Foto p={producto} />
+          {producto.imagenUrl
+            ? <FotoProducto src={producto.imagenUrl} nombre={producto.nombreComercial} size={84} info={infoFoto(producto)} />
+            : <Foto p={producto} />}
           <div>
             <b>{producto.nombreComercial}</b>
             <span>{`${api.nombreForma(producto)} · ${api.textoPresentacion(producto)}`}</span>
@@ -267,7 +267,10 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
     const conError = lineas.filter((l) => l.error).length
     cuerpo = (
       <>
-        {hecho && <div role="status" className="msg ok"><IcChequeo size={18} /><span>{hecho}</span></div>}
+        {hecho && (
+          <Registrados titulo={hecho.titulo} cerrar={() => setHecho(null)}
+            items={hecho.lineas.map((l) => ({ clave: l.id, producto: deProducto(l.productoId), lote: l.lote, cajas: l.cajas }))} />
+        )}
         {conError > 0 && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{productosTexto(conError)} no se pudieron registrar. Revisa el motivo en la lista.</span></div>}
         {buscar.trim() ? (
           sugerencias.length > 0 ? (

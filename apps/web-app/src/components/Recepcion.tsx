@@ -1,7 +1,42 @@
 // Piezas de «Registrar entrada» en el celular: pestañas y barra inferior con la búsqueda recogida en la lupa.
 import { useEffect, useState, type ReactNode } from 'react'
 import { useAtras } from '../utils/atras'
-import { IcBuscar, IcEscanear } from './iconos'
+import { IcBuscar, IcChequeo, IcEscanear } from './iconos'
+import { Tile } from './ui'
+import type { Producto } from '../api/types'
+
+/** La foto del producto; si no tiene, su inicial. */
+export function Foto({ p, size = 44 }: { p?: Producto; size?: number }) {
+  return p?.imagenUrl
+    ? <img className="ent-foto" src={p.imagenUrl} alt="" loading="lazy" decoding="async" width={size} height={size} style={{ width: size, height: size }} />
+    : <Tile texto={p?.nombreComercial ?? '?'} />
+}
+
+/** Lo que acaba de entrar al inventario, con la foto para reconocerlo de un vistazo. */
+export function Registrados({ titulo, items, cerrar }: {
+  titulo: string
+  items: { clave: string; producto?: Producto; lote: string; cajas: number }[]
+  cerrar: () => void
+}) {
+  return (
+    <div role="status" className="rc-hecho">
+      <div className="rc-hecho-cab">
+        <IcChequeo size={18} />
+        <b>{titulo}</b>
+        <button type="button" aria-label="Cerrar aviso" onClick={cerrar}>×</button>
+      </div>
+      <ul>
+        {items.map((x) => (
+          <li key={x.clave}>
+            <Foto p={x.producto} size={52} />
+            <span><b>{x.producto?.nombreComercial ?? 'Producto'}</b><small>Lote {x.lote}</small></span>
+            <em>+{x.cajas}<small>{x.cajas === 1 ? 'caja' : 'cajas'}</small></em>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
 
 export function Pestanas({ caja, alUno, alCaja, pendientes = 0 }: { caja: boolean; alUno: () => void; alCaja: () => void; pendientes?: number }) {
   return (

@@ -9,13 +9,13 @@ import { infoFoto } from '../components/fotoInfo'
 import type { ResultadoLectura } from '../components/EscanerCamara'
 import type { CampoLote } from '../components/EscanerTexto'
 import { MicIcono } from '../components/DictadoVoz'
-import { IcAlerta, IcCaja, IcCamara, IcChequeo, IcEscanear } from '../components/iconos'
+import { IcAlerta, IcCaja, IcCamara, IcEscanear } from '../components/iconos'
 import { diasRestantes, fecha } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
 import { vozDisponible } from '../utils/voz'
 import { recordarUso } from '../utils/busqueda'
 import { leerBorrador } from '../utils/ingresoCaja'
-import { BarraIngreso, Pestanas } from '../components/Recepcion'
+import { BarraIngreso, Foto, Pestanas, Registrados } from '../components/Recepcion'
 import IngresoCaja from './IngresoCaja'
 
 const EscanerCamara = lazy(() => import('../components/EscanerCamara'))
@@ -23,13 +23,6 @@ const EscanerTexto = lazy(() => import('../components/EscanerTexto'))
 const DictadoVoz = lazy(() => import('../components/DictadoVoz'))
 
 type Origen = 'camara' | 'voz'
-
-/** Miniatura del producto para listas (la foto si la tiene, si no la inicial). */
-function Miniatura({ p, size = 40 }: { p: Producto; size?: number }) {
-  return p.imagenUrl
-    ? <img className="ent-foto" src={p.imagenUrl} alt="" loading="lazy" decoding="async" width={size} height={size} style={{ width: size, height: size }} />
-    : <Tile texto={p.nombreComercial} />
-}
 
 export default function Entrada() {
   const usuario = useUsuario()
@@ -45,7 +38,7 @@ export default function Entrada() {
   const [cajas, setCajas] = useState('')
   const [documento, setDocumento] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [hecho, setHecho] = useState<string | null>(null)
+  const [hecho, setHecho] = useState<{ producto: Producto; lote: string; cajas: number; pendiente: boolean } | null>(null)
   const [camara, setCamara] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [lector, setLector] = useState<CampoLote | null>(null)
@@ -124,8 +117,8 @@ export default function Entrada() {
     setGuardando(true)
     setError(null)
     try {
-      await api.registrarEntrada({ productoId: producto.id, codigoLote: lote, fechaVencimiento: vence, cajas: nCajas, documento })
-      setHecho(`${nCajas} cajas de ${producto.nombreComercial} · lote ${lote.trim().toUpperCase()} registradas en el kardex.`)
+      const mov = await api.registrarEntrada({ productoId: producto.id, codigoLote: lote, fechaVencimiento: vence, cajas: nCajas, documento })
+      setHecho({ producto, lote: lote.trim().toUpperCase(), cajas: nCajas, pendiente: mov.id.startsWith('local-') })
       setLote(''); setVence(''); setCajas(''); setDocumento(''); setProducto(null); setBuscar(''); setOrigen({}); setVista(1)
     } catch (e) {
       setError((e as ApiError).message)
@@ -280,11 +273,8 @@ export default function Entrada() {
         )}
 
         {hecho && (
-          <div role="status" className="msg ok">
-            <IcChequeo size={18} />
-            <div style={{ flex: 1 }}>{hecho}</div>
-            <button type="button" className="b g sm" onClick={() => setHecho(null)}>Cerrar</button>
-          </div>
+          <Registrados titulo={hecho.pendiente ? 'Guardado: se enviará al volver la conexión' : 'Entrada registrada'} cerrar={() => setHecho(null)}
+            items={[{ clave: hecho.lote, producto: hecho.producto, lote: hecho.lote, cajas: hecho.cajas }]} />
         )}
 
         <div key={vista} className="ent-vista pagina-anim">
@@ -299,7 +289,7 @@ export default function Entrada() {
                 <div className="ent-lista">
                   {sugerencias.map((p) => (
                     <button key={p.id} type="button" onClick={() => seleccionarProducto(p)}>
-                      <Miniatura p={p} />
+                      <Foto p={p} size={52} />
                       <div><b>{p.nombreComercial}</b><span>{p.principios.map((x) => `${x.nombre} ${x.concentracion}${x.unidad}`).join(' · ')}</span></div>
                     </button>
                   ))}
@@ -390,6 +380,7 @@ export default function Entrada() {
             <>
               <h1>Revisa y confirma</h1>
               <p className="ent-sub">Si todo coincide con la caja, registra la entrada.</p>
+              {resumenProducto}
               <div className="ent-tarjeta ent-resumen">
                 <div><span>Producto</span><b>{producto.nombreComercial}</b></div>
                 <div><span>Lote</span><b className="mono">{lote.trim().toUpperCase()}</b></div>
@@ -422,11 +413,8 @@ export default function Entrada() {
       <div className="wz-mov" aria-hidden="true">{indicadorPasos}</div>
 
       {hecho && (
-        <div role="status" className="msg ok">
-          <IcChequeo size={18} />
-          <div style={{ flex: 1 }}>{hecho}</div>
-          <button type="button" className="b g sm" onClick={() => setHecho(null)}>Cerrar</button>
-        </div>
+        <Registrados titulo={hecho.pendiente ? 'Guardado: se enviará al volver la conexión' : 'Entrada registrada'} cerrar={() => setHecho(null)}
+          items={[{ clave: hecho.lote, producto: hecho.producto, lote: hecho.lote, cajas: hecho.cajas }]} />
       )}
 
       {!producto && botonCaja}
@@ -476,7 +464,7 @@ export default function Entrada() {
                         onClick={() => seleccionarProducto(p)}
                         style={{ display: 'flex', gap: 10, alignItems: 'center', width: '100%', padding: '10px 14px', border: 0, borderBottom: '1px solid var(--bd2)', background: 'var(--sf)', color: 'var(--tx)', textAlign: 'left', cursor: 'pointer' }}
                       >
-                        <Miniatura p={p} />
+                        <Foto p={p} size={52} />
                         <div>
                           <b style={{ fontWeight: 500 }}>{p.nombreComercial}</b>
                           <div className="mu" style={{ fontSize: 12.5 }}>

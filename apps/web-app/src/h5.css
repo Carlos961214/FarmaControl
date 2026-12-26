@@ -760,7 +760,8 @@ main:has(.rc-barra) .ic { padding-bottom: 70px }
 .rc-dh > div { text-align: right }
 .rc-dh b { font: 700 16px/32px 'Outfit', sans-serif }
 .rc-doc .ic-lista li { display: flex; align-items: center; border-bottom: 1px solid var(--bd2) }
-.rc-doc .ic-fila { padding: 12px 0 12px 16px }
+.rc-doc .ic-fila { padding: 12px 0 12px 12px; gap: 10px }
+.rc-doc .ent-foto, .rc-doc .tile { flex: none; width: 48px; height: 48px; border-radius: 12px }
 .rc-doc em { flex: none; width: 16px; font: 600 13px 'Geist', sans-serif; font-style: normal; color: var(--mu) }
 .rc-doc .ic-lista li.rc-hueco { gap: 12px; padding: 14px 16px; font-size: 13px; color: var(--mu) }
 .rc-total { display: flex; justify-content: space-between; gap: 12px; padding: 13px 16px; background: var(--mub); font-weight: 600 }
@@ -778,3 +779,18 @@ main:has(.rc-barra) .ic { padding-bottom: 70px }
   html.cab-clara:not([data-tema="oscuro"]) body .top .cnt { box-shadow: 0 0 0 2px #fff }
 }
 .rc-tabs + .ent-vista { margin-top: 10px }
+
+.ic-prod .pimg, .ic-prod > button img { border-radius: 14px; object-fit: cover }
+.rc-hecho { border: 1px solid var(--bd); border-radius: 18px; overflow: hidden; background: var(--sf) }
+.rc-hecho-cab { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; background: var(--mub); color: var(--ok) }
+.rc-hecho-cab b { flex: 1; font-size: 14px; color: var(--tx) }
+.rc-hecho-cab button { width: 40px; height: 40px; border: 0; background: none; color: var(--mu); font-size: 22px; cursor: pointer }
+.rc-hecho ul { list-style: none; margin: 0; padding: 0 14px }
+.rc-hecho li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--bd2) }
+.rc-hecho li:last-child { border-bottom: 0 }
+.rc-hecho li > span:not(.tile) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px }
+.rc-hecho li b { font-size: 14.5px }
+.rc-hecho small { display: block; font-size: 12px; color: var(--mu); font-weight: 400 }
+.rc-hecho em { font-style: normal; font-weight: 700; font-size: 17px; text-align: right }
+.rc-hecho .tile { width: 52px; height: 52px; flex: none; border-radius: 12px }
+.rc-tabs + .rc-hecho { margin-top: 10px }
