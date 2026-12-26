@@ -9,11 +9,13 @@ import { infoFoto } from '../components/fotoInfo'
 import type { ResultadoLectura } from '../components/EscanerCamara'
 import type { CampoLote } from '../components/EscanerTexto'
 import { MicIcono } from '../components/DictadoVoz'
-import { IcAlerta, IcCamara, IcChequeo, IcEscanear } from '../components/iconos'
+import { IcAlerta, IcCaja, IcCamara, IcChequeo, IcEscanear } from '../components/iconos'
 import { diasRestantes, fecha } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
 import { vozDisponible } from '../utils/voz'
 import { recordarUso } from '../utils/busqueda'
+import { leerBorrador } from '../utils/ingresoCaja'
+import IngresoCaja from './IngresoCaja'
 
 const EscanerCamara = lazy(() => import('../components/EscanerCamara'))
 const EscanerTexto = lazy(() => import('../components/EscanerTexto'))
@@ -50,6 +52,7 @@ export default function Entrada() {
   const [origen, setOrigen] = useState<{ lote?: Origen; vence?: Origen }>({})
   const [hayVoz] = useState(vozDisponible)
   const [vista, setVista] = useState(1)
+  const [enCaja, setEnCaja] = useState(false)
 
   const activos = db.productos.filter((p) => p.activo)
   const texto = buscar.trim().toLowerCase()
@@ -176,6 +179,19 @@ export default function Entrada() {
     </div>
   )
 
+  if (enCaja) return <IngresoCaja salir={() => setEnCaja(false)} />
+
+  const abiertas = leerBorrador(usuario.id).lineas.length
+  const botonCaja = (
+    <button type="button" className="b s ic-abrir" onClick={() => { limpiar(); setHecho(null); setEnCaja(true) }}>
+      <IcCaja size={20} />
+      <span>
+        <b>{abiertas ? 'Continuar el ingreso de la caja' : 'Llegó una caja con varios productos'}</b>
+        <small>{abiertas ? `Tienes ${abiertas} ${abiertas === 1 ? 'producto' : 'productos'} sin registrar` : 'Agrégalos todos y registra al final'}</small>
+      </span>
+    </button>
+  )
+
   const overlays = (
     <>
       {camara && (
@@ -290,6 +306,7 @@ export default function Entrada() {
                       </div>
                     </div>
                   )}
+                  {!buscar && botonCaja}
                 </>
               ) : (
                 <div className="ent-tarjeta">
@@ -400,6 +417,8 @@ export default function Entrada() {
           <button type="button" className="b g sm" onClick={() => setHecho(null)}>Cerrar</button>
         </div>
       )}
+
+      {!producto && botonCaja}
 
       <div className="col2 ent" style={{ '--c1': '1.7fr' } as CSSProperties}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>

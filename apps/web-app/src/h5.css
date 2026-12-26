@@ -693,3 +693,43 @@ html[data-tema="oscuro"] .prog-paso { color: var(--mu) }
   html body .m-vit-ft i { font-size:12px }
   html body .vb .dn small { opacity:1; font-size:12px }
 }
+
+/* Ingreso de una caja con varios productos */
+.ic { display: flex; flex-direction: column; gap: 14px; max-width: 640px; width: 100%; margin: 0 auto }
+.ic-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+.ic-cab h1 { font-size: 24px; line-height: 1.25; margin: 0 }
+.ic-sub { margin: 0; font-size: 14.5px; line-height: 1.45; color: var(--tenue, var(--mu)) }
+.b.ic-abrir { width: 100%; height: auto; min-height: 62px; justify-content: flex-start; gap: 14px; padding: 12px 16px; border-radius: 14px; text-align: left; white-space: normal }
+.ic-abrir span { display: flex; flex-direction: column; gap: 2px }
+.ic-abrir b { font-size: 15px; font-weight: 600 }
+.ic-abrir small { font-size: 12.5px; font-weight: 400; opacity: .8 }
+.ic-escanear { width: 100%; min-height: 56px; justify-content: center; gap: 10px; font-size: 16px; border-radius: 14px }
+.ic .fl input:not([type=checkbox]) { height: 48px; border-radius: 12px; font-size: 16px; min-width: 0 }
+.ic-lista { list-style: none; margin: 0; padding: 0 }
+.ic-lista li { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--bd2) }
+.ic-fila { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 11px 0; border: 0; background: none; color: var(--tx); font: inherit; text-align: left; cursor: pointer }
+.ic-fila .ent-foto { width: 44px; height: 44px }
+.ic-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px }
+.ic-tx b { font-size: 14.5px; font-weight: 600; line-height: 1.3 }
+.ic-tx small, .ic-n small { font-size: 12.5px; color: var(--mu) }
+.ic-tx small.ic-error { color: var(--ba) }
+.ic-n { display: flex; flex-direction: column; align-items: flex-end; font-size: 17px; font-weight: 700 }
+.ic-n small { font-weight: 400; font-size: 11px }
+.ic-quitar { flex: none; width: 36px; height: 44px; border: 0; background: none; color: var(--mu); font-size: 22px; cursor: pointer }
+.ic-total { display: flex; justify-content: space-between; gap: 12px; padding: 14px; border-radius: 14px; background: var(--mub); font-size: 14px }
+.ic-total b { font-size: 16px }
+.ic-prod { display: flex; align-items: center; gap: 12px }
+.ic-prod > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px }
+.ic-prod b { font-size: 16px; line-height: 1.25 }
+.ic-prod > div span { font-size: 12.5px; color: var(--mu) }
+.ic-prod .ent-foto { width: 56px; height: 56px; border-radius: 14px }
+.ic-chips { display: flex; flex-wrap: wrap; gap: 8px }
+.ic-chips button { min-height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--bd); background: var(--sf); color: var(--tx); font: 600 13px 'Geist Mono', monospace; cursor: pointer }
+.ic-chips button.on { border-color: var(--pr); background: var(--mub) }
+.ic-solomes { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 14px }
+.ic-solomes input { width: 20px; height: 20px; accent-color: var(--pr) }
+.ic-cant { display: flex; gap: 10px }
+.ic-cant button { flex: none; width: 56px; height: 52px; border-radius: 14px; border: 1px solid var(--bd); background: var(--sf); color: var(--tx); font-size: 26px; cursor: pointer }
+.ic-cant button:disabled { opacity: .35 }
+.ic .fl .ic-cant input { flex: 1; height: 52px; text-align: center; font-size: 24px; font-weight: 700 }
+.ic-pie:not(.m-actbar) { display: flex; justify-content: flex-end; gap: 10px; padding-top: 6px }

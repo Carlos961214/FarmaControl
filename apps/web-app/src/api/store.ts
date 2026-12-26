@@ -692,10 +692,11 @@ export async function reportarFaltante(loteId: string): Promise<void> {
 
 /** POST /entradas */
 export async function registrarEntrada(
-  d: { productoId: string; codigoLote: string; fechaVencimiento: string; cajas: number; documento?: string },
+  d: { productoId: string; codigoLote: string; fechaVencimiento: string; cajas: number; documento?: string; id?: string },
 ): Promise<Movimiento> {
   const firma = `entrada:${JSON.stringify(d)}`
-  const datos = { id: idDeEnvio(firma), ...d }
+  // La caja completa trae su propio identificador por línea, que sobrevive a cerrar la app
+  const datos = { ...d, id: d.id ?? idDeEnvio(firma) }
   try {
     const mov = await http.post<Movimiento>('/entradas', datos)
     enviado(firma)

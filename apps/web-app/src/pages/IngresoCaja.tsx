@@ -1,0 +1,311 @@
+import { lazy, Suspense, useState, type ReactNode } from 'react'
+import { useUsuario } from '../auth/AuthContext'
+import * as api from '../api/store'
+import { ApiError, type Producto } from '../api/types'
+import type { ResultadoLectura } from '../components/EscanerCamara'
+import type { CampoLote } from '../components/EscanerTexto'
+import { Tile } from '../components/ui'
+import { MicIcono } from '../components/DictadoVoz'
+import { IcAlerta, IcCamara, IcChequeo, IcEscanear } from '../components/iconos'
+import { useAtras } from '../utils/atras'
+import { recordarUso } from '../utils/busqueda'
+import { diasRestantes, fecha } from '../utils/formato'
+import { fechaEnLista, finDeMes, guardarBorrador, leerBorrador, ponerLinea, type BorradorIngreso, type LineaIngreso } from '../utils/ingresoCaja'
+import { useMovil } from '../utils/useMovil'
+import { vozDisponible } from '../utils/voz'
+
+const EscanerCamara = lazy(() => import('../components/EscanerCamara'))
+const EscanerTexto = lazy(() => import('../components/EscanerTexto'))
+const DictadoVoz = lazy(() => import('../components/DictadoVoz'))
+
+interface Formulario {
+  productoId: string
+  lote: string
+  vence: string
+  /** Texto AAAA-MM cuando la caja solo trae mes y año. */
+  mes: string
+  soloMes: boolean
+  cajas: string
+  /** Línea que se está corrigiendo. */
+  edita?: string
+}
+
+const vacio = (productoId: string): Formulario => ({ productoId, lote: '', vence: '', mes: '', soloMes: false, cajas: '' })
+const cajasTexto = (n: number) => `${n} ${n === 1 ? 'caja' : 'cajas'}`
+const productosTexto = (n: number) => `${n} ${n === 1 ? 'producto' : 'productos'}`
+
+function Foto({ p }: { p: Producto }) {
+  return p.imagenUrl
+    ? <img className="ent-foto" src={p.imagenUrl} alt="" loading="lazy" decoding="async" width={44} height={44} />
+    : <Tile texto={p.nombreComercial} />
+}
+
+export default function IngresoCaja({ salir }: { salir: () => void }) {
+  const usuario = useUsuario()
+  const db = api.useDb()
+  const movil = useMovil()
+  const [borrador, setBorrador] = useState<BorradorIngreso>(() => leerBorrador(usuario.id))
+  const [form, setForm] = useState<Formulario | null>(null)
+  const [revisar, setRevisar] = useState(false)
+  const [buscar, setBuscar] = useState('')
+  const [camara, setCamara] = useState(false)
+  const [lector, setLector] = useState<CampoLote | null>(null)
+  const [dictado, setDictado] = useState<CampoLote | null>(null)
+  const [hayVoz] = useState(vozDisponible)
+  const [guardando, setGuardando] = useState(false)
+  const [hecho, setHecho] = useState<string | null>(null)
+
+  // «Atrás» del teléfono vuelve a la lista, y desde la lista a la entrada de un producto
+  useAtras(true, salir)
+  useAtras(!!form || revisar, () => { setForm(null); setRevisar(false) })
+
+  const { lineas, documento } = borrador
+  const cambiar = (b: BorradorIngreso) => { setBorrador(b); guardarBorrador(usuario.id, b) }
+  const totalCajas = lineas.reduce((s, l) => s + l.cajas, 0)
+  const deProducto = (id: string) => db.productos.find((p) => p.id === id)
+
+  const producto = form ? deProducto(form.productoId) : undefined
+  const sugerencias = buscar.trim() ? api.buscarProductos(buscar).filter((p) => p.activo).slice(0, 6) : []
+  const lotesConocidos = producto
+    ? api.lotesDe(producto.id).map((l) => ({ codigo: l.codigo, fechaVencimiento: l.fechaVencimiento }))
+    : []
+
+  const lote = form?.lote.trim().toUpperCase() ?? ''
+  const vence = form ? (form.soloMes ? finDeMes(form.mes) : form.vence) : ''
+  const cajas = Number(form?.cajas)
+  const cajasValidas = Number.isInteger(cajas) && cajas > 0
+  const fechaRegistrada = producto && lote
+    ? db.lotes.find((l) => l.productoId === producto.id && l.codigo === lote)?.fechaVencimiento
+      ?? fechaEnLista(lineas, producto.id, lote, form?.edita)
+    : undefined
+  const fechaDistinta = !!vence && !!fechaRegistrada && fechaRegistrada !== vence
+  const porVencer = !!vence && diasRestantes(vence) <= db.configuracion.diasCuarentena
+  const listo = !!(producto && lote && vence && cajasValidas && !fechaDistinta && !porVencer)
+
+  const elegir = (p: Producto) => {
+    recordarUso(p.id)
+    setForm(vacio(p.id))
+    setBuscar('')
+    setHecho(null)
+  }
+
+  const leerCodigo = (codigo: string): ResultadoLectura => {
+    const p = db.productos.find((x) => x.activo && api.tieneEan(x, codigo))
+    if (!p) return { ok: false, titulo: 'Producto no encontrado', detalle: 'No está en el catálogo. El regente debe crearlo primero.' }
+    elegir(p)
+    setCamara(false)
+    return { ok: true, titulo: p.nombreComercial }
+  }
+
+  const poner = (patch: Partial<Formulario>) => setForm((f) => (f ? { ...f, ...patch } : f))
+  const ponerVence = (v: string) => poner({ vence: v, mes: v.slice(0, 7), soloMes: false })
+  const ponerLoteConocido = (codigo: string) => {
+    const conocido = lotesConocidos.find((l) => l.codigo === codigo)
+    poner({ lote: codigo, ...(conocido ? { vence: conocido.fechaVencimiento, mes: conocido.fechaVencimiento.slice(0, 7), soloMes: false } : {}) })
+  }
+
+  const agregar = (seguir: boolean) => {
+    if (!form || !listo) return
+    const linea: LineaIngreso = { id: crypto.randomUUID(), productoId: form.productoId, lote, vence, cajas }
+    cambiar({ documento, lineas: ponerLinea(lineas, linea, form.edita) })
+    setForm(null)
+    if (seguir) setCamara(true)
+  }
+
+  const corregir = (l: LineaIngreso) => {
+    setRevisar(false)
+    setForm({ productoId: l.productoId, lote: l.lote, vence: l.vence, mes: l.vence.slice(0, 7), soloMes: false, cajas: String(l.cajas), edita: l.id })
+  }
+
+  const registrar = async () => {
+    if (guardando || lineas.length === 0) return
+    setGuardando(true)
+    let quedan = lineas.map((l) => ({ ...l, error: undefined as string | undefined }))
+    let bien = 0
+    let cajasBien = 0
+    let pendientes = 0
+    // Una por una: la que se guarda sale de la lista de inmediato, así un corte no la repite
+    for (const l of quedan) {
+      try {
+        const mov = await api.registrarEntrada({ id: l.id, productoId: l.productoId, codigoLote: l.lote, fechaVencimiento: l.vence, cajas: l.cajas, documento })
+        bien++
+        cajasBien += l.cajas
+        if (mov.id.startsWith('local-')) pendientes++
+        quedan = quedan.filter((x) => x.id !== l.id)
+      } catch (e) {
+        quedan = quedan.map((x) => (x.id === l.id ? { ...x, error: (e as ApiError).message } : x))
+      }
+      cambiar({ documento, lineas: quedan })
+    }
+    if (quedan.length === 0) cambiar({ documento: '', lineas: [] })
+    setGuardando(false)
+    setRevisar(false)
+    if (bien) {
+      setHecho(`${productosTexto(bien)} y ${cajasTexto(cajasBien)} registrados.${pendientes ? ` ${pendientes} se enviarán al volver la conexión.` : ''}`)
+    }
+  }
+
+  const filas = (
+    <ul className="ic-lista">
+      {lineas.map((l) => {
+        const p = deProducto(l.productoId)
+        return (
+          <li key={l.id} className={l.error ? 'mal' : ''}>
+            <button type="button" className="ic-fila" disabled={guardando} onClick={() => corregir(l)}>
+              {p && <Foto p={p} />}
+              <span className="ic-tx">
+                <b>{p?.nombreComercial ?? 'Producto'}</b>
+                <small>Lote {l.lote} · vence {fecha(l.vence)}</small>
+                {l.error && <small className="ic-error">{l.error}</small>}
+              </span>
+              <span className="ic-n">+{l.cajas}<small>{l.cajas === 1 ? 'caja' : 'cajas'}</small></span>
+            </button>
+            <button type="button" className="ic-quitar" aria-label={`Quitar ${p?.nombreComercial ?? 'producto'} lote ${l.lote}`} disabled={guardando}
+              onClick={() => cambiar({ documento, lineas: lineas.filter((x) => x.id !== l.id) })}>×</button>
+          </li>
+        )
+      })}
+    </ul>
+  )
+
+  const pie = (hijos: ReactNode) => <div className={movil ? 'm-actbar m-actbar-2 ent-pie ic-pie' : 'ic-pie'}>{hijos}</div>
+
+  let cuerpo: ReactNode
+  if (form && producto) {
+    cuerpo = (
+      <>
+        <div className="ic-prod">
+          <Foto p={producto} />
+          <div>
+            <b>{producto.nombreComercial}</b>
+            <span>{`${api.nombreForma(producto)} · ${api.textoPresentacion(producto)}`}</span>
+          </div>
+          <button type="button" className="b g sm" onClick={() => setForm(null)}>Cancelar</button>
+        </div>
+
+        {lotesConocidos.length > 0 && (
+          <div className="ic-chips" aria-label="Lotes ya registrados">
+            {lotesConocidos.slice(0, 4).map((l) => (
+              <button type="button" key={l.codigo} className={lote === l.codigo ? 'on' : ''} onClick={() => ponerLoteConocido(l.codigo)}>{l.codigo}</button>
+            ))}
+          </div>
+        )}
+        <div className="fl">
+          <label htmlFor="ic-lote">Lote</label>
+          <div className="campo-acc">
+            <input id="ic-lote" className="mono" type="text" autoCapitalize="characters" autoCorrect="off" value={form.lote} onChange={(e) => poner({ lote: e.target.value.toUpperCase() })} />
+            <button type="button" className="b s ic" aria-label="Leer lote y vencimiento con la cámara" onClick={() => setLector('lote')}><IcCamara size={18} /></button>
+            {hayVoz && <button type="button" className="b s ic" aria-label="Dictar el lote" onClick={() => setDictado('lote')}><MicIcono size={18} /></button>}
+          </div>
+        </div>
+        <div className={fechaDistinta || porVencer ? 'fl err' : 'fl'}>
+          <label htmlFor="ic-vence">{form.soloMes ? 'Vencimiento (mes y año)' : 'Vencimiento (día, mes y año)'}</label>
+          <div className="campo-acc">
+            {form.soloMes
+              ? <input id="ic-vence" type="month" value={form.mes} onChange={(e) => poner({ mes: e.target.value })} />
+              : <input id="ic-vence" type="date" value={form.vence} onChange={(e) => poner({ vence: e.target.value, mes: e.target.value.slice(0, 7) })} />}
+            {hayVoz && <button type="button" className="b s ic" aria-label="Dictar el vencimiento" onClick={() => setDictado('vencimiento')}><MicIcono size={18} /></button>}
+          </div>
+          {(fechaDistinta || porVencer || vence) && (
+            <span className="h">
+              {fechaDistinta ? `Este lote ya tiene vencimiento ${fecha(fechaRegistrada!)}`
+                : porVencer ? `Vence en ${db.configuracion.diasCuarentena} días o menos: no se recibe`
+                : `${form.soloMes ? `Se guarda ${fecha(vence)} · ` : ''}En ${diasRestantes(vence)} días`}
+            </span>
+          )}
+        </div>
+        <label className="ic-solomes">
+          <input type="checkbox" checked={form.soloMes} onChange={(e) => poner({ soloMes: e.target.checked })} />
+          La caja solo trae mes y año
+        </label>
+        <div className="fl">
+          <label htmlFor="ic-cajas">Cajas</label>
+          <div className="ic-cant">
+            <button type="button" aria-label="Menos una caja" disabled={!cajasValidas || cajas <= 1} onClick={() => poner({ cajas: String(cajas - 1) })}>−</button>
+            <input id="ic-cajas" type="text" inputMode="numeric" value={form.cajas} placeholder="0" onChange={(e) => poner({ cajas: e.target.value.replace(/\D/g, '') })} />
+            <button type="button" aria-label="Más una caja" onClick={() => poner({ cajas: String((cajasValidas ? cajas : 0) + 1) })}>+</button>
+          </div>
+        </div>
+        {pie(
+          <>
+            <button type="button" className="b s" disabled={!listo} onClick={() => agregar(false)}>{form.edita ? 'Guardar' : 'Agregar'}</button>
+            <button type="button" className={`b ${listo ? 'p' : 'off'}`} disabled={!listo} onClick={() => agregar(true)}>{form.edita ? 'Guardar y escanear' : 'Agregar y escanear otro'}</button>
+          </>,
+        )}
+      </>
+    )
+  } else if (revisar) {
+    cuerpo = (
+      <>
+        <p className="ic-sub">Toca un producto para corregirlo. Nada ha entrado al inventario todavía.</p>
+        {filas}
+        <div className="ic-total"><span>{productosTexto(lineas.length)}{documento.trim() ? ` · ${documento.trim()}` : ''}</span><b>{cajasTexto(totalCajas)}</b></div>
+        {pie(
+          <>
+            <button type="button" className="b s" disabled={guardando} onClick={() => setRevisar(false)}>Seguir agregando</button>
+            <button type="button" className={`b ${guardando || !lineas.length ? 'off' : 'p'}`} disabled={guardando || !lineas.length} onClick={() => void registrar()}>{guardando ? 'Registrando…' : 'Registrar todo'}</button>
+          </>,
+        )}
+      </>
+    )
+  } else {
+    const conError = lineas.filter((l) => l.error).length
+    cuerpo = (
+      <>
+        {hecho && <div role="status" className="msg ok"><IcChequeo size={18} /><span>{hecho}</span></div>}
+        {conError > 0 && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{productosTexto(conError)} no se pudieron registrar. Revisa el motivo en la lista.</span></div>}
+        <label className="fl">
+          Factura o remisión (opcional)
+          <input type="text" placeholder="Factura FV-8812" value={documento} onChange={(e) => cambiar({ documento: e.target.value, lineas })} />
+        </label>
+        <button type="button" className="b p lg ic-escanear" onClick={() => setCamara(true)}><IcEscanear size={20} /> Escanear producto</button>
+        <label className="fl">
+          O escribe el nombre
+          <input type="text" value={buscar} placeholder="Ej. Amoxidal" onChange={(e) => setBuscar(e.target.value)} />
+        </label>
+        {sugerencias.length > 0 && (
+          <ul className="ic-lista">
+            {sugerencias.map((p) => (
+              <li key={p.id}>
+                <button type="button" className="ic-fila" onClick={() => elegir(p)}>
+                  <Foto p={p} />
+                  <span className="ic-tx"><b>{p.nombreComercial}</b><small>{p.principios.map((x) => `${x.nombre} ${x.concentracion}${x.unidad}`).join(' · ')}</small></span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {!buscar.trim() && (lineas.length > 0 ? filas : <p className="ic-sub">Escanea el primer producto de la caja. La lista se guarda en este celular hasta que la registres.</p>)}
+        {lineas.length > 0 && pie(<button type="button" className="b p" onClick={() => { setHecho(null); setRevisar(true) }}>Cerrar ingreso · {productosTexto(lineas.length)}</button>)}
+      </>
+    )
+  }
+
+  return (
+    <div className="ic">
+      <div className="ic-cab">
+        <h1>{revisar ? 'Revisa el ingreso' : 'Caja con varios productos'}</h1>
+        {!form && !revisar && <button type="button" className="b g sm" onClick={salir}>Salir</button>}
+      </div>
+      {cuerpo}
+      {camara && (
+        <Suspense fallback={<div role="status" className="msg">Preparando la cámara…</div>}>
+          <EscanerCamara alLeer={leerCodigo} cerrar={() => setCamara(false)} resumen={lineas.length ? `Volver a la lista · ${productosTexto(lineas.length)}` : 'Volver a la lista'} />
+        </Suspense>
+      )}
+      {lector && producto && (
+        <Suspense fallback={<div role="status" className="msg">Preparando la cámara…</div>}>
+          <EscanerTexto inicial={lector} lote={lote} vence={vence} lotesConocidos={lotesConocidos}
+            alLote={(v) => poner({ lote: v })} alVence={ponerVence} cerrar={() => setLector(null)} />
+        </Suspense>
+      )}
+      {dictado && producto && (
+        <Suspense fallback={null}>
+          <DictadoVoz campo={dictado} lotesConocidos={lotesConocidos}
+            alElegir={(v) => (dictado === 'lote' ? ponerLoteConocido(v) : ponerVence(v))}
+            cerrar={() => setDictado(null)} />
+        </Suspense>
+      )}
+    </div>
+  )
+}
