@@ -73,7 +73,8 @@ async function pedir<T>(metodo: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', pat
   const headers: Record<string, string> = { Accept: 'application/json' }
   const formData = typeof FormData !== 'undefined' && cuerpo instanceof FormData
   if (cuerpo !== undefined && !formData) headers['Content-Type'] = 'application/json'
-  if (token) headers.Authorization = `Bearer ${token}`
+  const enviado = token
+  if (enviado) headers.Authorization = `Bearer ${enviado}`
 
   let res: Response
   const t0 = performance.now()
@@ -107,7 +108,8 @@ async function pedir<T>(metodo: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', pat
   registrarLlamada(metodo, path, performance.now() - t0, res.status, Number(res.headers.get('content-length')) || 0)
   if (!res.ok) {
     const error = datos as { codigo?: string; mensaje?: string; message?: string; detalles?: string[] } | null
-    if (res.status === 401 && path !== '/auth/login') {
+    // Si mientras tanto llegó una sesión nueva (cambio de contraseña), este rechazo es de la vieja
+    if (res.status === 401 && path !== '/auth/login' && enviado === token) {
       borrarToken()
       window.dispatchEvent(new Event('farmacontrol:sesion-expirada'))
     }

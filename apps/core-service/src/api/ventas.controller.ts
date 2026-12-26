@@ -32,6 +32,7 @@ export class VentasController {
   crear(
     @Body()
     body: {
+      id?: string;
       items?: { productoId: string; cantidad: number }[];
       medioPago?: string;
       formula?: FormulaInput | null;
@@ -40,11 +41,13 @@ export class VentasController {
   ) {
     for (const item of Array.isArray(body?.items) ? body.items : [])
       exigirId(item?.productoId);
+    exigirId(body?.id);
     return this.ventas.crear(
       body?.items ?? [],
       body?.medioPago ?? '',
       sesion.sub,
       body?.formula,
+      body?.id,
     );
   }
 

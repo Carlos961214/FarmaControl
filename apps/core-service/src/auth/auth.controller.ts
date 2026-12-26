@@ -30,14 +30,14 @@ export class AuthController {
 
   @Post('cambiar-password')
   @PermiteTemporal()
-  @HttpCode(204)
+  @HttpCode(200)
   @Roles('auxiliar', 'regente', 'administrador')
-  async cambiarPassword(
+  cambiarPassword(
     @UsuarioActual() sesion: SesionJwt,
     @Body() body: { actual?: string; nueva?: string },
   ) {
-    await this.auth.cambiarPassword(
-      sesion.sub,
+    return this.auth.cambiarPassword(
+      sesion,
       body?.actual ?? '',
       body?.nueva ?? '',
     );

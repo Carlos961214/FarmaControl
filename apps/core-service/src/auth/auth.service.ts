@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
@@ -6,7 +6,11 @@ import { ApiError } from '../common/api-error';
 import { usuarioDto } from '../common/mappers';
 import type { UsuarioRow } from '../common/types';
 import { HasuraService } from '../hasura/hasura.service';
-import type { SesionJwt } from './auth.guards';
+import { huellaDe, type SesionJwt } from './auth.guards';
+
+/** Fallos seguidos permitidos antes de hacer esperar, y cuánto. */
+export const INTENTOS_LOGIN = 8;
+const ESPERA_LOGIN_SEGUNDOS = 15 * 60;
 
 interface LoginRow {
   usuario: UsuarioRow[];
@@ -14,6 +18,8 @@ interface LoginRow {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly hasura: HasuraService,
     private readonly jwt: JwtService,
@@ -46,6 +52,7 @@ export class AuthService {
         'Usuario o contraseña incorrectos.',
       );
     }
+    await this.contarIntento(row.id);
     const ok = await bcrypt.compare(password, row.password_hash ?? '');
     if (!ok) {
       throw new ApiError(
@@ -54,6 +61,8 @@ export class AuthService {
         'Usuario o contraseña incorrectos.',
       );
     }
+
+    await this.olvidarIntentos(row.id);
 
     const ahora = new Date().toISOString();
     await this.hasura.query(
@@ -68,6 +77,7 @@ export class AuthService {
       usuario: row.usuario,
       nombre: row.nombre,
       rol: row.rol,
+      h: huellaDe(row.password_hash ?? ''),
     };
     return {
       // «Recordarme» en un equipo propio: 7 días; si no, una jornada (8 h)
@@ -77,6 +87,52 @@ export class AuthService {
       recordar,
       usuario: usuarioDto({ ...row, ultimo_ingreso: ahora }),
     };
+  }
+
+  /**
+   * Cuenta el intento en la base (vale para todas las instancias) y corta al pasarse.
+   * Si el contador falla no se bloquea el ingreso de toda la droguería.
+   */
+  private async contarIntento(usuarioId: string): Promise<void> {
+    let permitido = true;
+    try {
+      const r = await this.hasura.mutate<{
+        consume_rate_limit: { allowed: boolean }[];
+      }>(
+        `mutation Intento($u: uuid!, $l: Int!, $v: Int!) {
+          consume_rate_limit(args: { p_user_id: $u, p_bucket: "login", p_limit: $l, p_window_seconds: $v }) { allowed }
+        }`,
+        { u: usuarioId, l: INTENTOS_LOGIN, v: ESPERA_LOGIN_SEGUNDOS },
+      );
+      permitido = r.consume_rate_limit?.[0]?.allowed !== false;
+    } catch (e) {
+      this.logger.error(
+        `No se pudo contar el intento de ingreso: ${String(e)}`,
+      );
+    }
+    if (!permitido) {
+      throw new ApiError(
+        429,
+        'DEMASIADOS_INTENTOS',
+        'Demasiados intentos. Espera 15 minutos o pide al administrador que restablezca tu contraseña.',
+      );
+    }
+  }
+
+  /** Al entrar bien (o restablecer la clave) la cuenta vuelve a cero. */
+  async olvidarIntentos(usuarioId: string): Promise<void> {
+    try {
+      await this.hasura.mutate(
+        `mutation Olvidar($u: uuid!) {
+          delete_rate_limit(where: { user_id: { _eq: $u }, bucket: { _eq: "login" } }) { affected_rows }
+        }`,
+        { u: usuarioId },
+      );
+    } catch (e) {
+      this.logger.warn(
+        `No se pudo reiniciar el contador de ingreso: ${String(e)}`,
+      );
+    }
   }
 
   async me(usuarioId: string) {
@@ -95,11 +151,13 @@ export class AuthService {
     return usuarioDto(row);
   }
 
+  /** Devuelve una sesión nueva: las abiertas con la clave anterior dejan de servir. */
   async cambiarPassword(
-    usuarioId: string,
+    sesion: SesionJwt,
     actual: string,
     nueva: string,
-  ): Promise<void> {
+  ): Promise<{ accessToken: string }> {
+    const usuarioId = sesion.sub;
     if (!actual || !nueva) {
       throw new ApiError(
         422,
@@ -147,6 +205,20 @@ export class AuthService {
       }`,
       { id: usuarioId, hash },
     );
+    // Misma duración que le quedaba a la sesión actual
+    const resta = (sesion.exp ?? 0) - Math.floor(Date.now() / 1000);
+    const payload: SesionJwt = {
+      sub: sesion.sub,
+      usuario: sesion.usuario,
+      nombre: sesion.nombre,
+      rol: sesion.rol,
+      h: huellaDe(hash),
+    };
+    return {
+      accessToken: await this.jwt.signAsync(payload, {
+        expiresIn: Math.max(60, resta),
+      }),
+    };
   }
 
   /** Hash de desarrollo usado por el seed y por la creación de usuarios. */

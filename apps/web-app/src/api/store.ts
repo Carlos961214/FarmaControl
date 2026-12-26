@@ -3,7 +3,7 @@
 // reciente; después solo se piden los cambios (cursor), así el volumen no crece con
 // los años de historia. El historial completo se consulta paginado al servidor.
 import { useSyncExternalStore } from 'react'
-import { borrarToken, guardarToken, hayToken, http } from './client'
+import { borrarToken, guardarToken, hayToken, http, almacenSesion } from './client'
 import {
   ApiError, type Configuracion, type Devolucion, type Faltante, type Incidente, type ItemCatalogo, type LecturaLote, type Lote,
   type MedioPago, type MotivoApagado, type Movimiento, type Notificacion, type Producto, type Rol,
@@ -455,7 +455,8 @@ const faltaCambiarPassword = (e: unknown) => {
 
 /** Cambia la contraseña temporal y, ya habilitada la cuenta, carga los datos. */
 export async function cambiarPassword(actual: string, nueva: string): Promise<Usuario> {
-  await http.post('/auth/cambiar-password', { actual, nueva })
+  const r = await http.post<{ accessToken?: string } | undefined>('/auth/cambiar-password', { actual, nueva })
+  if (r?.accessToken) guardarToken(r.accessToken, almacenSesion() === localStorage)
   const u = { ...(usuarioActual ?? (await http.get<Usuario>('/auth/me'))), debeCambiarPassword: false }
   usuarioActual = u
   // Si la carga falla (mala señal) la clave ya quedó cambiada: se reintenta sola
@@ -562,6 +563,20 @@ export function escanear(ean: string, cantidadEnCarrito: number): Escaneo {
   )
 }
 
+/**
+ * Identificador de cada envío. Si falla y la persona vuelve a tocar el botón con lo mismo,
+ * se usa el mismo: el servidor reconoce el reenvío y no lo registra dos veces.
+ */
+const intentos = new Map<string, { id: string; desde: number }>()
+function idDeEnvio(firma: string): string {
+  const previo = intentos.get(firma)
+  if (previo && Date.now() - previo.desde < 10 * 60_000) return previo.id
+  const nuevo = crypto.randomUUID()
+  intentos.set(firma, { id: nuevo, desde: Date.now() })
+  return nuevo
+}
+const enviado = (firma: string) => void intentos.delete(firma)
+
 /** POST /ventas: el core reasigna lotes por FEFO y escribe el kardex. */
 /** Fórmula médica de la venta (ver Vender). */
 export interface FormulaVenta {
@@ -575,9 +590,12 @@ export interface FormulaVenta {
 }
 
 export async function crearVenta(items: { productoId: string; cantidad: number }[], medioPago: MedioPago, formula?: FormulaVenta): Promise<Venta> {
-  const datos = { items, medioPago, ...(formula ? { formula } : {}) }
+  const contenido = { items, medioPago, ...(formula ? { formula } : {}) }
+  const firma = `venta:${JSON.stringify(contenido)}`
+  const datos = { id: idDeEnvio(firma), ...contenido }
   try {
     const venta = await http.post<Venta>('/ventas', datos)
+    enviado(firma)
     // La pantalla no espera un segundo viaje al servidor: el stock se descuenta aquí al instante y se confirma en segundo plano
     const lotes = new Map(db.lotes.map((l) => [l.id, l]))
     for (const d of venta.detalles ?? []) {
@@ -590,6 +608,7 @@ export async function crearVenta(items: { productoId: string; cantidad: number }
     return venta
   } catch (e) {
     if (!(e instanceof ApiError) || !(e.codigo === 'SIN_CONEXION' || e.codigo === 'TIEMPO_AGOTADO') || !usuarioActual) throw e
+    enviado(firma) // queda en la cola con su identificador
     return encolarVenta(datos, items, medioPago, formula, esAmbigua(e))
   }
 }
@@ -675,8 +694,11 @@ export async function reportarFaltante(loteId: string): Promise<void> {
 export async function registrarEntrada(
   d: { productoId: string; codigoLote: string; fechaVencimiento: string; cajas: number; documento?: string },
 ): Promise<Movimiento> {
+  const firma = `entrada:${JSON.stringify(d)}`
+  const datos = { id: idDeEnvio(firma), ...d }
   try {
-    const mov = await http.post<Movimiento>('/entradas', d)
+    const mov = await http.post<Movimiento>('/entradas', datos)
+    enviado(firma)
     const lote = db.lotes.find((l) => l.id === mov.loteId)
     if (lote) db = { ...db, lotes: db.lotes.map((l) => (l.id === lote.id ? { ...l, cantidad: mov.saldoLote, estado: l.estado === 'agotado' ? 'disponible' : l.estado } : l)) }
     db = { ...db, movimientos: [mov, ...db.movimientos.filter((m) => m.id !== mov.id)] }
@@ -685,12 +707,13 @@ export async function registrarEntrada(
     return mov
   } catch (e) {
     if (!(e instanceof ApiError) || !(e.codigo === 'SIN_CONEXION' || e.codigo === 'TIEMPO_AGOTADO') || !usuarioActual) throw e
-    return encolarEntrada(d, esAmbigua(e))
+    enviado(firma)
+    return encolarEntrada(datos, esAmbigua(e))
   }
 }
 
 /** Sin internet: la entrada queda guardada, suma al stock local y se envía sola al volver la señal. */
-function encolarEntrada(d: { productoId: string; codigoLote: string; fechaVencimiento: string; cajas: number; documento?: string }, ambigua: boolean): Movimiento {
+function encolarEntrada(d: { id: string; productoId: string; codigoLote: string; fechaVencimiento: string; cajas: number; documento?: string }, ambigua: boolean): Movimiento {
   const codigo = d.codigoLote.trim().toUpperCase()
   const existente = db.lotes.find((l) => l.productoId === d.productoId && l.codigo.toUpperCase() === codigo && l.fechaVencimiento === d.fechaVencimiento)
   let lote: Lote
@@ -762,7 +785,9 @@ export async function enviarPendientes(): Promise<void> {
   try {
     for (const p of cola.filter((x) => x.estado === 'pendiente')) {
       try {
-        if (p.ambigua) {
+        // Lo que lleva identificador se reenvía sin miedo: el servidor no lo repite.
+        // La comparación por contenido queda solo para lo guardado con versiones anteriores.
+        if (p.ambigua && !p.datos.id) {
           await recargar().catch(() => {})
           if (yaRegistrada(p)) {
             cola = cola.filter((x) => x.id !== p.id)

@@ -109,6 +109,7 @@ export class VentasService {
     medioPago: string,
     usuarioId: string,
     formula?: FormulaInput | null,
+    idCliente?: string,
   ) {
     if (!MEDIOS_PAGO.includes(medioPago as (typeof MEDIOS_PAGO)[number])) {
       throw new ApiError(
@@ -148,11 +149,14 @@ export class VentasService {
     // El estado de cuarentena/vencido ya no se actualiza aquí: FEFO revisa las fechas
     // al asignar, y el mantenimiento diario corre al sincronizar.
     const ids = [...cantidades.keys()];
-    const [productos, config, numeroInicial] = await Promise.all([
+    const [productos, config, numeroInicial, repetida] = await Promise.all([
       this.datos.productos({ id: { _in: ids } }),
       this.datos.configuracion(),
       this.siguienteNumero(),
+      this.yaGuardada(idCliente, usuarioId),
     ]);
+    // Reenvío de una venta que ya quedó registrada: se responde con ella
+    if (repetida) return repetida;
 
     const porId = new Map(productos.map((p) => [p.id, p]));
     const asignaciones: {
@@ -214,7 +218,7 @@ export class VentasService {
       formula,
     );
 
-    const ventaId = randomUUID();
+    const ventaId = idCliente || randomUUID();
     const total = asignaciones.reduce(
       (s, a) => s + a.cantidad * num(a.producto.precio_venta),
       0,
@@ -278,12 +282,13 @@ export class VentasService {
             insert_venta_one(object: $venta) { id numero usuario { id nombre } }
             insert_formula_medica(objects: $formulas) { affected_rows }
             insert_venta_detalle(objects: $detalles) { affected_rows }
-            insert_movimiento(objects: $movimientos) { affected_rows }
             update_lote_many(updates: $lotes) { affected_rows }
             agotados: update_lote(
               where: { id: { _in: $loteIds }, cantidad: { _eq: 0 }, estado: { _eq: "disponible" } },
               _set: { estado: "agotado" }
             ) { affected_rows }
+            # El movimiento va después de descontar: la base anota el saldo que quedó
+            insert_movimiento(objects: $movimientos) { affected_rows }
           }`,
           {
             venta: {
@@ -304,6 +309,9 @@ export class VentasService {
           },
         );
       } catch (e) {
+        // Dos envíos a la vez de la misma venta: gana uno y el otro responde con ese
+        const otra = await this.yaGuardada(idCliente, usuarioId);
+        if (otra) return otra;
         const mensaje = e instanceof Error ? e.message : String(e);
         const choque =
           mensaje.includes('duplicate key') ||
@@ -343,6 +351,22 @@ export class VentasService {
     throw new InternalServerErrorException(
       'No se pudo asignar el número del comprobante.',
     );
+  }
+
+  private async yaGuardada(id: string | undefined, usuarioId: string) {
+    if (!id) return null;
+    const data = await this.hasura.query<{ venta: VentaRow[] }>(
+      `query VentaRepetida($id: uuid!) {
+        venta(where: { id: { _eq: $id } }, limit: 1) { ${VENTA_FIELDS} }
+      }`,
+      { id },
+    );
+    const venta = data.venta?.find((v) => v.id === id);
+    if (!venta) return null;
+    if (venta.usuario_id !== usuarioId) {
+      throw new ApiError(409, 'VENTA_REPETIDA', 'Esa venta ya existe.');
+    }
+    return ventaDto(venta);
   }
 
   async listar(desde?: string, hasta?: string) {

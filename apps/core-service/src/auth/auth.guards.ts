@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   CanActivate,
   ExecutionContext,
@@ -19,6 +20,8 @@ export interface SesionJwt {
   usuario: string;
   nombre: string;
   rol: Rol;
+  /** Huella de la contraseña con la que se abrió la sesión. */
+  h?: string;
   iat?: number;
   exp?: number;
 }
@@ -37,12 +40,22 @@ export const PermiteTemporal = () => SetMetadata(PERMITE_TEMPORAL, true);
 const ROLES = 'roles';
 export const Roles = (...roles: Rol[]) => SetMetadata(ROLES, roles);
 
+/** Cambia cuando cambia la contraseña: así las sesiones abiertas antes dejan de servir. */
+export const huellaDe = (passwordHash: string) =>
+  createHash('sha256').update(passwordHash).digest('hex').slice(0, 16);
+
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   /** usuarioId → estado leído de la base y cuándo */
   private readonly estados = new Map<
     string,
-    { activo: boolean; rol: Rol | null; temporal: boolean; leido: number }
+    {
+      activo: boolean;
+      rol: Rol | null;
+      temporal: boolean;
+      huella: string;
+      leido: number;
+    }
   >();
 
   constructor(
@@ -55,10 +68,11 @@ export class JwtAuthGuard implements CanActivate {
    * Con sesiones de varios días, desactivar a alguien o cambiarle el rol debe surtir
    * efecto ya: se confirma en la base (con un caché corto para no consultar cada petición).
    */
-  private async estado(usuarioId: string, ahora = Date.now()) {
+  private async estado(usuarioId: string, fresco = false, ahora = Date.now()) {
     const guardado = this.estados.get(usuarioId);
     // Con contraseña temporal no se usa el caché: al cambiarla debe notarse enseguida
     if (
+      !fresco &&
       guardado &&
       !guardado.temporal &&
       ahora - guardado.leido < VIGENCIA_ESTADO_MS
@@ -69,9 +83,10 @@ export class JwtAuthGuard implements CanActivate {
         activo: boolean;
         rol: Rol;
         debe_cambiar_password: boolean;
+        password_hash: string;
       } | null;
     }>(
-      `query Estado($id: uuid!) { usuario_by_pk(id: $id) { activo rol debe_cambiar_password } }`,
+      `query Estado($id: uuid!) { usuario_by_pk(id: $id) { activo rol debe_cambiar_password password_hash } }`,
       { id: usuarioId },
     );
     const u = data.usuario_by_pk;
@@ -79,6 +94,7 @@ export class JwtAuthGuard implements CanActivate {
       activo: !!u?.activo,
       rol: u?.rol ?? null,
       temporal: !!u?.debe_cambiar_password,
+      huella: huellaDe(u?.password_hash ?? ''),
       leido: ahora,
     };
     if (this.estados.size > 500) this.estados.clear();
@@ -107,7 +123,11 @@ export class JwtAuthGuard implements CanActivate {
         'La sesión venció. Ingresa de nuevo.',
       );
     }
-    const estado = await this.estado(req.user.sub);
+    let estado = await this.estado(req.user.sub);
+    const { h } = req.user;
+    // Antes de rechazar se relee la base: el caché puede ser anterior a una sesión nueva
+    if (h && h !== estado.huella)
+      estado = await this.estado(req.user.sub, true);
     if (!estado.activo || estado.rol !== req.user.rol) {
       throw new ApiError(
         401,
@@ -115,6 +135,13 @@ export class JwtAuthGuard implements CanActivate {
         estado.activo
           ? 'Tu rol cambió. Ingresa de nuevo.'
           : 'Tu usuario fue desactivado.',
+      );
+    }
+    if (h && h !== estado.huella) {
+      throw new ApiError(
+        401,
+        'SESION_REVOCADA',
+        'La contraseña cambió. Ingresa de nuevo.',
       );
     }
     if (

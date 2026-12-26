@@ -65,6 +65,8 @@ INSERT INTO lote (id, producto_id, codigo, fecha_vencimiento, cantidad, estado, 
   ('30000000-0000-0000-0000-000000000008', '20000000-0000-0000-0000-000000000006', 'LR09',  CURRENT_DATE - 3,    2, 'vencido',    CURRENT_DATE - 33, CURRENT_DATE - 3, '00000000-0000-0000-0000-000000000003');
 
 -- Kardex: cada saldo de lote cuadra con lote.cantidad
+-- Los movimientos de ejemplo son historia: conservan el saldo de su momento
+ALTER TABLE movimiento DISABLE TRIGGER movimiento_saldo;
 INSERT INTO movimiento (fecha, tipo, lote_id, cantidad, saldo_lote, documento, motivo, usuario_id) VALUES
   (now() - interval '16 days', 'entrada', '30000000-0000-0000-0000-000000000001', 13, 13, 'Factura FV-8761', 'Recepción', '00000000-0000-0000-0000-000000000003'),
   (now() - interval '13 days', 'entrada', '30000000-0000-0000-0000-000000000002', 20, 20, 'Factura FV-8790', 'Recepción', '00000000-0000-0000-0000-000000000003'),
@@ -83,6 +85,7 @@ INSERT INTO venta_detalle (venta_id, producto_id, lote_id, cantidad, precio_unit
   ('40000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', 2, 6500, 13000);
 INSERT INTO movimiento (fecha, tipo, lote_id, cantidad, saldo_lote, documento, motivo, usuario_id, venta_id) VALUES
   (now() - interval '1 hour', 'salida', '30000000-0000-0000-0000-000000000001', -2, 10, 'Comprobante 1', 'Dispensación', '00000000-0000-0000-0000-000000000003', '40000000-0000-0000-0000-000000000001');
+ALTER TABLE movimiento ENABLE TRIGGER movimiento_saldo;
 SELECT setval('venta_numero_seq', 1);
 
 INSERT INTO incidente (lote_id, abierto_en) VALUES ('30000000-0000-0000-0000-000000000008', now() - interval '3 days');

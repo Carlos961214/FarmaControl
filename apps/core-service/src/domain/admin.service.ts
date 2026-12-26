@@ -160,6 +160,15 @@ export class AdminService {
       }`,
       { id, set },
     );
+    // Restablecer la contraseña también quita el bloqueo por intentos fallidos
+    if (set.password_hash) {
+      await this.hasura.mutate(
+        `mutation Desbloquear($id: uuid!) {
+          delete_rate_limit(where: { user_id: { _eq: $id }, bucket: { _eq: "login" } }) { affected_rows }
+        }`,
+        { id },
+      );
+    }
     return usuarioDto(res.update_usuario_by_pk);
   }
 

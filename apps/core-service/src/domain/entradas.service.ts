@@ -8,6 +8,8 @@ import { HasuraService } from '../hasura/hasura.service';
 import { DatosService, MOVIMIENTO_FIELDS } from './datos.service';
 
 export interface EntradaInput {
+  /** Lo pone el teléfono: un reenvío no vuelve a sumar las cajas. */
+  id?: string;
   productoId?: string;
   codigoLote?: string;
   fechaVencimiento?: string;
@@ -23,6 +25,35 @@ export class EntradasService {
   ) {}
 
   async registrar(dto: EntradaInput, usuarioId: string) {
+    const repetida = await this.yaGuardada(dto.id, usuarioId);
+    if (repetida) return repetida;
+    try {
+      return await this.guardar(dto, usuarioId);
+    } catch (e) {
+      // Dos envíos a la vez de la misma entrada: gana uno y el otro responde con ese
+      const otra = await this.yaGuardada(dto.id, usuarioId);
+      if (otra) return otra;
+      throw e;
+    }
+  }
+
+  private async yaGuardada(id: string | undefined, usuarioId: string) {
+    if (!id) return null;
+    const data = await this.hasura.query<{ movimiento: MovimientoRow[] }>(
+      `query EntradaRepetida($id: uuid!) {
+        movimiento(where: { id: { _eq: $id } }) { ${MOVIMIENTO_FIELDS} }
+      }`,
+      { id },
+    );
+    const mov = data.movimiento?.find((m) => m.id === id);
+    if (!mov) return null;
+    if (mov.usuario_id !== usuarioId || mov.tipo !== 'entrada') {
+      throw new ApiError(409, 'ENTRADA_REPETIDA', 'Esa entrada ya existe.');
+    }
+    return movimientoDto(mov);
+  }
+
+  private async guardar(dto: EntradaInput, usuarioId: string) {
     if (!dto.productoId) {
       throw new ApiError(422, 'PRODUCTO_REQUERIDO', 'Elige el producto.');
     }
@@ -98,7 +129,7 @@ export class EntradasService {
       );
     }
 
-    const movimientoId = randomUUID();
+    const movimientoId = dto.id || randomUUID();
     const documento = dto.documento?.trim() || null;
     let saldo: number;
 
