@@ -6,6 +6,7 @@ import type { ResultadoLectura } from '../components/EscanerCamara'
 import type { CampoLote } from '../components/EscanerTexto'
 import FotoProducto from '../components/FotoProducto'
 import { infoFoto } from '../components/fotoInfo'
+import { DeslizarDoble } from '../components/Gestos'
 import DeslizarConfirmar from '../components/DeslizarConfirmar'
 import { BarraIngreso, Foto, Pestanas, Registrados } from '../components/Recepcion'
 import { MicIcono } from '../components/DictadoVoz'
@@ -45,6 +46,7 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
   const [form, setForm] = useState<Formulario | null>(null)
   const [revisar, setRevisar] = useState(false)
   const [buscar, setBuscar] = useState('')
+  const [quitada, setQuitada] = useState<{ linea: LineaIngreso; indice: number } | null>(null)
   const [lupa, setLupa] = useState(false)
   const [camara, setCamara] = useState(false)
   const [lector, setLector] = useState<CampoLote | null>(null)
@@ -80,6 +82,18 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
   const porVencer = !!vence && diasRestantes(vence) <= db.configuracion.diasCuarentena
   const listo = !!(producto && lote && vence && cajasValidas && !fechaDistinta && !porVencer)
 
+  const quitar = (l: LineaIngreso) => {
+    setQuitada({ linea: l, indice: lineas.indexOf(l) })
+    cambiar({ documento, lineas: lineas.filter((x) => x.id !== l.id) })
+  }
+  const deshacer = () => {
+    if (!quitada) return
+    const vuelta = [...lineas]
+    vuelta.splice(quitada.indice, 0, quitada.linea)
+    cambiar({ documento, lineas: vuelta })
+    setQuitada(null)
+  }
+
   const elegir = (p: Producto) => {
     recordarUso(p.id)
     setForm(vacio(p.id))
@@ -107,18 +121,21 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
     if (!form || !listo) return
     const linea: LineaIngreso = { id: crypto.randomUUID(), productoId: form.productoId, lote, vence, cajas }
     cambiar({ documento, lineas: ponerLinea(lineas, linea, form.edita) })
+    setQuitada(null)
     setForm(null)
     if (seguir) setCamara(true)
   }
 
   const corregir = (l: LineaIngreso) => {
     setRevisar(false)
+    setQuitada(null)
     setForm({ productoId: l.productoId, lote: l.lote, vence: l.vence, mes: l.vence.slice(0, 7), soloMes: false, cajas: String(l.cajas), edita: l.id })
   }
 
   const registrar = async () => {
     if (guardando || lineas.length === 0) return
     setGuardando(true)
+    setQuitada(null)
     let quedan = lineas.map((l) => ({ ...l, error: undefined as string | undefined }))
     let bien = 0
     let cajasBien = 0
@@ -159,8 +176,8 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
         {lineas.map((l, i) => {
           const p = deProducto(l.productoId)
           return (
-            <li key={l.id}>
-              <button type="button" className="ic-fila" disabled={guardando} onClick={() => corregir(l)}>
+            <DeslizarDoble key={l.id} apagado={guardando} alEliminar={() => quitar(l)} alEditar={() => corregir(l)}>
+              <button type="button" className="ic-fila" disabled={guardando} onClick={() => corregir(l)} onKeyDown={(e) => { if (e.key === 'Delete') quitar(l) }}>
                 <em>{i + 1}</em>
                 <Foto p={p} />
                 <span className="ic-tx">
@@ -170,15 +187,25 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
                 </span>
                 <span className="ic-n">{l.cajas}<small>{l.cajas === 1 ? 'caja' : 'cajas'}</small></span>
               </button>
-              <button type="button" className="ic-quitar" aria-label={`Quitar ${p?.nombreComercial ?? 'producto'} lote ${l.lote}`} disabled={guardando}
-                onClick={() => cambiar({ documento, lineas: lineas.filter((x) => x.id !== l.id) })}>×</button>
-            </li>
+            </DeslizarDoble>
           )
         })}
         {vacia && <li className="rc-hueco"><em>{lineas.length + 1}</em>Escanea el {lineas.length ? 'siguiente' : 'primer'} producto</li>}
       </ul>
       {lineas.length > 0 && <div className="rc-total"><span>{productosTexto(lineas.length)}</span><b>{cajasTexto(totalCajas)}</b></div>}
     </div>
+  )
+
+  const ayuda = (
+    <>
+      {quitada && (
+        <div role="status" className="rc-quitada">
+          <span>Eliminaste {deProducto(quitada.linea.productoId)?.nombreComercial ?? 'un producto'} · {quitada.linea.lote}</span>
+          <button type="button" onClick={deshacer}>Deshacer</button>
+        </div>
+      )}
+      {lineas.length > 0 && <p className="rc-pista">Desliza a la derecha para eliminar · a la izquierda para editar</p>}
+    </>
   )
 
   const pie = (hijos: ReactNode) => <div className={movil ? 'm-actbar m-actbar-2 ent-pie ic-pie' : 'ic-pie'}>{hijos}</div>
@@ -256,6 +283,7 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
       <>
         <p className="ic-sub">Toca un producto para corregirlo. Nada ha entrado al inventario todavía.</p>
         {filas()}
+        {ayuda}
         {pie(
           <>
             <button type="button" className="b s" disabled={guardando} onClick={() => setRevisar(false)}>Seguir agregando</button>
@@ -286,7 +314,7 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
               ))}
             </ul>
           ) : <p className="ic-sub">No está en el catálogo. El regente debe crearlo primero.</p>
-        ) : filas(true)}
+        ) : <>{filas(true)}{ayuda}</>}
         <BarraIngreso fija={movil} abierta={lupa} alAbrir={() => setLupa(true)} alCerrar={() => { setLupa(false); setBuscar('') }}
           texto={buscar} alCambiar={setBuscar} alEscanear={() => setCamara(true)}>
           {lineas.length > 0 && !lupa && (

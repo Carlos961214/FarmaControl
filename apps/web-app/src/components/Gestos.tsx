@@ -124,3 +124,70 @@ export function Deslizable({ children, alQuitar, texto = 'Quitar' }: { children:
     </li>
   )
 }
+
+/** Fila de dos sentidos: hacia la derecha se elimina y hacia la izquierda se abre para editar. */
+export function DeslizarDoble({ children, alEliminar, alEditar, apagado = false }: {
+  children: ReactNode
+  alEliminar: () => void
+  alEditar: () => void
+  apagado?: boolean
+}) {
+  const fila = useRef<HTMLDivElement>(null)
+  const caja = useRef<HTMLLIElement>(null)
+  const e = useRef({ x0: 0, y0: 0, dx: 0, activo: false, horizontal: false })
+
+  const aplicar = (dx: number, suelta: boolean) => {
+    const f = fila.current
+    if (!f) return
+    f.classList.toggle('suelta', suelta)
+    f.style.transform = dx ? `translateX(${dx}px)` : ''
+    caja.current?.classList.toggle('a-eliminar', dx > 8)
+    caja.current?.classList.toggle('a-editar', dx < -8)
+  }
+
+  return (
+    <li
+      ref={caja}
+      className="desliza doble"
+      data-no-jalar
+      onTouchStart={(ev) => {
+        e.current = { x0: ev.touches[0].clientX, y0: ev.touches[0].clientY, dx: 0, activo: !apagado && ev.touches.length === 1, horizontal: false }
+      }}
+      onTouchMove={(ev) => {
+        const s = e.current
+        if (!s.activo) return
+        const dx = ev.touches[0].clientX - s.x0
+        const dy = ev.touches[0].clientY - s.y0
+        if (!s.horizontal) {
+          if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { s.activo = false; return }
+          if (Math.abs(dx) > 12) s.horizontal = true
+          else return
+        }
+        s.dx = dx
+        aplicar(dx, false)
+      }}
+      onTouchEnd={() => {
+        const s = e.current
+        const valido = s.activo && s.horizontal
+        s.activo = false
+        if (!valido) return
+        if (s.dx > 96) {
+          navigator.vibrate?.(15)
+          aplicar(window.innerWidth, true)
+          window.setTimeout(alEliminar, 120)
+          return
+        }
+        aplicar(0, true)
+        if (s.dx < -96) {
+          navigator.vibrate?.(15)
+          alEditar()
+        }
+      }}
+      onTouchCancel={() => { e.current.activo = false; aplicar(0, true) }}
+    >
+      <div className="desliza-fondo eliminar" aria-hidden="true">Eliminar</div>
+      <div className="desliza-fondo editar" aria-hidden="true">Editar</div>
+      <div ref={fila} className="desliza-fila">{children}</div>
+    </li>
+  )
+}
