@@ -5,6 +5,7 @@ import { ApiError, type Producto } from '../api/types'
 import type { ResultadoLectura } from '../components/EscanerCamara'
 import type { CampoLote } from '../components/EscanerTexto'
 import { DeslizarDoble } from '../components/Gestos'
+import { useAvisos } from '../components/Avisos'
 import DeslizarConfirmar from '../components/DeslizarConfirmar'
 import { BarraIngreso, Foto, Pestanas, Registrados } from '../components/Recepcion'
 import { MicIcono } from '../components/DictadoVoz'
@@ -36,6 +37,10 @@ const vacio = (productoId: string): Formulario => ({ productoId, lote: '', vence
 const cajasTexto = (n: number) => `${n} ${n === 1 ? 'caja' : 'cajas'}`
 const productosTexto = (n: number) => `${n} ${n === 1 ? 'producto' : 'productos'}`
 
+// El aviso con «Deshacer» dura unos segundos y puede pulsarse después de salir de la caja:
+// siempre repone sobre la lista más reciente, no sobre la que había al eliminar.
+let reponer: (linea: LineaIngreso, indice: number) => void = () => {}
+
 export default function IngresoCaja({ salir }: { salir: () => void }) {
   const usuario = useUsuario()
   const db = api.useDb()
@@ -44,7 +49,7 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
   const [form, setForm] = useState<Formulario | null>(null)
   const [revisar, setRevisar] = useState(false)
   const [buscar, setBuscar] = useState('')
-  const [quitada, setQuitada] = useState<{ linea: LineaIngreso; indice: number } | null>(null)
+  const avisar = useAvisos()
   const [lupa, setLupa] = useState(false)
   const [camara, setCamara] = useState(false)
   const [lector, setLector] = useState<CampoLote | null>(null)
@@ -80,16 +85,17 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
   const porVencer = !!vence && diasRestantes(vence) <= db.configuracion.diasCuarentena
   const listo = !!(producto && lote && vence && cajasValidas && !fechaDistinta && !porVencer)
 
-  const quitar = (l: LineaIngreso) => {
-    setQuitada({ linea: l, indice: lineas.indexOf(l) })
-    cambiar({ documento, lineas: lineas.filter((x) => x.id !== l.id) })
-  }
-  const deshacer = () => {
-    if (!quitada) return
+  reponer = (linea, indice) => {
+    if (guardando) throw new Error('La caja se está registrando')
+    if (lineas.some((x) => x.id === linea.id)) return
     const vuelta = [...lineas]
-    vuelta.splice(quitada.indice, 0, quitada.linea)
+    vuelta.splice(indice, 0, linea)
     cambiar({ documento, lineas: vuelta })
-    setQuitada(null)
+  }
+  const quitar = (l: LineaIngreso) => {
+    const indice = lineas.indexOf(l)
+    cambiar({ documento, lineas: lineas.filter((x) => x.id !== l.id) })
+    avisar(`Eliminaste ${deProducto(l.productoId)?.nombreComercial ?? 'un producto'} · ${l.lote}`, { deshacer: async () => reponer(l, indice) })
   }
 
   const elegir = (p: Producto) => {
@@ -119,21 +125,18 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
     if (!form || !listo) return
     const linea: LineaIngreso = { id: crypto.randomUUID(), productoId: form.productoId, lote, vence, cajas }
     cambiar({ documento, lineas: ponerLinea(lineas, linea, form.edita) })
-    setQuitada(null)
     setForm(null)
     if (seguir) setCamara(true)
   }
 
   const corregir = (l: LineaIngreso) => {
     setRevisar(false)
-    setQuitada(null)
     setForm({ productoId: l.productoId, lote: l.lote, vence: l.vence, mes: l.vence.slice(0, 7), soloMes: false, cajas: String(l.cajas), edita: l.id })
   }
 
   const registrar = async () => {
     if (guardando || lineas.length === 0) return
     setGuardando(true)
-    setQuitada(null)
     let quedan = lineas.map((l) => ({ ...l, error: undefined as string | undefined }))
     let bien = 0
     let cajasBien = 0
@@ -198,12 +201,6 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
 
   const ayuda = (
     <>
-      {quitada && (
-        <div role="status" className="rc-quitada">
-          <span>Eliminaste {deProducto(quitada.linea.productoId)?.nombreComercial ?? 'un producto'} · {quitada.linea.lote}</span>
-          <button type="button" onClick={deshacer}>Deshacer</button>
-        </div>
-      )}
       {lineas.length > 0 && <p className="rc-pista">Desliza a la derecha para eliminar · a la izquierda para editar</p>}
     </>
   )

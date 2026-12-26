@@ -813,9 +813,6 @@ html[data-tema="oscuro"] .dz.marca .dz-perilla { background: #85CED1; color: #10
 .desliza.doble.a-eliminar .desliza-fondo.eliminar, .desliza.doble.a-editar .desliza-fondo.editar { display: flex }
 .rc-doc .desliza.doble .ic-fila { padding-right: 0; cursor: default }
 .rc-abrir { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 10px; padding: 0 16px 0 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer }
-.rc-quitada { display: flex; align-items: center; gap: 10px; padding: 4px 6px 4px 14px; border-radius: 14px; background: #10262A; color: #fff; font-size: 13.5px }
-.rc-quitada span { flex: 1; min-width: 0 }
-.rc-quitada button { flex: none; min-height: 44px; padding: 0 12px; border: 0; background: none; color: #85CED1; font: 700 14px 'Geist', sans-serif; cursor: pointer }
 .rc-pista { margin: 0; text-align: center; font-size: 12.5px; color: var(--mu) }
 
 /* Miniatura que abre la foto */
@@ -855,3 +852,7 @@ html[data-tema="oscuro"] .dz.marca .dz-perilla { background: #85CED1; color: #10
 @keyframes rc-boton { from { opacity: 0; transform: scale(.3) rotate(-90deg) } }
 @keyframes rc-boton-fuera { to { opacity: 0; transform: scale(.4) rotate(90deg) } }
 @media (prefers-reduced-motion: reduce) { .rc-vista, .rc-vista figure, .rc-vista-x { animation: none !important; transition: none } }
+
+/* En «Registrar entrada» el aviso queda encima de la barra, sin tapar Escanear ni el deslizador */
+html.cab-clara body:has(.rc-barra) .sn { bottom: calc(96px + env(safe-area-inset-bottom)) }
+html.cab-clara body:has(.rc-barra .dz) .sn { bottom: calc(164px + env(safe-area-inset-bottom)) }
