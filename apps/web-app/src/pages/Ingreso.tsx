@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent, memo } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import {
-  Alert, Box, Button, Checkbox, CircularProgress, Chip, Collapse, Divider, FormControlLabel,
+  Alert, Box, Button, Checkbox, CircularProgress, Collapse, FormControlLabel,
   IconButton, InputAdornment, Link, Stack, TextField, Typography,
   ThemeProvider,
 } from '@mui/material'
@@ -140,6 +140,9 @@ const Heroe = memo(function Heroe() {
   )
 })
 
+/** Amplía el área que responde al dedo sin cambiar cómo se ve el enlace. */
+const tocable = { position: 'relative', '&::after': { content: '""', position: 'absolute', inset: '-13px -6px' } }
+
 /** En el celular el título se oculta a la vista, pero lo siguen leyendo los lectores de pantalla. */
 const soloComputador = {
   '@media (max-width: 899.95px)': { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' },
@@ -212,7 +215,6 @@ function IngresoPantalla() {
         [MEDIO]: {
           '& .lg-hero': { pt: '20px', pb: '16px' },
           '& .lg-btn': { height: 54, mt: 1.75 },
-          '& .lg-goo': { height: 48, mt: 1.25 },
         },
         [CORTO]: {
           '& .lg-hero': { pt: '14px', pb: '12px' },
@@ -221,7 +223,6 @@ function IngresoPantalla() {
           '& .lg-tag': { mt: 0.5, fontSize: 12 },
           '& .lg-form .MuiInputBase-input': { py: 1.5 },
           '& .lg-btn': { height: 50, mt: 1.5, fontSize: 16 },
-          '& .lg-goo': { height: 44, mt: 1 },
           '& .lg-legal': { mt: 1, fontSize: 11.5, lineHeight: 1.45 },
         },
         [MUY_CORTO]: {
@@ -231,7 +232,6 @@ function IngresoPantalla() {
           '& .lg-tag': { display: 'none' },
           '& .lg-form .MuiInputBase-input': { py: 1.2 },
           '& .lg-btn': { height: 46, mt: 1 },
-          '& .lg-goo': { height: 42 },
         },
         ...sinMovimiento,
       }}
@@ -352,7 +352,7 @@ function IngresoPantalla() {
               control={<Checkbox checked={recordar} onChange={(e) => setRecordar(e.target.checked)} />}
               label={<Typography sx={{ fontSize: { xs: 13.5, md: 14 }, fontWeight: 500, color: c.texto, whiteSpace: 'nowrap', '@media (max-width: 359.95px)': { whiteSpace: 'normal', fontSize: 12.5, lineHeight: 1.25 } }}>{esDesktop ? 'Mantener sesión iniciada' : 'Mantener sesión'}</Typography>}
             />
-            <Link component="button" type="button" underline="hover" onClick={() => setAyuda((v) => !v)} sx={{ fontSize: { xs: 13, md: 13.5 }, fontWeight: 500, color: c.enlace, textAlign: 'right', lineHeight: 1.25 }}>
+            <Link component="button" type="button" underline="hover" onClick={() => setAyuda((v) => !v)} sx={{ ...tocable, fontSize: { xs: 13, md: 13.5 }, fontWeight: 500, color: c.enlace, textAlign: 'right', lineHeight: 1.25 }}>
               {esDesktop ? '¿Olvidaste tu contraseña?' : '¿La olvidaste?'}
             </Link>
           </Stack>
@@ -394,48 +394,17 @@ function IngresoPantalla() {
             {cargando ? <CircularProgress size={24} thickness={5} sx={{ color: { xs: '#0C2A2E', md: '#fff' } }} aria-label="Ingresando" /> : 'Ingresar'}
           </Button>
 
-          <Divider className="lg-div" sx={{ ...entraForm(0.52), display: { xs: 'none', md: 'flex' }, my: 2, fontSize: 13, color: c.suave, '&::before, &::after': { borderColor: { md: 'rgba(255,255,255,.16)' } } }}>o</Divider>
-
-          <Button
-            className="lg-goo"
-            variant="outlined"
-            fullWidth
-            disabled
-            startIcon={<LogoGoogle />}
-            sx={{
-              ...entraForm(0.58),
-              mt: { xs: 1.25, md: 0 }, height: { xs: 50, md: 54 }, borderRadius: 999, textTransform: 'none', fontSize: { xs: 14.5, md: 15.5 }, fontWeight: 600, whiteSpace: 'nowrap', px: 1.5,
-              borderColor: 'rgba(255,255,255,.22)', borderWidth: 1.5,
-              '&.Mui-disabled': { color: '#fff', borderColor: 'rgba(255,255,255,.22)', borderWidth: 1.5 },
-              '&.Mui-disabled .MuiButton-startIcon': { opacity: 0.8 },
-            }}
-          >
-            Continuar con Google
-            <Chip label={esDesktop ? 'Próximamente' : 'Pronto'} size="small" sx={{ ml: 1, height: 20, fontSize: 10.5, fontWeight: 700, background: { xs: 'rgba(255,255,255,.16)', md: 'rgba(44,230,180,.16)' }, color: { xs: '#E4F2F2', md: '#2CE6B4' } }} />
-          </Button>
-
-          <Typography className="lg-legal" sx={{ ...entraForm(0.7), mt: { xs: 1.5, md: 2.5 }, fontSize: { xs: 12, md: 12.5 }, lineHeight: 1.6, color: c.suave, textAlign: 'center' }}>
+          <Typography className="lg-legal" sx={{ ...entraForm(0.7), mt: { xs: 2, md: 2.5 }, fontSize: { xs: 12, md: 12.5 }, lineHeight: 1.6, color: { xs: '#E4F2F2', md: '#8FB3AA' }, textAlign: 'center' }}>
             Al ingresar aceptas los{' '}
-            <Link component={RouterLink} to="/terminos" underline="always" sx={{ color: c.enlace, fontWeight: 600 }}>{esDesktop ? 'Términos y condiciones' : 'Términos'}</Link>
+            <Link component={RouterLink} to="/terminos" underline="always" sx={{ ...tocable, color: c.enlace, fontWeight: 600 }}>{esDesktop ? 'Términos y condiciones' : 'Términos'}</Link>
             {' '}y la{' '}
-            <Link component={RouterLink} to="/privacidad" underline="always" sx={{ color: c.enlace, fontWeight: 600 }}>{esDesktop ? 'Política de privacidad' : 'Privacidad'}</Link>.
+            <Link component={RouterLink} to="/privacidad" underline="always" sx={{ ...tocable, color: c.enlace, fontWeight: 600 }}>{esDesktop ? 'Política de privacidad' : 'Privacidad'}</Link>.
           </Typography>
         </Box>
       </Box>
       </Box>
       {entrando && <Bienvenida {...entrando} />}
     </Box>
-  )
-}
-
-function LogoGoogle() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
-      <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.5 17.7 9.5 24 9.5z" />
-      <path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.3 5.7c4.3-4 6.8-9.9 6.8-17.2z" />
-      <path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z" />
-      <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.3-5.7c-2 1.4-4.6 2.3-8.6 2.3-6.3 0-11.6-4-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z" />
-    </svg>
   )
 }
 
