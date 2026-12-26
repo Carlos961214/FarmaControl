@@ -23,7 +23,11 @@ export function useAtras(abierta: boolean, cerrar: () => void) {
   useEffect(() => {
     if (!abierta) return
     const id = Math.random().toString(36).slice(2)
-    const estado = { ...(window.history.state as object | null), capa: id }
+    const actual = window.history.state as { capas?: string[] } | null
+    // Cada entrada recuerda las capas que hay debajo: al cerrar la de encima, las demás siguen abiertas.
+    // Si se reutiliza la entrada de una capa que se acaba de cerrar, esa ya no cuenta.
+    const debajo = deuda > 0 ? (actual?.capas ?? []).slice(0, -1) : (actual?.capas ?? [])
+    const estado = { ...actual, capa: id, capas: [...debajo, id] }
     if (deuda > 0) {
       deuda--
       window.clearTimeout(temporizador)
@@ -34,7 +38,7 @@ export function useAtras(abierta: boolean, cerrar: () => void) {
     }
     let porAtras = false
     const alAtras = () => {
-      if ((window.history.state as { capa?: string } | null)?.capa === id) return
+      if ((window.history.state as { capas?: string[] } | null)?.capas?.includes(id)) return
       porAtras = true
       window.removeEventListener('popstate', alAtras)
       cerrarRef.current()

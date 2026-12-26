@@ -4,8 +4,6 @@ import { useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { ApiError, type Producto } from '../api/types'
 import { Panel, Tag, Tile } from '../components/ui'
-import FotoProducto from '../components/FotoProducto'
-import { infoFoto } from '../components/fotoInfo'
 import type { ResultadoLectura } from '../components/EscanerCamara'
 import type { CampoLote } from '../components/EscanerTexto'
 import { MicIcono } from '../components/DictadoVoz'
@@ -248,7 +246,7 @@ export default function Entrada() {
   const resumenProducto = producto && (
     <div className="ent-chip ent-chip-prod">
       {producto.imagenUrl
-        ? <FotoProducto src={producto.imagenUrl} nombre={producto.nombreComercial} size={64} info={infoFoto(producto)} />
+        ? <Foto p={producto} size={64} />
         : <span className="ent-sinfoto"><Tile texto={producto.nombreComercial} /><i>Sin foto</i></span>}
       <div>
         <b>{producto.nombreComercial}</b>
@@ -286,12 +284,14 @@ export default function Entrada() {
                   <p>O toca la lupa para buscar el producto por su nombre.</p>
                 </div>
               ) : sugerencias.length > 0 ? (
-                <div className="ent-lista">
+                <div className="rc-lista">
                   {sugerencias.map((p) => (
-                    <button key={p.id} type="button" onClick={() => seleccionarProducto(p)}>
+                    <div key={p.id} className="rc-res">
                       <Foto p={p} size={52} />
-                      <div><b>{p.nombreComercial}</b><span>{p.principios.map((x) => `${x.nombre} ${x.concentracion}${x.unidad}`).join(' · ')}</span></div>
-                    </button>
+                      <button type="button" onClick={() => seleccionarProducto(p)}>
+                        <b>{p.nombreComercial}</b><span>{p.principios.map((x) => `${x.nombre} ${x.concentracion}${x.unidad}`).join(' · ')}</span>
+                      </button>
+                    </div>
                   ))}
                 </div>
               ) : noEncontrado ? (
@@ -458,20 +458,13 @@ export default function Entrada() {
                 {sugerencias.length > 0 && (
                   <div style={{ border: '1px solid var(--bd2)', borderRadius: 8, overflow: 'hidden' }}>
                     {sugerencias.map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => seleccionarProducto(p)}
-                        style={{ display: 'flex', gap: 10, alignItems: 'center', width: '100%', padding: '10px 14px', border: 0, borderBottom: '1px solid var(--bd2)', background: 'var(--sf)', color: 'var(--tx)', textAlign: 'left', cursor: 'pointer' }}
-                      >
+                      <div key={p.id} className="rc-res plano">
                         <Foto p={p} size={52} />
-                        <div>
-                          <b style={{ fontWeight: 500 }}>{p.nombreComercial}</b>
-                          <div className="mu" style={{ fontSize: 12.5 }}>
-                            {p.principios.map((x) => `${x.nombre} ${x.concentracion}${x.unidad}`).join(' · ')} · {p.ean}
-                          </div>
-                        </div>
-                      </button>
+                        <button type="button" onClick={() => seleccionarProducto(p)}>
+                          <b>{p.nombreComercial}</b>
+                          <span>{p.principios.map((x) => `${x.nombre} ${x.concentracion}${x.unidad}`).join(' · ')} · {p.ean}</span>
+                        </button>
+                      </div>
                     ))}
                   </div>
                 )}
@@ -490,7 +483,7 @@ export default function Entrada() {
             ) : (
               <div ref={paso1Ref} style={{ border: '1px solid var(--bd2)', borderRadius: 8, padding: 14, display: 'flex', flexDirection: 'column', gap: 14, background: 'var(--mub)', color: 'var(--tx)' }} role="status">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  {producto.imagenUrl ? <FotoProducto src={producto.imagenUrl} nombre={producto.nombreComercial} size={56} info={infoFoto(producto)} /> : <Tile texto={producto.nombreComercial} />}
+                  <Foto p={producto} size={56} />
                   <div style={{ flex: 1 }}>
                     <b style={{ fontWeight: 500 }}>{producto.nombreComercial}</b>
                     <div className="mu" style={{ fontSize: 12.5 }}>{producto.laboratorio}</div>

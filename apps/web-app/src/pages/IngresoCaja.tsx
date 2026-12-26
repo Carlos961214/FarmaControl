@@ -4,8 +4,6 @@ import * as api from '../api/store'
 import { ApiError, type Producto } from '../api/types'
 import type { ResultadoLectura } from '../components/EscanerCamara'
 import type { CampoLote } from '../components/EscanerTexto'
-import FotoProducto from '../components/FotoProducto'
-import { infoFoto } from '../components/fotoInfo'
 import { DeslizarDoble } from '../components/Gestos'
 import DeslizarConfirmar from '../components/DeslizarConfirmar'
 import { BarraIngreso, Foto, Pestanas, Registrados } from '../components/Recepcion'
@@ -177,16 +175,18 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
           const p = deProducto(l.productoId)
           return (
             <DeslizarDoble key={l.id} apagado={guardando} alEliminar={() => quitar(l)} alEditar={() => corregir(l)}>
-              <button type="button" className="ic-fila" disabled={guardando} onClick={() => corregir(l)} onKeyDown={(e) => { if (e.key === 'Delete') quitar(l) }}>
+              <div className="ic-fila">
                 <em>{i + 1}</em>
-                <Foto p={p} />
+                <Foto p={p} size={48} />
+                <button type="button" className="rc-abrir" disabled={guardando} onClick={() => corregir(l)} onKeyDown={(e) => { if (e.key === 'Delete') quitar(l) }}>
                 <span className="ic-tx">
                   <b>{p?.nombreComercial ?? 'Producto'}</b>
                   <small>{l.lote} · vence {fecha(l.vence)}</small>
                   {l.error && <small className="ic-error">{l.error}</small>}
                 </span>
                 <span className="ic-n">{l.cajas}<small>{l.cajas === 1 ? 'caja' : 'cajas'}</small></span>
-              </button>
+                </button>
+              </div>
             </DeslizarDoble>
           )
         })}
@@ -215,9 +215,7 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
     cuerpo = (
       <>
         <div className="ic-prod">
-          {producto.imagenUrl
-            ? <FotoProducto src={producto.imagenUrl} nombre={producto.nombreComercial} size={84} info={infoFoto(producto)} />
-            : <Foto p={producto} />}
+          <Foto p={producto} size={84} />
           <div>
             <b>{producto.nombreComercial}</b>
             <span>{`${api.nombreForma(producto)} · ${api.textoPresentacion(producto)}`}</span>
@@ -305,9 +303,9 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
           sugerencias.length > 0 ? (
             <ul className="ic-lista">
               {sugerencias.map((p) => (
-                <li key={p.id}>
+                <li key={p.id} className="rc-res-caja">
+                  <Foto p={p} />
                   <button type="button" className="ic-fila" onClick={() => elegir(p)}>
-                    <Foto p={p} />
                     <span className="ic-tx"><b>{p.nombreComercial}</b><small>{p.principios.map((x) => `${x.nombre} ${x.concentracion}${x.unidad}`).join(' · ')}</small></span>
                   </button>
                 </li>

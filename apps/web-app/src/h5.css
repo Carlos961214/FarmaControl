@@ -811,8 +811,47 @@ html[data-tema="oscuro"] .dz.marca .dz-perilla { background: #85CED1; color: #10
 .desliza.doble .desliza-fondo.eliminar { justify-content: flex-start; padding: 0 0 0 20px }
 .desliza.doble .desliza-fondo.editar { background: #2E4A4F }
 .desliza.doble.a-eliminar .desliza-fondo.eliminar, .desliza.doble.a-editar .desliza-fondo.editar { display: flex }
-.rc-doc .desliza.doble .ic-fila { padding-right: 16px }
+.rc-doc .desliza.doble .ic-fila { padding-right: 0; cursor: default }
+.rc-abrir { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 10px; padding: 0 16px 0 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer }
 .rc-quitada { display: flex; align-items: center; gap: 10px; padding: 4px 6px 4px 14px; border-radius: 14px; background: #10262A; color: #fff; font-size: 13.5px }
 .rc-quitada span { flex: 1; min-width: 0 }
 .rc-quitada button { flex: none; min-height: 44px; padding: 0 12px; border: 0; background: none; color: #85CED1; font: 700 14px 'Geist', sans-serif; cursor: pointer }
 .rc-pista { margin: 0; text-align: center; font-size: 12.5px; color: var(--mu) }
+
+/* Miniatura que abre la foto */
+.ent-ver { flex: none; padding: 0; border: 0; background: none; border-radius: 12px; cursor: pointer; transition: transform .16s cubic-bezier(.34, 1.56, .64, 1) }
+.ent-ver:active { transform: scale(.9) }
+.ent-ver .ent-foto { display: block; width: 100% !important; height: 100% !important }
+
+/* Resultados de búsqueda: la foto se abre aparte de elegir el producto */
+.rc-res-caja { display: flex; align-items: center; gap: 12px }
+.rc-lista { display: flex; flex-direction: column; gap: 10px }
+.rc-res { display: flex; align-items: center; gap: 12px; padding: 0 0 0 12px; border: 1px solid var(--bd); border-radius: 14px; background: var(--sf); color: var(--tx) }
+.rc-res > button:not(.ent-ver) { flex: 1; min-width: 0; min-height: 76px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 10px 12px 10px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer }
+.rc-res b { font-weight: 600 }
+.rc-res span { font-size: 12.5px; color: var(--mu) }
+.rc-res.plano { border: 0; border-bottom: 1px solid var(--bd2); border-radius: 0 }
+
+/* Ventana flotante de la foto */
+.rc-vista { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; padding: 24px; overflow: hidden; background: rgba(12, 30, 34, .6); animation: rc-velo .22s ease both }
+.rc-vista[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px }
+.rc-vista::backdrop { background: transparent }
+.rc-vista figure { flex: 0 1 auto; min-height: 0; width: 100%; max-width: 380px; margin: 0; padding: 12px; display: flex; flex-direction: column; border-radius: 26px; background: var(--sf); color: var(--tx); box-shadow: 0 24px 60px -12px rgba(0, 0, 0, .45); animation: rc-crecer .32s cubic-bezier(.2, .9, .25, 1.12) both }
+.rc-vista figure img { min-height: 0; width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 18px; background: #fff }
+.rc-vista figcaption { flex: none; padding: 14px 6px 6px; text-align: center }
+.rc-vista figcaption b { display: block; font: 700 22px/1.2 'Outfit', sans-serif }
+.rc-vista figcaption span { display: block; margin-top: 3px; font-size: 13.5px; color: var(--mu) }
+.rc-vista-x { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #fff; color: #2E4A4F; cursor: pointer; box-shadow: 0 0 0 0 rgba(133, 206, 209, .7), 0 8px 20px -6px rgba(0, 0, 0, .4); animation: rc-boton .38s .12s cubic-bezier(.34, 1.56, .64, 1) both; transition: transform .18s cubic-bezier(.34, 1.56, .64, 1), box-shadow .3s }
+.rc-vista-x svg { transition: transform .24s cubic-bezier(.34, 1.56, .64, 1) }
+.rc-vista-x:active { transform: scale(.86); box-shadow: 0 0 0 10px rgba(133, 206, 209, .35), 0 4px 10px -4px rgba(0, 0, 0, .4) }
+.rc-vista-x:active svg, .rc-vista.saliendo .rc-vista-x svg { transform: rotate(90deg) }
+.rc-vista.saliendo { pointer-events: none; animation: rc-velo-fuera .24s ease both }
+.rc-vista.saliendo figure { animation: rc-encoger .24s cubic-bezier(.5, 0, .8, .4) both }
+.rc-vista.saliendo .rc-vista-x { animation: rc-boton-fuera .2s ease-in both }
+@keyframes rc-velo { from { background-color: rgba(12, 30, 34, 0) } }
+@keyframes rc-velo-fuera { to { background-color: rgba(12, 30, 34, 0) } }
+@keyframes rc-crecer { from { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.12) } }
+@keyframes rc-encoger { to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.12) } }
+@keyframes rc-boton { from { opacity: 0; transform: scale(.3) rotate(-90deg) } }
+@keyframes rc-boton-fuera { to { opacity: 0; transform: scale(.4) rotate(90deg) } }
+@media (prefers-reduced-motion: reduce) { .rc-vista, .rc-vista figure, .rc-vista-x { animation: none !important; transition: none } }
