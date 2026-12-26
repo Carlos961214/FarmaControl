@@ -192,8 +192,8 @@ export default function Usuarios() {
         ) : (
           <>
             <section className="m-hero">
-              <h1>Usuarios y ajustes</h1>
-              <p>Solo el administrador ve esta sección. Un usuario con movimientos se desactiva, nunca se borra.</p>
+              <h1 className="t-barra">Usuarios y ajustes</h1>
+              <p className="t-sobra">Solo el administrador ve esta sección. Un usuario con movimientos se desactiva, nunca se borra.</p>
             </section>
             <MenuSecciones onElegir={sec.abrir} items={[
               { id: 'equipo', titulo: 'Equipo', detalle: `${activos} activos · ${desactivados} desactivado${desactivados === 1 ? '' : 's'}`, icono: <IcUsuarios /> },
@@ -210,8 +210,8 @@ export default function Usuarios() {
     <>
       <div className="hd">
         <div>
-          <h1>Usuarios y ajustes</h1>
-          <p>Solo el administrador ve esta sección. Un usuario con movimientos se desactiva, nunca se borra.</p>
+          <h1 className="t-barra">Usuarios y ajustes</h1>
+          <p className="t-sobra">Solo el administrador ve esta sección. Un usuario con movimientos se desactiva, nunca se borra.</p>
         </div>
       </div>
 

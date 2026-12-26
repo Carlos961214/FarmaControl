@@ -143,7 +143,7 @@ export default function Reportes() {
       <div>
         {abierta ? <><CabeceraSeccion titulo={abierta.titulo} detalle={abierta.detalle} volver={sec.volver} />{abierta.contenido}</> : (
           <>
-            <div className="hd"><div><h1>Reportes</h1><p>Cómo van las ventas, qué se vende más y qué hay que vigilar.</p></div></div>
+            <div className="hd"><div><h1 className="t-barra">Reportes</h1><p className="t-sobra">Cómo van las ventas, qué se vende más y qué hay que vigilar.</p></div></div>
       <Indicadores items={[
         { etiqueta: 'Ventas de hoy', valor: cop(datos.hoyV.total), nota: `${datos.hoyV.n} ${datos.hoyV.n === 1 ? 'venta' : 'ventas'}` },
         { etiqueta: `Últimos ${rango} días`, valor: cop(datos.total), nota: `${datos.nVentas} ${datos.nVentas === 1 ? 'venta' : 'ventas'}` },
@@ -168,8 +168,8 @@ export default function Reportes() {
     <div>
       <div className="hd">
         <div>
-          <h1>Reportes</h1>
-          <p>Cómo van las ventas, qué se vende más y qué hay que vigilar. Se calcula con los datos del teléfono.</p>
+          <h1 className="t-barra">Reportes</h1>
+          <p className="t-sobra">Cómo van las ventas, qué se vende más y qué hay que vigilar. Se calcula con los datos del teléfono.</p>
         </div>
       </div>
 

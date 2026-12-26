@@ -91,16 +91,16 @@ export default function ControlEspecial() {
     <div className="planilla">
       <div className="hd">
         <div>
-          <h1>Control especial</h1>
-          <p>Libro oficial de medicamentos de control especial e informe mensual de movimientos. Los datos salen de las entradas y de las ventas con fórmula.</p>
+          <h1 className="t-barra">Control especial</h1>
+          <p className="t-sobra">Libro oficial de medicamentos de control especial e informe mensual de movimientos. Los datos salen de las entradas y de las ventas con fórmula.</p>
         </div>
       </div>
 
       {controlados.length === 0 ? (
         <Panel>
           <Vacio>
-            No hay medicamentos marcados como de control especial.{' '}
-            <button type="button" className="lnk" onClick={() => nav('/catalogo')}>Márcalos en el catálogo</button>.
+            No hay medicamentos marcados como de control especial.
+            <div><button type="button" className="b s" style={{ marginTop: 12 }} onClick={() => nav('/catalogo')}>Marcar en el catálogo</button></div>
           </Vacio>
         </Panel>
       ) : (

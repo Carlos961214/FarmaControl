@@ -79,8 +79,8 @@ export default function Historial() {
     <>
       <div className="hd">
         <div>
-          <h1>Historial</h1>
-          <p>Todos los movimientos de la farmacia. Ningún movimiento se modifica ni se borra.</p>
+          <h1 className="t-barra">Historial</h1>
+          <p className="t-sobra">Todos los movimientos de la farmacia. Ningún movimiento se modifica ni se borra.</p>
         </div>
       </div>
 
@@ -124,9 +124,9 @@ export default function Historial() {
       <Indicadores
         items={[
           { etiqueta: 'Entradas', valor: <span className="pos">+{suma('entrada')}</span> },
-          { etiqueta: 'Salidas', valor: <span className="neg">−{-suma('salida')}</span> },
+          { etiqueta: 'Salidas', valor: <span className="neg">{suma('salida') ? `−${-suma('salida')}` : 0}</span> },
           { etiqueta: 'Ajustes', valor: <span style={{ color: 'var(--in)' }}>{api.textoCantidad(suma('ajuste'))}</span> },
-          { etiqueta: 'Devoluciones', valor: <span className="neg">−{-suma('devolucion')}</span> },
+          { etiqueta: 'Devoluciones', valor: <span className="neg">{suma('devolucion') ? `−${-suma('devolucion')}` : 0}</span> },
           { etiqueta: 'Saldo actual', valor: saldoActual },
         ]}
       />

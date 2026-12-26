@@ -18,7 +18,7 @@ export default function Stickers() {
       <div className="hd">
         <div>
           <h1 style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            Stickers GS1 DataMatrix
+            <span className="t-barra">Stickers GS1 DataMatrix</span>
             <span className="soonb"><IcDataMatrix size={13} />Próximamente</span>
           </h1>
           <p>Por ahora FarmaControl trabaja con el código de barras que ya trae cada caja. Esta función se activará en una próxima versión.</p>

@@ -71,8 +71,8 @@ export default function Inventario() {
     return (
       <>
         <section className="m-hero">
-          <h1>Inventario</h1>
-          <p>{totalCajas} cajas en {base.length} productos · toca uno para ver sus lotes y kardex</p>
+          <h1 className="t-barra">Inventario</h1>
+          <p>{totalCajas} cajas en {base.length} productos</p>
         </section>
 
         <div className="m-filtros">
@@ -133,7 +133,7 @@ export default function Inventario() {
                   {siguiente ? (
                     <div className="m-fefo">
                       <div>
-                        <span>Sale primero · FEFO</span>
+                        <span>Sale primero (FEFO)</span>
                         <b><span className="mono">{siguiente.codigo}</span> · vence {fecha(siguiente.fechaVencimiento)}</b>
                         <small>{lotes.length} {lotes.length === 1 ? 'lote' : 'lotes'} en la farmacia</small>
                       </div>
@@ -163,7 +163,7 @@ export default function Inventario() {
     <>
       <div className="hd">
         <div>
-          <h1>Inventario</h1>
+          <h1 className="t-barra">Inventario</h1>
           <p>{totalCajas} cajas en {base.length} productos. Abre un producto para ver sus lotes en orden FEFO y su kardex.</p>
         </div>
         <div className="meta" style={{ gap: 14 }}>

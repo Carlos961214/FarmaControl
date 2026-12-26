@@ -77,7 +77,7 @@ export default function AppLayout() {
                 {actual && actual.grupo !== 'inicio' && <><span>{etiquetaGrupo(actual.grupo)}</span><i>/</i></>}
               </>
             )}
-            <b>{movil && enInicio ? 'FarmaControl' : actual?.etiqueta ?? 'FarmaControl'}</b>
+            <b>{movil && enInicio ? 'FarmaControl' : movil && loc.pathname === '/ambiente' ? 'Temperatura' : loc.pathname === '/diagnostico' ? 'Diagnóstico' : actual?.etiqueta ?? 'FarmaControl'}</b>
           </div>
           {movil ? (
             <button type="button" className="ib" aria-label="Buscar" onClick={() => setBuscar(true)}><IcBuscar size={18} /></button>

@@ -289,8 +289,8 @@ export default function Ambiente() {
       {abierta && <CabeceraSeccion titulo={abierta === 'estado' ? 'Estado de hoy por zona' : 'Planilla mensual'} volver={sec.volver} />}
       {!abierta && <div className="hd">
         <div>
-          <h1>Temperatura y humedad</h1>
-          <p>Registro diario de las neveras y áreas, mañana y tarde. Los registros no se modifican ni se borran.</p>
+          <h1 className="t-barra">Temperatura y humedad</h1>
+          <p className="t-sobra">Registro diario de las neveras y áreas, mañana y tarde. Los registros no se modifican ni se borran.</p>
         </div>
       </div>}
 

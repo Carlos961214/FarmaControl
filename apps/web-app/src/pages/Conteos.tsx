@@ -187,7 +187,7 @@ export default function Conteos() {
     return (
       <div className="cto">
         <div className="cto-cab">
-          <h1>Progreso de conteos</h1>
+          <h1 className="t-barra">Progreso de conteos</h1>
           {usuario.rol === 'administrador' && <button type="button" className="b g sm" onClick={() => abrir('personas')}><IcUsuarios size={18} />Quién aprueba</button>}
         </div>
         {mensajes}

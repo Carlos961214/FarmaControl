@@ -676,3 +676,20 @@ html[data-tema="oscuro"] .prog-paso { color: var(--mu) }
   html[data-tema="oscuro"] .m-vit-ab > span { color: var(--tx) }
   html[data-tema="oscuro"] .m-vit-ab em:not(.no) { background: #2C2B27 }
 }
+
+/* Limpieza de diseño en celular: un solo título, cifras completas y etiquetas sin mayúsculas sostenidas */
+@media (max-width:900px){
+  html body h1.t-barra, html body span.t-barra { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+  html body p.t-sobra { display:none }
+  html body .hd:has(h1.t-barra) button { margin-left:auto }
+  html body .hd:has(h1.t-barra):not(:has(button, .soonb, p:not(.t-sobra))) { position:absolute; width:1px; height:1px; overflow:hidden; margin:0; padding:0 }
+  html body .ks { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); overflow:hidden }
+  html body .ks > div { border-left:0; border-top:1px solid var(--bd2) }
+  html body .ks > div:nth-child(-n+2) { border-top:0 }
+  html body .ks > div:nth-child(even) { border-left:1px solid var(--bd2) }
+  html body .ks > div:last-child:nth-child(odd) { grid-column:1/-1 }
+  html body .ks small { font-size:12px; color:var(--mu) }
+  html body .cam3-cab, html body .m-fefo > div > span, html body .m-busca-n, html body .ini-h, html body .hoja-grupo h3, html body .main th { text-transform:none; letter-spacing:0; font-size:12.5px }
+  html body .m-vit-ft i { font-size:12px }
+  html body .vb .dn small { opacity:1; font-size:12px }
+}

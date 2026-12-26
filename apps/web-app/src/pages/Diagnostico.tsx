@@ -2,7 +2,7 @@ import { limpiarDiagnostico, useDiagnostico } from '../utils/diagnostico'
 
 const caja: React.CSSProperties = { overflow: 'hidden', maxWidth: '100%', background: 'var(--sf, #fff)', border: '1px solid var(--bd, #E4E2DA)', borderRadius: 14, padding: '12px 14px', marginBottom: 12 }
 const th: React.CSSProperties = { textAlign: 'left', fontWeight: 600, fontSize: 11, color: 'var(--mu)', padding: '4px 6px 4px 0' }
-const td: React.CSSProperties = { fontSize: 12.5, padding: '5px 6px 5px 0', verticalAlign: 'top', fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }
+const td: React.CSSProperties = { whiteSpace: 'normal', fontSize: 12.5, padding: '5px 6px 5px 0', verticalAlign: 'top', fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }
 // Tablas que nunca ensanchan la página: antes una fila larga hacía que el navegador alejara toda la vista
 const tabla: React.CSSProperties = { width: '100%', marginTop: 6, tableLayout: 'fixed' }
 const color = (ms: number, malo: number) => (ms >= malo ? 'var(--ba, #B3261E)' : ms >= malo / 2 ? 'var(--wa, #8F5B00)' : 'var(--ok, #17703F)')
@@ -30,7 +30,7 @@ export default function Diagnostico() {
   }
   return (
     <div style={{ padding: '4px 2px 24px' }}>
-      <h1 style={{ marginBottom: 4 }}>Diagnóstico de velocidad</h1>
+      <h1 className="t-barra" style={{ marginBottom: 4 }}>Diagnóstico de velocidad</h1>
       <p style={{ color: 'var(--mu)', fontSize: 13.5, margin: '0 0 14px' }}>Usa la app con normalidad (abre pantallas, desplázate, guarda algo) y vuelve aquí. Aparecen solo las acciones lentas. Toca «Copiar» y pégalo en el chat.</p>
       <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
         <button type="button" className="b p" onClick={resumen}>Copiar resumen</button>

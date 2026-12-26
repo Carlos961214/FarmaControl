@@ -76,7 +76,7 @@ export default function Cuarentena() {
       {abierta && <CabeceraSeccion titulo={titulos[abierta]} volver={sec.volver} />}
       {!abierta && <div className="hd">
         <div>
-          <h1>Cuarentena y devolución</h1>
+          <h1 className="t-barra">Cuarentena y devolución</h1>
           <p>Nada se vence en la farmacia. A {db.configuracion.diasCuarentena} días del vencimiento el lote se bloquea y solo sale por devolución al proveedor o a la bodega.</p>
         </div>
       </div>}

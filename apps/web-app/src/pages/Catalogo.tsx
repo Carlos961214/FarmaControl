@@ -76,7 +76,7 @@ export default function Catalogo() {
   const listaMovil = (
     <>
       <section className="m-hero">
-        <h1>Catálogo</h1>
+        <h1 className="t-barra">Catálogo</h1>
       </section>
 
       <div className="m-chips" role="tablist">
@@ -112,10 +112,6 @@ export default function Catalogo() {
           {centinela}
         </div>
       )}
-
-      <p className="m-nota">
-        Un producto apagado o con el registro INVIMA no vigente no se puede vender. Un producto con movimientos no se elimina: se desactiva y su historial se conserva.
-      </p>
 
       <RouterLink className="m-fab m-fab-r" to="/catalogo/nuevo" aria-label="Nuevo producto"><IcMas size={26} /></RouterLink>
 
@@ -184,7 +180,7 @@ export default function Catalogo() {
       {movil ? listaMovil : <>
       <div className="hd">
         <div>
-          <h1>Catálogo</h1>
+          <h1 className="t-barra">Catálogo</h1>
           <p>{db.productos.filter((p) => p.activo).length} productos activos. Aquí se fija el precio y se enciende o apaga cada producto para la venta.</p>
         </div>
         <RouterLink className="b p" to="/catalogo/nuevo"><IcMas size={16} />Nuevo producto</RouterLink>
