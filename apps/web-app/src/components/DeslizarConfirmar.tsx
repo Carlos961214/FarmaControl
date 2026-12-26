@@ -5,10 +5,12 @@ import { IcChequeo, IcChevronDerecha } from './iconos'
 const META = 0.9
 const PERILLA = 58 // ancho de la perilla más el margen de 4 px a cada lado
 
-export default function DeslizarConfirmar({ texto, hecho, apagado = false, alConfirmar }: {
+export default function DeslizarConfirmar({ texto, hecho, apagado = false, marca = false, alConfirmar }: {
   texto: string
   hecho: string
   apagado?: boolean
+  /** Con los colores de la app en lugar del naranja de las aprobaciones. */
+  marca?: boolean
   /** Devuelve false si no se pudo: la perilla regresa al inicio. */
   alConfirmar: () => Promise<boolean>
 }) {
@@ -38,7 +40,7 @@ export default function DeslizarConfirmar({ texto, hecho, apagado = false, alCon
     <div
       ref={riel}
       data-no-jalar
-      className={`dz${arrastrando ? ' arrastrando' : ''}${apagado ? ' apagado' : ''}${estado === 'hecho' ? ' hecho' : ''}`}
+      className={`dz${marca ? ' marca' : ''}${arrastrando ? ' arrastrando' : ''}${apagado ? ' apagado' : ''}${estado === 'hecho' ? ' hecho' : ''}`}
       style={{ ['--p' as string]: avance }}
     >
       <div className="dz-rastro" />

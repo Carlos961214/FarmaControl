@@ -6,6 +6,7 @@ import type { ResultadoLectura } from '../components/EscanerCamara'
 import type { CampoLote } from '../components/EscanerTexto'
 import FotoProducto from '../components/FotoProducto'
 import { infoFoto } from '../components/fotoInfo'
+import DeslizarConfirmar from '../components/DeslizarConfirmar'
 import { BarraIngreso, Foto, Pestanas, Registrados } from '../components/Recepcion'
 import { MicIcono } from '../components/DictadoVoz'
 import { IcAlerta, IcCamara } from '../components/iconos'
@@ -288,7 +289,14 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
         ) : filas(true)}
         <BarraIngreso fija={movil} abierta={lupa} alAbrir={() => setLupa(true)} alCerrar={() => { setLupa(false); setBuscar('') }}
           texto={buscar} alCambiar={setBuscar} alEscanear={() => setCamara(true)}>
-          {lineas.length > 0 && !lupa && <button type="button" className="b rc-cerrar" onClick={() => { setHecho(null); setRevisar(true) }}>Cerrar ingreso</button>}
+          {lineas.length > 0 && !lupa && (
+            // Deslizar evita cerrar la caja con un toque sin querer; la pausa deja ver que llegó al final
+            <DeslizarConfirmar marca texto="Desliza para cerrar ingreso" hecho="Revisa y registra"
+              alConfirmar={async () => {
+                window.setTimeout(() => { setHecho(null); setRevisar(true) }, 350)
+                return true
+              }} />
+          )}
         </BarraIngreso>
       </>
     )

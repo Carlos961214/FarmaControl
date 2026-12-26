@@ -749,7 +749,7 @@ html[data-tema="oscuro"] .prog-paso { color: var(--mu) }
 .rc-campo input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--tx); font: 400 16px 'Geist', sans-serif }
 .rc-campo:focus-within { box-shadow: 0 0 0 2px var(--pr) }
 .rc-campo button { flex: none; width: 44px; height: 44px; border: 0; background: none; color: var(--mu); font-size: 22px; cursor: pointer }
-.rc-barra .b.rc-cerrar { width: 100%; justify-content: center; background: #85CED1; border-color: #85CED1; color: #10262A; font-weight: 700 }
+.rc-barra .dz { width: 100% }
 main:has(.rc-barra) .ic { padding-bottom: 70px }
 
 .rc-doc { border: 1px solid var(--bd); border-radius: 18px; overflow: hidden; background: var(--sf) }
@@ -794,3 +794,12 @@ main:has(.rc-barra) .ic { padding-bottom: 70px }
 .rc-hecho em { font-style: normal; font-weight: 700; font-size: 17px; text-align: right }
 .rc-hecho .tile { width: 52px; height: 52px; flex: none; border-radius: 12px }
 .rc-tabs + .rc-hecho { margin-top: 10px }
+
+/* Deslizador con los colores de la app */
+.dz.marca .dz-rastro { background: #C3E7E8 }
+.dz.marca .dz-perilla { background: #2E4A4F; color: #fff; box-shadow: 0 6px 16px -4px rgba(46, 74, 79, .55) }
+.dz.marca .dz-perilla:focus-visible { outline-color: #85CED1 }
+.dz.marca.hecho { background: #2E4A4F }
+.dz.marca.hecho .dz-perilla { background: #fff; color: #2E4A4F; box-shadow: none }
+html[data-tema="oscuro"] .dz.marca .dz-rastro { background: rgba(133, 206, 209, .28) }
+html[data-tema="oscuro"] .dz.marca .dz-perilla { background: #85CED1; color: #10262A }
