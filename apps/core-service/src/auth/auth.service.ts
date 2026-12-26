@@ -12,6 +12,14 @@ import { huellaDe, type SesionJwt } from './auth.guards';
 export const INTENTOS_LOGIN = 8;
 const ESPERA_LOGIN_SEGUNDOS = 15 * 60;
 
+function avisoRestantes(restan: number | null): string {
+  if (restan === null) return '';
+  if (restan === 0) return ' Era el último intento: espera 15 minutos.';
+  return restan === 1
+    ? ' Te queda 1 intento.'
+    : ` Te quedan ${restan} intentos.`;
+}
+
 interface LoginRow {
   usuario: UsuarioRow[];
 }
@@ -52,13 +60,13 @@ export class AuthService {
         'Usuario o contraseña incorrectos.',
       );
     }
-    await this.contarIntento(row.id);
+    const restan = await this.contarIntento(row.id);
     const ok = await bcrypt.compare(password, row.password_hash ?? '');
     if (!ok) {
       throw new ApiError(
         401,
         'CREDENCIALES_INVALIDAS',
-        'Usuario o contraseña incorrectos.',
+        `Usuario o contraseña incorrectos.${avisoRestantes(restan)}`,
       );
     }
 
@@ -92,31 +100,40 @@ export class AuthService {
   /**
    * Cuenta el intento en la base (vale para todas las instancias) y corta al pasarse.
    * Si el contador falla no se bloquea el ingreso de toda la droguería.
+   * Devuelve cuántos intentos quedan (null si no se pudo contar).
    */
-  private async contarIntento(usuarioId: string): Promise<void> {
-    let permitido = true;
+  private async contarIntento(usuarioId: string): Promise<number | null> {
+    let cuenta:
+      | { allowed: boolean; request_count: number; window_started_at: string }
+      | undefined;
     try {
       const r = await this.hasura.mutate<{
-        consume_rate_limit: { allowed: boolean }[];
+        consume_rate_limit: NonNullable<typeof cuenta>[];
       }>(
         `mutation Intento($u: uuid!, $l: Int!, $v: Int!) {
-          consume_rate_limit(args: { p_user_id: $u, p_bucket: "login", p_limit: $l, p_window_seconds: $v }) { allowed }
+          consume_rate_limit(args: { p_user_id: $u, p_bucket: "login", p_limit: $l, p_window_seconds: $v }) { allowed request_count window_started_at }
         }`,
         { u: usuarioId, l: INTENTOS_LOGIN, v: ESPERA_LOGIN_SEGUNDOS },
       );
-      permitido = r.consume_rate_limit?.[0]?.allowed !== false;
+      cuenta = r.consume_rate_limit?.[0];
     } catch (e) {
       this.logger.error(
         `No se pudo contar el intento de ingreso: ${String(e)}`,
       );
     }
-    if (!permitido) {
+    if (!cuenta) return null;
+    if (!cuenta.allowed) {
+      const libre =
+        Date.parse(cuenta.window_started_at) + ESPERA_LOGIN_SEGUNDOS * 1000;
+      const minutos =
+        Math.max(1, Math.ceil((libre - Date.now()) / 60_000)) || 15;
       throw new ApiError(
         429,
         'DEMASIADOS_INTENTOS',
-        'Demasiados intentos. Espera 15 minutos o pide al administrador que restablezca tu contraseña.',
+        `Demasiados intentos. Espera ${minutos} ${minutos === 1 ? 'minuto' : 'minutos'} o pide al administrador que restablezca tu contraseña.`,
       );
     }
+    return Math.max(0, INTENTOS_LOGIN - cuenta.request_count);
   }
 
   /** Al entrar bien (o restablecer la clave) la cuenta vuelve a cero. */
