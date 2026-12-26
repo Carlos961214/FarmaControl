@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "predev": "node scripts/modelo-fondo.mjs",
+    "prebuild": "node scripts/modelo-fondo.mjs",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "test": "vitest run",
@@ -22,6 +24,7 @@
     "@tesseract.js-data/eng": "^1.0.0",
     "barcode-detector": "^3.2.2",
     "jspdf": "^4.2.1",
+    "onnxruntime-web": "^1.31.1",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties } from 'react'
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
+import { quitarFondo, tieneFondoBlanco } from '../utils/fondoBlanco'
 import FotoProducto from '../components/FotoProducto'
 import EscanerCamara from '../components/EscanerCamara'
 import { leerCodigoEnFotos } from '../utils/codigoBarras'
@@ -170,6 +171,7 @@ export default function ProductoForm() {
   const [principios, setPrincipios] = useState<PrincipioEnProducto[]>(existente?.principios ?? [{ nombre: '', concentracion: 0, unidad: 'mg' }])
   const [error, setError] = useState<string | null>(null)
   const [imagen, setImagen] = useState<string | null>(existente?.imagenUrl ?? null)
+  const [fotoOcupada, setFotoOcupada] = useState(false)
   const [fotosOCR, setFotosOCR] = useState<File[]>([])
   // Originales sin comprimir: al añadir otra foto se comprime desde aquí, no sobre una ya comprimida
   const [originalesOCR, setOriginalesOCR] = useState<File[]>([])
@@ -610,7 +612,7 @@ export default function ProductoForm() {
           </div>
 
           <div style={mostrar(4)}>
-          <ImagenProducto imagen={imagen} cambiar={setImagen} nombre={f.nombreComercial} />
+          <ImagenProducto imagen={imagen} cambiar={setImagen} nombre={f.nombreComercial} ocupado={setFotoOcupada} />
 
           <Panel titulo="Principios activos" subtitulo="Al menos uno, cada uno con su concentración">
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -677,7 +679,7 @@ export default function ProductoForm() {
 
             {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
 
-            {!movil && <button type="button" className={`b lg ${listo ? 'p' : 'off'}`} style={{ width: '100%' }} disabled={!listo} onClick={() => void guardar()}>Guardar producto</button>}
+            {!movil && <button type="button" className={`b lg ${listo ? 'p' : 'off'}`} style={{ width: '100%' }} disabled={!listo || fotoOcupada} onClick={() => void guardar()}>Guardar producto</button>}
             {!movil && !listo && <Falta items={faltanProducto} />}
             {!movil && <RouterLink className="b s lg" to="/catalogo" style={{ width: '100%' }}>Cancelar</RouterLink>}
             {existente && existente.activo && (
@@ -703,7 +705,7 @@ export default function ProductoForm() {
         <PiePasos atras={paso > 1 ? () => setPaso(paso - 1) : null}>
           {paso < 5
             ? <BotonSiguiente ok={pasoOk(paso)} onClick={() => setPaso(paso + 1)} />
-            : <button type="button" className={`b ${listo ? 'p' : 'off'}`} disabled={!listo} onClick={() => void guardar()}>{existente ? 'Guardar cambios' : 'Guardar producto'}</button>}
+            : <button type="button" className={`b ${listo ? 'p' : 'off'}`} disabled={!listo || fotoOcupada} onClick={() => void guardar()}>{existente ? 'Guardar cambios' : 'Guardar producto'}</button>}
         </PiePasos>
       )}
       {escanerAbierto && (
@@ -802,7 +804,7 @@ function SelectorCatalogo({ etiqueta, lista, valor, cambiar, crear, ejemplo, ocu
 }
 
 const MAX_BYTES = 2 * 1024 * 1024
-const LADO = 600 // px: suficiente para verla en catálogo, inventario y venta
+const LADO = 1200 // px: el fondo se quita con la foto grande y el resultado queda en 600
 
 /** Reduce la foto a 600 px y la guarda como JPEG liviano. */
 function comprimir(archivo: File): Promise<string> {
@@ -826,11 +828,38 @@ function comprimir(archivo: File): Promise<string> {
   })
 }
 
-function ImagenProducto({ imagen, cambiar, nombre }: { imagen: string | null; cambiar: (v: string | null) => void; nombre: string }) {
+function ImagenProducto({ imagen, cambiar, nombre, ocupado }: { imagen: string | null; cambiar: (v: string | null) => void; nombre: string; ocupado: (v: boolean) => void }) {
+  const [blanco, setBlanco] = useState(true)
+  useEffect(() => {
+    let vivo = true
+    if (imagen) void tieneFondoBlanco(imagen).then((b) => { if (vivo) setBlanco(b) }).catch(() => {})
+    return () => { vivo = false }
+  }, [imagen])
   const archivo = useRef<HTMLInputElement>(null)
   const camara = useRef<HTMLInputElement>(null)
   const [nombreArchivo, setNombreArchivo] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [limpiando, setLimpiando] = useState(false)
+  /** Foto tal como se tomó, para poder volver a ella */
+  const [original, setOriginal] = useState<string | null>(null)
+  const turno = useRef(0)
+  useEffect(() => () => { turno.current++ }, [])
+  const ocupar = (v: boolean) => { setLimpiando(v); ocupado(v) }
+
+  const limpiar = async (foto: string) => {
+    const mio = ++turno.current
+    setError(null)
+    ocupar(true)
+    try {
+      const limpia = await quitarFondo(foto)
+      if (mio !== turno.current) return
+      if (limpia) { setOriginal(foto); cambiar(limpia) }
+      else setError('No se distinguió el producto. Toma la foto más de cerca o sobre una superficie lisa.')
+    } catch {
+      if (mio === turno.current) setError('No se pudo quitar el fondo. Se guarda la foto como está.')
+    }
+    if (mio === turno.current) ocupar(false)
+  }
 
   const elegir = async (e: ChangeEvent<HTMLInputElement>) => {
     const a = e.target.files?.[0]
@@ -850,6 +879,8 @@ function ImagenProducto({ imagen, cambiar, nombre }: { imagen: string | null; ca
       }
       cambiar(datos)
       setNombreArchivo(a.name)
+      setOriginal(null)
+      void limpiar(datos)
     } catch (err) {
       setError((err as Error).message)
     }
@@ -872,15 +903,18 @@ function ImagenProducto({ imagen, cambiar, nombre }: { imagen: string | null; ca
         )}
         <div style={{ flex: 1, minWidth: 0 }}>
           <b style={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{imagen ? (nombreArchivo ?? 'Imagen guardada') : 'Sin imagen'}</b>
-          <div className="mu" style={{ fontSize: 12.5 }}>JPG o PNG · máximo 2 MB · fondo claro</div>
+          <div className="mu" style={{ fontSize: 12.5 }} role="status">{limpiando ? 'Quitando el fondo… espera para guardar' : 'JPG o PNG · el fondo se vuelve blanco solo'}</div>
           <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
             <button type="button" className="b s sm" onClick={() => camara.current?.click()}><IcCamara size={15} />Tomar foto</button>
             <button type="button" className="b s sm" onClick={() => archivo.current?.click()}><IcSubir size={15} />{imagen ? 'Cambiar imagen' : 'Subir imagen'}</button>
             {imagen && (
-              <button type="button" className="b g sm" style={{ color: 'var(--ba)' }} onClick={() => { cambiar(null); setNombreArchivo(null) }}>
+              <button type="button" className="b g sm" style={{ color: 'var(--ba)' }} onClick={() => { turno.current++; ocupar(false); setOriginal(null); cambiar(null); setNombreArchivo(null) }}>
                 <IcBasura size={15} />Quitar
               </button>
             )}
+            {imagen && !limpiando && (original
+              ? <button type="button" className="b g sm" onClick={() => { cambiar(original); setOriginal(null) }}>Usar la original</button>
+              : !blanco && <button type="button" className="b g sm" onClick={() => void limpiar(imagen)}>Quitar fondo</button>)}
           </div>
           {error && <div className="h" style={{ color: 'var(--ba)', fontSize: 12.5, marginTop: 8 }}>{error}</div>}
         </div>

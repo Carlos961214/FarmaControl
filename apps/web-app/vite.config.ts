@@ -53,7 +53,7 @@ export default defineConfig(({ mode }) => ({
         clientsClaim: true,
         // El WASM del lector se descarga al abrir la cámara y luego queda disponible sin conexión.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        globIgnores: ['**/*.wasm', 'ocr/**'],
+        globIgnores: ['**/*.wasm', 'ocr/**', 'modelos/**'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: '/index.html',
         runtimeCaching: [
@@ -66,7 +66,13 @@ export default defineConfig(({ mode }) => ({
           {
             urlPattern: /\.wasm$/,
             handler: 'CacheFirst',
-            options: { cacheName: 'lector-wasm', expiration: { maxEntries: 2, maxAgeSeconds: 60 * 60 * 24 * 365 } },
+            options: { cacheName: 'lector-wasm', expiration: { maxEntries: 4, maxAgeSeconds: 60 * 60 * 24 * 365 } },
+          },
+          {
+            // Modelo que quita el fondo de las fotos: se descarga una sola vez
+            urlPattern: /\/modelos\//,
+            handler: 'CacheFirst',
+            options: { cacheName: 'modelo-fondo', expiration: { maxEntries: 1 }, cacheableResponse: { statuses: [200] } },
           },
         ],
       },

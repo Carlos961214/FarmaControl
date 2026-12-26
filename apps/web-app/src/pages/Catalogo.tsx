@@ -4,6 +4,7 @@ import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { useAvisos } from '../components/Avisos'
 import { Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material'
 import FotoProducto from '../components/FotoProducto'
+import FotosSinFondo from '../components/FotosSinFondo'
 import { infoFoto } from '../components/fotoInfo'
 import * as api from '../api/store'
 import { usePorTandas } from '../utils/porTandas'
@@ -87,6 +88,8 @@ export default function Catalogo() {
         ))}
       </div>
 
+      <FotosSinFondo productos={db.productos.filter((p) => p.activo)} />
+
       {lista.length === 0 ? (
         <div className="m-vacio"><span>No hay productos en esta vista.</span></div>
       ) : (
@@ -100,11 +103,12 @@ export default function Catalogo() {
                   {p.imagenUrl ? <img src={p.imagenUrl} alt="" loading="lazy" decoding="async" /> : <span aria-hidden="true">{iniciales(p.nombreComercial)}</span>}
                   {aviso && <i>{aviso}</i>}
                 </span>
+                <span className="m-vit-tx">
                 <b>{p.nombreComercial}</b>
                 <small>{api.nombreForma(p)} · {api.textoPresentacion(p)}</small>
                 <span className="m-vit-ab">
-                  <span className="num">{cop(p.precioVenta)}</span>
-                  <em className={cajas ? 'num' : 'num no'} aria-label={`${cajas} cajas`}>{cajas}</em>
+                  <em className={cajas ? 'num' : 'num no'}>{cajas} {cajas === 1 ? 'caja' : 'cajas'}</em>
+                </span>
                 </span>
               </button>
             )
