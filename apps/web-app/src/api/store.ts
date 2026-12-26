@@ -162,8 +162,18 @@ function aplicar(s: Snapshot) {
     }
   }
   cursor = s.cursor ?? null
+  // Una descarga que salió antes del guardado no devuelve el interruptor a como estaba
+  for (const [pid, e] of porGuardar) ponerEnProducto(pid, e.cambios)
   cambio()
   guardarCopia()
+}
+
+/** Interruptores ya movidos en pantalla que el servidor todavía no ha confirmado. */
+const porGuardar = new Map<string, { cambios: Partial<Producto>; turno: Promise<unknown> }>()
+const INTERRUPTORES: (keyof Producto)[] = ['aLaVenta', 'invimaVigente', 'motivoApagado']
+
+function ponerEnProducto(pid: string, cambios: Partial<Producto>) {
+  db = { ...db, productos: db.productos.map((p) => (p.id === pid ? { ...p, ...cambios } : p)) }
 }
 
 // ───────────── Copia local y cola sin conexión ─────────────
@@ -897,8 +907,38 @@ export async function leerLote(foto: Blob): Promise<LecturaLote> {
 }
 
 export async function editarProducto(pid: string, cambios: Partial<Producto>): Promise<Producto> {
-  const p = await http.patch<Producto>(`/productos/${pid}`, aApi(cambios as Partial<ProductoInput>))
-  await recargar()
+  const enviar = () => http.patch<Producto>(`/productos/${pid}`, aApi(cambios as Partial<ProductoInput>))
+  const antes = db.productos.find((p) => p.id === pid)
+  const claves = Object.keys(cambios) as (keyof Producto)[]
+  if (!antes || !claves.every((k) => INTERRUPTORES.includes(k))) {
+    const p = await enviar()
+    await recargar()
+    return p
+  }
+
+  // Los interruptores se mueven al tocarlos y se guardan por detrás, en el orden en que se tocaron
+  const previo = porGuardar.get(pid)
+  const guardado = (previo?.turno ?? Promise.resolve()).catch(() => {}).then(enviar)
+  const estado = { cambios: { ...previo?.cambios, ...cambios }, turno: guardado as Promise<unknown> }
+  porGuardar.set(pid, estado)
+  ponerEnProducto(pid, cambios)
+  cambio()
+  const soltar = () => { if (porGuardar.get(pid) === estado) porGuardar.delete(pid) }
+  let p: Producto
+  try {
+    p = await guardado
+  } catch (e) {
+    if (porGuardar.get(pid) === estado) {
+      porGuardar.delete(pid)
+      ponerEnProducto(pid, Object.fromEntries(claves.map((k) => [k, antes[k]])) as Partial<Producto>)
+      cambio()
+    }
+    throw e
+  }
+  // Se espera la descarga que ya iba en camino y se pide una nueva, que sí trae el cambio
+  await (recargaEnCurso ?? Promise.resolve()).catch(() => {})
+  await recargar().catch(() => {})
+  soltar()
   return p
 }
 
