@@ -48,7 +48,7 @@ function Ficha({ p, c, conLote }: { p: Producto; c: ConteoPendiente; /** Al cont
     <div className="cto-prod">
       {/* Tocar la foto la amplía; no debe contar como deslizar la tarjeta */}
       <div className="cto-foto" onPointerDown={(e) => e.stopPropagation()}>
-        {p.imagenUrl ? <FotoProducto src={p.imagenUrl} nombre={p.nombreComercial} size={88} directa /> : <Tile texto={p.nombreComercial} />}
+        {p.imagenUrl ? <FotoProducto src={p.imagenUrl} nombre={p.nombreComercial} size={88} /> : <Tile texto={p.nombreComercial} />}
       </div>
       <div className="cto-datos">
         <p>{p.nombreComercial}{p.principios.some((x) => p.nombreComercial.includes(String(x.concentracion))) ? '' : ` ${p.principios.map((x) => `${x.concentracion}${x.unidad}`).join(' / ')}`}</p>

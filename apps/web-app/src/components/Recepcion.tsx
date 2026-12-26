@@ -1,7 +1,9 @@
 // Piezas de «Registrar entrada» en el celular: pestañas y barra inferior con la búsqueda recogida en la lupa.
-import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useAtras } from '../utils/atras'
+import VistaFoto from './VistaFoto'
+import { origenDe, SALIDA, type Origen } from './origenFoto'
 import { IcBuscar, IcChequeo, IcEscanear } from './iconos'
 import { Tile } from './ui'
 import type { Producto } from '../api/types'
@@ -9,60 +11,16 @@ import type { Producto } from '../api/types'
 /** La foto del producto, que se abre en grande al tocarla; si no tiene, su inicial. */
 export function Foto({ p, size = 44 }: { p?: Producto; size?: number }) {
   // Desde dónde sale la ventana: la distancia entre la miniatura y el centro de la pantalla
-  const [origen, setOrigen] = useState<{ x: number; y: number } | null>(null)
+  const [origen, setOrigen] = useState<Origen | null>(null)
   if (!p?.imagenUrl) return <Tile texto={p?.nombreComercial ?? '?'} />
   return (
     <>
       <button type="button" className="ent-ver" style={{ width: size, height: size }} aria-label={`Ver imagen de ${p.nombreComercial}`}
-        onClick={(e) => {
-          const r = e.currentTarget.getBoundingClientRect()
-          setOrigen({ x: r.left + r.width / 2 - window.innerWidth / 2, y: r.top + r.height / 2 - window.innerHeight / 2 })
-        }}>
+        onClick={(e) => setOrigen(origenDe(e.currentTarget))}>
         <img className="ent-foto" src={p.imagenUrl} alt="" loading="lazy" decoding="async" width={size} height={size} />
       </button>
-      {origen && <VistaFoto p={p} desde={origen} alCerrar={() => setOrigen(null)} />}
+      {origen && <VistaFoto src={p.imagenUrl} nombre={p.nombreComercial} detalle={[p.principios.map((x) => `${x.nombre} ${x.concentracion}${x.unidad}`).join(' · '), p.laboratorio].filter(Boolean).join(' · ')} desde={origen} alCerrar={() => setOrigen(null)} />}
     </>
-  )
-}
-
-const SALIDA = 240 // lo que dura la animación de cierre (ver .rc-vista.saliendo)
-
-/** Ventana flotante con la foto: crece desde la miniatura y vuelve a ella al cerrar. */
-function VistaFoto({ p, desde, alCerrar }: { p: Producto; desde: { x: number; y: number }; alCerrar: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  const [saliendo, setSaliendo] = useState(false)
-  const cerrar = () => setSaliendo(true)
-  useAtras(!saliendo, cerrar)
-  useEffect(() => {
-    const d = ref.current
-    if (d && !d.open) d.showModal()
-    return () => d?.close()
-  }, [])
-  useEffect(() => {
-    if (!saliendo) return
-    const t = window.setTimeout(alCerrar, SALIDA)
-    return () => window.clearTimeout(t)
-  }, [saliendo, alCerrar])
-  // En React los toques de la ventana suben hasta la fila que la abrió: que no la deslicen ni la editen
-  const aqui = (e: SyntheticEvent) => e.stopPropagation()
-  return createPortal(
-    <dialog ref={ref} data-no-jalar className={`rc-vista${saliendo ? ' saliendo' : ''}`} aria-label={`Imagen de ${p.nombreComercial}`}
-      style={{ ['--dx' as string]: `${desde.x}px`, ['--dy' as string]: `${desde.y}px` }}
-      onCancel={(e) => { e.preventDefault(); cerrar() }}
-      onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) cerrar() }}
-      onTouchStart={aqui} onTouchMove={aqui} onTouchEnd={aqui} onTouchCancel={aqui} onKeyDown={aqui}>
-      <figure>
-        <img src={p.imagenUrl ?? undefined} alt={`Imagen de ${p.nombreComercial}`} />
-        <figcaption>
-          <b>{p.nombreComercial}</b>
-          <span>{[p.principios.map((x) => `${x.nombre} ${x.concentracion}${x.unidad}`).join(' · '), p.laboratorio].filter(Boolean).join(' · ')}</span>
-        </figcaption>
-      </figure>
-      <button type="button" className="rc-vista-x" aria-label="Cerrar imagen" onClick={cerrar}>
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-      </button>
-    </dialog>,
-    document.body,
   )
 }
 

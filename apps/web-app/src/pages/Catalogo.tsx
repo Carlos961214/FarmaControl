@@ -121,7 +121,7 @@ export default function Catalogo() {
         titulo={ficha && (
           <span className="m-ficha-cab">
             {ficha.imagenUrl
-              ? <FotoProducto src={ficha.imagenUrl} nombre={ficha.nombreComercial} size={56} directa />
+              ? <FotoProducto src={ficha.imagenUrl} nombre={ficha.nombreComercial} size={56} />
               : <span className="m-ficha-ini" aria-hidden="true">{iniciales(ficha.nombreComercial)}</span>}
             <span>
               {ficha.nombreComercial}

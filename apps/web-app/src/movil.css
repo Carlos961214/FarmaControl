@@ -157,24 +157,6 @@
 .foto-mini { padding: 0; border: 0; background: transparent; cursor: zoom-in; border-radius: 8px; flex: none; display: inline-flex }
 .foto-mini:focus-visible { outline: 2px solid var(--pr); outline-offset: 2px }
 .foto-mini .pimg { object-fit: contain; background: #fff }
-.foto-flota {
-  position: fixed; z-index: 3000; pointer-events: none; background: #fff; border: 1px solid var(--bd); border-radius: 12px;
-  padding: 10px; box-shadow: 0 24px 60px -18px rgba(46, 74, 79, .45); display: flex; flex-direction: column; gap: 8px;
-  animation: fcIn .14s cubic-bezier(.2,.8,.2,1) both;
-}
-.foto-flota img { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 8px; background: #F7F9F8 }
-.foto-flota span { font-size: 13px; font-weight: 500; color: var(--tx); text-align: center }
-.foto-completa {
-  position: fixed; inset: 0; z-index: 3000; background: rgba(12, 20, 18, .92); display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 14px; padding: 56px 16px 24px; cursor: zoom-out;
-  animation: fcIn .16s ease-out both;
-}
-.foto-completa img { max-width: min(92vw, 720px); max-height: calc(100vh - 140px); object-fit: contain; border-radius: 12px; background: #fff; cursor: default; touch-action: pinch-zoom }
-.foto-completa span { color: #fff; font-size: 15px; font-weight: 500; text-align: center }
-.foto-cerrar {
-  position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px; border-radius: 50%;
-  border: 0; background: rgba(255, 255, 255, .16); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
-}
 
 /* Ajustes compactos para PWA: conservan el contenido y el espacio táctil. */
 @media (max-width: 900px) {
