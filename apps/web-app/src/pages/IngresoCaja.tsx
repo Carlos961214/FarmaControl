@@ -190,11 +190,13 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
             ))}
           </div>
         )}
+        <button type="button" className="b s ent-grande ic-escanear" onClick={() => setLector(!lote || vence ? 'lote' : 'vencimiento')}>
+          <IcCamara size={20} /> Leer con la cámara
+        </button>
         <div className="fl">
           <label htmlFor="ic-lote">Lote</label>
           <div className="campo-acc">
             <input id="ic-lote" className="mono" type="text" autoCapitalize="characters" autoCorrect="off" value={form.lote} onChange={(e) => poner({ lote: e.target.value.toUpperCase() })} />
-            <button type="button" className="b s ic" aria-label="Leer lote y vencimiento con la cámara" onClick={() => setLector('lote')}><IcCamara size={18} /></button>
             {hayVoz && <button type="button" className="b s ic" aria-label="Dictar el lote" onClick={() => setDictado('lote')}><MicIcono size={18} /></button>}
           </div>
         </div>
