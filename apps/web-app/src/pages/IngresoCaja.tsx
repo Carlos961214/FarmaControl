@@ -57,7 +57,7 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
   const [hayVoz] = useState(vozDisponible)
   const [guardando, setGuardando] = useState(false)
   const [hecho, setHecho] = useState<{ titulo: string; lineas: LineaIngreso[] } | null>(null)
-  const [cerrado, setCerrado] = useState<{ titulo: string; detalle: string } | null>(null)
+  const [cerrado, setCerrado] = useState<{ titulo: string; detalle: string; fotos: string[] } | null>(null)
 
   // «Atrás» del teléfono vuelve a la lista, y desde la lista a la entrada de un producto
   useAtras(true, salir)
@@ -160,7 +160,8 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
     if (quedan.length === 0) cambiar({ documento: '', lineas: [] })
     setGuardando(false)
     setRevisar(false)
-    if (bien) {
+    // Si algo falló se deja a la vista lo que sí entró; si entró todo, la pantalla queda limpia
+    if (bien && quedan.length > 0) {
       setHecho({ titulo: `${productosTexto(bien)} y ${cajasTexto(cajasBien)} registrados${pendientes ? ` · ${pendientes} por enviar` : ''}`, lineas: entraron })
     }
     // El aviso del centro solo sale si la factura entró completa
@@ -172,7 +173,10 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
           `${productosTexto(bien)} · ${cajasTexto(cajasBien)} ${pendientes ? 'se enviarán al volver la conexión' : 'entraron al inventario'}`,
           documento.trim() && `Factura ${documento.trim().replace(/^factura\s*/i, '')}`,
         ].filter(Boolean).join(' · '),
+        fotos: entraron.map((l) => deProducto(l.productoId)?.imagenUrl).filter((x): x is string => !!x),
       })
+      setHecho(null)
+      window.scrollTo(0, 0)
     }
     return quedan.length === 0
   }
@@ -320,7 +324,17 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
               ))}
             </ul>
           ) : <p className="ic-sub">No está en el catálogo. El regente debe crearlo primero.</p>
-        ) : <>{filas(true)}{ayuda}</>}
+        ) : (
+          <>
+            {lineas.length === 0 && (
+              <div className="rc-nueva">
+                <h1>Empieza una nueva caja</h1>
+                <p>Escanea el primer producto o toca la lupa para buscarlo.</p>
+              </div>
+            )}
+            {filas(true)}{ayuda}
+          </>
+        )}
         <BarraIngreso fija={movil} abierta={lupa} alAbrir={() => setLupa(true)} alCerrar={() => { setLupa(false); setBuscar('') }}
           texto={buscar} alCambiar={setBuscar} alEscanear={() => setCamara(true)}>
           {lineas.length > 0 && !lupa && <button type="button" className="b rc-cerrar" onClick={() => { setHecho(null); setRevisar(true) }}>Revisar factura ›</button>}
@@ -331,7 +345,7 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
 
   return (
     <div className="ic">
-      {cerrado && <IngresoCerrado titulo={cerrado.titulo} detalle={cerrado.detalle} cerrar={() => setCerrado(null)} />}
+      {cerrado && <IngresoCerrado titulo={cerrado.titulo} detalle={cerrado.detalle} fotos={cerrado.fotos} cerrar={() => setCerrado(null)} />}
       {!form && !revisar && <Pestanas caja alUno={salir} alCaja={() => {}} />}
       {revisar && <div className="ic-cab"><h1>Revisa la factura</h1></div>}
       {cuerpo}

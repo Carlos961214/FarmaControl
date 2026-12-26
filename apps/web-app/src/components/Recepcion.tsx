@@ -27,7 +27,7 @@ export function Foto({ p, size = 44 }: { p?: Producto; size?: number }) {
 const DURA_CERRADO = 3200
 
 /** Confirmación en el centro de la pantalla, con el check que se dibuja. Se cierra sola o al tocar. */
-export function IngresoCerrado({ titulo, detalle, cerrar }: { titulo: string; detalle: string; cerrar: () => void }) {
+export function IngresoCerrado({ titulo, detalle, fotos = [], cerrar }: { titulo: string; detalle: string; fotos?: string[]; cerrar: () => void }) {
   const [saliendo, setSaliendo] = useState(false)
   const salir = () => setSaliendo(true)
   const cerrarRef = useRef(cerrar)
@@ -46,6 +46,12 @@ export function IngresoCerrado({ titulo, detalle, cerrar }: { titulo: string; de
         </span>
         <h2>{titulo}</h2>
         <p>{detalle}</p>
+        {fotos.length > 0 && (
+          <span className="rc-ok-fotos" aria-hidden="true">
+            {fotos.slice(0, 4).map((src, i) => <img key={i} src={src} alt="" />)}
+            {fotos.length > 4 && <em>+{fotos.length - 4}</em>}
+          </span>
+        )}
       </div>
     </div>,
     document.body,

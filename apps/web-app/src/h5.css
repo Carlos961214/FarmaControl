@@ -879,3 +879,10 @@ html.cab-clara body:has(.rc-barra :is(.dz, .rc-cerrar)) .sn { bottom: calc(164px
 @keyframes rc-onda { from { opacity: .9; transform: scale(1) } to { opacity: 0; transform: scale(1.55) } }
 @keyframes rc-texto { from { opacity: 0; transform: translateY(8px) } }
 @media (prefers-reduced-motion: reduce) { .rc-ok, .rc-ok * { animation: none !important; transition: none !important } }
+
+.rc-ok-fotos { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 16px; animation: rc-texto .35s .82s ease both }
+.rc-ok-fotos img { width: 48px; height: 48px; border-radius: 12px; border: 1px solid var(--bd); object-fit: cover; background: #fff }
+.rc-ok-fotos em { font-style: normal; font-weight: 700; font-size: 14px; color: var(--mu) }
+.rc-nueva { padding: 4px 2px 0 }
+.rc-nueva h1 { margin: 0; font: 700 24px/1.2 'Outfit', sans-serif; color: var(--br) }
+.rc-nueva p { margin: 4px 0 0; font-size: 13.5px; color: var(--mu) }

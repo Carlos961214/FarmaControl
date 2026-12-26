@@ -15,6 +15,7 @@ import { recordarUso } from '../utils/busqueda'
 import { leerBorrador } from '../utils/ingresoCaja'
 import { BarraIngreso, Foto, Pestanas, Registrados } from '../components/Recepcion'
 import IngresoCaja from './IngresoCaja'
+import { precalentarLector } from '../utils/lectorRapido'
 
 const EscanerCamara = lazy(() => import('../components/EscanerCamara'))
 const EscanerTexto = lazy(() => import('../components/EscanerTexto'))
@@ -23,6 +24,12 @@ const DictadoVoz = lazy(() => import('../components/DictadoVoz'))
 type Origen = 'camara' | 'voz'
 
 export default function Entrada() {
+  // El escáner y su lector se cargan apenas se abre la pantalla: al tocar «Escanear» ya están listos
+  useEffect(() => {
+    void import('../components/EscanerCamara')
+    void import('../components/EscanerTexto')
+    precalentarLector()
+  }, [])
   const usuario = useUsuario()
   const db = api.useDb()
   const paso1Ref = useRef<HTMLDivElement>(null)

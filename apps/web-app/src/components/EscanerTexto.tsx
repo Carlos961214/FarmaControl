@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import * as api from '../api/store'
 import { ApiError, type LecturaLote } from '../api/types'
-import { ajustarPista, ERROR_CAMARA_INSEGURA, mensajeErrorCamara, pedirCamara, pitar } from '../utils/camara'
+import { ajustarPista, ERROR_CAMARA_INSEGURA, mensajeErrorCamara, pedirCamara, soltarCamara } from '../utils/camara'
+import { haptica } from '../utils/haptica'
 import { fecha as formatoFecha } from '../utils/formato'
 import { IcCerrar } from './iconos'
 import { calentarOcrLocal, leerLoteLocal, ocrLocalListo } from '../utils/ocrLocal'
@@ -88,7 +89,7 @@ export default function EscanerTexto({ inicial, lote, vence, lotesConocidos, alL
   }
 
   const destellar = (ok: boolean) => {
-    pitar(ok)
+    haptica.lectura(ok)
     setDestello(ok ? 'ok' : 'mal')
     window.setTimeout(() => setDestello(null), 400)
   }
@@ -181,7 +182,7 @@ export default function EscanerTexto({ inicial, lote, vence, lotesConocidos, alL
           detalle: `Impreso «${o.texto}»${o.solo_mes ? ' · último día del mes' : ''}`,
         }))
     if (dudas.length) {
-      if (titulos.length) pitar(true)
+      if (titulos.length) haptica.lectura(true)
       setOpciones(dudas)
       setAviso({
         tono: '',
@@ -354,7 +355,7 @@ export default function EscanerTexto({ inicial, lote, vence, lotesConocidos, alL
       }
       try {
         const s = await pedirCamara()
-        if (!vivo.current) { s.getTracks().forEach((t) => t.stop()); return }
+        if (!vivo.current) { soltarCamara(s); return }
         stream = s
         const track = s.getVideoTracks()[0]
         pista.current = track
@@ -387,7 +388,7 @@ export default function EscanerTexto({ inicial, lote, vence, lotesConocidos, alL
       vivo.current = false
       window.clearInterval(intervalo)
       document.removeEventListener('visibilitychange', alVolver)
-      stream?.getTracks().forEach((t) => t.stop())
+      soltarCamara(stream)
     }
     // El ciclo lee todo por refs: se monta una sola vez
     // eslint-disable-next-line react-hooks/exhaustive-deps

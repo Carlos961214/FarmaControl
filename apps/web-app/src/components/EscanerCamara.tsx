@@ -5,7 +5,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { codigoAceptable, crearLector, type Lectura } from '../utils/lectorRapido'
-import { ajustarPista, ERROR_CAMARA_INSEGURA, mensajeErrorCamara, pedirCamara, pitar } from '../utils/camara'
+import { ajustarPista, ERROR_CAMARA_INSEGURA, mensajeErrorCamara, pedirCamara, soltarCamara } from '../utils/camara'
+import { haptica } from '../utils/haptica'
 import { IcCerrar, IcAlerta, IcChequeo } from './iconos'
 import { useAtras } from '../utils/atras'
 
@@ -94,7 +95,7 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
         ultimoCodigo = codigo
         ultimoMomento = ahora
         const r = alLeerRef.current(codigo)
-        pitar(r.ok)
+        haptica.lectura(r.ok)
         setUltimo(r)
         window.clearTimeout(olvidar.current)
         olvidar.current = window.setTimeout(() => setUltimo(null), 2600)
@@ -113,7 +114,7 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
       try {
         const [, s] = await Promise.all([lectorListo, pedirCamara()])
         if (!vivo) {
-          s.getTracks().forEach((t) => t.stop())
+          soltarCamara(s)
           return
         }
         stream = s
@@ -188,7 +189,10 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
       window.clearInterval(vigilante)
       document.removeEventListener('visibilitychange', alVolver)
       window.clearTimeout(olvidar.current)
-      detener()
+      // Al cerrar no se apaga de una vez: el siguiente escaneo la reutiliza
+      window.clearTimeout(temporizador)
+      soltarCamara(stream)
+      stream = null
     }
   }, [])
 
@@ -208,7 +212,7 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
   )
 
   const mostrar = (r: ResultadoLectura) => {
-    pitar(r.ok)
+    haptica.lectura(r.ok)
     setUltimo(r)
     window.clearTimeout(olvidar.current)
     olvidar.current = window.setTimeout(() => setUltimo(null), 2600)

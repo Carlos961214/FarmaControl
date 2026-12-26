@@ -1,8 +1,47 @@
-import { haptica } from './haptica'
 // Apertura de la cámara trasera, compartida por el escáner de códigos y el lector de lote.
+
+// Entre un producto y el siguiente la cámara se cierra y se vuelve a abrir. Encenderla es lo que más
+// demora, así que al cerrar el escáner se deja viva unos segundos.
+const ESPERA_MS = 15_000
+let guardada: MediaStream | null = null
+let apagado = 0
+
+const detener = (s: MediaStream) => s.getTracks().forEach((t) => t.stop())
+const viva = (s: MediaStream) => s.getVideoTracks()[0]?.readyState === 'live'
+
+function tomarGuardada(): MediaStream | null {
+  window.clearTimeout(apagado)
+  const s = guardada
+  guardada = null
+  return s && viva(s) ? s : null
+}
+
+function apagarGuardada(): void {
+  window.clearTimeout(apagado)
+  if (guardada) detener(guardada)
+  guardada = null
+}
+
+/** El escáner se cerró: la cámara queda lista por si se abre otra vez enseguida. */
+export function soltarCamara(s: MediaStream | null): void {
+  if (!s) return
+  if (!viva(s) || document.visibilityState !== 'visible') return detener(s)
+  apagarGuardada()
+  // La linterna no queda encendida mientras espera
+  s.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: false } as MediaTrackConstraintSet] }).catch(() => {})
+  guardada = s
+  apagado = window.setTimeout(apagarGuardada, ESPERA_MS)
+}
+
+// Al salir de la app o bloquear la pantalla se apaga de inmediato
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') apagarGuardada() })
+}
 
 /** Pide la cámara trasera; si el celular no acepta la resolución pedida, prueba con menos. */
 export async function pedirCamara(): Promise<MediaStream> {
+  const viva = tomarGuardada()
+  if (viva) return viva
   const intentos: MediaTrackConstraints[] = [
     { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } },
     { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
@@ -45,19 +84,3 @@ export function mensajeErrorCamara(e: unknown): string {
 
 export const ERROR_CAMARA_INSEGURA = 'El navegador solo permite la cámara en páginas seguras (https). Abre la app con la dirección https que te pasé.'
 
-let audio: AudioContext | null = null
-export function pitar(ok: boolean) {
-  haptica.lectura(ok)
-  try {
-    audio ??= new AudioContext()
-    const o = audio.createOscillator()
-    const g = audio.createGain()
-    o.frequency.value = ok ? 1650 : 330
-    g.gain.value = 0.12
-    o.connect(g).connect(audio.destination)
-    o.start()
-    o.stop(audio.currentTime + (ok ? 0.09 : 0.25))
-  } catch {
-    // sin sonido
-  }
-}

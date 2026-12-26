@@ -24,7 +24,7 @@ export const haptica = {
   /** Algo falló o hay un aviso: tres pulsos cortos. */
   error: () => vibrar([32, 55, 32, 55, 32]),
   /** Lectura de cámara correcta o fallida. */
-  lectura: (ok: boolean) => (ok ? vibrar(40) : vibrar([60, 50, 60])),
+  lectura: (ok: boolean) => (ok ? vibrar(90) : vibrar([90, 70, 90])),
 }
 
 export const hapticaActiva = () => activa

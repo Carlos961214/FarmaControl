@@ -7,6 +7,7 @@ import type { ApiError, Producto } from '../api/types'
 import { useUsuario } from '../auth/AuthContext'
 import FotoProducto from '../components/FotoProducto'
 import { useAvisos } from '../components/Avisos'
+import { precalentarLector } from '../utils/lectorRapido'
 import ConteoPartes, { usePartes } from '../components/ConteoPartes'
 import DeslizarConfirmar from '../components/DeslizarConfirmar'
 import TarjetaDeslizar from '../components/TarjetaDeslizar'
@@ -87,6 +88,10 @@ function Fila({ icono, titulo, detalle, fin, abrir }: { icono: ReactNode; titulo
 }
 
 export default function Conteos() {
+  useEffect(() => {
+    void import('../components/EscanerCamara')
+    precalentarLector()
+  }, [])
   const usuario = useUsuario()
   const db = api.useDb()
   const sec = useSeccion()
