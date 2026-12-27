@@ -44,6 +44,11 @@ export interface ProductoInput {
   principios: PrincipioInput[];
 }
 
+/** Foto incrustada (lo que genera la app) o enlace https; nada más, y con tamaño acotado. */
+const IMAGEN_VALIDA =
+  /^(data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*|https:\/\/\S+)$/;
+const MAX_IMAGEN = 900_000;
+
 /** Códigos adicionales sin vacíos, repetidos ni el principal. */
 function extrasDe(dto: { ean: string; eansExtra?: string[] }) {
   return [
@@ -153,7 +158,7 @@ export class CatalogService {
       a_la_venta: dto.aLaVenta ?? true,
       motivo_apagado: (dto.aLaVenta ?? true) ? null : dto.motivoApagado,
       motivo_apagado_detalle: null,
-      imagen_url: dto.imagenUrl ?? null,
+      imagen_url: dto.imagenUrl || null,
       ...marcasFormula(dto),
       principios: { data: principios },
     };
@@ -232,7 +237,7 @@ export class CatalogService {
           unidad: p.unidad,
         })),
     };
-    await this.validar(merged, id);
+    await this.validar({ ...merged, imagenUrl: dto.imagenUrl ?? null }, id);
 
     const set: Record<string, unknown> = {
       nombre_comercial: merged.nombreComercial.trim(),
@@ -249,7 +254,7 @@ export class CatalogService {
       precio_venta: Number(merged.precioVenta),
       a_la_venta: merged.aLaVenta,
       motivo_apagado: merged.aLaVenta ? null : merged.motivoApagado,
-      imagen_url: merged.imagenUrl ?? null,
+      imagen_url: merged.imagenUrl || null,
       ...marcasFormula(merged),
     };
     if (dto.activo !== undefined) set.activo = dto.activo;
@@ -435,6 +440,21 @@ export class CatalogService {
         'DATOS_INVALIDOS',
         'Revisa los datos del producto.',
         detalles,
+      );
+    }
+
+    const imagen: unknown = dto.imagenUrl;
+    if (
+      imagen != null &&
+      imagen !== '' &&
+      (typeof imagen !== 'string' ||
+        imagen.length > MAX_IMAGEN ||
+        !IMAGEN_VALIDA.test(imagen))
+    ) {
+      throw new ApiError(
+        422,
+        'IMAGEN_INVALIDA',
+        'La imagen no es válida o pesa demasiado. Toma la foto de nuevo.',
       );
     }
 

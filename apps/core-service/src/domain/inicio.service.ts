@@ -7,13 +7,11 @@ import {
   movimientoDto,
   notificacionDto,
   productoDto,
-  stockDe,
 } from '../common/mappers';
 import type {
   ConfiguracionRow,
   FaltanteRow,
   IncidenteRow,
-  LoteRow,
   MovimientoRow,
   NotificacionRow,
   ProductoRow,
@@ -264,39 +262,5 @@ export class InicioService {
         })),
       },
     );
-  }
-
-  /** Datos base para la campana y la pantalla de inicio. */
-  async avisosDeStock() {
-    const config = await this.datos.configuracion();
-    const data = await this.hasura.query<{
-      producto: {
-        id: string;
-        nombre_comercial: string;
-        stock_minimo: number;
-        lotes: LoteRow[];
-      }[];
-    }>(
-      `query AvisosStock {
-        producto(where: { activo: { _eq: true } }) {
-          id nombre_comercial stock_minimo
-          lotes { cantidad estado retenido }
-        }
-      }`,
-    );
-    void config;
-    return data.producto
-      .map((p) => {
-        const s = stockDe(p.lotes ?? []);
-        return {
-          productoId: p.id,
-          producto: p.nombre_comercial,
-          disponibles: s.disponibles,
-          stockMinimo: p.stock_minimo,
-          bajo: s.disponibles > 0 && s.disponibles < p.stock_minimo,
-          sinStock: s.disponibles === 0,
-        };
-      })
-      .filter((p) => p.bajo || p.sinStock);
   }
 }

@@ -1,15 +1,16 @@
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
+import { cabecerasSeguras, opcionesCors } from './common/http';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
   app.setGlobalPrefix('api');
-  const permitidos = (process.env.CORS_ORIGIN ?? 'http://localhost:5173').split(',');
-  // Vistas previas de Vercel del proyecto web (una dirección distinta por cada despliegue)
-  const vistaPrevia = /^https:\/\/farmacontrol-[a-z0-9]+-carlos961214s-projects\.vercel\.app$/;
-  app.enableCors({
-    origin: (origen: string | undefined, devolver: (e: Error | null, permitir?: boolean) => void) => devolver(null, !origen || permitidos.includes(origen) || vistaPrevia.test(origen)),
-  });
+  app.disable('x-powered-by');
+  // La foto del producto viaja dentro del JSON: el límite por defecto (100 kB) se queda corto
+  app.useBodyParser('json', { limit: '1mb' });
+  app.use(cabecerasSeguras);
+  app.enableCors(opcionesCors(process.env.CORS_ORIGIN));
   await app.listen(process.env.PORT ?? 3000);
 }
 void bootstrap();

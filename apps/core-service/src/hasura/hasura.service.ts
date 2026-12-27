@@ -12,6 +12,9 @@ interface HasuraResponse<T> {
   errors?: { message: string; extensions?: { code?: string } }[];
 }
 
+/** Ninguna consulta espera para siempre: sin esto una base colgada deja la petición abierta. */
+const ESPERA_BASE_MS = 20_000;
+
 export interface HasuraRequestOptions {
   timeoutMs?: number;
 }
@@ -54,19 +57,14 @@ export class HasuraService {
 
     let res: Response;
     try {
-      const request: RequestInit = {
+      res = await fetch(url, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'x-hasura-admin-secret': secret,
         },
         body: JSON.stringify({ query, variables }),
-      };
-      if (options?.timeoutMs !== undefined) {
-        request.signal = AbortSignal.timeout(options.timeoutMs);
-      }
-      res = await fetch(url, {
-        ...request,
+        signal: AbortSignal.timeout(options?.timeoutMs ?? ESPERA_BASE_MS),
       });
     } catch (e) {
       this.logger.error(`No se pudo conectar con Hasura: ${String(e)}`);

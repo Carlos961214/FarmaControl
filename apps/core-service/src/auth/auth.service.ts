@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { ApiError } from '../common/api-error';
@@ -20,6 +19,13 @@ function avisoRestantes(restan: number | null): string {
     : ` Te quedan ${restan} intentos.`;
 }
 
+/** Para usuarios que no existen: se compara igual, así la demora no delata cuáles sí existen. */
+const HASH_DE_RELLENO = bcrypt.hashSync('sin-usuario', 10);
+/** bcrypt solo usa los primeros 72 bytes; más largo que esto no es una contraseña. */
+const MAX_PASSWORD = 200;
+
+const texto = (v: unknown) => (typeof v === 'string' ? v : '');
+
 interface LoginRow {
   usuario: UsuarioRow[];
 }
@@ -31,12 +37,11 @@ export class AuthService {
   constructor(
     private readonly hasura: HasuraService,
     private readonly jwt: JwtService,
-    private readonly config: ConfigService,
   ) {}
 
   async login(usuario: string, password: string, recordar = false) {
-    const login = (usuario ?? '').trim().toLowerCase();
-    if (!login || !password) {
+    const login = texto(usuario).trim().toLowerCase();
+    if (!login || !texto(password) || password.length > MAX_PASSWORD) {
       throw new ApiError(
         422,
         'DATOS_INCOMPLETOS',
@@ -54,6 +59,7 @@ export class AuthService {
     );
     const row = data.usuario[0];
     if (!row || !row.activo) {
+      await bcrypt.compare(password, HASH_DE_RELLENO);
       throw new ApiError(
         401,
         'CREDENCIALES_INVALIDAS',
@@ -175,7 +181,7 @@ export class AuthService {
     nueva: string,
   ): Promise<{ accessToken: string }> {
     const usuarioId = sesion.sub;
-    if (!actual || !nueva) {
+    if (!texto(actual) || !texto(nueva) || nueva.length > MAX_PASSWORD) {
       throw new ApiError(
         422,
         'DATOS_INCOMPLETOS',
@@ -236,11 +242,5 @@ export class AuthService {
         expiresIn: Math.max(60, resta),
       }),
     };
-  }
-
-  /** Hash de desarrollo usado por el seed y por la creación de usuarios. */
-  async hashPassword(password: string): Promise<string> {
-    const rondas = Number(this.config.get('BCRYPT_ROUNDS') ?? 10);
-    return bcrypt.hash(password, rondas);
   }
 }

@@ -1,5 +1,4 @@
 import * as bcrypt from 'bcryptjs';
-import type { ConfigService } from '@nestjs/config';
 import type { JwtService } from '@nestjs/jwt';
 import type { HasuraService } from '../hasura/hasura.service';
 import { AuthService, INTENTOS_LOGIN } from './auth.service';
@@ -23,7 +22,7 @@ describe('AuthService.login: aviso de intentos', () => {
         ],
       }),
   } as unknown as HasuraService;
-  const auth = new AuthService(hasura, {} as JwtService, {} as ConfigService);
+  const auth = new AuthService(hasura, {} as JwtService);
 
   it.each([
     [1, 'Te quedan 7 intentos.'],

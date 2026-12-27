@@ -222,19 +222,6 @@ export class DatosService {
     return data.producto[0] ?? null;
   }
 
-  async lotesDeProducto(productoId: string): Promise<LoteRow[]> {
-    const data = await this.hasura.query<{ lote: LoteRow[] }>(
-      `query Lotes($productoId: uuid!) {
-        lote(where: { producto_id: { _eq: $productoId } }, order_by: { fecha_vencimiento: asc }) {
-          id producto_id codigo fecha_vencimiento cantidad estado
-          cuarentena_desde separado_en separado_por retenido
-        }
-      }`,
-      { productoId },
-    );
-    return data.lote;
-  }
-
   async lotePorId(id: string): Promise<LoteRow | null> {
     const data = await this.hasura.query<{ lote: LoteRow[] }>(
       `query Lote($id: uuid!) {
@@ -450,7 +437,8 @@ export class DatosService {
   }
 
   private async insertarNotificaciones(
-    objetos: Record<string, unknown>[],
+    objetos: { tipo: string; rol_destino: string; lote_id: string }[] &
+      Record<string, unknown>[],
   ): Promise<void> {
     if (!objetos.length) return;
     const existentes = await this.hasura.query<{
@@ -466,7 +454,7 @@ export class DatosService {
           lote_id: { _in: $lotes }
         }) { tipo rol_destino lote_id }
       }`,
-      { lotes: [...new Set(objetos.map((o) => o.lote_id as string))] },
+      { lotes: [...new Set(objetos.map((o) => o.lote_id))] },
     );
     const claves = new Set(
       existentes.notificacion.map(
