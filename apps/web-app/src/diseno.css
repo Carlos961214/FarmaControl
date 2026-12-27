@@ -411,3 +411,39 @@ html body .d-medida .valor input { field-sizing: content; min-width: 2ch }
   .d-cifras5 strong { font-size: 26px }
   .d-cifras5 span { font-size: 14px }
 }
+
+/* Cuarentena y devolución */
+.d-lotes { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; align-items: start }
+.d-lote-cab { display: flex; align-items: center; gap: 14px }
+.d-lote-cab > div { min-width: 0; line-height: 1.4 }
+.d-lote-cab strong { display: block; font-size: 18px; font-weight: 600 }
+.d-lote-cab span { display: block; color: var(--mu) }
+.d-lote-cab span.d-p { display: inline-flex; margin-top: 6px }
+.d-datos { margin: 0; display: flex; flex-direction: column }
+.d-datos > div { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid var(--bd) }
+.d-datos > div:first-child { border-top: 0 }
+.d-datos dt { color: var(--mu) }
+.d-datos dd { margin: 0; font-weight: 600; text-align: right }
+.d-plazos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px }
+.d-plazos li { padding-top: 14px; border-top: 4px solid; line-height: 1.45 }
+.d-plazos span { color: var(--mu) }
+.d-plazos strong { display: block; font-size: 18px; font-weight: 600 }
+.d-devueltos { list-style: none; margin: -8px 0; padding: 0 }
+.d-devueltos li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--bd); line-height: 1.4 }
+.d-devueltos li:first-child { border-top: 0 }
+.d-devueltos li > span { flex: 1; min-width: 0 }
+.d-devueltos li strong { display: block; font-weight: 600 }
+.d-devueltos small { display: block; font-size: 15px; color: var(--mu) }
+.d-elegir { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px }
+.d-elegir button { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 2px solid var(--bd); border-radius: 12px; background: var(--sf); color: var(--tx); font-family: var(--tit); line-height: 1.4; text-align: left; cursor: pointer }
+.d-elegir button[aria-pressed='true'] { border-color: var(--pr) }
+.d-elegir strong { display: block; font-weight: 600 }
+.d-elegir small { display: block; font-size: 15px; color: var(--mu) }
+.d-pasito { display: inline-flex; align-items: center; border: 1px solid var(--bd-fuerte); border-radius: 10px; background: var(--sf) }
+.d-pasito button { width: 48px; height: 48px; border: 0; background: transparent; color: var(--tx); font: 400 24px var(--tit); cursor: pointer }
+.d-pasito button:disabled { opacity: .35 }
+.d-pasito > span { min-width: 40px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums }
+@media (max-width: 900px) {
+  .d-lotes, .d-elegir { grid-template-columns: minmax(0, 1fr); gap: 14px }
+  .d-plazos { grid-template-columns: minmax(0, 1fr) }
+}

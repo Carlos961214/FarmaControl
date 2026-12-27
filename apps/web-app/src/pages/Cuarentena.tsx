@@ -1,61 +1,151 @@
 import { useState } from 'react'
-import { Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material'
+import { useSearchParams } from 'react-router-dom'
+import { Dialog, DialogContent } from '@mui/material'
 import { useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { ApiError, type Lote } from '../api/types'
-import { Panel, Tag, Tile, Vacio } from '../components/ui'
-import { IcAlerta, IcCamion, IcCampana, IcCuarentena, IcHistorial } from '../components/iconos'
-import { CabeceraSeccion, MenuSecciones, useSeccion } from '../components/Secciones'
+import { Encabezado, Filtros, Miniatura, Tarjeta, principios } from '../components/diseno'
+import { IcAlerta, IcCamion } from '../components/iconos'
 import { diasEntre, diasRestantes, fecha, hoyISO } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
-import { BotonSiguiente, PiePasos, PasosDialogo, PreguntaPaso } from '../components/Pasos'
 import { apilar } from '../components/pila'
+
+type Vista = 'lotes' | 'plazos' | 'devueltos'
+type Destino = 'proveedor' | 'bodega'
+
+const nCajas = (n: number) => `${n} ${n === 1 ? 'caja' : 'cajas'}`
+const DESTINOS: [Destino, string, string][] = [
+  ['proveedor', 'Al proveedor', 'Con nota crédito o remisión del proveedor'],
+  ['bodega', 'A la bodega', 'Con remisión de bodega'],
+]
 
 export default function Cuarentena() {
   const usuario = useUsuario()
   const db = api.useDb()
   const movil = useMovil()
-  const sec = useSeccion()
+  const [params, setParams] = useSearchParams()
+  const devolviendo = params.get('devolver') !== null
   const hoy = hoyISO()
   const lotes = db.lotes
     .filter((l) => (l.estado === 'cuarentena' || l.estado === 'vencido') && l.cantidad > 0)
     .sort((a, b) => a.fechaVencimiento.localeCompare(b.fechaVencimiento))
+  const [vista, setVista] = useState<Vista>('lotes')
   const [sel, setSel] = useState<string | null>(null)
-  const elegido = lotes.find((l) => l.id === sel) ?? lotes[0]
-  const [destino, setDestino] = useState<'proveedor' | 'bodega'>('proveedor')
+  const elegido = lotes.find((l) => l.id === sel) ?? null
+  const [destino, setDestino] = useState<Destino>('proveedor')
   const [soporte, setSoporte] = useState('')
-  const [cajas, setCajas] = useState('')
+  const [cajas, setCajas] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [acta, setActa] = useState<{ incidenteId: string; valor: string } | null>(null)
+  const [guardando, setGuardando] = useState(false)
+  const [hecha, setHecha] = useState<{ cajas: number; producto: string; codigo: string } | null>(null)
+  const [acta, setActa] = useState<{ incidenteId: string; texto: string; valor: string } | null>(null)
 
-  const [asistente, setAsistente] = useState(false)
-  const [paso, setPaso] = useState(1)
+  const cajasN = Math.min(cajas ?? elegido?.cantidad ?? 0, elegido?.cantidad ?? 0)
+  const puedeDevolver = usuario.rol !== 'auxiliar'
 
-  const cajasN = cajas === '' ? elegido?.cantidad ?? 0 : Number(cajas)
+  const abrirDevolucion = (id?: string) => {
+    setSel(id ?? (lotes.length === 1 ? lotes[0].id : null))
+    setCajas(null); setSoporte(''); setError(null); setHecha(null)
+    setParams({ devolver: id ?? '' })
+  }
+  const volver = () => { setHecha(null); setParams({}, { replace: true }) }
 
-  const devolver = async (): Promise<boolean> => {
-    if (!elegido) return false
+  const devolver = async () => {
+    if (!elegido) return
     setError(null)
+    setGuardando(true)
     try {
       await api.registrarDevolucion({ loteId: elegido.id, destino, documentoSoporte: soporte, cajas: cajasN })
-      apilar(`Devolución registrada: ${cajasN} cajas de ${elegido.codigo}.`)
-      setSoporte(''); setCajas(''); setSel(null)
-      return true
+      setHecha({ cajas: cajasN, producto: api.producto(elegido.productoId).nombreComercial, codigo: elegido.codigo })
+      setSoporte(''); setCajas(null); setSel(null)
     } catch (e) {
       setError((e as ApiError).message)
-      return false
+    } finally {
+      setGuardando(false)
     }
   }
-  const abrirAsistente = (id: string | null) => {
-    if (id) setSel(id)
-    setCajas(''); setSoporte(''); setError(null); setPaso(id ? 2 : 1); setAsistente(true)
+
+  // ---- Registrar devolución: una sola página ----
+  if (devolviendo) {
+    if (hecha) {
+      return (
+        <section role="status" className="d-listo">
+          <span className="d-check" aria-hidden="true">✓</span>
+          <h2>Devolución registrada</h2>
+          <p>{nCajas(hecha.cajas)} de {hecha.producto}, lote {hecha.codigo}.</p>
+          <div><button type="button" className="d-bt p g" onClick={volver}>Volver a cuarentena</button></div>
+        </section>
+      )
+    }
+    const nombre = elegido ? api.producto(elegido.productoId).nombreComercial : ''
+    return (
+      <>
+        {!movil && <Encabezado titulo="Registrar devolución"><button type="button" className="d-bt" onClick={volver}>Volver</button></Encabezado>}
+        <div className="d-mitades">
+          <div className="d-pila">
+            <Tarjeta titulo="¿Qué lote devuelves?">
+              {lotes.length === 0 && <p className="d-gris" style={{ margin: 0 }}>No hay lotes en cuarentena.</p>}
+              <div className="d-elegir">
+                {lotes.map((l) => {
+                  const p = api.producto(l.productoId)
+                  return (
+                    <button key={l.id} type="button" aria-pressed={sel === l.id} onClick={() => { setSel(l.id); setCajas(null) }}>
+                      <Miniatura producto={p} size={60} />
+                      <span><strong>{p.nombreComercial}</strong><small>Lote {l.codigo}, {nCajas(l.cantidad)}</small></span>
+                    </button>
+                  )
+                })}
+              </div>
+            </Tarjeta>
+            <Tarjeta titulo="¿A dónde van las cajas?">
+              <div className="d-elegir">
+                {DESTINOS.map(([k, t, d]) => (
+                  <button key={k} type="button" aria-pressed={destino === k} onClick={() => setDestino(k)}>
+                    <span><strong>{t}</strong><small>{d}</small></span>
+                  </button>
+                ))}
+              </div>
+            </Tarjeta>
+          </div>
+          <div className="d-pila">
+            <Tarjeta titulo="¿Cuántas y con qué soporte?">
+              <div className="d-interruptor">
+                <span>{elegido ? `Cajas (máximo ${elegido.cantidad})` : 'Cajas'}</span>
+                <span className="d-pasito">
+                  <button type="button" aria-label="Quitar una caja" disabled={cajasN <= 1} onClick={() => setCajas(cajasN - 1)}>−</button>
+                  <span aria-live="polite">{cajasN}</span>
+                  <button type="button" aria-label="Agregar una caja" disabled={!elegido || cajasN >= elegido.cantidad} onClick={() => setCajas(cajasN + 1)}>+</button>
+                </span>
+              </div>
+              <label className="d-campo">Documento de soporte<input type="text" placeholder={destino === 'proveedor' ? 'Nota crédito 0432' : 'Remisión B-113'} value={soporte} onChange={(e) => setSoporte(e.target.value)} /></label>
+            </Tarjeta>
+            <Tarjeta titulo="Revisión">
+              {elegido ? (
+                <dl className="d-datos">
+                  <div><dt>Producto</dt><dd>{nombre}</dd></div>
+                  <div><dt>Lote</dt><dd>{elegido.codigo}</dd></div>
+                  <div><dt>Destino</dt><dd>{destino === 'proveedor' ? 'Proveedor' : 'Bodega'}</dd></div>
+                  <div><dt>Soporte</dt><dd>{soporte.trim() || '—'}</dd></div>
+                  <div><dt>Quedarán en cuarentena</dt><dd>{nCajas(elegido.cantidad - cajasN)}</dd></div>
+                </dl>
+              ) : <p className="d-gris" style={{ margin: 0 }}>Elige un lote para comenzar.</p>}
+              {!puedeDevolver && <div className="msg wa"><IcAlerta size={18} /><span>La devolución la registra el regente.</span></div>}
+              {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
+              <button type="button" className="d-bt p g ancho" disabled={!puedeDevolver || !elegido || !soporte.trim() || !cajasN || guardando} onClick={() => void devolver()}>
+                {guardando ? 'Registrando…' : 'Registrar devolución'}
+              </button>
+            </Tarjeta>
+          </div>
+        </div>
+      </>
+    )
   }
 
   const pasos: [string, string, string, string][] = [
-    ['30 DÍAS ANTES', 'Pasa a cuarentena', 'Automático. El lote se bloquea para dispensar.', '#B3261E'],
-    [`${db.configuracion.diasPlazoSeparacion} DÍA DESPUÉS`, 'El auxiliar lo separa', 'Si no lo confirma, se avisa al regente cada día.', '#C98A12'],
-    [`${db.configuracion.diasEscalarAdmin} DÍAS ANTES`, 'El regente lo devuelve', 'Si no hay devolución, se avisa también al administrador.', '#2C6DB0'],
-    ['DÍA DEL VENCIMIENTO', 'Incidente', 'Queda registrado y el administrador lo cierra con el acta.', '#191C1B'],
+    [`${db.configuracion.diasCuarentena} días antes`, 'Pasa a cuarentena', 'Automático. El lote se bloquea para dispensar.', '#8CC9A8'],
+    [`${db.configuracion.diasPlazoSeparacion} día después`, 'El auxiliar lo separa', 'Si no lo confirma, se avisa al regente cada día.', '#E7C98F'],
+    [`${db.configuracion.diasEscalarAdmin} días antes`, 'El regente lo devuelve', 'Si no hay devolución, se avisa también al administrador.', '#D9A25C'],
+    ['Si vence', 'Incidente', 'Queda registrado y el administrador lo cierra con el acta.', '#C5695D'],
   ]
 
   // Un incidente cuyo lote ya no está en el teléfono se omite, en vez de dejar toda la pantalla con error
@@ -63,353 +153,151 @@ export default function Cuarentena() {
     const l = db.lotes.find((x) => x.id === i.loteId)
     return i.estado === 'abierto' && l && l.cantidad === 0 ? [{ i, l }] : []
   })
+  const cerrarConActa = (incidenteId: string, l: Lote) =>
+    setActa({ incidenteId, texto: `${api.producto(l.productoId).nombreComercial}, lote ${l.codigo}.`, valor: '' })
+  const devueltos = [...db.devoluciones].sort((a, b) => b.fecha.localeCompare(a.fecha))
 
-  // En el celular la pantalla es un menú y cada parte se abre sola; en computador se ve todo junto
-  const titulos: Record<string, string> = { lotes: 'Lotes en cuarentena', plazos: 'Plazos y avisos', devueltos: 'Devueltos recientemente' }
-  const abierta = movil && sec.actual && titulos[sec.actual] ? sec.actual : null
-  const menu = movil && !abierta
-  const ver = (id: string) => !movil || abierta === id
+  const boton = puedeDevolver && lotes.length > 0 && (
+    <button type="button" className={movil ? 'd-bt p g ancho' : 'd-bt p'} onClick={() => abrirDevolucion()}><IcCamion size={20} />Registrar devolución</button>
+  )
 
   return (
-    <>
-      {abierta && <CabeceraSeccion titulo={titulos[abierta]} volver={sec.volver} />}
-      {!abierta && <div className="hd">
-        <div>
-          <h1 className="t-barra">Cuarentena y devolución</h1>
-          <p>Nada se vence en la farmacia. A {db.configuracion.diasCuarentena} días del vencimiento el lote se bloquea y solo sale por devolución al proveedor o a la bodega.</p>
-        </div>
-      </div>}
+    <div className="d-pila">
+      {movil
+        ? <h1 className="t-barra solo-pc">Cuarentena</h1>
+        : <Encabezado titulo="Cuarentena" bajada={`A ${db.configuracion.diasCuarentena} días del vencimiento el lote se bloquea y solo sale por devolución.`}>{boton}</Encabezado>}
+      <div className="d-vistas"><Filtros etiqueta="Vista" opciones={[['lotes', 'Lotes'], ['plazos', 'Plazos'], ['devueltos', 'Devueltos']]} valor={vista} elegir={(v) => setVista(v as Vista)} /></div>
 
-      {ver('lotes') && <div className="cua-lotes" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
-        {lotes.length === 0 && <Panel><Vacio>No hay lotes en cuarentena.</Vacio></Panel>}
-        {lotes.map((l) => (
-          <TarjetaLote
-            key={l.id}
-            lote={l}
-            activo={elegido?.id === l.id}
-            onElegir={() => { setSel(l.id); setCajas('') }}
-            onDevolver={movil ? () => abrirAsistente(l.id) : undefined}
-            hoy={hoy}
-            onMensaje={apilar}
-          />
-        ))}
-      </div>}
-
-      {!abierta && incidentesSinSaldo.map(({ i, l }) => {
-        return (
-          <div key={i.id} className="msg wa">
-            <IcAlerta size={18} />
-            <div style={{ flex: 1 }}>
-              Incidente de {api.producto(l.productoId).nombreComercial} · {l.codigo}: cajas devueltas, falta cerrarlo con el acta
-              {usuario.rol !== 'administrador' ? ' (lo cierra el administrador)' : ''}.
-            </div>
-            {usuario.rol === 'administrador' && (
-              <button type="button" className="b s sm" onClick={() => setActa({ incidenteId: i.id, valor: '' })}>Cerrar con acta</button>
-            )}
-          </div>
-        )
-      })}
-
-      {ver('plazos') && <div className="pn">
-        {!movil && <div className="ph">
-          <div>
-            <h2>Plazos y avisos</h2>
-            <p>Si un paso no se cumple, el aviso sube al siguiente responsable.</p>
-          </div>
-        </div>}
-        <div className="cua-pasos" style={{ display: 'flex', flexWrap: 'wrap' }}>
-          {pasos.map(([cuando, que, detalle, color], i) => (
-            <div key={que} style={{ flex: '1 1 200px', padding: '16px 18px', borderLeft: i === 0 ? 0 : '1px solid var(--bd2)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span className="mono" style={{ width: 20, height: 20, borderRadius: '50%', border: `1.5px solid ${color}`, color, fontSize: 11, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
-                  {i + 1}
-                </span>
-                <span className="mono" style={{ fontSize: 11.5, color }}>{cuando}</span>
-              </div>
-              <b style={{ display: 'block', fontWeight: 500, marginTop: 8 }}>{que}</b>
-              <span className="mu" style={{ fontSize: 12.5 }}>{detalle}</span>
+      {vista === 'lotes' && (
+        <>
+          {incidentesSinSaldo.map(({ i, l }) => (
+            <div key={i.id} className="msg wa">
+              <IcAlerta size={18} />
+              <span style={{ flex: 1 }}>
+                Incidente de {api.producto(l.productoId).nombreComercial}, lote {l.codigo}: cajas devueltas, falta cerrarlo con el acta
+                {usuario.rol !== 'administrador' ? ' (lo cierra el administrador)' : ''}.
+              </span>
+              {usuario.rol === 'administrador' && <button type="button" className="d-bt" onClick={() => cerrarConActa(i.id, l)}>Cerrar con acta</button>}
             </div>
           ))}
-        </div>
-      </div>}
-
-      {menu && (
-        <MenuSecciones
-          onElegir={(id) => (id === 'devolver' ? abrirAsistente(null) : sec.abrir(id))}
-          items={[
-            { id: 'lotes', titulo: 'Lotes en cuarentena', detalle: lotes.length === 0 ? 'No hay lotes separados' : `${lotes.length} ${lotes.length === 1 ? 'lote' : 'lotes'} por devolver`, icono: <IcCuarentena /> },
-            ...(lotes.length > 0 && usuario.rol !== 'auxiliar' ? [{ id: 'devolver', titulo: 'Registrar devolución', detalle: 'Al proveedor o a la bodega, paso a paso', icono: <IcCamion /> }] : []),
-            { id: 'devueltos', titulo: 'Devueltos recientemente', detalle: `${db.devoluciones.length} ${db.devoluciones.length === 1 ? 'devolución' : 'devoluciones'}`, icono: <IcHistorial /> },
-            { id: 'plazos', titulo: 'Plazos y avisos', detalle: 'Qué pasa y a quién se le avisa', icono: <IcCampana /> },
-          ]}
-        />
+          {lotes.length === 0 ? (
+            <Tarjeta><p className="d-gris" style={{ margin: 0 }}>No hay lotes en cuarentena.</p></Tarjeta>
+          ) : (
+            <div className="d-lotes">
+              {lotes.map((l) => (
+                <TarjetaLote key={l.id} lote={l} hoy={hoy} movil={movil} puedeDevolver={puedeDevolver} onDevolver={() => abrirDevolucion(l.id)} />
+              ))}
+            </div>
+          )}
+        </>
       )}
 
-      <div className="pn cua-dev" id="cua-form" style={movil ? { display: 'none' } : undefined}>
-        <div className="ph">
-          <div>
-            <h2>Registrar devolución</h2>
-            <p>{elegido ? `${api.producto(elegido.productoId).nombreComercial} · lote ${elegido.codigo} · ${elegido.cantidad} cajas` : 'No hay lotes para devolver'}</p>
-          </div>
-          <div className="seg" role="group" aria-label="Destino">
-            <button type="button" className={destino === 'proveedor' ? 'on' : ''} onClick={() => setDestino('proveedor')}>Proveedor</button>
-            <button type="button" className={destino === 'bodega' ? 'on' : ''} onClick={() => setDestino('bodega')}>Bodega</button>
-          </div>
-        </div>
-        {elegido && (
-          <div className="pb" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div className="g2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
-              <label className="fl">
-                Documento de soporte
-                <input type="text" placeholder={destino === 'proveedor' ? 'Nota crédito 0432' : 'Remisión B-113'} value={soporte} onChange={(e) => setSoporte(e.target.value)} />
-              </label>
-              <label className="fl">
-                Cajas a devolver
-                <input type="text" inputMode="numeric" value={cajas === '' ? String(elegido.cantidad) : cajas} onChange={(e) => setCajas(e.target.value.replace(/\D/g, ''))} />
-              </label>
-            </div>
+      {vista === 'plazos' && (
+        <Tarjeta>
+          <ol className="d-plazos">
+            {pasos.map(([cuando, que, detalle, color]) => (
+              <li key={que} style={{ borderTopColor: color }}>
+                <span>{cuando}</span>
+                <strong>{que}</strong>
+                {detalle}
+              </li>
+            ))}
+          </ol>
+        </Tarjeta>
+      )}
 
-            {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
+      {vista === 'devueltos' && (
+        <Tarjeta>
+          {devueltos.length === 0 ? <p className="d-gris" style={{ margin: 0 }}>Todavía no hay devoluciones.</p> : (
+            <ul className="d-devueltos">
+              {devueltos.map((d) => {
+                const l = db.lotes.find((x) => x.id === d.loteId)
+                const p = l ? api.producto(l.productoId) : undefined
+                return (
+                  <li key={d.id}>
+                    <Miniatura producto={p} size={60} />
+                    <span>
+                      <strong>{p?.nombreComercial ?? 'Producto'}</strong>
+                      <small>Lote {l?.codigo ?? '—'}. {d.destino === 'proveedor' ? 'Proveedor' : 'Bodega'}, {d.documentoSoporte}, {fecha(d.fecha)}</small>
+                    </span>
+                    <strong>{nCajas(d.cantidad)}</strong>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </Tarjeta>
+      )}
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-              <span className="mu" style={{ fontSize: 12.5 }}>
-                {cajasN === elegido.cantidad
-                  ? `Al guardar, ${elegido.codigo} queda en 0 cajas y en estado Devuelto.`
-                  : `Quedarán ${elegido.cantidad - cajasN} cajas en cuarentena.`}
-              </span>
+      {movil && boton && <div className="d-pie">{boton}</div>}
+
+      <Dialog open={!!acta} onClose={() => setActa(null)} maxWidth="xs" fullWidth slotProps={{ paper: { sx: { borderRadius: '14px' } } }}>
+        <DialogContent>
+          <div className="d-dialogo">
+            <h2>Cerrar incidente</h2>
+            <p>{acta?.texto}</p>
+            <label className="d-campo">Número del acta<input autoFocus type="text" placeholder="Acta 018" value={acta?.valor ?? ''} onChange={(e) => acta && setActa({ ...acta, valor: e.target.value })} /></label>
+            <div className="d-fila">
+              <button type="button" className="d-bt" onClick={() => setActa(null)}>Cancelar</button>
               <button
-                type="button"
-                className={`b ${!soporte.trim() || !cajasN || usuario.rol === 'auxiliar' ? 'off' : 'p'}`}
-                onClick={() => void devolver()}
+                type="button" className="d-bt p" style={{ flex: 1 }} disabled={!acta?.valor.trim()}
+                onClick={() => {
+                  if (!acta) return
+                  void api.cerrarIncidente(acta.incidenteId, acta.valor)
+                    .then(() => { apilar('Incidente cerrado.'); setActa(null) })
+                    .catch((e: unknown) => apilar((e as ApiError).message, { tono: 'mal' }))
+                }}
               >
-                <IcCamion size={16} />Registrar devolución
+                Cerrar con acta
               </button>
             </div>
           </div>
-        )}
-      </div>
-
-      {ver('devueltos') && <div className="pn" style={{ overflow: 'hidden' }}>
-        {!movil && <div className="ph"><h2>Devueltos recientemente</h2></div>}
-        {movil && db.devoluciones.length === 0 && <Vacio>Todavía no hay devoluciones.</Vacio>}
-        <div className="tbl">
-          <table className="tarj cua-tbl">
-            <thead>
-              <tr><th>Producto</th><th>Estado</th><th>Fecha</th><th>Lote</th><th className="r">Cajas</th><th>Destino</th><th>Soporte</th></tr>
-            </thead>
-            <tbody>
-              {[...db.devoluciones].sort((a, b) => b.fecha.localeCompare(a.fecha)).map((d) => {
-                const l = db.lotes.find((x) => x.id === d.loteId)
-                const info = l ? { producto: api.producto(l.productoId).nombreComercial, codigo: l.codigo } : { producto: 'Producto', codigo: '—' }
-                return (
-                  <tr key={d.id}>
-                    <td className="cua-prod"><b>{info?.producto}</b></td>
-                    <td className="tipo"><Tag>{l && l.cantidad > 0 ? 'Parcial' : 'Devuelto'}</Tag></td>
-                    <td data-label="Fecha">{fecha(d.fecha)}</td>
-                    <td className="mono" data-label="Lote">{info?.codigo}</td>
-                    <td className="r" data-label="Cajas">{d.cantidad}</td>
-                    <td data-label="Destino" style={{ textTransform: 'capitalize' }}>{d.destino}</td>
-                    <td className="full" data-label="Soporte">{d.documentoSoporte}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>}
-
-      <PasosDialogo
-        abierto={movil && asistente && !!elegido}
-        onCerrar={() => setAsistente(false)}
-        titulo="Registrar devolución"
-        etapas={['Lote', 'Destino', 'Cajas', 'Revisión']}
-        paso={paso}
-        pie={
-          paso === 1 ? null
-            : paso === 2 ? <PiePasos enDialogo atras={() => setPaso(1)}><BotonSiguiente onClick={() => setPaso(3)} /></PiePasos>
-            : paso === 3 ? <PiePasos enDialogo atras={() => setPaso(2)}><BotonSiguiente ok={!!soporte.trim() && cajasN > 0 && cajasN <= (elegido?.cantidad ?? 0)} onClick={() => setPaso(4)} /></PiePasos>
-            : <PiePasos enDialogo atras={() => setPaso(3)}>
-                <button type="button" className={`b ${usuario.rol === 'auxiliar' ? 'off' : 'p'}`} disabled={usuario.rol === 'auxiliar'} onClick={() => { void devolver().then((ok) => { if (ok) setAsistente(false) }) }}>
-                  <IcCamion size={16} />Registrar devolución
-                </button>
-              </PiePasos>
-        }
-      >
-        {paso === 1 && (
-          <>
-            <PreguntaPaso titulo="¿Qué lote devuelves?" ayuda="Son los lotes en cuarentena o vencidos que aún tienen cajas." />
-            <div className="ent-lista">
-              {lotes.map((l) => {
-                const p = api.producto(l.productoId)
-                return (
-                  <button key={l.id} type="button" onClick={() => { setSel(l.id); setCajas(''); setPaso(2) }}>
-                    <Tile texto={p.nombreComercial} />
-                    <div><b>{p.nombreComercial}</b><span>Lote <span className="mono">{l.codigo}</span> · {l.cantidad} cajas · {l.estado === 'vencido' ? 'venció' : 'vence'} {fecha(l.fechaVencimiento)}</span></div>
-                  </button>
-                )
-              })}
-            </div>
-          </>
-        )}
-        {paso >= 2 && elegido && (
-          <div className="ent-chip">
-            <Tile texto={api.producto(elegido.productoId).nombreComercial} />
-            <div><b>{api.producto(elegido.productoId).nombreComercial}</b><span>Lote <span className="mono">{elegido.codigo}</span> · {elegido.cantidad} cajas</span></div>
-            {paso < 4 && <button type="button" className="b g sm" onClick={() => setPaso(1)}>Cambiar</button>}
-          </div>
-        )}
-        {paso === 2 && (
-          <>
-            <PreguntaPaso titulo="¿A dónde van las cajas?" ayuda="Solo salen por devolución al proveedor o a la bodega." />
-            <div className="ent-lista">
-              {([['proveedor', 'Al proveedor', 'Con nota crédito o remisión del proveedor'], ['bodega', 'A la bodega', 'Con remisión de bodega']] as const).map(([k, t, d]) => (
-                <button key={k} type="button" aria-pressed={destino === k} style={destino === k ? { borderColor: 'var(--pr)', boxShadow: '0 0 0 2px var(--prs)' } : undefined} onClick={() => setDestino(k)}>
-                  <div><b>{t}</b><span>{d}</span></div>
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-        {paso === 3 && elegido && (
-          <>
-            <PreguntaPaso titulo="¿Cuántas cajas y con qué soporte?" ayuda={`Tiene ${elegido.cantidad} cajas en cuarentena.`} />
-            <div className="ent-cant">
-              <button type="button" aria-label="Menos una caja" disabled={cajasN <= 1} onClick={() => setCajas(String(Math.max(1, cajasN - 1)))}>−</button>
-              <input type="text" inputMode="numeric" aria-label="Cajas a devolver" value={String(cajasN)} onChange={(e) => setCajas(e.target.value.replace(/\D/g, ''))} />
-              <button type="button" aria-label="Más una caja" disabled={cajasN >= elegido.cantidad} onClick={() => setCajas(String(Math.min(elegido.cantidad, cajasN + 1)))}>+</button>
-            </div>
-            <label className="fl">
-              Documento de soporte
-              <input type="text" placeholder={destino === 'proveedor' ? 'Nota crédito 0432' : 'Remisión B-113'} value={soporte} onChange={(e) => setSoporte(e.target.value)} />
-            </label>
-          </>
-        )}
-        {paso === 4 && elegido && (
-          <>
-            <PreguntaPaso titulo="Revisa y confirma" ayuda="Si todo coincide con lo que sale de la farmacia, registra la devolución." />
-            <div className="ent-tarjeta ent-resumen">
-              <div><span>Producto</span><b>{api.producto(elegido.productoId).nombreComercial}</b></div>
-              <div><span>Lote</span><b className="mono">{elegido.codigo}</b></div>
-              <div><span>Destino</span><b>{destino === 'proveedor' ? 'Proveedor' : 'Bodega'}</b></div>
-              <div><span>Soporte</span><b>{soporte.trim()}</b></div>
-              <div><span>Cajas</span><b>{cajasN}</b></div>
-              <div className="total"><span>Quedará en</span><b>{elegido.cantidad - cajasN} cajas</b></div>
-            </div>
-            {usuario.rol === 'auxiliar' && <div className="msg wa"><IcAlerta size={18} /><span>La devolución la registra el regente.</span></div>}
-            {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
-          </>
-        )}
-      </PasosDialogo>
-
-      <Dialog open={!!acta} onClose={() => setActa(null)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontSize: 17 }}>Cerrar incidente</DialogTitle>
-        <DialogContent>
-          <label className="fl">
-            Número del acta
-            <input autoFocus value={acta?.valor ?? ''} onChange={(e) => acta && setActa({ ...acta, valor: e.target.value })} />
-          </label>
         </DialogContent>
-        <DialogActions>
-          <button type="button" className="b s" onClick={() => setActa(null)}>Cancelar</button>
-          <button
-            type="button"
-            className="b p"
-            onClick={() => {
-              if (!acta) return
-              void api.cerrarIncidente(acta.incidenteId, acta.valor)
-                .then(() => {
-                  apilar('Incidente cerrado.')
-                  setActa(null)
-                })
-                .catch((e: unknown) => apilar((e as ApiError).message, { tono: 'mal' }))
-            }}
-          >
-            Cerrar incidente
-          </button>
-        </DialogActions>
       </Dialog>
-    </>
+    </div>
   )
 }
 
-function TarjetaLote({ lote: l, activo, onElegir, onDevolver, hoy, onMensaje }: { lote: Lote; activo: boolean; onElegir: () => void; onDevolver?: () => void; hoy: string; onMensaje: (mensaje: string, opciones?: { tono?: 'mal' }) => void }) {
+function TarjetaLote({ lote: l, hoy, movil, puedeDevolver, onDevolver }: { lote: Lote; hoy: string; movil: boolean; puedeDevolver: boolean; onDevolver: () => void }) {
   const db = api.useDb()
   const p = api.producto(l.productoId)
   const d = diasRestantes(l.fechaVencimiento)
   const vencido = l.estado === 'vencido'
-  const plazoSeparar = db.configuracion.diasPlazoSeparacion
-  const atraso = l.cuarentenaDesde ? diasEntre(l.cuarentenaDesde, hoy) - plazoSeparar : 0
+  const atraso = l.cuarentenaDesde ? diasEntre(l.cuarentenaDesde, hoy) - db.configuracion.diasPlazoSeparacion : 0
   const incidente = db.incidentes.find((i) => i.loteId === l.id && i.estado === 'abierto')
   const separadoPor = l.separadoPor ? api.usuario(l.separadoPor)?.nombre.split(' ')[0] : null
-
+  const datos: [string, string][] = vencido
+    ? [['Venció', fecha(l.fechaVencimiento)], ['Escalado a', 'Regente y administrador'], ['Para cerrar', incidente ? 'Devolución y acta' : 'Devolución']]
+    : [
+        ['Vence', `${fecha(l.fechaVencimiento)}, ${d} ${d === 1 ? 'día' : 'días'}`],
+        l.separadoEn
+          ? ['Separó', `${separadoPor ?? '—'}, ${fecha(l.separadoEn).slice(0, 5)}`]
+          : ['En cuarentena desde', fecha(l.cuarentenaDesde ?? hoy).slice(0, 5)],
+        l.separadoEn
+          ? ['Devolver a más tardar', fecha(api.devolverAMasTardar(l))]
+          : ['Avisos enviados', atraso > 0 ? 'Regente y administrador' : 'Auxiliar'],
+      ]
   return (
-    <div
-      className={`pn cua-lote${activo ? ' on' : ''}`}
-      onClick={onElegir}
-      style={activo ? { borderColor: 'var(--pr)', boxShadow: '0 0 0 3px rgba(30,122,98,.10)', cursor: 'pointer' } : { cursor: 'pointer' }}
-    >
-      <div className="ph">
-        <div className="pc">
-          {vencido
-            ? <span className="tile" style={{ background: 'var(--bab)', border: '1px solid var(--bal)', color: 'var(--ba)' }}>{p.nombreComercial.charAt(0)}</span>
-            : <Tile texto={p.nombreComercial} />}
-          <div>
-            <b>{p.nombreComercial} · <span className="mono">{l.codigo}</span></b>
-            <small>
-              {p.principios.map((x) => `${x.nombre} ${x.concentracion} ${x.unidad}`).join(' · ')} · {vencido ? 'venció' : 'vence'} {fecha(l.fechaVencimiento)}
-            </small>
-          </div>
+    <Tarjeta>
+      <div className="d-lote-cab">
+        <Miniatura producto={p} size={movil ? 76 : 96} />
+        <div>
+          <strong>{p.nombreComercial}</strong>
+          <span title={principios(p)}>Lote {l.codigo}, {nCajas(l.cantidad)}</span>
+          <span className={`d-p ${vencido ? 'ba' : l.separadoEn ? 'ok' : 'ba'}`}>{vencido ? 'Incidente: venció aquí' : l.separadoEn ? 'Separado' : 'Sin separar'}</span>
         </div>
-        {vencido ? <Tag tono="dk">Incidente</Tag> : <Tag tono="ba">{d} días</Tag>}
       </div>
-
-      <div className="pb" style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13.5 }}>
-        <Fila etiqueta="Cajas" valor={<span className="num">{l.cantidad}</span>} />
-        <Fila
-          etiqueta={l.separadoEn ? 'Separado' : 'Separación física'}
-          valor={l.separadoEn
-            ? <span>{fecha(l.separadoEn).slice(0, 5)}{separadoPor ? ` por ${separadoPor}` : ''}</span>
-            : <span className={atraso > 0 ? 't wa' : 't mu'}>Pendiente desde el {fecha(l.cuarentenaDesde ?? hoy).slice(0, 5)} · plazo {plazoSeparar} día</span>}
-        />
-        <Fila
-          etiqueta={vencido ? 'Escalado al administrador' : 'Avisos enviados'}
-          valor={<span>{vencido ? `desde el ${fecha(l.cuarentenaDesde ?? hoy).slice(0, 5)}` : atraso > 0 ? 'Regente y administrador' : 'Auxiliar'}</span>}
-        />
-        <Fila
-          etiqueta={vencido ? 'Para cerrar' : 'Devolver a más tardar'}
-          valor={vencido
-            ? <span>{incidente ? 'Devolución y acta del incidente' : 'Devolución'}</span>
-            : <b style={{ fontWeight: 600 }}>{fecha(api.devolverAMasTardar(l))}</b>}
-        />
-        {(!l.separadoEn || onDevolver) && (
-          <div className="cua-acc">
-        {!l.separadoEn && (
-          <button type="button" className="b s sm" style={{ alignSelf: 'flex-start' }} onClick={(e) => {
-            e.stopPropagation()
-            void api.confirmarSeparacion(l.id)
-              .then(() => onMensaje('Separación confirmada.'))
-              .catch((error: unknown) => onMensaje((error as ApiError).message, { tono: 'mal' }))
-          }}>
-            Confirmar separación
-          </button>
-        )}
-        {onDevolver && (
-          <button type="button" className="b p" onClick={(e) => { e.stopPropagation(); onDevolver() }}>
-            <IcCamion size={16} />Devolver este lote
-          </button>
-        )}
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
-function Fila({ etiqueta, valor }: { etiqueta: string; valor: React.ReactNode }) {
-  return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-      <span className="mu">{etiqueta}</span>
-      {valor}
-    </div>
+      <dl className="d-datos">{datos.map(([t, v]) => <div key={t}><dt>{t}</dt><dd>{v}</dd></div>)}</dl>
+      {!l.separadoEn && !vencido && (
+        <button type="button" className="d-bt p ancho" onClick={() => {
+          void api.confirmarSeparacion(l.id)
+            .then(() => apilar('Separación confirmada.'))
+            .catch((e: unknown) => apilar((e as ApiError).message, { tono: 'mal' }))
+        }}>
+          Confirmar separación
+        </button>
+      )}
+      {(l.separadoEn || vencido) && puedeDevolver && <button type="button" className="d-bt p ancho" onClick={onDevolver}>Registrar devolución</button>}
+    </Tarjeta>
   )
 }
