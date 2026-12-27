@@ -1,4 +1,4 @@
-import { cloneElement, useEffect, useState, type ReactElement } from 'react'
+import { useEffect, useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
 import { Box, ButtonBase, Typography } from '@mui/material'
 import { keyframes } from '@mui/material/styles'
@@ -10,7 +10,6 @@ import * as api from '../api/store'
 import { ApiError } from '../api/types'
 import { DiasChip, Mono, Tag, Tile, Vacio } from '../components/ui'
 import { Hoja } from '../components/Hoja'
-import { itemsBarra, itemsNav } from '../layout/nav'
 import { IcChequeo, IcChevronDerecha } from '../components/iconos'
 import { diasEntre, diasRestantes, fecha, hoyISO, sumarDias, toISODate } from '../utils/formato'
 import FranjasInicio from '../components/FranjasInicio'
@@ -94,37 +93,9 @@ export default function Inicio() {
   const aviso = db.configuracion.diasAvisoVencimiento
   const [hoja, setHoja] = useState<null | 'tareas' | 'vencer'>(null)
 
-  // Inicio no repite lo que ya está en la barra inferior: muestra lo pendiente y las demás secciones.
-  const permitidos = itemsNav.filter((it) => it.ruta !== '/inicio' && !it.proximamente && it.roles.includes(usuario.rol))
-  const enBarra = itemsBarra(itemsNav.filter((i) => i.roles.includes(usuario.rol)))
-  const orden = ['/conteos', '/reportes', '/ambiente', '/cuarentena', '/control-especial', '/historial', '/catalogo', '/usuarios']
-  const otras = permitidos.filter((it) => !enBarra.some((b) => b.ruta === it.ruta)).sort((a, b) => orden.indexOf(a.ruta) - orden.indexOf(b.ruta))
-  const descripcion: Record<string, string> = {
-    '/ambiente': 'Registro diario',
-    '/cuarentena': 'Lotes separados y devoluciones',
-    '/control-especial': 'Libro oficial de medicamentos',
-    '/historial': 'Movimientos de inventario',
-    '/conteos': 'Metas y misiones',
-    '/catalogo': 'Productos de la farmacia',
-    '/usuarios': 'Equipo y configuración',
-    '/reportes': 'Ventas, vencimientos e informes',
-  }
-  const colorDe: Record<string, string> = {
-    '/ambiente': '#0E7C86', '/cuarentena': '#B26A00', '/control-especial': '#6B4FBB', '/historial': '#3B6EA5',
-    '/conteos': '#0E7C86', '/catalogo': '#C2410C', '/usuarios': '#475569', '/reportes': '#2E4A4F',
-  }
   const hayAlgo = tareas.length > 0 || porVencer.length > 0
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, maxWidth: 760, mx: 'auto', width: '100%', pb: { xs: 0, md: 2 } }}>
-      {/* Inicio en el teléfono: las secciones apiladas en franjas, sin barra inferior */}
-      <FranjasInicio
-        rol={usuario.rol}
-        cuarentena={db.lotes.filter((l) => (l.estado === 'cuarentena' || l.estado === 'vencido') && l.cantidad > 0).length}
-        faltantes={db.faltantes.filter((f) => f.estado === 'abierto').length}
-        pendientes={tareas.length + (porVencer.length ? 1 : 0)}
-        verPendientes={() => setHoja('tareas')}
-      />
-
       {/* Pendiente de hoy: un solo botón que abre la ventana con el detalle */}
       <ButtonBase
         className="solo-pc"
@@ -148,41 +119,14 @@ export default function Inicio() {
         <ChevronRightRounded sx={{ color: VERDE_MARCA, flex: 'none' }} />
       </ButtonBase>
 
-      {/* Otras secciones: lo que no está en la barra de abajo */}
-      {otras.length > 0 && (
-        <Box component="section" aria-label="Otras secciones" className="solo-pc" sx={{ animation: `${entrar} .28s ${CURVA} .04s both` }}>
-          <Typography component="h2" sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 1, fontSize: 17, fontWeight: 700, color: INK }}>
-            Otras secciones
-            <Box component="i" sx={{ flex: 1, height: '1px', bgcolor: 'divider' }} />
-          </Typography>
-          <Box sx={{ bgcolor: 'background.paper', border: `1px solid ${BORDE}`, borderRadius: '20px', overflow: 'hidden', boxShadow: '0 1px 2px rgba(31, 52, 56,.05)' }}>
-            {otras.map((it, n) => {
-              const color = colorDe[it.ruta] ?? '#2E4A4F'
-              return (
-                <ButtonBase
-                  key={it.ruta}
-                  component={RouterLink}
-                  to={it.ruta}
-                  sx={{
-                    display: 'flex', width: '100%', alignItems: 'center', gap: 1.5, textAlign: 'left', px: 1.75, py: 1.25, minHeight: 66, color: INK,
-                    borderTop: n ? `1px solid ${BORDE}` : 0, animation: `${entrar} .24s ${CURVA} ${0.03 + n * 0.02}s both`,
-                    '&, &:hover, &:visited': { color: INK }, '&:active': { bgcolor: 'action.hover' },
-                  }}
-                >
-                  <Box sx={{ display: 'grid', placeItems: 'center', width: 42, height: 42, flex: 'none', borderRadius: '13px', color, bgcolor: `color-mix(in srgb, ${color} 13%, transparent)` }}>
-                    {cloneElement(it.icono as ReactElement<{ size?: number }>, { size: 21 })}
-                  </Box>
-                  <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography component="span" sx={{ display: 'block', fontSize: 16, fontWeight: 650, letterSpacing: '-.01em', lineHeight: 1.2, color: INK }}>{it.etiqueta}</Typography>
-                    <Typography component="span" sx={{ display: 'block', mt: .25, fontSize: 13, color: 'text.secondary', lineHeight: 1.3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{descripcion[it.ruta] ?? ''}</Typography>
-                  </Box>
-                  <ChevronRightRounded sx={{ color: 'text.disabled', flex: 'none', fontSize: 22 }} />
-                </ButtonBase>
-              )
-            })}
-          </Box>
-        </Box>
-      )}
+      {/* Las secciones: franjas apiladas en el teléfono, tarjetas en el computador */}
+      <FranjasInicio
+        rol={usuario.rol}
+        cuarentena={db.lotes.filter((l) => (l.estado === 'cuarentena' || l.estado === 'vencido') && l.cantidad > 0).length}
+        faltantes={db.faltantes.filter((f) => f.estado === 'abierto').length}
+        pendientes={tareas.length + (porVencer.length ? 1 : 0)}
+        verPendientes={() => setHoja('tareas')}
+      />
 
       <Hoja abierta={hoja === 'tareas'} onCerrar={() => setHoja(null)} titulo="Pendiente de hoy" subtitulo="Lo que falta por hacer">
         <div className="ini-lista">

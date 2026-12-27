@@ -173,16 +173,18 @@ export default function Inventario() {
         </div>
       </div>
 
-      <div className="tabs">
+      <div className="inv-barra">
+        <div className="tabs">
         {pestanas.map(([v, etiqueta, n]) => (
           <button key={v} type="button" className={filtro === v ? 'on' : ''} onClick={() => setParam('filtro', v === 'todos' ? '' : v)}>
             {etiqueta} <span className="mu num">{n}</span>
           </button>
         ))}
+        </div>
         <span style={{ flex: 1 }} />
-        <button type="button" className="b g sm no-print" onClick={() => descargarCSV(`inventario-${hoyISO()}`, encInventario, filasInventario())}>Excel</button>
-        <button type="button" className="b g sm no-print" onClick={() => void descargarPDF(`inventario-${hoyISO()}.pdf`, { titulo: 'Inventario por lote', subtitulo: `${db.configuracion.nombreDrogueria} · ${fecha(hoyISO())}`, encabezados: encInventario, anchos: [2.2, 2, 1.5, 1.5, 1, 1, 0.6, 0.6, 1], filas: filasInventario() })}>PDF</button>
-        <div className="sch" style={{ margin: '4px 0' }}>
+        <button type="button" className="b s sm no-print" onClick={() => descargarCSV(`inventario-${hoyISO()}`, encInventario, filasInventario())}>Excel</button>
+        <button type="button" className="b s sm no-print" onClick={() => void descargarPDF(`inventario-${hoyISO()}.pdf`, { titulo: 'Inventario por lote', subtitulo: `${db.configuracion.nombreDrogueria} · ${fecha(hoyISO())}`, encabezados: encInventario, anchos: [2.2, 2, 1.5, 1.5, 1, 1, 0.6, 0.6, 1], filas: filasInventario() })}>PDF</button>
+        <div className="sch">
           <IcBuscar size={16} />
           <input
             type="text"

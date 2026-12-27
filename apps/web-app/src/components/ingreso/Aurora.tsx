@@ -15,10 +15,10 @@ const LUCES = [
   { x: '98%', y: '98%', r: 220, c: '#85CED1', o: 0.45, s: 13 },
 ]
 
-/** Fondo «aurora de cristal» del ingreso y la bienvenida en el celular: luces suaves y una trama de puntos recorrida por un radar. */
+/** Fondo «aurora de cristal» del ingreso y la bienvenida: luces suaves y una trama de puntos recorrida por un radar. */
 export default function Aurora({ centro = '.lg-logo', textos = '.lg-h1, .lg-tag' }: { centro?: string; textos?: string }) {
   return (
-    <Box aria-hidden="true" sx={{ display: { md: 'none' }, position: 'fixed', inset: 0, overflow: 'hidden', pointerEvents: 'none' }}>
+    <Box aria-hidden="true" sx={{ position: 'fixed', inset: 0, overflow: 'hidden', pointerEvents: 'none' }}>
       {LUCES.map((l) => (
         <Box
           key={l.x + l.y}

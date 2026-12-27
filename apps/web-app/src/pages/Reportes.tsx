@@ -169,7 +169,7 @@ export default function Reportes() {
       <div className="hd">
         <div>
           <h1 className="t-barra">Reportes</h1>
-          <p className="t-sobra">Cómo van las ventas, qué se vende más y qué hay que vigilar. Se calcula con los datos del teléfono.</p>
+          <p className="t-sobra">Cómo van las ventas, qué se vende más y qué hay que vigilar. Se calcula con los datos de este equipo.</p>
         </div>
       </div>
 

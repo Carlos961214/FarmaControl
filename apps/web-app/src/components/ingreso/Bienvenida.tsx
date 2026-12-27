@@ -1,5 +1,4 @@
 import { Box, Typography } from '@mui/material'
-import Arcos from './Arcos'
 import Aurora from './Aurora'
 import LogoF from './LogoF'
 import { curvaSuave, expandir, suave, latido, llenar, logoA, logoB, palabra, sinMovimiento } from './movimiento'
@@ -24,14 +23,13 @@ export default function Bienvenida({ nombre, x, y, ms }: { nombre: string; x: nu
         aria-hidden="true"
         sx={{
           position: 'absolute', left: x - radio, top: y - radio, width: radio * 2, height: radio * 2, borderRadius: '50%',
-          background: { xs: '#0C2226', md: 'linear-gradient(150deg, #0B4A47 0%, #052B2D 45%, #031C20 100%)' },
+          background: '#0C2226',
           willChange: 'transform', animation: `${expandir} .5s cubic-bezier(.4,0,.2,1) both`,
         }}
       />
       {/* Todo lo demás espera a que la onda cubra la pantalla. */}
       <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', willChange: 'opacity', animation: `${suave} .3s ease .32s both` }}>
       <Aurora centro=".bv-logo" textos=".bv-texto" />
-      <Box sx={{ display: { xs: 'none', md: 'contents' } }}><Arcos /></Box>
       <Box sx={{ position: 'relative', px: 3 }}>
         <Box className="bv-logo" sx={{ position: 'relative', mx: 'auto', width: { xs: 108, md: 104 }, height: { xs: 108, md: 104 } }}>
           <Box
@@ -46,7 +44,7 @@ export default function Bienvenida({ nombre, x, y, ms }: { nombre: string; x: nu
           </Box>
         </Box>
 
-        <Typography className="bv-texto" sx={{ mt: 3.5, fontSize: { xs: 15, md: 17 }, color: { xs: '#9FE3E5', md: '#9FD9C8' }, letterSpacing: '.14em', textTransform: 'uppercase', fontWeight: 600, animation: `${palabra} .5s ${curvaSuave} .5s both` }}>
+        <Typography className="bv-texto" sx={{ mt: 3.5, fontSize: { xs: 15, md: 17 }, color: '#9FE3E5', letterSpacing: '.14em', textTransform: 'uppercase', fontWeight: 600, animation: `${palabra} .5s ${curvaSuave} .5s both` }}>
           Bienvenido
         </Typography>
         <Typography component="h2" className="bv-texto" sx={{ mt: 0.75, color: '#fff', fontSize: { xs: 36, md: 52 }, fontWeight: 800, letterSpacing: '-.04em', lineHeight: 1.1, animation: `${palabra} .55s ${curvaSuave} .6s both` }}>

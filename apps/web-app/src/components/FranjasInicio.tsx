@@ -1,7 +1,7 @@
 // Inicio del celular: las secciones apiladas en franjas. Las que agrupan varias pantallas (Inventario,
 // Normativa) abren sus propias franjas; la abierta vive en la dirección (?s=), así «atrás» vuelve al inicio.
 import { useLayoutEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { itemsNav } from '../layout/nav'
 import type { Rol } from '../api/types'
 import { CabeceraSeccion, useSeccion } from './Secciones'
@@ -101,6 +101,26 @@ export default function FranjasInicio({ rol, cuarentena, faltantes, pendientes, 
   const volver = () => { if (pila.current) salir(pila.current, sec.volver) }
 
   return (
+    <>
+    {/* Computador: las mismas secciones, colores e iconos, como tarjetas en rejilla */}
+    <nav className="fr-rejilla solo-pc" aria-label="Secciones">
+      {visibles.map((f, n) => {
+        const tono = tonos[visibles.length > 1 ? Math.round((n * (tonos.length - 1)) / (visibles.length - 1)) : 0]
+        const rutas = f.rutas.filter(permitido)
+        return (
+          <div key={f.id} className={claros.has(tono) ? 'fr-caja claro' : 'fr-caja'} style={{ background: tono }}>
+            <Link to={rutas[0]}>
+              <IcFranja id={f.id} />
+              <span><b>{f.titulo}</b><small>{f.detalle}</small></span>
+              {!!f.aviso && <em aria-label={`${f.aviso} pendientes`}>{f.aviso}</em>}
+            </Link>
+            {rutas.length > 1 && (
+              <div>{rutas.map((r) => <Link key={r} to={r}>{hijas[r].titulo}</Link>)}</div>
+            )}
+          </div>
+        )
+      })}
+    </nav>
     <div ref={caja} className="fr solo-movil">
       {grupo ? <div className="fr-cab"><CabeceraSeccion titulo={grupo.titulo} volver={volver} /></div>
         : pendientes > 0 && (
@@ -121,5 +141,6 @@ export default function FranjasInicio({ rol, cuarentena, faltantes, pendientes, 
         })}
       </nav>
     </div>
+    </>
   )
 }

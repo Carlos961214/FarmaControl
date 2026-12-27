@@ -568,3 +568,18 @@ main{max-width:none}
 
 .wz-mov{display:none}
 .wz-esc{display:contents}
+
+/* Computador: cada pantalla va envuelta en .pagina-anim (para conservarla al navegar),
+   así que la separación entre secciones se define aquí; si no, todo queda pegado. */
+@media (min-width:901px){
+  .pagina-anim{display:flex;flex-direction:column;gap:20px;min-width:0}
+}
+
+/* Computador angosto (ventana a media pantalla o tablet acostada) */
+@media (min-width:901px) and (max-width:1250px){
+  /* La ruta de arriba se deja en la sección actual para que no choque con el buscador */
+  .crumb > span, .crumb > i{display:none}
+  .crumb b{overflow:hidden;text-overflow:ellipsis}
+  /* Las tablas anchas se deslizan dentro de su tarjeta en vez de salirse de la pantalla */
+  .tbl{overflow-x:auto}
+}
