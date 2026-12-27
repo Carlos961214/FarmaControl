@@ -6,7 +6,7 @@ import { infoFoto } from '../components/fotoInfo'
 import * as api from '../api/store'
 import type { Lote, Producto } from '../api/types'
 import { DiasChip, EstadoLoteTag, Panel, Tag, Tile, Vacio, Vence } from '../components/ui'
-import { IcBuscar, IcCerrar, IcChevronDerecha, IcChevronIzquierda, IcDescargar, IcDocumento, IcImprimir } from '../components/iconos'
+import { IcBuscar, IcCerrar, IcChevronIzquierda, IcDescargar, IcDocumento, IcImprimir } from '../components/iconos'
 import { cop, diasRestantes, fecha, fechaHora, hoyISO, iniciales, sumarDias } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
 import { usePorTandas } from '../utils/porTandas'
@@ -71,7 +71,7 @@ export default function Inventario() {
     return (
       <>
         <section className="m-hero">
-          <h1 className="t-barra">Inventario</h1>
+          <h1 className="t-barra">Existencias</h1>
           <p>{totalCajas} cajas en {base.length} productos</p>
         </section>
 
@@ -109,43 +109,29 @@ export default function Inventario() {
         {productos.length === 0 ? (
           <div className="m-vacio"><IcBuscar size={22} /><span>No hay productos con ese filtro.</span></div>
         ) : (
-          <div className="m-prods">
+          <div className="ex-lista">
             {productos.slice(0, limite).map((p) => {
               const st = api.stock(p.id)
               const lotes = lotesVisibles(p)
               const siguiente = api.lotesFefo(p.id)[0] ?? lotes[0]
               const notas = notasDe(p)
               return (
-                <div key={p.id} role="button" tabIndex={0} className="m-prod" onClick={() => setKardex(p)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setKardex(p) } }} aria-label={`${p.nombreComercial}: ver lotes y kardex`}>
-                  <div className="m-row">
-                    {p.imagenUrl
-                      ? <FotoProducto src={p.imagenUrl} nombre={p.nombreComercial} size={44} info={infoFoto(p)} />
-                      : <Tile texto={p.nombreComercial} />}
-                    <div className="m-row-tx">
-                      <b>{p.nombreComercial}</b>
-                      <small>{principiosTexto(p)}</small>
-                    </div>
-                    <IcChevronDerecha size={18} className="m-chev" />
+                <div key={p.id} role="button" tabIndex={0} className="ex-fila" onClick={() => setKardex(p)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setKardex(p) } }} aria-label={`${p.nombreComercial}: ver lotes y kardex`}>
+                  {p.imagenUrl
+                    ? <FotoProducto src={p.imagenUrl} nombre={p.nombreComercial} size={48} info={infoFoto(p)} />
+                    : <Tile texto={p.nombreComercial} />}
+                  <div className="ex-tx">
+                    <b>{p.nombreComercial}</b>
+                    <small>{siguiente ? <>Sale primero {siguiente.codigo} · {lotes.length} {lotes.length === 1 ? 'lote' : 'lotes'}</> : 'Sin lotes con existencias'}</small>
+                    <span className="ex-tags">
+                      {siguiente && <DiasChip lote={siguiente} />}
+                      {notas.map((n) => <Tag key={n.t} tono={n.tono}>{n.t}</Tag>)}
+                    </span>
                   </div>
-                  {notas.length > 0 && (
-                    <div className="m-tags">{notas.map((n) => <Tag key={n.t} tono={n.tono}>{n.t}</Tag>)}</div>
-                  )}
-                  {siguiente ? (
-                    <div className="m-fefo">
-                      <div>
-                        <span>Sale primero (FEFO)</span>
-                        <b><span className="mono">{siguiente.codigo}</span> · vence {fecha(siguiente.fechaVencimiento)}</b>
-                        <small>{lotes.length} {lotes.length === 1 ? 'lote' : 'lotes'} en la farmacia</small>
-                      </div>
-                      <DiasChip lote={siguiente} />
-                    </div>
-                  ) : (
-                    <div className="m-fefo vacio"><span>Sin lotes con existencias</span></div>
-                  )}
-                  <div className="m-stats">
-                    <div><span>Disponibles</span><b className={st.disponibles === 0 ? 'neg' : undefined}>{st.disponibles}</b></div>
-                    <div><span>Cuarentena</span><b className={st.enCuarentena > 0 ? 'neg' : 'zero'}>{st.enCuarentena}</b></div>
-                    <div><span>Total</span><b>{st.total}</b></div>
+                  <div className="ex-cajas">
+                    <b className={st.disponibles === 0 ? 'neg' : undefined}>{st.disponibles}</b>
+                    <small>{st.disponibles === 1 ? 'caja' : 'cajas'}</small>
+                    {st.enCuarentena > 0 && <small className="neg">{st.enCuarentena} en cuar.</small>}
                   </div>
                 </div>
               )
@@ -163,7 +149,7 @@ export default function Inventario() {
     <>
       <div className="hd">
         <div>
-          <h1 className="t-barra">Inventario</h1>
+          <h1 className="t-barra">Existencias</h1>
           <p>{totalCajas} cajas en {base.length} productos. Abre un producto para ver sus lotes en orden FEFO y su kardex.</p>
         </div>
         <div className="meta" style={{ gap: 14 }}>
@@ -268,7 +254,7 @@ export default function Inventario() {
   )
 }
 
-const coloresResponsable = ['#2E4A4F', '#2C6DB0', '#8F5B00', '#6B4FA0', '#2E4A4F']
+const coloresResponsable = ['#1B343A', '#2C6DB0', '#8F5B00', '#6B4FA0', '#1B343A']
 function colorDe(nombre: string) {
   return coloresResponsable[[...nombre].reduce((s, ch) => s + ch.charCodeAt(0), 0) % coloresResponsable.length]
 }
@@ -361,7 +347,7 @@ function Kardex({ producto, cerrar }: { producto: Producto; cerrar: () => void }
       >
         <td className="nofull" data-label="Orden" style={{ width: 56 }}>
           {pos >= 0 ? (
-            <span className="t" style={{ background: pos === 0 ? '#2E4A4F' : 'var(--mub)', color: pos === 0 ? '#fff' : 'var(--mu)', borderColor: 'transparent', minWidth: 22, justifyContent: 'center' }}>
+            <span className="t" style={{ background: pos === 0 ? '#1B343A' : 'var(--mub)', color: pos === 0 ? '#fff' : 'var(--mu)', borderColor: 'transparent', minWidth: 22, justifyContent: 'center' }}>
               {pos + 1}
             </span>
           ) : <span className="mu">—</span>}

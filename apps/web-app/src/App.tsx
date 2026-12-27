@@ -26,6 +26,7 @@ const Ambiente = lazy(() => import('./pages/Ambiente'))
 const Reportes = lazy(() => import('./pages/Reportes'))
 const Diagnostico = lazy(() => import('./pages/Diagnostico'))
 const ControlEspecial = lazy(() => import('./pages/ControlEspecial'))
+const Seccion = lazy(() => import('./pages/Seccion'))
 
 /** Descarga en segundo plano las pantallas que faltan, para que al tocar una ya esté lista (sin «Cargando…»). */
 const precargas = [
@@ -87,6 +88,7 @@ export default function App() {
             <Route path="/vender" element={<Protegida ruta="/vender"><Vender /></Protegida>} />
             <Route element={<Protegida><AppLayout /></Protegida>}>
               <Route path="/inicio" element={<Inicio />} />
+              <Route path="/seccion/:id" element={<Seccion />} />
               <Route path="/entrada" element={<Protegida ruta="/entrada"><Entrada /></Protegida>} />
               <Route path="/stickers" element={<Protegida ruta="/stickers"><Stickers /></Protegida>} />
               <Route path="/inventario" element={<Inventario />} />

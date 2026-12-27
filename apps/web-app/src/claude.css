@@ -1,12 +1,12 @@
 /* Capa «sobria y cálida»: superficies de papel, tipografía con serif en los títulos, botones planos,
    iconos de trazo fino y poco ruido visual. Se carga al final: solo cambia la apariencia. */
 :root{
-  --bg:#FFFFFF;--bd:#D9E5E4;--bd2:#E8EFEE;--mub:#EEF3F1;
+  --bg:#FFFFFF;--bd:#DCE5E5;--bd2:#E8EFEE;--mub:#EEF3F1;
   --papel:#FFFFFF;--tinta:#191C1B;--tenue:#6B706D;
   --sh1:0 1px 1px rgba(31,30,27,.04);
   --sh2:0 8px 30px -12px rgba(31,30,27,.22);
   --br:#1F1E1B;
-  --serif:'Outfit','Geist',system-ui,sans-serif;
+  --serif:'Instrument Sans Variable','Instrument Sans Variable',system-ui,sans-serif;
 }
 body{background:var(--bg);color:var(--tinta)}
 h1,.ent-hd h1,.hd h1{font-family:var(--serif);font-weight:500;letter-spacing:-.015em;color:var(--tinta);font-size:30px;line-height:1.15}
@@ -49,16 +49,6 @@ tbody tr:hover td{background:#FBFAF7}
 .top{background:var(--bg)!important;border-bottom:1px solid var(--bd)}
 
 /* Menú lateral (computador): claro y cálido */
-.rail nav{background:#EEF3F1;border-right:1px solid var(--bd)}
-.rail .lg b{color:var(--tinta)}.rail .lg small{color:var(--tenue)}
-.rail a,.rail .it{color:#4A4841;border-radius:10px}
-.rail a:hover{background:rgba(31,30,27,.06);color:var(--tinta)}
-.rail a.on{background:#fff;color:var(--tinta);box-shadow:0 0 0 1px var(--bd)}
-.rail a.on svg{color:var(--pr)}
-.rail .ct{background:rgba(31,30,27,.08);color:var(--tinta)}.rail a.on .ct{background:var(--prs);color:var(--prh)}
-.rail hr{border-color:var(--bd)}
-.rail .pip{box-shadow:0 0 0 2px #EEF3F1}
-.rail .it{color:var(--tenue)}
 
 /* Barra inferior (celular): plana, iconos de trazo fino */
 @media (max-width:900px){
@@ -121,9 +111,9 @@ tbody tr:hover td{background:#FBFAF7}
   .ent-tarjeta{display:flex;flex-direction:column;gap:14px;padding:16px;border:1px solid var(--bd);border-radius:16px;background:var(--papel)}
   .ent-tarjeta .ent-chip{border:0;padding:0;background:transparent}
   .ent-cant{display:flex;align-items:center;justify-content:center;gap:18px;padding:12px 0}
-  .ent-cant button{width:60px;height:60px;border-radius:50%;border:1px solid var(--bd);background:var(--papel);color:var(--tinta);font:500 28px 'Geist',sans-serif;cursor:pointer;transition:transform .084s}
+  .ent-cant button{width:60px;height:60px;border-radius:50%;border:1px solid var(--bd);background:var(--papel);color:var(--tinta);font:500 28px 'Instrument Sans Variable',sans-serif;cursor:pointer;transition:transform .084s}
   .ent-cant button:active{transform:scale(.92)}.ent-cant button:disabled{opacity:.35}
-  .ent-cant input{width:130px;height:76px;text-align:center;font:600 44px 'Geist',sans-serif;border:0!important;border-bottom:2px solid var(--pr)!important;border-radius:0!important;background:transparent!important;color:var(--tinta);padding:0}
+  .ent-cant input{width:130px;height:76px;text-align:center;font:600 44px 'Instrument Sans Variable',sans-serif;border:0!important;border-bottom:2px solid var(--pr)!important;border-radius:0!important;background:transparent!important;color:var(--tinta);padding:0}
   .ent-resumen{gap:0;padding:6px 16px}
   .ent-resumen>div{display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--bd2);font-size:14.5px}
   .ent-resumen>div:last-child{border-bottom:0}

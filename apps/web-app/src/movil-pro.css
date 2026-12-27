@@ -1,7 +1,7 @@
 /* ------------------------------------------------------------------
    Rediseño móvil (PWA). Solo aplica por debajo de 900 px, el mismo corte
    del layout. Mantiene la paleta y la tipografía del sistema de diseño
-   (Geist, verde #2E4A4F, azul petróleo #2E4A4F) con patrones Material:
+   (Geist, verde #1B343A, azul petróleo #1B343A) con patrones Material:
    tarjetas de 14 px, objetivos táctiles de 44–48 px y barra inferior
    con indicador en píldora.
    ------------------------------------------------------------------ */
@@ -46,7 +46,7 @@
 
   /* ---------- Bloques comunes ---------- */
   .m-hero { display: flex; flex-direction: column; gap: 4px; padding: 2px 2px 0 }
-  .m-hero h1 { font-size: 26px; line-height: 1.15; letter-spacing: -.025em; font-weight: 650; color: #2E4A4F }
+  .m-hero h1 { font-size: 26px; line-height: 1.15; letter-spacing: -.025em; font-weight: 650; color: #1B343A }
   .m-hero p { font-size: 13.5px; color: var(--mu); line-height: 1.45 }
 
   .m-card {
@@ -60,7 +60,7 @@
 
   .m-sec { display: flex; flex-direction: column; gap: 10px }
   .m-sec-h { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 0 2px }
-  .m-sec-h h2 { font-size: 16.5px; font-weight: 600; letter-spacing: -.01em; color: #2E4A4F }
+  .m-sec-h h2 { font-size: 16.5px; font-weight: 600; letter-spacing: -.01em; color: #1B343A }
   .m-sec-h p { margin-top: 2px; font-size: 12.5px; color: var(--mu); line-height: 1.4 }
   .m-link {
     flex: none; display: inline-flex; align-items: center; gap: 2px; min-height: 36px; padding: 0 4px 0 10px;
@@ -72,7 +72,7 @@
   .m-row { display: flex; align-items: center; gap: 12px; min-width: 0 }
   .m-row > .tile, .m-row > .pimg { width: 44px !important; height: 44px !important; border-radius: 12px; font-size: 17px }
   .m-row-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px }
-  .m-row-tx > b { font-size: 15px; font-weight: 600; color: #2E4A4F; line-height: 1.3; overflow-wrap: anywhere }
+  .m-row-tx > b { font-size: 15px; font-weight: 600; color: #1B343A; line-height: 1.3; overflow-wrap: anywhere }
   .m-row-tx > small { font-size: 13px; color: var(--mu); line-height: 1.4 }
   .m-row-end { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px }
   .m-row-end small { font-size: 12px; color: var(--mu); font-variant-numeric: tabular-nums }
@@ -108,7 +108,7 @@
     content: ""; position: absolute; top: 18px; right: 14px; width: 7px; height: 7px;
     border-top: 1.6px solid #A8B4B1; border-right: 1.6px solid #A8B4B1; transform: rotate(45deg);
   }
-  .m-kpi > b { font-size: 26px; font-weight: 650; letter-spacing: -.03em; line-height: 1.1; color: #2E4A4F; overflow-wrap: anywhere }
+  .m-kpi > b { font-size: 26px; font-weight: 650; letter-spacing: -.03em; line-height: 1.1; color: #1B343A; overflow-wrap: anywhere }
   .m-kpi > b.neg { color: var(--ba) }
   .m-kpi-lb { margin-top: 3px; font-size: 13px; font-weight: 500; color: #3F4F4C; line-height: 1.3 }
   .m-kpi > small { margin-top: 2px; font-size: 12px; color: var(--mu); line-height: 1.35; overflow-wrap: anywhere }
@@ -131,7 +131,7 @@
   .m-search:focus-within { border-color: var(--pr); box-shadow: 0 0 0 3px rgba(30, 122, 98, .14) }
   .m-search input {
     flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent;
-    font: 400 16px 'Geist', sans-serif; color: var(--tx); -webkit-appearance: none; appearance: none;
+    font: 400 16px 'Instrument Sans Variable', sans-serif; color: var(--tx); -webkit-appearance: none; appearance: none;
   }
   .m-search input::-webkit-search-cancel-button { display: none }
   .m-search button {
@@ -149,13 +149,13 @@
     min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
     background: var(--mub); color: var(--mu); font-size: 12.5px; font-weight: 600;
   }
-  .m-chips button.on { background: #2E4A4F; border-color: #2E4A4F; color: #fff }
+  .m-chips button.on { background: #1B343A; border-color: #1B343A; color: #fff }
   .m-chips button.on span { background: rgba(255, 255, 255, .18); color: #fff }
 
   .m-leyenda { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0 2px; margin-top: -6px; font-size: 12px; color: var(--mu) }
   .m-leyenda span { display: inline-flex; align-items: center; gap: 6px }
   .m-leyenda i { width: 8px; height: 8px; border-radius: 50% }
-  .m-leyenda i.ok { background: #2E4A4F }
+  .m-leyenda i.ok { background: #1B343A }
   .m-leyenda i.wa { background: #D08A0E }
   .m-leyenda i.ba { background: #D9483B }
 
@@ -173,14 +173,14 @@
   .m-fefo > div { display: flex; flex-direction: column; gap: 1px; min-width: 0 }
   .m-fefo > div > span { font-size: 11.5px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: #5D7470 }
   .m-fefo b { font-size: 14px; font-weight: 500; color: var(--tx) }
-  .m-fefo b .mono { font-size: 13.5px; font-weight: 600; text-transform: none; letter-spacing: -.01em; color: #2E4A4F }
+  .m-fefo b .mono { font-size: 13.5px; font-weight: 600; text-transform: none; letter-spacing: -.01em; color: #1B343A }
   .m-fefo small { font-size: 12px; color: var(--mu) }
   .m-fefo.vacio > span { font-size: 13px; color: var(--mu); text-transform: none; letter-spacing: 0; font-weight: 500 }
   .m-stats { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--bd2); border-radius: 12px; overflow: hidden }
   .m-stats > div { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 4px }
   .m-stats > div + div { border-left: 1px solid var(--bd2) }
   .m-stats span { font-size: 11.5px; color: var(--mu) }
-  .m-stats b { font-size: 18px; font-weight: 650; color: #2E4A4F; font-variant-numeric: tabular-nums }
+  .m-stats b { font-size: 18px; font-weight: 650; color: #1B343A; font-variant-numeric: tabular-nums }
   .m-stats b.neg { color: var(--ba) }
   .m-stats b.zero { color: #B5B8B5 }
 
@@ -198,7 +198,7 @@
     border-bottom: 1px solid var(--bd);
   }
   .m-sheet-tt { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 0 4px }
-  .m-sheet-tt b { font-size: 16px; font-weight: 600; color: #2E4A4F; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  .m-sheet-tt b { font-size: 16px; font-weight: 600; color: #1B343A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
   .m-sheet-tt small { font-size: 12px; color: var(--mu); margin-top: -1px }
   .m-icb {
     flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: #3E4F4C;
@@ -242,7 +242,7 @@
   .m-rango label { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 12px; font-weight: 500; color: var(--mu) }
   .m-rango input {
     width: 100%; min-width: 0; height: 44px; padding: 0 10px; border: 1px solid var(--bd); border-radius: 10px;
-    background: #fff; font: 400 15px 'Geist', sans-serif; color: var(--tx); -webkit-appearance: none; appearance: none;
+    background: #fff; font: 400 15px 'Instrument Sans Variable', sans-serif; color: var(--tx); -webkit-appearance: none; appearance: none;
   }
   .m-rango input:focus { outline: 0; border-color: var(--pr); box-shadow: 0 0 0 3px rgba(30, 122, 98, .14) }
   .m-resumen { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--bd2) }
@@ -250,7 +250,7 @@
   .m-resumen > div:nth-child(even) { border-left: 1px solid var(--bd2) }
   .m-resumen > div:nth-child(n+3) { border-top: 1px solid var(--bd2) }
   .m-resumen span { font-size: 12px; color: var(--mu) }
-  .m-resumen b { font-size: 20px; font-weight: 650; color: #2E4A4F }
+  .m-resumen b { font-size: 20px; font-weight: 650; color: #1B343A }
   .m-resumen b.pos { color: var(--ok) }
   .m-resumen b.neg { color: var(--ba) }
   .m-resumen .fin { background: var(--prs) }
@@ -262,7 +262,7 @@
   .m-mov-q { font-size: 18px; font-weight: 650 }
   .m-mov-doc { font-size: 14.5px; font-weight: 500; color: var(--tx); line-height: 1.4; overflow-wrap: anywhere }
   .m-mov-b { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--mu) }
-  .m-mov-b b { color: #2E4A4F; font-weight: 600 }
+  .m-mov-b b { color: #1B343A; font-weight: 600 }
   .m-mov-who { font-size: 12.5px; color: #3F4F4C }
   .m-nota { padding: 0 4px; font-size: 12.5px; color: var(--mu); text-align: left; line-height: 1.5 }
 
@@ -280,14 +280,14 @@
     flex: none; min-height: 38px; padding: 0 14px; border: 1px solid var(--bd) !important; border-radius: 19px;
     background: #fff; margin: 0; color: #3F4F4C;
   }
-  .tabs button.on { background: #2E4A4F; border-color: #2E4A4F !important; color: #fff }
+  .tabs button.on { background: #1B343A; border-color: #1B343A !important; color: #fff }
   .tabs button.on .mu { color: rgba(255, 255, 255, .75) }
   .tabs .sch { height: 46px; border-radius: 23px; background: #fff; padding: 0 14px }
   .tabs .sch input { font-size: 16px !important }
 
   table.tarj tr { padding: 14px; gap: 10px 14px }
   table.tarj td[data-label]::before { font-size: 11.5px; font-weight: 500; color: var(--mu); margin-bottom: 2px }
-  table.tarj td .pc b { font-size: 15px; font-weight: 600; color: #2E4A4F }
+  table.tarj td .pc b { font-size: 15px; font-weight: 600; color: #1B343A }
   table.tarj td .pc small { font-size: 12.5px }
   table.tarj td .pc .tile { width: 40px; height: 40px; border-radius: 11px; font-size: 16px }
   table.tarj td.acc .b { min-height: 44px; border-radius: 12px }
@@ -320,7 +320,7 @@
   .m-fab {
     position: fixed; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 35;
     display: inline-flex; align-items: center; gap: 8px; height: 56px; padding: 0 20px 0 16px;
-    border-radius: 18px; background: linear-gradient(150deg, #23906F, #2E4A4F 60%, #186753); color: #fff;
+    border-radius: 18px; background: linear-gradient(150deg, #23906F, #1B343A 60%, #186753); color: #fff;
     font-size: 15px; font-weight: 600; box-shadow: 0 12px 28px -10px rgba(20, 70, 58, .6), 0 2px 6px rgba(46, 74, 79, .18);
   }
   .m-fab:hover, .m-fab:active { color: #fff }
@@ -360,7 +360,7 @@
   .m-ajuste-v small { width: 36px; font-size: 13px; color: var(--mu) }
   .m-ajuste-v input {
     width: 64px; height: 44px; border: 1px solid var(--bd); border-radius: 10px; background: #F7FAF9;
-    text-align: center; font: 600 17px 'Geist', sans-serif; color: #2E4A4F;
+    text-align: center; font: 600 17px 'Instrument Sans Variable', sans-serif; color: #1B343A;
   }
   .m-ajuste-v input:focus { outline: 0; border-color: var(--pr); background: #fff; box-shadow: 0 0 0 3px rgba(30, 122, 98, .14) }
   .m-ajuste-v b { width: 64px; text-align: center; font-size: 17px; color: var(--mu) }
@@ -372,7 +372,7 @@
   .cua-lote .ph { align-items: flex-start; padding: 14px }
   .cua-lote .ph .pc { align-items: flex-start }
   .cua-lote .ph .tile { width: 40px; height: 40px; border-radius: 11px; font-size: 16px }
-  .cua-lote .ph b { font-size: 15px; font-weight: 600; color: #2E4A4F }
+  .cua-lote .ph b { font-size: 15px; font-weight: 600; color: #1B343A }
   .cua-lote .ph small { font-size: 12.5px; line-height: 1.4; margin-top: 2px }
   .cua-lote .ph > .t { flex: none; height: 26px; padding: 0 10px; border-radius: 13px }
   .cua-lote .pb { padding: 4px 14px 14px; gap: 0 !important }
@@ -404,7 +404,7 @@
   .cua-dev .pb > div:last-child > span { text-align: center }
   .cua-dev, .cua-dev + .pn { scroll-margin-top: calc(70px + env(safe-area-inset-top)) }
   table.cua-tbl td.cua-prod { grid-column: 1 !important; align-self: center }
-  table.cua-tbl td.cua-prod b { font-size: 15px; font-weight: 600; color: #2E4A4F }
+  table.cua-tbl td.cua-prod b { font-size: 15px; font-weight: 600; color: #1B343A }
   table.cua-tbl tr { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 
   /* ---------- Entrada ---------- */
@@ -493,7 +493,7 @@
   .m-busca-n { padding: 0 2px; font-size: 12.5px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: #5D7470 }
   .m-busca-it { width: 100%; border: 0; background: #fff; text-align: left; font: inherit; cursor: pointer; padding: 12px 14px; min-height: 70px }
   .m-busca-it + .m-busca-it { border-top: 1px solid var(--bd2) }
-  .m-busca-it .m-row-end b { font-size: 18px; font-weight: 650; color: #2E4A4F }
+  .m-busca-it .m-row-end b { font-size: 18px; font-weight: 650; color: #1B343A }
   .m-busca-it .m-row-end b.neg { color: var(--ba) }
   .m-busca-it small.mono { font-size: 12px; color: #5D7470 }
 

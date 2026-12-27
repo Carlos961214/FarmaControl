@@ -1,0 +1,313 @@
+/* Diseño empresarial (computador y celular). Va al final de las hojas de estilo y manda sobre las anteriores. */
+:root {
+  --bg: #F4F7F7; --sf: #FFFFFF; --bd: #DCE5E5; --bd2: #E8EEEE; --tx: #14262A; --mu: #526669; --fa: #7C8F92; --br: #1B343A;
+  --pr: #1F6F78; --prh: #175A62; --prs: #E4F0F1; --mub: #EEF4F4; --menta: #85CED1; --bd-fuerte: #B9C9CA;
+  --ok: #1D6644; --okb: #E0F1E8; --wa: #874500; --wab: #FBEBD3; --ba: #9F2A22; --bab: #FBE8E5; --in: #2B5474; --inb: #E4EDF4;
+  --menu: #1B343A; --menu-on: #2E4A4F; --menu-h: #28474E;
+  --tit: 'Instrument Sans Variable', 'Helvetica Neue', Arial, sans-serif;
+}
+html[data-tema="oscuro"] {
+  --bg: #0F191C; --sf: #172528; --bd: #2A3D41; --bd2: #223336; --tx: #E8F0F0; --mu: #9DB1B4; --fa: #7E9396; --br: #E8F0F0;
+  --pr: #2F8791; --prh: #3A9DA8; --prs: #1D3A3F; --mub: #1F3033; --bd-fuerte: #3B5257;
+  --ok: #7FD6AC; --okb: #17362A; --wa: #EDBB66; --wab: #3A2D17; --ba: #F59189; --bab: #3D2322; --in: #93C0E6; --inb: #1C3041;
+  --menu: #0B1315; --menu-on: #223A3F; --menu-h: #172A2E;
+}
+
+body { font-family: var(--tit); font-size: 15px; line-height: 1.45; background: var(--bg); color: var(--tx) }
+.mono { font-family: var(--tit); font-size: inherit; letter-spacing: 0; font-variant-numeric: tabular-nums }
+html body h1, html:not([data-tema="oscuro"]) body h1, html:not([data-tema="oscuro"]) body .hd h1 { font-family: var(--tit); font-size: 34px; line-height: 1.15; font-weight: 600; letter-spacing: -.015em; color: var(--tx) }
+h2, h3 { font-family: var(--tit) }
+:is(a, button, summary, input, select, textarea):focus-visible { outline: 3px solid var(--pr); outline-offset: 2px }
+
+/* Paneles, botones, etiquetas y tablas */
+html body .pn { background: var(--sf); border: 1px solid var(--bd); border-radius: 14px; box-shadow: none }
+html body .ph { background: transparent; border-bottom: 0; padding: 18px 20px 8px }
+html body .ph h2 { font-size: 20px; font-weight: 600; letter-spacing: -.005em }
+html body .b { min-height: 44px; border-radius: 10px; font-weight: 600; font-size: 15px; box-shadow: none; white-space: nowrap }
+html body .b.p, html body .b.p:hover { background: var(--pr); border-color: var(--pr); color: #fff }
+html body .b.p:hover { background: var(--prh); border-color: var(--prh) }
+html body .b.s { background: var(--sf); border: 1px solid var(--bd-fuerte); color: var(--tx) }
+html body .b.s:hover { background: var(--mub) }
+html body .b.g { background: transparent; border-color: transparent; color: var(--tx) }
+html body .b.g:hover { background: var(--mub) }
+html body .b.sm { min-height: 38px; font-size: 14px }
+html body .b.lg { min-height: 52px; font-size: 16px }
+html body .b:disabled, html body .b.off { opacity: .45 }
+html body .t { border-radius: 99px; padding: 3px 10px; font-weight: 600; white-space: nowrap }
+html body .t.ok { background: var(--okb); color: var(--ok) }
+html body .t.wa { background: var(--wab); color: var(--wa) }
+html body .t.ba { background: var(--bab); color: var(--ba) }
+html body .t.in { background: var(--inb); color: var(--in) }
+html body .tabs { border-radius: 10px; background: var(--mub) }
+html body .tabs a { border-radius: 8px; font-weight: 600 }
+th { font-weight: 600; color: var(--mu); text-transform: none; letter-spacing: 0 }
+tbody tr:hover td { background: var(--mub) }
+
+/* ---------- Menú lateral ---------- */
+.lado { width: 252px; flex: none; background: var(--menu); color: #fff; transition: width .16s var(--ease) }
+.lado.mini { width: 76px }
+.lado-in { position: sticky; top: 0; display: flex; flex-direction: column; gap: 22px; height: 100dvh; padding: 22px 14px 14px; overflow: hidden }
+.lado a { color: #fff }
+.lado .lg { display: flex; align-items: center; gap: 11px; padding: 0 7px; font-size: 19px; font-weight: 600; white-space: nowrap }
+.lado nav { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 4px }
+.lado nav > div, .lado nav > a { flex: none }
+.lado .sec { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 14px; border-radius: 10px; font-weight: 600; white-space: nowrap }
+.lado .sec svg { color: var(--menta) }
+.lado .sec .tx { flex: 1; min-width: 0 }
+.lado .sec:hover { background: var(--menu-h) }
+.lado .sec.on { background: var(--menu-on) }
+.lado .sub { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 6px 24px; padding-left: 12px; border-left: 1px solid #47666C }
+.lado .sub a { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 0 12px; border-radius: 8px; font-size: 14.5px; color: #C9DADC; white-space: nowrap }
+.lado .sub a:hover { background: var(--menu-h); color: #fff }
+.lado .sub a.on { background: var(--menu-h); color: #fff; font-weight: 600 }
+.lado .n { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--menta); color: #1B343A; font-size: 12px; font-weight: 700; display: grid; place-items: center }
+.lado .who { display: flex; align-items: center; gap: 11px; width: 100%; margin: 0; padding: 8px 7px; border: 0; border-radius: 10px; background: transparent; color: #fff; text-align: left; font: inherit; cursor: pointer }
+.lado .who:hover { background: var(--menu-h) }
+.lado .who .av { background: var(--menta) !important; color: #1B343A; font-weight: 700 }
+.lado .who .tx { min-width: 0; line-height: 1.3 }
+.lado .who b { display: block; font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.lado .who span.tx, .lado .who .tx span { display: block; font-size: 13px; color: #B7CBCE }
+.lado .plegar { display: flex; align-items: center; gap: 12px; min-height: 40px; margin-top: -14px; padding: 0 16px; border: 0; border-radius: 10px; background: transparent; color: #B7CBCE; font: 500 13.5px var(--tit); white-space: nowrap; cursor: pointer }
+.lado .plegar:hover { background: var(--menu-h); color: #fff }
+.lado.mini .tx { display: none }
+.lado.mini .lg, .lado.mini .who { justify-content: center; padding-inline: 0 }
+.lado.mini .sec { position: relative; justify-content: center; padding: 0 }
+.lado.mini .sec .n { position: absolute; top: 2px; right: 4px; min-width: 18px; height: 18px; font-size: 11px }
+.lado.mini .plegar { justify-content: center; padding: 0 }
+
+/* ---------- Computador ---------- */
+@media (min-width: 901px) {
+  html body .top { height: 72px; padding: 0 40px; gap: 16px; background: var(--sf) !important; border-bottom: 1px solid var(--bd) }
+  .top .sch { width: min(420px, 100%); height: 44px; margin-right: auto; padding: 0 12px; border-radius: 10px; border: 1px solid var(--bd-fuerte); background: var(--sf); font-size: 15px; cursor: pointer; font-family: inherit }
+  .top .sede { color: var(--mu); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  .main > main { padding: 32px 40px 40px }
+}
+
+/* ---------- Inicio ---------- */
+.inicio { display: flex; flex-direction: column; gap: 24px; width: 100% }
+.franjas { display: flex; height: 322px; border-radius: 16px; overflow: hidden }
+.franja { position: relative; overflow: hidden; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 22px 16px; background: var(--sec); color: #fff }
+.franja:first-child { flex-grow: 1.25 }
+.franja:hover, .franja:focus-visible { color: #fff; filter: brightness(1.08) }
+.franja:focus-visible { outline-offset: -5px; outline-color: #fff }
+.franja svg { position: absolute; right: 0; bottom: 0; width: 300px; max-width: 135%; height: 62% }
+.franja strong { position: relative; font-size: clamp(17px, 1.5vw, 24px); line-height: 1.15; font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere }
+.franja span { position: relative; font-size: 15px }
+.inicio-paneles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 20px; align-items: start }
+.filas { list-style: none; margin: 0; padding: 0 20px 8px }
+.filas li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--bd2) }
+.filas li:first-child { border-top: 0 }
+.filas li > a { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; color: inherit }
+.filas-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px }
+.filas-tx b { font-weight: 600 }
+.filas-tx small { font-size: 14px; color: var(--mu) }
+.filas-ico { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: #ECEAF6; color: #4F477C }
+
+/* ---------- Portada de sección ---------- */
+.portada { display: flex; flex-direction: column; gap: 24px }
+.portada-cab { position: relative; overflow: hidden; display: flex; align-items: center; height: 176px; padding: 0 32px; border-radius: 16px; background: var(--sec); color: #fff }
+.portada-cab svg { position: absolute; right: 24px; bottom: 0; width: 420px; max-width: 50%; height: 94% }
+html body .portada-cab h1, html:not([data-tema="oscuro"]) body .portada-cab h1 { position: relative; margin: 0; font-size: 44px; color: #fff }
+.portada-opciones { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px }
+.portada-opciones > :is(a, button) { font: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; min-height: 224px; padding: 22px; background: var(--sf); border: 1px solid var(--bd); border-radius: 14px; color: var(--tx) }
+.portada-opciones > :is(a, button):hover { background: var(--mub); color: var(--tx) }
+.portada-opciones .ico { display: grid; place-items: center; flex: none; width: 76px; height: 76px; border-radius: 12px; background: var(--sec-suave) }
+.portada-opciones .ico svg { width: 43px; height: 43px }
+.portada-opciones .tx { display: flex; flex-direction: column; gap: 4px; margin-top: auto; padding-top: 14px }
+.portada-opciones strong { font-size: 21px; line-height: 1.25; font-weight: 600 }
+.portada-opciones .tx span { color: var(--mu) }
+.portada-opciones em { font-style: normal; font-size: 15px; font-weight: 600; color: var(--sec) }
+.portada-opciones .ir { display: none }
+html[data-tema="oscuro"] .portada-opciones em { color: var(--menta) }
+
+/* ---------- Celular ---------- */
+@media (max-width: 900px) {
+  :root { --h5: #1B343A; --h5-2: #28474E }
+  html body h1, html:not([data-tema="oscuro"]) body h1, html:not([data-tema="oscuro"]) body .hd h1 { font-size: 24px }
+
+  /* Cabecera: blanca con la flecha en las pantallas de adentro; petróleo solo en el Inicio */
+  html body .top { min-height: 60px; background: var(--sf) !important; color: var(--tx); border-bottom: 1px solid var(--bd); border-radius: 0; box-shadow: none }
+  html body .top .crumb, html body .top .crumb b, html body .top .who { color: var(--tx) }
+  html body .top .crumb b { font-size: 20px; font-weight: 600 }
+  html body .top > .ib, html body .top .nt summary { width: 44px; height: 44px; border-radius: 10px; background: transparent; color: var(--tx) }
+  html body .top > .ib svg, html body .top .nt summary svg, html body .top .ib svg { color: currentColor !important }
+  html body .top .ib:active, html body .top .nt[open] summary { background: var(--mub) }
+  html body .top .cnt { background: var(--ba); color: #fff; box-shadow: 0 0 0 2px var(--sf) }
+  html[data-tema="oscuro"] body .top .cnt { color: #2A0E0C }
+  html body .top .who .av { background: var(--menta) !important; color: #1B343A; font-weight: 700; box-shadow: none }
+  html body .en-inicio .top { background: var(--menu) !important; border-bottom-color: var(--menu); color: #fff }
+  html body .en-inicio .top .crumb, html body .en-inicio .top .crumb b, html body .en-inicio .top > .ib, html body .en-inicio .top .nt summary { color: #fff }
+  html body .en-inicio .top .ib:active, html body .en-inicio .top .nt[open] summary { background: var(--menu-on) }
+  html body .en-inicio .top .cnt { box-shadow: 0 0 0 2px var(--menu) }
+
+  .inicio { gap: 16px }
+  .franjas { flex-direction: column; height: auto; border-radius: 14px; flex: none }
+  .franja, .franja:first-child { flex: none; justify-content: center; min-height: 86px; padding: 14px 130px 14px 18px }
+  .franja.vender { min-height: 112px }
+  .franja svg { width: 150px; max-width: 45%; height: 100% }
+  .franja strong { font-size: 19px }
+  .franja.vender strong { font-size: 24px }
+  .franja span { font-size: 14px }
+  .filas { padding: 0 16px 6px }
+  .filas li { gap: 12px; flex-wrap: wrap }
+  .filas li > .b { margin-left: auto }
+
+  .portada { gap: 14px }
+  .portada-cab { height: 112px; padding: 0 18px; border-radius: 14px }
+  .portada-cab svg { right: 0; width: 190px; max-width: 55%; height: 100% }
+  html body .portada-cab h1, html:not([data-tema="oscuro"]) body .portada-cab h1 { font-size: 30px }
+  .portada-opciones { grid-template-columns: 1fr; gap: 10px }
+  .portada-opciones > :is(a, button) { flex-direction: row; align-items: center; gap: 14px; min-height: 84px; padding: 12px 14px }
+  .portada-opciones .ico { width: 56px; height: 56px }
+  .portada-opciones .ico svg { width: 32px; height: 32px }
+  .portada-opciones .tx { flex: 1; min-width: 0; margin: 0; padding: 0; gap: 2px }
+  .portada-opciones strong { font-size: 17px }
+  .portada-opciones .tx span, .portada-opciones em { font-size: 14px }
+  .portada-opciones .ir { display: block; color: var(--fa) }
+}
+@media (prefers-reduced-motion: reduce) { .lado { transition: none } }
+
+/* ---------- Ingreso (siempre claro) ---------- */
+.ing { display: flex; min-height: 100dvh; background: #1B343A; color: #14262A }
+.ing-marca { position: relative; overflow: hidden; flex: 1 1 56%; display: flex; flex-direction: column; padding: 48px 56px; color: #fff }
+.ing-marca > svg { position: absolute; right: -40px; bottom: 0; width: 92%; height: 66% }
+.ing-logo { position: relative; display: flex; align-items: center; gap: 13px; font-size: 22px; font-weight: 600 }
+.ing-logo span { width: 40px; height: 40px }
+.ing-logo span svg { width: 100%; height: 100% }
+.ing-marca p { position: relative; margin: 0; padding-top: 72px; max-width: 12ch; font-size: 60px; line-height: 1.05; font-weight: 500; letter-spacing: -.025em }
+.ing-lado { flex: 1 1 380px; display: flex; flex-direction: column; justify-content: center; padding: 48px; background: #fff }
+.ing form { display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: 400px; margin: 0 auto }
+html body .ing h1, html[data-tema="oscuro"] body .ing h1 { margin: 0 0 4px; color: #14262A; font-size: 34px }
+.ing-campo { display: flex; flex-direction: column; gap: 6px; font-size: 15px; font-weight: 600 }
+.ing-campo > span { display: flex; align-items: center; height: 50px; padding: 0 4px 0 14px; border: 1px solid #9DB1B3; border-radius: 10px; background: #fff }
+.ing-campo > span:focus-within { border-color: #1F6F78; box-shadow: 0 0 0 3px rgba(31, 111, 120, .25) }
+.ing-campo input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0 !important; background: transparent; color: #14262A; font: 400 16px var(--tit) }
+.ing-campo input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px #fff inset }
+.ing-campo button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; color: #526669; cursor: pointer }
+.ing-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.ing-fila label { display: flex; align-items: center; gap: 10px; min-height: 44px; white-space: nowrap }
+.ing-fila input { width: 20px; height: 20px; accent-color: #1F6F78 }
+.ing-fila button { min-height: 44px; padding: 0; border: 0; background: none; color: #1F6F78; font: 600 15px var(--tit); cursor: pointer }
+.ing-nota { margin: -6px 0 0; font-size: 14px; color: #526669 }
+.ing-nota.mal, .ing-nota.info, .ing-nota.aviso { margin: 0; padding: 11px 14px; border-radius: 10px }
+.ing-nota.mal { background: #FBE8E5; color: #9F2A22 }
+.ing-nota.info { background: #E4EDF4; color: #23465F }
+.ing-nota.aviso { background: #FBEBD3; color: #5E3100 }
+.ing-entrar { min-height: 54px; border: 0; border-radius: 10px; background: #1F6F78; color: #fff; font: 600 17px var(--tit); cursor: pointer }
+.ing-entrar:hover { background: #175A62 }
+.ing-entrar:disabled { opacity: .6; cursor: default }
+.ing-legal { margin: 0; font-size: 14px; color: #526669; text-align: center }
+.ing-legal a { color: #1F6F78; font-weight: 600; text-decoration: underline }
+@media (max-width: 900px) {
+  .ing { flex-direction: column }
+  .ing-marca { flex: 1 0 auto; min-height: 190px; padding: max(22px, env(safe-area-inset-top)) 22px 18px }
+  .ing-marca > svg { right: -30px; width: 80%; height: 90% }
+  .ing-marca p { margin-top: auto; padding-top: 28px; max-width: 9ch; font-size: 34px }
+  .ing-lado { position: relative; flex: none; padding: 22px 20px calc(16px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0 }
+  .ing form { gap: 12px }
+  html body .ing h1 { font-size: 24px }
+}
+@media (max-width: 900px) and (max-height: 700px) {
+  .ing-marca { min-height: 96px }
+  .ing-marca p { display: none }
+}
+
+/* ---------- Elegir modo ---------- */
+.modo { display: flex; flex-direction: column; gap: 24px; min-height: 100dvh; padding: 32px 56px 40px }
+.modo > header { display: flex; align-items: center; gap: 12px }
+.modo > header b { font-size: 20px; font-weight: 600 }
+.modo .sede { flex: 1; min-width: 0; color: var(--mu); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.modo-tarjetas { flex: 1; display: flex; gap: 24px }
+.modo-tarjetas > button { position: relative; overflow: hidden; flex: 1; min-width: 0; min-height: 460px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 40px; border: 0; border-radius: 18px; color: #fff; text-align: left; font: inherit; cursor: pointer }
+.modo-tarjetas > button:hover { filter: brightness(1.07) }
+.modo-tarjetas .vender { background: #1F5F67 }
+.modo-tarjetas .inventario { background: #2B5474 }
+.modo-tarjetas button > svg { position: absolute; right: 0; bottom: 0; width: 100%; height: 52% }
+.modo-tarjetas strong { position: relative; font-size: 42px; line-height: 1.1; font-weight: 600; letter-spacing: -.02em }
+.modo-tarjetas button > span { position: relative; max-width: 42ch; font-size: 18px }
+.modo-tarjetas ul { position: relative; list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px }
+.modo-tarjetas li { display: flex; align-items: center; gap: 10px }
+@media (max-width: 900px) {
+  .modo { gap: 16px; padding: max(16px, env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)) }
+  .modo .nom { display: none }
+  .modo-tarjetas { flex-direction: column; gap: 12px }
+  .modo-tarjetas > button { min-height: 250px; padding: 22px }
+  .modo-tarjetas button > svg { width: 62%; height: 70% }
+  .modo-tarjetas strong { font-size: 30px }
+  .modo-tarjetas button > span { max-width: 26ch; font-size: 15px }
+  .modo-tarjetas ul { display: none }
+}
+
+/* ---------- Pantallas de trabajo ---------- */
+/* Filtros en píldoras; la elegida en petróleo */
+html body .tabs { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; background: transparent; border: 0 }
+html body .tabs a, html body .tabs button { min-height: 40px; display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; border: 1px solid var(--bd-fuerte); border-radius: 99px; background: var(--sf); color: var(--tx); font-weight: 600; font-size: 14px; box-shadow: none }
+html body .tabs a.on, html body .tabs button.on { background: #1B343A; border-color: #1B343A; color: #fff }
+html[data-tema="oscuro"] body .tabs a.on, html[data-tema="oscuro"] body .tabs button.on { background: var(--pr); border-color: var(--pr) }
+html body .tabs a.on::after, html body .tabs button.on::after { display: none }
+html body .hd h1 + p, html body .hd p { font-size: 15px; color: var(--mu) }
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { border-radius: 10px }
+html body .pn table td, html body .pn table th { border-color: var(--bd2) }
+
+/* Catálogo en computador: tarjetas con la foto */
+.cat-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px }
+.cat-buscar { display: flex; align-items: center; gap: 8px; width: min(360px, 100%); height: 44px; padding: 0 12px; border: 1px solid var(--bd-fuerte); border-radius: 10px; background: var(--sf); color: var(--mu) }
+.cat-buscar:focus-within { border-color: var(--pr); box-shadow: 0 0 0 3px var(--prs) }
+.cat-buscar input { flex: 1; min-width: 0; border: 0; outline: 0 !important; background: transparent; color: var(--tx); font: 400 15px var(--tit) }
+.cat-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px }
+.cat-prod { display: flex; flex-direction: column; overflow: hidden; background: var(--sf); border: 1px solid var(--bd); border-radius: 14px }
+.cat-prod.off { opacity: .65 }
+.cat-foto { position: relative; display: grid; place-items: center; height: 168px; background: #fff; border-bottom: 1px solid var(--bd); color: #1B343A; font-size: 30px; font-weight: 600 }
+.cat-foto img { object-fit: contain }
+.cat-foto > .ib { position: absolute; top: 8px; right: 8px; width: 38px; height: 38px; border: 1px solid #DCE5E5; border-radius: 10px; background: #fff; color: #1B343A }
+.cat-datos { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 12px 14px }
+.cat-datos b { font-weight: 600; font-size: 16px }
+.cat-datos small { font-size: 13.5px; color: var(--mu); overflow-wrap: anywhere }
+.cat-pie { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 10px; padding: 0 14px 12px }
+.cat-precio { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0; border: 0; background: none; color: var(--tx); font: inherit; font-size: 19px; cursor: pointer }
+.cat-pie > span { font-size: 13.5px; font-weight: 600 }
+.cat-pie > span.pos { color: var(--ok) }
+.cat-pie > span.neg { color: var(--ba) }
+.cat-pie > .lnk { justify-self: end; font-size: 13.5px }
+
+/* Cifras: una tarjeta por cada una */
+html body .ks { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; background: transparent; border: 0; box-shadow: none; overflow: visible }
+html body .ks > div { background: var(--sf); border: 1px solid var(--bd); border-radius: 14px; padding: 16px 18px }
+@media (max-width: 900px) { html body .ks { grid-template-columns: 1fr 1fr; gap: 10px } html body .ks > div { padding: 12px 14px } }
+.cat-pie > button.lnk { color: var(--mu); font-weight: 500; text-decoration: underline }
+.cat-pie > button.lnk[aria-checked="false"] { color: var(--ba) }
+@media (max-width: 900px) { html body .m-fab { background: var(--pr); color: #fff } }
+
+/* Existencias e Historial en el celular: filas compactas */
+@media (max-width: 900px) {
+  .ex-lista { display: flex; flex-direction: column; background: var(--sf); border: 1px solid var(--bd); border-radius: 14px; overflow: hidden }
+  .ex-fila { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--bd2); cursor: pointer }
+  .ex-fila:first-child { border-top: 0 }
+  .ex-fila:active { background: var(--mub) }
+  .ex-fila > :not(.ex-tx, .ex-cajas) { flex: none }
+  .ex-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px }
+  .ex-tx b { font-weight: 600; font-size: 16px }
+  .ex-tx small, .ex-cajas small { font-size: 13.5px; color: var(--mu) }
+  .ex-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px }
+  .ex-cajas { flex: none; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25 }
+  .ex-cajas b { font-size: 20px; font-weight: 600 }
+  .ex-cajas .neg, .ex-cajas b.neg { color: var(--ba) }
+
+  html body table.tarj.hist tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "prod cant" "cuando tipo" "lote saldo" "motivo motivo" "quien quien"; gap: 2px 12px; padding: 12px 14px }
+  html body table.tarj.hist tbody td { display: block; padding: 0; border: 0; text-align: left; width: auto; min-height: 0 }
+  html body table.tarj.hist tbody td::before { display: none }
+  html body table.tarj.hist td.prod { grid-area: prod; font-size: 16px }
+  html body table.tarj.hist td.cant { grid-area: cant; text-align: right; font-size: 17px; font-weight: 600 }
+  html body table.tarj.hist td.cuando { grid-area: cuando; font-size: 13.5px }
+  html body table.tarj.hist td.tipo { grid-area: tipo; justify-self: end }
+  html body table.tarj.hist td.lote { grid-area: lote; font-size: 13.5px; color: var(--mu) }
+  html body table.tarj.hist td.lote::before { display: inline; content: "Lote " }
+  html body table.tarj.hist td.saldo { grid-area: saldo; justify-self: end; font-size: 13.5px; color: var(--mu) }
+  html body table.tarj.hist td.saldo::before { display: inline; content: "saldo " }
+  html body table.tarj.hist td.motivo { grid-area: motivo; font-size: 13.5px; color: var(--mu) }
+  html body table.tarj.hist td.quien { grid-area: quien; margin-top: 4px; font-size: 13.5px }
+}
+
+/* Oscuro: las cifras van en tarjetas sueltas */
+html[data-tema="oscuro"] body .ks { background: transparent }
+html[data-tema="oscuro"] body .ks > div { background: var(--sf); border: 1px solid var(--bd) }

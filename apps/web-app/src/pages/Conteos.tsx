@@ -1,4 +1,5 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Arte, Ficha as Dibujo } from '../components/Arte'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react'
 import * as api from '../api/store'
 import { codigosDe, tieneEan } from '../api/store'
 import * as conteos from '../api/conteos'
@@ -14,7 +15,7 @@ import TarjetaDeslizar from '../components/TarjetaDeslizar'
 import { FilasEsqueleto } from '../components/Esqueleto'
 import { CabeceraSeccion, useSeccion } from '../components/Secciones'
 import { Tag, Tile, Vacio } from '../components/ui'
-import { IcAlerta, IcBuscar, IcChequeo, IcChevronDerecha, IcDataMatrix, IcEscanear, IcInventario, IcUsuarios } from '../components/iconos'
+import { IcAlerta, IcBuscar, IcChequeo, IcChevronDerecha, IcDataMatrix, IcEscanear, IcInventario } from '../components/iconos'
 import { useAtras } from '../utils/atras'
 import { fecha, fechaHora } from '../utils/formato'
 
@@ -182,29 +183,38 @@ export default function Conteos() {
     return <Fila key={r.id} icono={r.id === 'misiones' ? <IcDataMatrix /> : <IcInventario />} titulo={r.titulo} detalle={`${r.plazo} · ${estado}`} fin={<Anillo a={a} />} abrir={() => abrir(r.id)} />
   }
   if (!abierta) {
-    // El botón «Meta» resume las tres: lo contado sobre lo que piden
-    const metas = GRUPOS.filter((g) => g.id !== 'misiones')
-    const total = metas.reduce((t, g) => {
+    const resumen = (g: (typeof GRUPOS)[number]) => {
       const a = datos?.avance?.[g.id]
-      return { hechos: t.hechos + (a?.hechos ?? 0), total: t.total + (a?.total ?? 0) }
-    }, { hechos: 0, total: 0 })
-    const misiones = de('misiones').length
+      const n = de(g.id).length
+      if (n) return lotes(n)
+      return a?.total && a.hechos >= a.total ? 'Completada' : 'Nada pendiente'
+    }
+    const opciones = [
+      ...GRUPOS.map((g) => ({ id: g.id as string, titulo: g.id === 'misiones' ? g.titulo : `Conteo ${g.titulo.toLowerCase()}`, detalle: g.plazo, nota: datos ? resumen(g) : '', ficha: g.id === 'misiones' ? 'Misiones' : `Conteo${g.titulo}` })),
+      ...(datos?.puedeAprobar ? [
+        { id: 'aprobar', titulo: 'Por aprobar', detalle: 'Conteos que no cuadraron', nota: datos.porAprobar ? `${datos.porAprobar} por revisar` : '', ficha: 'Aprobar' },
+        { id: 'diferencias', titulo: 'Diferencias', detalle: 'Facturación, ingreso o sin explicación', nota: '', ficha: 'Diferencias' },
+      ] : []),
+      ...(usuario.rol === 'administrador' ? [{ id: 'personas', titulo: 'Quién aprueba', detalle: 'Permisos del equipo', nota: '', ficha: 'QuienAprueba' }] : []),
+    ]
     return (
-      <div className="cto">
-        <div className="cto-cab">
-          <h1 className="t-barra">Progreso de conteos</h1>
-          {usuario.rol === 'administrador' && <button type="button" className="b g sm" onClick={() => abrir('personas')}><IcUsuarios size={18} />Quién aprueba</button>}
+      <div className="portada" style={{ '--sec': '#2B5474', '--sec-suave': '#E4EDF4' } as CSSProperties}>
+        <div className="portada-cab">
+          <Arte de="inventario" />
+          <h1 className="t-barra">Conteos</h1>
         </div>
         {mensajes}
-        {!datos && !error && <FilasEsqueleto filas={2} etiqueta="Cargando conteos" />}
+        {!datos && !error && <FilasEsqueleto filas={3} etiqueta="Cargando conteos" />}
         {datos && (
-          <>
-            <Fila icono={<IcInventario />} titulo="Meta" detalle="Semanal, bisemanal y mensual" fin={<Anillo a={total} />} abrir={() => abrir('meta')} />
-            <Fila icono={<IcDataMatrix />} titulo="Misiones" detalle={misiones ? lotes(misiones) : 'Nada pendiente'} fin={<Anillo a={datos.avance?.misiones ?? { hechos: 0, total: 0 }} />} abrir={() => abrir('misiones')} />
-            {datos.puedeAprobar && <h2 className="cto-sec">Revisión</h2>}
-            {datos.puedeAprobar && <Fila icono={<IcChequeo />} titulo="Por aprobar" detalle="Conteos que no cuadraron" fin={datos.porAprobar ? <Tag tono="ba">{datos.porAprobar}</Tag> : undefined} abrir={() => abrir('aprobar')} />}
-            {datos.puedeAprobar && <Fila icono={<IcBuscar />} titulo="Diferencias" detalle="Facturación, ingreso o sin explicación" abrir={() => abrir('diferencias')} />}
-          </>
+          <nav className="portada-opciones" aria-label="Opciones de Conteos">
+            {opciones.map((o) => (
+              <button key={o.id} type="button" onClick={() => abrir(o.id)}>
+                <span className="ico"><Dibujo de={o.ficha} /></span>
+                <span className="tx"><strong>{o.titulo}</strong><span>{o.detalle}</span>{o.nota && <em>{o.nota}</em>}</span>
+                <span className="ir"><IcChevronDerecha size={18} /></span>
+              </button>
+            ))}
+          </nav>
         )}
       </div>
     )

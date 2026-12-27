@@ -120,12 +120,12 @@
 .cam-top { position: relative; display: flex; align-items: center; gap: 10px; padding: 14px; padding-top: max(14px, env(safe-area-inset-top)); background: linear-gradient(rgba(0,0,0,.6), transparent) }
 .cam-top span { flex: 1; text-align: center; font-size: 14px; font-weight: 500 }
 .cam-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .16); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer }
-.cam-btn.on { background: #F5C451; color: #2E4A4F }
+.cam-btn.on { background: #F5C451; color: #1B343A }
 .cam-abajo { position: relative; margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; padding-bottom: max(16px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(0,0,0,.7)) }
 .cam-msg { background: rgba(255, 255, 255, .95); color: var(--tx); border-radius: 12px; padding: 12px 14px; font-size: 14px; display: flex; flex-direction: column; gap: 2px }
 .cam-msg b { font-size: 15.5px; font-weight: 600 }
 .cam-msg span { font-size: 13px; color: var(--mu) }
-.cam-msg.ok { border-left: 5px solid #2E4A4F }
+.cam-msg.ok { border-left: 5px solid #1B343A }
 .cam-msg.mal { border-left: 5px solid #D9483B }
 .cam-msg.mal b { color: #B3261E }
 .cam-listo { width: 100%; height: 52px; font-size: 16px }
@@ -135,7 +135,7 @@
 }
 .cam-carrito { display: flex; justify-content: space-between; align-items: center; padding: 0 14px }
 .cam-carrito b { font-size: 14px; font-weight: 600 }
-.cam-manual { background: rgba(255,255,255,.94); color: #2E4A4F; font-weight: 600 }
+.cam-manual { background: rgba(255,255,255,.94); color: #1B343A; font-weight: 600 }
 
 /* En celular se escanea con la cámara: los botones de prueba no se muestran */
 
@@ -229,7 +229,7 @@
 .cam-guia { position: relative; margin: 0; padding: 0 20px; text-align: center; font-size: 15px; font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,.8) }
 .cam-seg { flex: 1; display: flex; justify-content: center; gap: 4px; background: rgba(255,255,255,.16); border-radius: 999px; padding: 4px; max-width: 280px; margin: 0 auto }
 .cam-seg button { flex: 1; min-height: 36px; border: 0; border-radius: 999px; background: transparent; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer }
-.cam-seg button.on { background: #fff; color: #2E4A4F }
+.cam-seg button.on { background: #fff; color: #1B343A }
 .cam-opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
 .cam-opcion, .voz-opcion {
   display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 56px; padding: 10px 12px;
@@ -293,13 +293,13 @@
 .cam3-aviso b { font-size: 15px; font-weight: 700 }
 .cam3-aviso span { font-size: 12.5px; color: rgba(255, 255, 255, .72) }
 .cam3-aviso em { flex: none; display: flex; flex-direction: column; align-items: center; min-width: 58px; padding: 4px 8px; border-radius: 16px; background: rgba(255, 255, 255, .1); font-style: normal; font-size: 10px; color: #A9DFE1; line-height: 1.2 }
-.cam3-aviso em strong { font: 700 22px 'Outfit', sans-serif; color: #fff }
+.cam3-aviso em strong { font: 700 22px 'Instrument Sans Variable', sans-serif; color: #fff }
 @keyframes camAviso { from { opacity: 0; transform: translateY(40px) scale(.95) } }
 @media (prefers-reduced-motion: reduce) { .cam3-aviso { animation: none } }
 .cam3-cab { display: flex; justify-content: space-between; align-items: center; padding: 16px 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #5D6561 }
-.cam3-cab button { border: 0; background: transparent; color: #2E4A4F; font: inherit; font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; padding: 6px 0 6px 10px; cursor: pointer }
+.cam3-cab button { border: 0; background: transparent; color: #1B343A; font: inherit; font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; padding: 6px 0 6px 10px; cursor: pointer }
 .cam3-lista { flex: 1; min-height: 0; overflow: hidden auto; list-style: none; margin: 0 -16px; padding: 0 16px; overscroll-behavior: contain }
-.cam3-lista li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #D9E5E4 }
+.cam3-lista li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #DCE5E5 }
 .cam3-lista li.nuevo { background: #E6F6EF; margin: 0 -16px; padding-left: 16px; padding-right: 16px; transition: background .6s }
 .cam3-vacio { color: #5D6561; font-size: 14px; justify-content: center; padding: 28px 0 !important; border: 0 !important }
 .cam3-nom { flex: 1; min-width: 0; display: flex; flex-direction: column }
@@ -307,15 +307,15 @@
 .cam3-nom small { font-size: 12px; color: #5D6561 }
 .cam3-sub { font-weight: 700; font-size: 14px; white-space: nowrap }
 .cam3-cant { display: inline-flex; align-items: center; background: #EEF3F1; border-radius: 12px }
-.cam3-cant button { width: 38px; height: 38px; border: 0; background: transparent; font-size: 20px; font-weight: 700; color: #2E4A4F; cursor: pointer; border-radius: 12px }
-.cam3-cant button:active { background: #D9E5E4 }
+.cam3-cant button { width: 38px; height: 38px; border: 0; background: transparent; font-size: 20px; font-weight: 700; color: #1B343A; cursor: pointer; border-radius: 12px }
+.cam3-cant button:active { background: #DCE5E5 }
 .cam3-cant b { min-width: 20px; text-align: center; font-size: 15px }
 .cam3-pie { display: flex; align-items: center; gap: 14px; margin: 0 -16px; padding: 12px 16px; padding-bottom: max(14px, env(safe-area-inset-bottom)); background: #fff; border-radius: 22px 22px 0 0; box-shadow: 0 -8px 20px -14px rgba(46, 74, 79, .4) }
 .cam3-pie > div { flex: 1; display: flex; flex-direction: column }
 .cam3-pie small { font-size: 12px; color: #5D6561 }
 .cam3-pie b { font-size: 24px; font-weight: 800; line-height: 1.15 }
-.cam3-cobrar { height: 54px; padding: 0 30px; border: 0; border-radius: 17px; background: #2E4A4F; color: #fff; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer }
-.cam3-cobrar:disabled { background: #D9E5E4; color: #8A9490 }
+.cam3-cobrar { height: 54px; padding: 0 30px; border: 0; border-radius: 17px; background: #1B343A; color: #fff; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer }
+.cam3-cobrar:disabled { background: #DCE5E5; color: #8A9490 }
 .cam3-cobrar:active:not(:disabled) { transform: scale(.97) }
 /* Al buscar, la hoja sube sobre la cámara: solo transform (sin recalcular el diseño) */
 .cam3-hoja { transition: transform .24s cubic-bezier(.22, 1, .36, 1); will-change: transform; border-radius: 24px 24px 0 0; background: #FFFFFF }
@@ -326,23 +326,23 @@
 .cam3.escribiendo .cam3-pie { transform: translate3d(0, 12dvh, 0) }
 .cam3-cab { position: relative; gap: 10px; min-height: 60px }
 .cam3-tit { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden }
-.cam3-buscar-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border: 2px solid #D9E5E4; border-radius: 22px; background: #fff; color: #2E4A4F; font: inherit; font-size: 14px; font-weight: 700; text-transform: none; letter-spacing: 0; cursor: pointer; transition: opacity .14s, transform .2s cubic-bezier(.22, 1, .36, 1) }
-.cam3-buscar-btn svg { color: #2E4A4F }
+.cam3-buscar-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border: 2px solid #DCE5E5; border-radius: 22px; background: #fff; color: #1B343A; font: inherit; font-size: 14px; font-weight: 700; text-transform: none; letter-spacing: 0; cursor: pointer; transition: opacity .14s, transform .2s cubic-bezier(.22, 1, .36, 1) }
+.cam3-buscar-btn svg { color: #1B343A }
 .cam3-cab.abierta .cam3-buscar-btn { opacity: 0; transform: scale(.92); pointer-events: none }
-.cam3-buscar { position: absolute; left: 0; right: 0; bottom: 4px; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 14px; border: 2px solid #2E4A4F; border-radius: 22px; background: #fff; text-transform: none; letter-spacing: 0;
+.cam3-buscar { position: absolute; left: 0; right: 0; bottom: 4px; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 14px; border: 2px solid #1B343A; border-radius: 22px; background: #fff; text-transform: none; letter-spacing: 0;
   opacity: 0; transform: translate3d(28%, 0, 0) scaleX(.6); transform-origin: right center; pointer-events: none; transition: opacity .16s, transform .26s cubic-bezier(.22, 1, .36, 1) }
 .cam3-cab.abierta .cam3-buscar { opacity: 1; transform: none; pointer-events: auto }
-.cam3-buscar svg { flex: none; color: #2E4A4F }
+.cam3-buscar svg { flex: none; color: #1B343A }
 .cam3-buscar input { flex: 1; min-width: 0; height: 100%; border: 0; padding: 0; background: transparent; font: inherit; font-size: 16px; font-weight: 500; color: #191C1B }
 .cam3-buscar input:focus { outline: 0 }
-.cam3-buscar-x { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: #EEF3F1; color: #2E4A4F; font-size: 22px; line-height: 1; cursor: pointer }
+.cam3-buscar-x { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: #EEF3F1; color: #1B343A; font-size: 22px; line-height: 1; cursor: pointer }
 .cam3-sugs { display: flex; flex-direction: column; gap: 6px; padding: 2px 0 8px; max-height: 40dvh; overflow-y: auto }
 .cam3-sin { padding: 14px; text-align: center; font-size: 14px; color: #5D6561 }
 .cam3-sug { opacity: 0; animation: cam3Sug .22s cubic-bezier(.22, 1, .36, 1) forwards }
-.cam3-sug.codigo { background: #2E4A4F; border-color: #2E4A4F }
+.cam3-sug.codigo { background: #1B343A; border-color: #1B343A }
 .cam3-sug.codigo b, .cam3-sug.codigo small { color: #85CED1 }
 @keyframes cam3Sug { from { opacity: 0; transform: translate3d(0, -8px, 0) } to { opacity: 1; transform: none } }
-.cam3-sug { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 48px; padding: 6px 14px; border: 1px solid #D9E5E4; border-radius: 12px; background: #fff; font: inherit; text-align: left; cursor: pointer }
+.cam3-sug { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 48px; padding: 6px 14px; border: 1px solid #DCE5E5; border-radius: 12px; background: #fff; font: inherit; text-align: left; cursor: pointer }
 .cam3-sug b { font-size: 14.5px; font-weight: 700; color: #191C1B }
 .cam3-sug small { font-size: 12px; color: #5D6561; white-space: nowrap }
 .cam3.escribiendo .cam3-aviso { top: 76px; bottom: auto }

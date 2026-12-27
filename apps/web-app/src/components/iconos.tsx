@@ -62,7 +62,7 @@ export function Marca({ size = 32 }: { size?: number }) {
   const id = 'fcg'
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <rect width="64" height="64" rx="16" fill="#2E4A4F" stroke="#4C6E74" strokeWidth="1.5" />
+      <rect width="64" height="64" rx="16" fill="#1B343A" stroke="#4C6E74" strokeWidth="1.5" />
       <g transform="translate(6.4 6.4) scale(.8)">
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">

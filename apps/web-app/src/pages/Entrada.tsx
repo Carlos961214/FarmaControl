@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { Link as RouterLink } from 'react-router-dom'
+import { Link as RouterLink, useSearchParams } from 'react-router-dom'
 import { useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { ApiError, type Producto } from '../api/types'
@@ -51,7 +51,15 @@ export default function Entrada() {
   const [origen, setOrigen] = useState<{ lote?: Origen; vence?: Origen }>({})
   const [hayVoz] = useState(vozDisponible)
   const [vista, setVista] = useState(1)
-  const [enCaja, setEnCaja] = useState(false)
+  // Desde el menú se entra directo a «Caja con varios» con ?caja=1
+  const [params, setParams] = useSearchParams()
+  const pideCaja = params.get('caja') === '1'
+  const [enCaja, setEnCaja] = useState(pideCaja)
+  const [pidio, setPidio] = useState(pideCaja)
+  if (pideCaja !== pidio) {
+    setPidio(pideCaja)
+    setEnCaja(pideCaja)
+  }
   const [lupa, setLupa] = useState(false)
 
   const activos = db.productos.filter((p) => p.activo)
@@ -186,7 +194,7 @@ export default function Entrada() {
     return () => document.documentElement.classList.remove('cab-clara')
   }, [movil])
 
-  if (enCaja) return <IngresoCaja salir={() => setEnCaja(false)} />
+  if (enCaja) return <IngresoCaja salir={() => { setEnCaja(false); if (pideCaja) setParams({}, { replace: true }) }} />
 
   const abiertas = leerBorrador(usuario.id).lineas.length
   const abrirCaja = () => { limpiar(); setHecho(null); setLupa(false); setEnCaja(true) }

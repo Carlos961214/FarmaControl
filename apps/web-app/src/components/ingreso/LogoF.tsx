@@ -9,7 +9,7 @@ export default function LogoF({ id = 'lf-g', sinFondo = false }: { id?: string; 
           <stop offset="1" stopColor="#5FA9AE" />
         </linearGradient>
       </defs>
-      {!sinFondo && <rect width="64" height="64" rx="16" fill="#2E4A4F" stroke="#4C6E74" strokeWidth="1.5" />}
+      {!sinFondo && <rect width="64" height="64" rx="16" fill="#1B343A" stroke="#4C6E74" strokeWidth="1.5" />}
       <g transform="translate(6.4 6.4) scale(.8)">
         <path d="M12 16a6 6 0 0 1 6-6h18v11H23v9h11v11H23v7a6 6 0 0 1-11 0z" fill={`url(#${id})`} />
         <rect className="pix" x="39" y="10" width="7" height="7" rx="1.8" fill={`url(#${id})`} />

@@ -29,7 +29,7 @@
 .voz-onda i{display:block;width:4px;height:8px;border-radius:3px;background:var(--pr);opacity:.45;animation:vozBarra .9s ease-in-out infinite}
 .voz-onda.oye i{opacity:1;animation-duration:.55s}
 @keyframes vozBarra{0%,100%{height:6px}50%{height:34px}}
-.voz-tiempo{margin:0;text-align:center;font:500 13px 'Geist',sans-serif;font-variant-numeric:tabular-nums;color:var(--mu)}
+.voz-tiempo{margin:0;text-align:center;font:500 13px 'Instrument Sans Variable',sans-serif;font-variant-numeric:tabular-nums;color:var(--mu)}
 .voz-oido{transition:opacity .12s}
 .voz-opciones .voz-opcion{animation:pgIn .15s var(--ease) backwards}
 .voz-opciones .voz-opcion:nth-child(2){animation-delay:.03s}
@@ -47,7 +47,7 @@
 
 /* Esqueletos de carga */
 .esq-pantalla{min-height:100vh;background:var(--bg,#FFFFFF)}
-.esq-barra{display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;border-bottom:1px solid var(--bd,#D9E5E4)}
+.esq-barra{display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;border-bottom:1px solid var(--bd,#DCE5E5)}
 .esq-cuerpo{display:flex;flex-direction:column;gap:14px;padding:20px 16px;max-width:720px}
 .skel{display:block;border-radius:10px}
 .esq-logo{width:30px;height:30px;border-radius:9px}
@@ -58,7 +58,7 @@
 
 /* Jalar para sincronizar */
 .ptr{position:fixed;left:0;right:0;top:56px;z-index:60;display:flex;justify-content:center;pointer-events:none;height:0}
-.ptr-bola{width:38px;height:38px;border-radius:50%;background:var(--papel,#fff);border:1px solid var(--bd,#D9E5E4);box-shadow:0 6px 18px -8px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;color:var(--tinta,#1F1E1B);margin-top:-46px;transition:transform .108s var(--ease),opacity .108s}
+.ptr-bola{width:38px;height:38px;border-radius:50%;background:var(--papel,#fff);border:1px solid var(--bd,#DCE5E5);box-shadow:0 6px 18px -8px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;color:var(--tinta,#1F1E1B);margin-top:-46px;transition:transform .108s var(--ease),opacity .108s}
 .ptr-bola svg{transition:transform .06s}
 .ptr.cargando .ptr-bola svg{animation:ptrGira .8s linear infinite}
 @keyframes ptrGira{to{transform:rotate(360deg)}}
@@ -70,7 +70,7 @@
 .desliza.activo .desliza-fondo{opacity:1}
 .desliza-fila{position:relative;background:var(--papel,#fff);touch-action:pan-y}
 .desliza-fila.suelta{transition:transform .132s var(--ease),opacity .132s}
-.desliza + .desliza{border-top:1px solid var(--bd,#D9E5E4)}
+.desliza + .desliza{border-top:1px solid var(--bd,#DCE5E5)}
 
 /* Ritmo de espacios en el celular: nada pegado, todo con el mismo aire */
 @media (max-width:900px){
@@ -116,7 +116,7 @@
 .cal-hd button:disabled{opacity:.3}
 .cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .cal-s{text-align:center;font-size:12px;color:var(--mu);padding:4px 0}
-.cal-d{position:relative;height:42px;border:0;border-radius:12px;background:transparent;font:500 15px 'Geist',sans-serif;color:var(--tx);cursor:pointer}
+.cal-d{position:relative;height:42px;border:0;border-radius:12px;background:transparent;font:500 15px 'Instrument Sans Variable',sans-serif;color:var(--tx);cursor:pointer}
 .cal-d:disabled{opacity:.28}
 .cal-d.hoy{box-shadow:inset 0 0 0 1.5px var(--pr)}
 .cal-d.falta::after{content:"";position:absolute;left:50%;bottom:5px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#D98E04}

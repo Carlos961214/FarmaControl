@@ -1,0 +1,46 @@
+import type { CSSProperties } from 'react'
+import { Link, Navigate, useParams } from 'react-router-dom'
+import { useUsuario } from '../auth/AuthContext'
+import * as api from '../api/store'
+import { seccionesDe } from '../layout/secciones'
+import { Arte, Ficha } from '../components/Arte'
+import { IcChevronDerecha } from '../components/iconos'
+
+/** Portada de una sección: su ilustración y las opciones que tiene. */
+export default function Seccion() {
+  const { id } = useParams()
+  const usuario = useUsuario()
+  const db = api.useDb()
+  const s = seccionesDe(usuario.rol).find((x) => x.id === id && x.opciones.length > 0)
+  if (!s) return <Navigate to="/inicio" replace />
+
+  const porSeparar = db.lotes.filter((l) => (l.estado === 'cuarentena' || l.estado === 'vencido') && l.cantidad > 0).length
+  const nota: Record<string, string | undefined> = {
+    '/inventario': `${db.productos.length} productos`,
+    '/catalogo': `${db.productos.length} productos`,
+    '/cuarentena': porSeparar ? `${porSeparar} en cuarentena` : undefined,
+    '/stickers': 'Próximamente',
+  }
+
+  return (
+    <div className="portada" style={{ '--sec': s.color, '--sec-suave': s.suave } as CSSProperties}>
+      <div className="portada-cab">
+        <Arte de={s.id} />
+        <h1>{s.etiqueta}</h1>
+      </div>
+      <nav className="portada-opciones" aria-label={`Opciones de ${s.etiqueta}`}>
+        {s.opciones.map((o) => (
+          <Link key={o.a} to={o.a}>
+            <span className="ico"><Ficha de={o.ficha} /></span>
+            <span className="tx">
+              <strong>{o.etiqueta}</strong>
+              <span>{o.detalle}</span>
+              {nota[o.a] && <em>{nota[o.a]}</em>}
+            </span>
+            <span className="ir"><IcChevronDerecha size={18} /></span>
+          </Link>
+        ))}
+      </nav>
+    </div>
+  )
+}

@@ -9,7 +9,7 @@ import { fecha, fechaHora, hoyISO, iniciales, sumarDias } from '../utils/formato
 
 const tonoTipo: Record<TipoMovimiento, Tono> = { entrada: 'ok', salida: 'ba', ajuste: 'in', devolucion: 'mu' }
 
-const coloresResponsable = ['#2E4A4F', '#2C6DB0', '#8F5B00', '#5B3E96', '#3F8A90']
+const coloresResponsable = ['#1B343A', '#2C6DB0', '#8F5B00', '#5B3E96', '#3F8A90']
 function colorDe(nombre: string) {
   return coloresResponsable[[...nombre].reduce((s, ch) => s + ch.charCodeAt(0), 0) % coloresResponsable.length]
 }
@@ -133,7 +133,7 @@ export default function Historial() {
 
       <Panel sinPadding>
         <div className="tbl">
-          <table className="tarj">
+          <table className="tarj hist">
             <thead>
               <tr>
                 <th>Fecha y hora</th><th>Tipo</th><th>Producto</th><th>Lote</th>
@@ -147,14 +147,14 @@ export default function Historial() {
                 const nombreProducto = m.producto ?? (l ? db.productos.find((p) => p.id === l.productoId)?.nombreComercial : null) ?? '—'
                 return (
                   <tr key={m.id}>
-                    <td className="mu">{fechaHora(m.fecha)}</td>
+                    <td className="mu cuando">{fechaHora(m.fecha)}</td>
                     <td className="tipo"><Tag tono={tonoTipo[m.tipo]}>{api.etiquetaMovimiento[m.tipo]}</Tag></td>
-                    <td className="full" style={{ fontWeight: 500 }}>{nombreProducto}</td>
-                    <td className="mono" data-label="Lote">{m.lote ?? l?.codigo ?? '—'}</td>
-                    <td className="r" data-label="Cajas"><Cantidad n={m.cantidad} /></td>
-                    <td className="r" data-label="Saldo lote">{m.saldoLote}</td>
-                    <td className="full" data-label="Motivo o soporte">{[m.motivo, m.documento].filter(Boolean).join(' · ')}</td>
-                    <td>
+                    <td className="full prod" style={{ fontWeight: 600 }}>{nombreProducto}</td>
+                    <td className="mono lote" data-label="Lote">{m.lote ?? l?.codigo ?? '—'}</td>
+                    <td className="r cant" data-label="Cajas"><Cantidad n={m.cantidad} /></td>
+                    <td className="r saldo" data-label="Saldo lote">{m.saldoLote}</td>
+                    <td className="full motivo" data-label="Motivo o soporte">{[m.motivo, m.documento].filter(Boolean).join(' · ')}</td>
+                    <td className="quien">
                       <div className="whs">
                         <span style={{ background: colorDe(quien) }}>{iniciales(quien)}</span>{quien}
                       </div>

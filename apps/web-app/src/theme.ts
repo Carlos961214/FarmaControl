@@ -6,16 +6,16 @@ import { createTheme } from '@mui/material'
 export const crearTema = (oscuro: boolean) => createTheme({
   palette: {
     mode: oscuro ? 'dark' : 'light',
-    primary: { main: oscuro ? '#3B8389' : '#2E4A4F', dark: '#223A3E', contrastText: '#fff' },
+    primary: { main: oscuro ? '#2F8791' : '#1F6F78', dark: '#175A62', contrastText: '#fff' },
     error: { main: oscuro ? '#F2766E' : '#B3261E' },
-    background: oscuro ? { default: '#1C1B19', paper: '#262522' } : { default: '#FFFFFF', paper: '#FFFFFF' },
-    text: oscuro ? { primary: '#EDEBE4', secondary: '#A5A196' } : { primary: '#191C1B', secondary: '#6B706D' },
-    divider: oscuro ? '#3A3834' : '#D9E5E4',
+    background: oscuro ? { default: '#0F191C', paper: '#172528' } : { default: '#F4F7F7', paper: '#FFFFFF' },
+    text: oscuro ? { primary: '#E8F0F0', secondary: '#9DB1B4' } : { primary: '#14262A', secondary: '#526669' },
+    divider: oscuro ? '#2A3D41' : '#DCE5E5',
   },
   transitions: { duration: { shortest: 90, shorter: 120, short: 140, standard: 160, complex: 200, enteringScreen: 140, leavingScreen: 70 } },
-  shape: { borderRadius: 12 },
+  shape: { borderRadius: 10 },
   typography: {
-    fontFamily: "'Geist', system-ui, sans-serif",
+    fontFamily: "'Instrument Sans Variable', system-ui, sans-serif",
     fontSize: 14,
     button: { textTransform: 'none', fontWeight: 500 },
   },

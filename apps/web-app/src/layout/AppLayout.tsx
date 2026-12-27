@@ -2,16 +2,18 @@ import { Activity, useEffect, useLayoutEffect, useRef, useState, type ReactNode 
 import LimiteErrores from '../components/LimiteErrores'
 import { JalarSincronizar } from '../components/Gestos'
 import { recordarUso } from '../utils/busqueda'
-import { Link as RouterLink, Outlet, useLocation, useNavigate, useOutlet } from 'react-router-dom'
-import { Dialog, InputBase, List, ListItemButton, ListItemText, Menu, MenuItem, useMediaQuery, useTheme } from '@mui/material'
-import { etiquetaGrupo, grupos, itemsNav, type GrupoId } from './nav'
+import { Outlet, useLocation, useNavigate, useOutlet } from 'react-router-dom'
+import { Dialog, InputBase, List, ListItemButton, ListItemText, Menu as MenuMui, MenuItem, useMediaQuery, useTheme } from '@mui/material'
+import { itemsNav } from './nav'
+import { seccionesDe } from './secciones'
+import Menu from './Menu'
 import { nombreRol, useAuth, useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { Avatar, Marca, Tile } from '../components/ui'
 import EstadoConexion from '../components/EstadoConexion'
 import GuiaInicial from '../components/GuiaInicial'
 import { guiaVista } from '../components/guiaEstado'
-import { IcBuscar, IcCampana, IcCerrar, IcChevronAbajo, IcChevronIzquierda, IcPanel, IcSalir } from '../components/iconos'
+import { IcBuscar, IcCampana, IcCerrar, IcChevronIzquierda, IcSalir } from '../components/iconos'
 import { diasRestantes, haceCuanto } from '../utils/formato'
 import { fijarTema, useOscuro } from '../utils/tema'
 import { fijarHaptica, hapticaActiva, hapticaDisponible } from '../utils/haptica'
@@ -59,26 +61,24 @@ export default function AppLayout() {
   const navegar = useNavigate()
   // Sin barra inferior: en el celular se vuelve con la flecha. Las secciones abiertas (?s=) ya traen la suya.
   const enInicio = loc.pathname === '/inicio'
+  const portada = loc.pathname.startsWith('/seccion/') ? seccionesDe(usuario.rol).find((s) => s.a === loc.pathname)?.etiqueta : undefined
+  const titulo = enInicio ? 'FarmaControl' : portada ?? (loc.pathname === '/inventario' ? 'Existencias' : loc.pathname === '/ambiente' ? 'Temperatura' : loc.pathname === '/diagnostico' ? 'Diagnóstico' : actual?.etiqueta ?? 'FarmaControl')
   const flecha = movil && !enInicio && !new URLSearchParams(loc.search).has('s')
   const atras = () => ((window.history.state as { idx?: number } | null)?.idx ? navegar(-1) : navegar('/inicio'))
 
   return (
-    <div className="app sin-barra">
-      {!movil && <Riel items={items} contadores={contadores} />}
+    <div className={enInicio ? 'app sin-barra en-inicio' : 'app sin-barra'}>
+      {!movil && (
+        <Menu
+          pendientes={{ '/cuarentena': contadores.cuarentena, '/conteos': contadores.faltantes }}
+          cuenta={(mini) => <Usuario movil={false} enMenu mini={mini} abrirGuia={() => setGuia(true)} />}
+        />
+      )}
       <div className="main">
         <header className="top">
           {flecha && <button type="button" className="ib fr-atras" aria-label="Volver" onClick={atras}><IcChevronIzquierda size={20} /></button>}
-          {movil && !flecha && <Marca size={30} />}
-          <div className="crumb">
-            {!movil && (
-              <>
-                <span>{db.configuracion.nombreDrogueria}</span>
-                <i>/</i>
-                {actual && actual.grupo !== 'inicio' && <><span>{etiquetaGrupo(actual.grupo)}</span><i>/</i></>}
-              </>
-            )}
-            <b>{movil && enInicio ? 'FarmaControl' : movil && loc.pathname === '/ambiente' ? 'Temperatura' : loc.pathname === '/diagnostico' ? 'Diagnóstico' : actual?.etiqueta ?? 'FarmaControl'}</b>
-          </div>
+          {movil && enInicio && <Marca size={30} />}
+          {movil && <div className="crumb"><b>{titulo}</b></div>}
           {movil ? (
             <button type="button" className="ib" aria-label="Buscar" onClick={() => setBuscar(true)}><IcBuscar size={18} /></button>
           ) : (
@@ -88,8 +88,9 @@ export default function AppLayout() {
               <kbd>Ctrl K</kbd>
             </button>
           )}
+          {!movil && <span className="sede">{db.configuracion.nombreDrogueria}</span>}
           <Campana />
-          <Usuario movil={movil} abrirGuia={() => setGuia(true)} />
+          {movil && <Usuario movil abrirGuia={() => setGuia(true)} />}
         </header>
         <main>
           <EstadoConexion />
@@ -143,107 +144,6 @@ function Paginas() {
       ))}
       {!conservar && <div key={ruta} className="pagina-anim"><LimiteErrores clave={ruta}><Outlet /></LimiteErrores></div>}
     </>
-  )
-}
-
-const CLAVE_MENU = 'fc.menu'
-
-function Riel({ items, contadores }: { items: typeof itemsNav; contadores: Record<'cuarentena' | 'faltantes', number> }) {
-  const loc = useLocation()
-  const db = api.useDb()
-  const activo = items.find((i) => loc.pathname.startsWith(i.ruta))?.grupo
-  const [abiertos, setAbiertos] = useState<Partial<Record<GrupoId, boolean>>>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(CLAVE_MENU) ?? '{}')
-    } catch {
-      return {}
-    }
-  })
-  // El grupo de la pantalla actual se abre solo al llegar, pero también se puede cerrar
-  const estaAbierto = (g: GrupoId) => g === 'inicio' || (abiertos[g] ?? g === activo)
-  const [grupoVisto, setGrupoVisto] = useState<GrupoId>()
-  if (activo !== grupoVisto) {
-    setGrupoVisto(activo)
-    if (activo && abiertos[activo] === false) setAbiertos({ ...abiertos, [activo]: true })
-  }
-  // El menú se ensancha al pasar el cursor y se recoge al elegir una sección, al salir o con su botón
-  const [ancho, setAncho] = useState(false)
-  const alternar = (g: GrupoId) => {
-    const sig = { ...abiertos, [g]: !estaAbierto(g) }
-    setAbiertos(sig)
-    try {
-      localStorage.setItem(CLAVE_MENU, JSON.stringify(sig))
-    } catch {
-      /* sin almacenamiento: el menú funciona igual */
-    }
-  }
-
-  return (
-    <div className="rail">
-      <nav
-        aria-label="Menú principal"
-        className={ancho ? 'abierto' : undefined}
-        onPointerEnter={(e) => { if (e.pointerType === 'mouse') setAncho(true) }}
-        onPointerLeave={(e) => { if (e.pointerType === 'mouse') setAncho(false) }}
-        onClick={(e) => { if ((e.target as HTMLElement).closest('a')) setAncho(false) }}
-      >
-        <div className="in">
-          <div className="lg">
-            <Marca />
-            <div className="lb">
-              <b>FarmaControl</b>
-              <small>{db.configuracion.nombreDrogueria}</small>
-            </div>
-          </div>
-          {grupos.map((g) => {
-            const del = items.filter((i) => i.grupo === g.id)
-            if (del.length === 0) return null
-            const abierto = estaAbierto(g.id)
-            const pendientes = del.reduce((n, i) => n + (i.contador ? contadores[i.contador] : 0), 0)
-            const enlaces = del.map((it) => {
-              const on = loc.pathname.startsWith(it.ruta)
-              const n = it.contador ? contadores[it.contador] : 0
-              const clases = [on ? 'on' : '', it.proximamente ? 'ds' : ''].filter(Boolean).join(' ')
-              return (
-                <RouterLink key={it.ruta} to={it.ruta} title={it.etiqueta} className={clases} aria-current={on ? 'page' : undefined}>
-                  {it.icono}
-                  <span className="lb">{it.etiqueta}</span>
-                  {it.proximamente && <span className="soon">Próximamente</span>}
-                  {n > 0 && <><span className="pip" /><span className="ct">{n}</span></>}
-                </RouterLink>
-              )
-            })
-            if (g.id === 'inicio') return <div key={g.id}>{enlaces}</div>
-            return (
-              <div key={g.id} className="gr">
-                <button
-                  type="button"
-                  className="gh"
-                  aria-expanded={abierto}
-                  aria-controls={`gr-${g.id}`}
-                  title={g.etiqueta}
-                  onClick={() => alternar(g.id)}
-                >
-                  <span className="gi" aria-hidden="true">{g.icono}</span>
-                  <span className="lb gt">{g.etiqueta}</span>
-                  {!abierto && pendientes > 0 && <span className="gp" aria-label={`${pendientes} pendientes`} />}
-                  <span className="lb chev" aria-hidden="true"><IcChevronAbajo size={14} /></span>
-                </button>
-                <div id={`gr-${g.id}`} className={abierto ? 'gb open' : 'gb'}>
-                  <div inert={!abierto}>{enlaces}</div>
-                </div>
-              </div>
-            )
-          })}
-          <div className="sp" />
-          <hr />
-          <button type="button" className="it" aria-expanded={ancho} title={ancho ? 'Comprimir menú' : 'Expandir menú'} onClick={() => setAncho((v) => !v)}>
-            <IcPanel />
-            <span className="lb">{ancho ? 'Comprimir menú' : 'Expandir menú'}</span>
-          </button>
-        </div>
-      </nav>
-    </div>
   )
 }
 
@@ -345,7 +245,7 @@ function Campana() {
   )
 }
 
-function Usuario({ movil, abrirGuia }: { movil: boolean; abrirGuia: () => void }) {
+function Usuario({ movil, abrirGuia, enMenu, mini }: { movil: boolean; abrirGuia: () => void; enMenu?: boolean; mini?: boolean }) {
   const usuario = useUsuario()
   const { salir } = useAuth()
   const nav = useNavigate()
@@ -355,34 +255,29 @@ function Usuario({ movil, abrirGuia }: { movil: boolean; abrirGuia: () => void }
   const cerrarY = (accion: () => void) => { setAnchor(null); requestAnimationFrame(() => window.setTimeout(accion, 0)) }
   return (
     <>
-      <button type="button" className="who" aria-label="Menú de usuario" onClick={(e) => setAnchor(e.currentTarget)}>
-        <Avatar nombre={usuario.nombre} />
+      <button type="button" className="who" aria-label="Menú de usuario" title={mini ? usuario.nombre : undefined} onClick={(e) => setAnchor(e.currentTarget)}>
+        <Avatar nombre={usuario.nombre} size={34} />
         {!movil && (
-          <div>
+          <div className="tx">
             <b>{usuario.nombre}</b>
             <span>{nombreRol[usuario.rol]}</span>
           </div>
         )}
       </button>
-      {!movil && (
-        <button type="button" className="ib" aria-label="Cerrar sesión" onClick={() => { salir(); nav('/ingreso') }}>
-          <IcSalir size={18} />
-        </button>
-      )}
-      <Menu
+      <MenuMui
         anchorEl={anchor}
         open={!!anchor}
         onClose={() => setAnchor(null)}
         transitionDuration={{ enter: 100, exit: 0 }}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        anchorOrigin={enMenu ? { vertical: 'top', horizontal: 'left' } : { vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={enMenu ? { vertical: 'bottom', horizontal: 'left' } : { vertical: 'top', horizontal: 'right' }}
         slotProps={{ paper: { sx: { minWidth: 240, mt: 0.75, borderRadius: '14px', boxShadow: '0 8px 24px -10px rgba(46, 74, 79,.3)' } } }}
       >
         {movil && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px 12px', borderBottom: '1px solid var(--bd2)', marginBottom: 4 }}>
             <Avatar nombre={usuario.nombre} size={38} />
             <div style={{ minWidth: 0 }}>
-              <b style={{ display: 'block', fontWeight: 600, fontSize: 14, color: 'var(--tx, #2E4A4F)' }}>{usuario.nombre}</b>
+              <b style={{ display: 'block', fontWeight: 600, fontSize: 14, color: 'var(--tx, #1B343A)' }}>{usuario.nombre}</b>
               <span style={{ fontSize: 12.5, color: 'var(--mu)' }}>{nombreRol[usuario.rol]}</span>
             </div>
           </div>
@@ -401,12 +296,10 @@ function Usuario({ movil, abrirGuia }: { movil: boolean; abrirGuia: () => void }
         <MenuItem sx={{ minHeight: 44 }} onClick={() => cerrarY(() => { void api.recargar(true) })}>Recargar datos del servidor</MenuItem>
         <MenuItem sx={{ minHeight: 44 }} onClick={() => cerrarY(() => { nav('/terminos') })}>Términos y condiciones</MenuItem>
         <MenuItem sx={{ minHeight: 44 }} onClick={() => cerrarY(() => { nav('/privacidad') })}>Política de privacidad</MenuItem>
-        {movil && (
-          <MenuItem sx={{ minHeight: 44, color: 'error.main', gap: 1.25 }} onClick={() => cerrarY(() => { salir(); nav('/ingreso') })}>
-            <IcSalir size={18} />Cerrar sesión
-          </MenuItem>
-        )}
-      </Menu>
+        <MenuItem sx={{ minHeight: 44, color: 'error.main', gap: 1.25 }} onClick={() => cerrarY(() => { salir(); nav('/ingreso') })}>
+          <IcSalir size={18} />Cerrar sesión
+        </MenuItem>
+      </MenuMui>
     </>
   )
 }
