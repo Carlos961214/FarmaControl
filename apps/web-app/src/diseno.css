@@ -324,3 +324,70 @@ html body .d-confirmo { display: flex; align-items: center; gap: 12px; padding: 
   html body .app main:has(.pagina-anim:not([style*='none']) .d-pie) { padding-bottom: 0 }
   .pagina-anim:has(.d-pie) { min-height: calc(100dvh - 76px) }
 }
+
+/* Temperatura y humedad */
+.d-pila > .d-pila { gap: inherit }
+.d-zic { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: #E4EDF4; color: #2B5474 }
+.d-zic.ambiente { background: #ECEAF5; color: #4F477C }
+.d-hoy { display: flex; flex-direction: column; gap: 12px }
+.d-hoy > div { display: flex; align-items: center; gap: 24px }
+.d-hoy .z { flex: none; display: flex; align-items: center; gap: 14px; width: 340px; line-height: 1.35 }
+.d-hoy .z strong, .d-zonas strong, .d-zlista strong { display: block; font-size: 17px; font-weight: 600 }
+.d-hoy .z small, .d-zonas small, .d-zlista small { display: block; font-size: 15px; color: var(--mu) }
+.d-hoy .z small.atr { color: var(--wa) }
+.d-hoy .c { flex: 1; display: flex; gap: 10px; min-width: 0 }
+.d-hoy .v { flex: 1; min-width: 0; min-height: 60px; display: flex; flex-direction: column; justify-content: center; padding: 6px 12px; border-radius: 10px; line-height: 1.25 }
+.d-hoy .v > span { font-size: 14px }
+.d-hoy .v strong { font-weight: 600 }
+.d-hoy .v.ok { background: var(--okb); color: var(--ok) }
+.d-hoy .v.mal { background: var(--bab); color: var(--ba) }
+.d-hoy .v.luego { background: var(--mub); color: var(--mu) }
+.d-hoy button.v { flex-direction: row; align-items: center; gap: 8px; border: 1px dashed var(--pr); background: var(--sf); color: var(--pr); font: 600 16px var(--tit); cursor: pointer }
+.d-registros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px }
+.d-registros .d-campo { flex: 1 1 170px; max-width: 260px }
+.d-lecturas, .d-zlista { list-style: none; margin: -8px 0; padding: 0 }
+.d-lecturas li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--bd); line-height: 1.4 }
+.d-lecturas li > span:first-child { min-width: 0 }
+.d-lecturas strong { display: block; font-weight: 600 }
+.d-lecturas small { display: block; font-size: 14px; color: var(--mu) }
+.d-lecturas .f { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; white-space: nowrap }
+.d-mes { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+.d-mes .d-bt { width: 48px; padding: 0; font-size: 24px }
+.d-mes strong { font-size: 19px; font-weight: 600 }
+.d-mes strong::first-letter { text-transform: uppercase }
+.d-zlista li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--bd) }
+.d-zlista .tx { flex: 1; min-width: 0; line-height: 1.35 }
+.d-zlista .acc { display: flex; flex-wrap: wrap; gap: 16px }
+.d-enlace.peligro { color: var(--ba) }
+.d-zonas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px }
+.d-zonas button { display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 8px 14px; border: 2px solid var(--bd); border-radius: 12px; background: var(--sf); color: var(--tx); font-family: var(--tit); line-height: 1.3; text-align: left; cursor: pointer }
+.d-zonas button[aria-pressed='true'] { border-color: var(--pr) }
+.d-zonas strong { font-size: 16px }
+.d-cuando { display: flex; flex-wrap: wrap; gap: 14px 32px }
+.d-cuando > div { display: flex; flex-direction: column; gap: 8px }
+.d-cuando strong { font-weight: 600 }
+.d-filtros button:disabled { opacity: .45; cursor: default }
+.d-medida { display: flex; flex-direction: column; gap: 12px }
+.d-medida + .d-medida { margin-top: 10px }
+.d-medida .cab { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+.d-medida .cab strong { font-weight: 600 }
+.d-medida .valor { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+.d-medida .valor button { flex: none; width: 56px; height: 56px; border: 1px solid var(--bd-fuerte); border-radius: 28px; background: transparent; color: var(--tx); font: 400 28px var(--tit); cursor: pointer }
+.d-medida .valor label { display: flex; align-items: baseline; justify-content: center; gap: 6px; min-width: 0; font-weight: 600 }
+html body .d-medida .valor input { width: auto; max-width: 5ch; height: auto; padding: 0; border: 0; background: none; color: var(--tx); font: 600 56px/1 var(--tit); letter-spacing: -.03em; text-align: center; font-variant-numeric: tabular-nums }
+.d-medida .valor label span { font-size: 25px }
+.d-medida .barra { width: 100%; height: 36px; accent-color: #1F6F78; touch-action: pan-y }
+.d-medida .rango { text-align: center; color: var(--mu) }
+.d-check { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; background: #1D6644; color: #fff; font-size: 38px }
+@media (max-width: 900px) {
+  .d-vistas .d-filtros { width: 100% }
+  .d-vistas .d-filtros button { flex: 1 1 auto; padding: 0 10px }
+  .d-hoy { gap: 18px }
+  .d-hoy > div { flex-direction: column; align-items: stretch; gap: 10px }
+  .d-hoy .z { width: auto }
+  .d-hoy .v { min-height: 54px }
+  .d-registros .d-campo { flex: 1 1 100%; max-width: none }
+  .d-zonas { grid-template-columns: minmax(0, 1fr) }
+}
+.pagina-anim .d-pila:has(.d-pie) { flex: 1 }
+html body .d-medida .valor input { field-sizing: content; min-width: 2ch }
