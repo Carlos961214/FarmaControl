@@ -1,15 +1,10 @@
 // Piezas visuales compartidas. Las clases vienen de design.css (CSS de los mockups).
 import { useId, type ReactNode } from 'react'
-import { Link as RouterLink } from 'react-router-dom'
 import type { Lote } from '../api/types'
 import { diasRestantes, fecha, iniciales } from '../utils/formato'
 import { conAviso, fechaCuarentena } from '../api/store'
 
 export { Marca } from './iconos'
-
-export function Logo({ claro = false, size = 16 }: { claro?: boolean; size?: number }) {
-  return <b style={{ fontSize: size, fontWeight: 600, letterSpacing: '-0.01em', color: claro ? '#fff' : '#2E4A4F' }}>FarmaControl</b>
-}
 
 export function Panel({ titulo, subtitulo, acciones, children, sinPadding, className }: {
   titulo?: ReactNode
@@ -39,24 +34,6 @@ export type Tono = 'ok' | 'wa' | 'ba' | 'in' | 'mu' | 'dk'
 
 export function Tag({ tono = 'mu', children }: { tono?: Tono; children: ReactNode }) {
   return <span className={`t ${tono}`}>{children}</span>
-}
-
-export function Encabezado({ titulo, descripcion, acciones, antetitulo }: {
-  titulo: ReactNode
-  descripcion?: ReactNode
-  acciones?: ReactNode
-  antetitulo?: ReactNode
-}) {
-  return (
-    <div className="hd">
-      <div>
-        {antetitulo && <div className="ey">{antetitulo}</div>}
-        <h1>{titulo}</h1>
-        {descripcion && <p>{descripcion}</p>}
-      </div>
-      {acciones && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{acciones}</div>}
-    </div>
-  )
 }
 
 export function Indicadores({ items }: { items: { etiqueta: string; valor: ReactNode; nota?: ReactNode }[] }) {
@@ -94,18 +71,6 @@ const coloresTile = ['#2E4A4F', '#2C6DB0', '#C2410C', '#7A5AC2', '#0E7490', '#B4
 export function Tile({ texto }: { texto: string }) {
   const idx = [...texto].reduce((s, ch) => s + ch.charCodeAt(0), 0) % coloresTile.length
   return <span className="tile" style={{ background: coloresTile[idx] }}>{texto.charAt(0).toUpperCase()}</span>
-}
-
-export function Producto({ nombre, detalle }: { nombre: ReactNode; detalle?: ReactNode }) {
-  return (
-    <div className="pc">
-      <Tile texto={typeof nombre === 'string' ? nombre : '·'} />
-      <div>
-        <b>{nombre}</b>
-        {detalle && <small>{detalle}</small>}
-      </div>
-    </div>
-  )
 }
 
 export function EstadoLoteTag({ lote }: { lote: Lote }) {
@@ -198,26 +163,6 @@ export function DiasChip({ lote }: { lote: Lote }) {
       </span>
     </span>
   )
-}
-
-/** Indicador del celular: ícono, valor grande y nota. Si trae ruta, la tarjeta entera es un enlace. */
-export function KpiMovil({ icono, etiqueta, valor, nota, tono = 'pr', ruta }: {
-  icono: ReactNode
-  etiqueta: string
-  valor: ReactNode
-  nota?: ReactNode
-  tono?: 'pr' | 'wa' | 'ba' | 'in'
-  ruta?: string
-}) {
-  const cuerpo = (
-    <>
-      <span className={`m-kpi-ic ${tono}`}>{icono}</span>
-      <b className="num">{valor}</b>
-      <span className="m-kpi-lb">{etiqueta}</span>
-      {nota && <small>{nota}</small>}
-    </>
-  )
-  return ruta ? <RouterLink to={ruta} className="m-kpi">{cuerpo}</RouterLink> : <div className="m-kpi">{cuerpo}</div>
 }
 
 export function Vacio({ children }: { children: ReactNode }) {

@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material'
 import { useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
-import { lotesHistoricos } from '../data/demo'
 import { ApiError, type Lote } from '../api/types'
 import { Panel, Tag, Tile, Vacio } from '../components/ui'
 import { IcAlerta, IcCamion, IcCampana, IcCuarentena, IcHistorial } from '../components/iconos'
@@ -201,7 +200,7 @@ export default function Cuarentena() {
             <tbody>
               {[...db.devoluciones].sort((a, b) => b.fecha.localeCompare(a.fecha)).map((d) => {
                 const l = db.lotes.find((x) => x.id === d.loteId)
-                const info = l ? { producto: api.producto(l.productoId).nombreComercial, codigo: l.codigo } : lotesHistoricos[d.loteId]
+                const info = l ? { producto: api.producto(l.productoId).nombreComercial, codigo: l.codigo } : { producto: 'Producto', codigo: '—' }
                 return (
                   <tr key={d.id}>
                     <td className="cua-prod"><b>{info?.producto}</b></td>

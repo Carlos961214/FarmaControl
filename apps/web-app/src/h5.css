@@ -19,65 +19,16 @@
   html body .top .who { color: #fff }
 
   /* Barra inferior: blanca, Vender al centro en círculo petróleo */
-  html body .bnav { background: #fff !important; border-top: 0; box-shadow: 0 -8px 24px -14px rgba(46, 74, 79, .35); border-radius: 22px 22px 0 0 }
-  html body .bnav .bn { color: #6B706D }
-  html body .bnav .bn.on { color: var(--h5); font-weight: 700 }
-  html body .bnav .bn.on .bn-ic { background: transparent; color: var(--h5) }
-  html body .bnav .bn:not(.bn-c).on .bn-ic svg { color: var(--pr) }
-  html body .bnav .bn-c { position: relative }
-  html body .bnav .bn-c .bn-ic, html body .bnav .bn-c.on .bn-ic {
-    width: 58px; height: 58px; margin-top: -26px; border-radius: 50%;
-    background: #2E4A4F !important; color: #85CED1 !important; border: 4px solid #fff;
-    box-shadow: 0 8px 18px -6px rgba(46, 74, 79, .6);
-  }
-  html body .bnav .bn-c .bn-ic svg { width: 26px; height: 26px }
-  html body .bnav .bn-c span { color: var(--h5); font-weight: 600; margin-top: 0 }
 
   html body .b.p { background: var(--pr); border-color: var(--pr) }
 }
 
 /* Letra de títulos (Outfit): títulos, cifras grandes y encabezados de hojas; el texto corrido sigue en Geist */
 :root { --tit: 'Outfit', 'Geist', system-ui, sans-serif }
-h2, h3, .amb-dt, .num-grande, .h5-hero-total, .h5-t { font-family: var(--tit); letter-spacing: -.012em }
+h2, h3, .amb-dt { font-family: var(--tit); letter-spacing: -.012em }
 .amb-dt { font-weight: 650 }
 
 /* Inicio (diseño «Turno»): cabecera con ventas del día, accesos y lista de tareas */
-.h5-hero { display: flex; flex-direction: column; background: linear-gradient(170deg, #2E4A4F, #3C5E64); color: #fff; border-radius: 26px; padding: 16px 18px 16px; box-shadow: 0 12px 26px -18px rgba(46, 74, 79, .8) }
-.h5-hero-top { display: flex; align-items: center; gap: 11px }
-.h5-hero-av { width: 40px; height: 40px; border-radius: 14px; background: #85CED1; color: #2E4A4F; display: grid; place-items: center; font: 800 18px var(--tit) }
-.h5-hero-sub { font-size: 12px; color: #9FC4C0 }
-.h5-hero-hola { font: 700 19px var(--tit); letter-spacing: -.01em }
-.h5-hero-fila { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-top: 16px }
-.h5-hero-lb { font-size: 12px; color: #9FC4C0 }
-.h5-hero-total { display: block; font-size: 36px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em }
-.h5-hero-det { margin-top: 2px; font-size: 12.5px; color: #C9DEDB }
-.h5-barras { display: flex; align-items: flex-end; gap: 4px; height: 54px; flex: none }
-.h5-barras i { display: block; width: 7px; min-height: 4px; border-radius: 3px; background: rgba(110, 231, 192, .35) }
-.h5-barras i.on { background: #85CED1 }
-.h5-acc-fila { display: flex; gap: 10px }
-.h5-acc { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 15px 8px; border-radius: 20px; font: 700 17px var(--tit); transition: transform .1s }
-.h5-acc:active { transform: scale(.97) }
-a.h5-acc-v, a.h5-acc-v:hover { background: #2E4A4F; color: #fff }
-a.h5-acc-e, a.h5-acc-e:hover { background: #fff; color: #2E4A4F; border: 1px solid #D9E5E4 }
-.h5-turno { background: #fff; border: 1px solid #D9E5E4; border-radius: 20px; padding: 14px; box-shadow: 0 1px 2px rgba(31, 52, 56, .05) }
-.h5-turno-hd { display: flex; justify-content: space-between; align-items: center }
-.h5-turno-hd b { font: 700 17px var(--tit) }
-.h5-turno-hd span { font-size: 12px; font-weight: 700; color: #2E4A4F }
-.h5-turno-hd span.alerta { color: #8A5300 }
-.h5-tarea { display: flex; align-items: center; gap: 11px; width: 100%; margin-top: 12px; padding: 0; border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer }
-.h5-tarea > i { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 2px solid #C7D3CF }
-.h5-tarea.atraso > i { border-color: #E0A12E; background: #FCEFD0 }
-.h5-tarea > span { flex: 1; min-width: 0 }
-.h5-tarea b { display: block; font-size: 13.5px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.h5-tarea small { display: block; font-size: 11.5px; color: #6B706D; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.h5-turno-ok { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 14px; color: #2E4A4F; font-weight: 600 }
-.h5-sec { display: flex; gap: 9px; overflow-x: auto; padding: 2px 2px 6px; margin: 0 -2px; scroll-snap-type: x proximity; scrollbar-width: none }
-.h5-sec::-webkit-scrollbar { display: none }
-.h5-sec a { flex: none; width: 112px; scroll-snap-align: start; background: #fff; border: 1px solid #D9E5E4; border-radius: 18px; padding: 12px; color: inherit; text-decoration: none }
-.h5-sec a:active { transform: scale(.97) }
-.h5-sec b { display: block; margin-top: 8px; font-size: 12.5px; font-weight: 700 }
-.h5-sec small { display: block; font-size: 10.5px; color: #6B706D; line-height: 1.25 }
-@media (min-width: 901px) { .h5-hero { display: none } }
 
 /* Títulos y superficies con la paleta fría de la marca (antes serif y beige) */
 html:not([data-tema="oscuro"]) h1, html:not([data-tema="oscuro"]) .hd h1, html:not([data-tema="oscuro"]) .ent-hd h1 {
@@ -85,7 +36,6 @@ html:not([data-tema="oscuro"]) h1, html:not([data-tema="oscuro"]) .hd h1, html:n
 }
 @media (max-width: 900px) {
   html body h1, html body .hd h1 { font-size: 24px }
-  html:not([data-tema="oscuro"]) .chip.on, html:not([data-tema="oscuro"]) .fil.on { background: #2E4A4F; color: #fff }
 }
 
 /* Aviso de versión nueva: una píldora abajo; al tocar «Actualizar» tapa la pantalla mientras se instala */
@@ -285,10 +235,6 @@ html[data-tema="oscuro"] .hub-ic { background: #223B3F; color: #85CED1 }
 .desl-ir { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--mu); display: inline-flex; align-items: center; justify-content: center; cursor: pointer }
 .cto-escribir { display: flex; gap: 10px; align-items: flex-end }
 .cto-escribir .fl { flex: 1; min-width: 0 }
-.cto-cantidad { display: flex; flex-direction: column; gap: 12px }
-.cto .cto-num { font-size: 34px; font-weight: 600; text-align: center; height: 72px }
-.cto-acciones { display: flex; gap: 10px; flex-wrap: wrap }
-.cto-acciones .b { flex: 1; justify-content: center; min-height: 46px }
 .cto-persona { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; border: 1px solid var(--bd); border-radius: 16px; background: var(--sf) }
 .cto-persona span { display: flex; flex-direction: column }
 .cto-persona small { color: var(--mu) }
@@ -339,7 +285,6 @@ html[data-tema="oscuro"] .hub-ic { background: #223B3F; color: #85CED1 }
 .cto-ean .mono { font-size: 13px; font-weight: 500 }
 .cto-pie { margin-top: auto; position: sticky; bottom: calc(108px + env(safe-area-inset-bottom)); z-index: 3; padding-top: 8px }
 .cto-pie .b { width: 100%; justify-content: center; min-height: 56px; font-size: 16px }
-.cto-cantidad { flex: 1 }
 @media (min-width: 900px) { .cto { min-height: 0 } .cto-pie { position: static } }
 .cto-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap }
 .cto-cab h1 { margin: 0; font-size: 22px }
@@ -686,7 +631,7 @@ html[data-tema="oscuro"] .prog-paso { color: var(--mu) }
   html body .ks > div:nth-child(even) { border-left:1px solid var(--bd2) }
   html body .ks > div:last-child:nth-child(odd) { grid-column:1/-1 }
   html body .ks small { font-size:12px; color:var(--mu) }
-  html body .cam3-cab, html body .m-fefo > div > span, html body .m-busca-n, html body .ini-h, html body .hoja-grupo h3, html body .main th { text-transform:none; letter-spacing:0; font-size:12.5px }
+  html body .cam3-cab, html body .m-fefo > div > span, html body .m-busca-n, html body .main th { text-transform:none; letter-spacing:0; font-size:12.5px }
   html body .m-vit-ft i { font-size:12px }
   html body .vb .dn small { opacity:1; font-size:12px }
 }
@@ -710,7 +655,6 @@ html[data-tema="oscuro"] .prog-paso { color: var(--mu) }
 .ic-tx small.ic-error { color: var(--ba) }
 .ic-n { display: flex; flex-direction: column; align-items: flex-end; font-size: 17px; font-weight: 700 }
 .ic-n small { font-weight: 400; font-size: 11px }
-.ic-quitar { flex: none; width: 36px; height: 44px; border: 0; background: none; color: var(--mu); font-size: 22px; cursor: pointer }
 .ic-prod { display: flex; align-items: center; gap: 12px }
 .ic-prod > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px }
 .ic-prod b { font-size: 16px; line-height: 1.25 }

@@ -59,9 +59,6 @@ tbody tr:hover td{background:#F7FAF8}
 
 /* Móvil */
 @media (max-width:900px){
-  .bnav{border-radius:24px 24px 0 0;border-top:0;background:rgba(255,255,255,.92);box-shadow:0 -10px 30px -14px rgba(31, 52, 56,.35)}
-  .bnav .bn.on{color:#2E4A4F}
-  .bnav .bn.on .bn-ic{background:linear-gradient(160deg,#CFEFE0,#B7E4D0);color:#223A3E}
   h1{font-size:25px}
   .b{height:42px;border-radius:14px}
   .b.sm{height:34px;border-radius:11px}
@@ -69,36 +66,21 @@ tbody tr:hover td{background:#F7FAF8}
 }
 
 /* Barra inferior: «Vender» al centro, elevado y resaltado */
-@media (max-width:900px){
-  .bnav{overflow:visible}
-  .bnav .bn-ic svg{width:24px;height:24px;fill:currentColor}
-  .bnav .bn-c{position:relative}
-  .bnav .bn-c .bn-ic{width:62px;height:62px;border-radius:50%;margin-top:-30px;margin-bottom:0;
-    background:linear-gradient(155deg,#27A072 0%,#2E4A4F 55%,#2E4A4F 100%);color:#fff;
-    border:4px solid #fff;box-shadow:0 10px 22px -6px rgba(34, 58, 62,.65),inset 0 1px 0 rgba(255,255,255,.3);
-    transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s}
-  .bnav .bn-c .bn-ic svg{width:29px;height:29px}
-  .bnav .bn-c span{font-weight:700;color:#2E4A4F;margin-top:2px}
-  .bnav .bn-c.on .bn-ic,.bnav .bn-c .bn-ic{background:linear-gradient(155deg,#27A072 0%,#2E4A4F 55%,#2E4A4F 100%);color:#fff}
-  .bnav .bn-c.on .bn-ic{box-shadow:0 0 0 4px rgba(46, 74, 79,.18),0 10px 22px -6px rgba(34, 58, 62,.7),inset 0 1px 0 rgba(255,255,255,.3)}
-  .bnav .bn-c:active .bn-ic{transform:scale(.93)}
-}
 
 /* ---------- Rendimiento y respuesta al toque ---------- */
 html{-webkit-text-size-adjust:100%}
-a,button,[role="button"],summary,label,input,select,textarea,.b,.bn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+a,button,[role="button"],summary,label,input,select,textarea,.b{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 body{background-attachment:scroll;overscroll-behavior-y:none}
 /* Sin desenfoque en barras: es lo que más pesa al desplazarse en celulares medios */
-.top,.bnav,.bnav .bn-c .bn-ic{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.top{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .top{background:#fff}
 @media (max-width:900px){
-  .bnav{background:#fff}
-  .m-sheet-top,.m-hero,.m-barra{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .m-sheet-top,.m-hero{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 }
 /* Listas largas: el navegador solo pinta lo que se ve */
 /* Respuesta inmediata al presionar */
-.b,.bn,.m-prod,.ini-tap{transition-duration:.12s}
-.b:active,.bn:active{transform:scale(.96)}
+.b,.m-prod,.ini-tap{transition-duration:.12s}
+.b:active{transform:scale(.96)}
 
 /* ---------- Comportamiento de app: sin selección de texto ni menús del navegador ---------- */
 html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}

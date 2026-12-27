@@ -45,26 +45,6 @@ export function calentarOcrLocal() {
 /** ¿Ya está encendido el lector del teléfono? Solo entonces conviene correrlo en paralelo. */
 export const ocrLocalListo = () => listo && trabajador !== null
 
-/** Descarga los archivos del lector para que estén guardados antes de que falte la señal. */
-export function precalentarOcrLocal() {
-  if (typeof navigator === 'undefined' || !navigator.onLine) return
-  const conexion = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
-  if (conexion?.saveData) return
-  try { if (localStorage.getItem('farmacontrol.ocr') === '1') return } catch { /* sin almacenamiento */ }
-  // Se arranca el lector una vez: así se descargan justo los archivos que este teléfono necesita y quedan guardados
-  const pedir = () => {
-    void crear()
-      .then(async (w) => {
-        await w.terminate()
-        try { localStorage.setItem('farmacontrol.ocr', '1') } catch { /* nada */ }
-      })
-      .catch(() => {})
-  }
-  const ric = (window as Window & { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback
-  if (ric) ric(pedir)
-  else window.setTimeout(pedir, 3000)
-}
-
 /** Oscurece la tinta y aclara el fondo: el OCR lee mejor con más contraste. */
 function mejorar(origen: HTMLCanvasElement): HTMLCanvasElement {
   const c = document.createElement('canvas')

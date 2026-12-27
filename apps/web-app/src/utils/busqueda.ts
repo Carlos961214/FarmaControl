@@ -110,7 +110,5 @@ export function recordarUso(productoId: string) {
   } catch { /* sin almacenamiento */ }
 }
 
-export const usoDe = (productoId: string) => leerUso()[productoId] ?? 0
-
 /** El uso se lee del teléfono una sola vez por búsqueda, no una vez por producto. */
 export const leerUsos = leerUso

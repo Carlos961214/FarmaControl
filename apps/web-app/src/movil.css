@@ -84,18 +84,10 @@
   .pt .md { padding: 0 10px; font-size: 12.5px }
   .pt .sw { font-size: 0; gap: 0; padding: 0 9px }
   .pt .av + span { display: none }
-  .stage { padding: 18px 14px 20px; gap: 14px; justify-content: flex-start; min-height: 0 }
-  .hint { font-size: 21px }
-  .hint small { font-size: 13.5px }
-  .scan-controls { grid-template-columns: minmax(0, 1fr) 112px }
-  .scan-form { width: 100%; max-width: none }
   .res { padding: 18px; gap: 14px; flex-wrap: wrap }
-  .res .bdg { width: 48px; height: 48px }
   .res h2 { font-size: 18px }
   .res p { font-size: 14px }
-  .side { border-left: 0; border-top: 1px solid var(--bd) }
   .items { overflow: visible }
-  .tot b { font-size: 28px }
 }
 
 /* Ingreso y Modo en celular */
@@ -114,9 +106,6 @@
 }
 
 /* La cámara está disponible como alternativa al lector o al código manual. */
-@media (max-width: 900px) {
-  .cam-abrir { display: inline-flex; width: 100%; height: 52px; font-size: 16px; gap: 10px }
-}
 .cam { position: fixed; inset: 0; z-index: 2000; background: #000; color: #fff; display: flex; flex-direction: column }
 .cam-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
 .cam-marco {
@@ -149,9 +138,6 @@
 .cam-manual { background: rgba(255,255,255,.94); color: #2E4A4F; font-weight: 600 }
 
 /* En celular se escanea con la cámara: los botones de prueba no se muestran */
-@media (max-width: 900px) {
-  .sims { display: none }
-}
 
 /* Foto de producto ampliable (PC y celular) */
 .foto-mini { padding: 0; border: 0; background: transparent; cursor: zoom-in; border-radius: 8px; flex: none; display: inline-flex }
@@ -199,8 +185,6 @@
   .tabs .sch { min-height: 40px }
   .wz { gap: 6px; font-size: 12px }
   .wz i { width: 12px }
-  .bnav { height: calc(58px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom) }
-  .bnav .bn { height: 58px; font-size: 10.5px }
   .b:not(.sm) { min-height: 40px; height: auto; padding-top: 7px; padding-bottom: 7px }
   .b.sm { min-height: 36px; height: auto; padding-top: 5px; padding-bottom: 5px }
   .fl input, .fl select { height: 40px }
@@ -234,8 +218,6 @@
   .mc { padding: 18px 14px; gap: 14px }
   .mc h1 { font-size: 22px }
   .mode { padding: 16px; gap: 12px }
-  .receipt { padding: 16px }
-  .receipt-meta { gap: 8px }
 }
 
 /* Lector de lote y vencimiento: recuadro bajo y ancho para una línea de texto */

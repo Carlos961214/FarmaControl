@@ -56,11 +56,6 @@ export function cop(valor: number): string {
   return pesos.format(valor).replace(/\s/g, '')
 }
 
-export function fechaLarga(d = new Date()): string {
-  const s = d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-  return s.charAt(0).toUpperCase() + s.slice(1)
-}
-
 export function iniciales(nombre: string): string {
   const p = nombre.split(' ').filter(Boolean)
   return ((p[0]?.[0] ?? '') + (p.length > 2 ? p[2][0] : (p[1]?.[0] ?? ''))).toUpperCase()

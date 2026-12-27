@@ -33,8 +33,6 @@ export interface ItemNav {
   enMas?: boolean
   contador?: 'cuarentena' | 'faltantes'
 }
-
-export const iconoGrupo = (id: GrupoId) => grupos.find((g) => g.id === id)?.icono
 export const etiquetaGrupo = (id: GrupoId) => grupos.find((g) => g.id === id)?.etiqueta ?? ''
 
 const todos: Rol[] = ['auxiliar', 'regente', 'administrador']
