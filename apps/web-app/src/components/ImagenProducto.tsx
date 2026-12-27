@@ -39,7 +39,7 @@ async function comprimir(archivo: File): Promise<string> {
   }
 }
 
-export default function ImagenProducto({ imagen, cambiar, nombre, ocupado }: { imagen: string | null; cambiar: (v: string | null) => void; nombre: string; ocupado: (v: boolean) => void }) {
+export default function ImagenProducto({ imagen, cambiar, nombre, ocupado, sugerida }: { imagen: string | null; cambiar: (v: string | null) => void; nombre: string; ocupado: (v: boolean) => void; sugerida?: File }) {
   const [blanco, setBlanco] = useState(true)
   useEffect(() => {
     let vivo = true
@@ -76,10 +76,19 @@ export default function ImagenProducto({ imagen, cambiar, nombre, ocupado }: { i
     if (mio === turno.current) ocupar(false)
   }
 
-  const elegir = async (e: ChangeEvent<HTMLInputElement>) => {
+  const elegir = (e: ChangeEvent<HTMLInputElement>) => {
     const a = e.target.files?.[0]
     e.target.value = ''
-    if (!a) return
+    if (a) void usar(a)
+  }
+
+  // La foto del frente de la caja sirve de imagen del producto si todavía no tiene una
+  useEffect(() => {
+    if (sugerida && !imagen) void usar(sugerida)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo cuando cambia la foto sugerida
+  }, [sugerida])
+
+  async function usar(a: File) {
     setError(null)
     if (!['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'].includes(a.type) && !a.type.startsWith('image/')) {
       setError('Elige una imagen JPG o PNG.')

@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties } from 'react'
 import ImagenProducto from '../components/ImagenProducto'
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
-import FotoProducto from '../components/FotoProducto'
 import EscanerCamara from '../components/EscanerCamara'
 import { leerCodigoEnFotos } from '../utils/codigoBarras'
 import * as api from '../api/store'
 import { ApiError, type DatosProductoAnalizado, type EvidenciaReconocimiento, type ItemCatalogo, type MotivoApagado, type PrincipioEnProducto, type UnidadContenido } from '../api/types'
-import { Falta, Panel, Tile } from '../components/ui'
-import { IcAlerta, IcBasura, IcCamara, IcChevronIzquierda, IcMas, IcSubir } from '../components/iconos'
+import { Falta } from '../components/ui'
+import { Encabezado, Filtros } from '../components/diseno'
+import { IcAlerta, IcBasura, IcCamara, IcMas, IcSubir } from '../components/iconos'
 import { cop, miles } from '../utils/formato'
 import {
   cambiosFormularioOCR,
@@ -15,7 +15,6 @@ import {
   principiosFormularioOCR,
 } from './producto-ocr-state'
 import { useMovil } from '../utils/useMovil'
-import { BarraPasos, BotonSiguiente, PiePasos } from '../components/Pasos'
 
 const unidades = ['mg', 'g', 'mcg', 'ml', 'mg/5 ml', 'UI', '%']
 const MAX_FOTO_OCR = 2 * 1024 * 1024
@@ -91,59 +90,39 @@ async function prepararFotosOCR(archivos: File[]): Promise<File[]> {
   throw new Error('No se pudo reducir el conjunto de fotos al máximo de 4 MB. Elige imágenes JPEG más ligeras o toma las fotos con menos fondo.')
 }
 
-/** Miniatura de una foto elegida, con la cara de la caja que se esperaba en ese turno. */
-function MiniaturaFoto({ foto, indice, quitar }: { foto: File; indice: number; quitar: () => void }) {
+/** Qué tan segura fue la lectura de un campo, bajo su casilla. */
+function Lectura({ dato }: { dato?: EvidenciaReconocimiento<unknown> }) {
+  if (!dato) return null
+  if (dato.valor === null) return <span className="d-lect wa">No se leyó: escríbelo</span>
+  if (dato.fuente === 'codigo_barras') return <span className="d-lect">Leído en la foto</span>
+  const n = dato.confianza === null ? null : Math.round(dato.confianza * 100)
+  if (n === null) return <span className="d-lect">Leído en la foto</span>
+  return n < 90 ? <span className="d-lect wa">Revisa este dato, lectura al {n} %</span> : <span className="d-lect">Lectura al {n} %</span>
+}
+
+/** Vista previa de una foto de la caja. */
+function VistaFoto({ foto, alt }: { foto: File; alt: string }) {
   const [url, setUrl] = useState<string | null>(null)
   useEffect(() => {
     const u = URL.createObjectURL(foto)
     setUrl(u)
     return () => URL.revokeObjectURL(u)
   }, [foto])
-  const guia = GUIA_FOTOS[indice] ?? GUIA_FOTOS[GUIA_FOTOS.length - 1]
-  return (
-    <figure className="pf-foto">
-      {url && <img src={url} alt={`Foto ${indice + 1}: ${guia.titulo}`} />}
-      <figcaption>
-        <b>{indice + 1}. {guia.titulo}</b>
-        <small>{(foto.size / 1024).toFixed(0)} KB</small>
-      </figcaption>
-      <button type="button" className="pf-foto-x" aria-label={`Quitar foto ${indice + 1}`} onClick={quitar}>×</button>
-    </figure>
-  )
+  return url ? <img src={url} alt={alt} /> : null
 }
 
-function presentarValorEvidencia(valor: unknown): string {
-  if (typeof valor === 'object' && valor !== null && !Array.isArray(valor)) {
-    return Object.values(valor)
-      .filter((parte): parte is string | number => typeof parte === 'string' || typeof parte === 'number')
-      .join(' ')
-  }
-  return String(valor)
-}
+const ETAPAS = ['Fotos de la caja', 'Datos del producto', 'Precio y condiciones', 'Revisión']
+/** Cambiar estos campos no obliga a revisar de nuevo lo leído en las fotos */
+const SIN_OCR = ['precioVenta', 'stockMinimo', 'invimaVigente', 'aLaVenta', 'motivoApagado', 'requiereFormula', 'controlEspecial']
 
-function NotaEvidencia({ etiqueta, dato, revisado }: {
-  etiqueta: string
-  dato: EvidenciaReconocimiento<unknown>
-  revisado: boolean
-}) {
-  const valorLeido = dato.valor === null ? null : presentarValorEvidencia(dato.valor)
-  const textoOriginal = dato.texto_original?.replace(/\s+/g, ' ').slice(0, 80)
-
-  return (
-    <div className={`ocr-evidencia ${dato.valor === null ? 'sin-dato' : ''}`}>
-      <b>{etiqueta}</b>
-      <span>{valorLeido === null ? 'No reconocido' : `Leído: ${valorLeido}`}</span>
-      {textoOriginal && textoOriginal !== valorLeido && <small>Texto OCR: {textoOriginal}</small>}
-      <small>
-        {dato.valor === null
-          ? 'Completa este campo manualmente.'
-          : `${dato.fuente === 'codigo_barras' ? 'Código de barras' : dato.fuente === 'catalogo' ? 'Coincidencia exacta de catálogo' : 'OCR'} · ${revisado ? 'Revisado por el usuario' : 'Pendiente de revisión'}${dato.confianza === null ? '' : ` · confianza OCR ${Math.round(dato.confianza * 100)}%`}`}
-      </small>
-    </div>
-  )
-}
-
+/** La clave reinicia el formulario después de guardar un producto nuevo. */
 export default function ProductoForm() {
+  const { id } = useParams()
+  const [vez, setVez] = useState(0)
+  return <Formulario key={`${id ?? 'nuevo'}-${vez}`} reiniciar={() => setVez((n) => n + 1)} />
+}
+
+function Formulario({ reiniciar }: { reiniciar: () => void }) {
   const { id } = useParams()
   const db = api.useDb()
   const movil = useMovil()
@@ -183,10 +162,11 @@ export default function ProductoForm() {
   const [codigoEnFoto, setCodigoEnFoto] = useState<string | null>(null)
   const [pasoOCR, setPasoOCR] = useState(0)
   const [escanerAbierto, setEscanerAbierto] = useState<boolean | 'extra'>(false)
-  // En el celular el formulario va por pasos; al editar se empieza en los datos
-  const [paso, setPaso] = useState(existente ? 2 : 1)
-  useEffect(() => { window.scrollTo(0, 0) }, [paso])
-  const mostrar = (n: number): CSSProperties => (!movil || paso === n ? { display: 'contents' } : { display: 'none' })
+  // Un producto nuevo va por pasos; al editar se ve todo en una sola página
+  const [paso, setPaso] = useState(1)
+  const [guardado, setGuardado] = useState<string | null>(null)
+  useEffect(() => { window.scrollTo(0, 0) }, [paso, guardado])
+  const mostrar = (n: number): CSSProperties => (existente || paso === n ? { display: 'contents' } : { display: 'none' })
   const archivosOCR = useRef<HTMLInputElement>(null)
   const camaraOCR = useRef<HTMLInputElement>(null)
 
@@ -200,7 +180,7 @@ export default function ProductoForm() {
   }
 
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => {
-    setRevisadoOCR(false)
+    if (!SIN_OCR.includes(k)) setRevisadoOCR(false)
     setF((x) => ({ ...x, [k]: v }))
   }
   const cambiarRegistroInvima = (valor: string) => {
@@ -254,9 +234,13 @@ export default function ProductoForm() {
       principios: principios.map((p) => ({ ...p, nombre: p.nombre.trim().toLowerCase() })),
     }
     try {
-      if (existente) await api.editarProducto(existente.id, datos)
-      else await api.crearProducto(datos)
-      nav('/catalogo')
+      if (existente) {
+        await api.editarProducto(existente.id, datos)
+        nav('/catalogo')
+      } else {
+        await api.crearProducto(datos)
+        setGuardado(datos.nombreComercial)
+      }
     } catch (e) {
       setError((e as ApiError).message)
     }
@@ -292,6 +276,7 @@ export default function ProductoForm() {
   }
 
   const analizarCaja = async () => {
+    const seguir = () => setPaso((n) => (n === 1 ? 2 : n))
     if (!fotosOCR.length) {
       setErrorOCR('Toma o elige una foto de la caja para continuar.')
       return
@@ -314,6 +299,7 @@ export default function ProductoForm() {
       setPrincipios((actuales) =>
         principiosFormularioOCR(actuales, resultado, !!existente),
       )
+      seguir()
     } catch (e) {
       setErrorOCR((e as ApiError).message)
     } finally {
@@ -329,385 +315,293 @@ export default function ProductoForm() {
     setRevisadoOCR(false)
   }
 
+  if (guardado !== null) {
+    return (
+      <section role="status" className="d-listo">
+        {imagen && <span className="d-foto"><img src={imagen} alt="" /></span>}
+        <h2>Producto guardado</h2>
+        <p>{guardado} ya está en el catálogo.</p>
+        <div>
+          <button type="button" className="d-bt p g" onClick={() => { reiniciar(); nav('/entrada') }}>Registrar su primera entrada</button>
+          <button type="button" className="d-bt g" onClick={() => { reiniciar(); nav('/catalogo') }}>Volver al catálogo</button>
+        </div>
+      </section>
+    )
+  }
+
+  const evidencia = analisisOCR?.evidencia_campos
+  const huecos = Math.min(MAX_FOTOS_OCR, Math.max(2, fotosOCR.length + (fotosOCR.length >= 2 ? 1 : 0)))
+  const leyendo = cargandoOCR && !existente && paso === 1
+  const conFormula = f.requiereFormula || f.controlEspecial
+  const forma = db.formas.find((x) => x.id === f.formaId)?.nombre
+  const empaque = db.presentaciones.find((x) => x.id === f.presentacionId)?.nombre
+  const resumen: [string, string][] = [
+    ['Producto', f.nombreComercial || '—'],
+    ['Principio activo', principios.filter((p) => p.nombre).map((p) => `${p.nombre.toLowerCase()} ${String(p.concentracion).replace('.', ',')} ${p.unidad}`).join(' + ') || '—'],
+    ['Presentación', forma && empaque ? `${forma}, ${empaque.toLowerCase()} x${f.contenido || '?'}${f.contenidoUnidad && f.contenidoUnidad !== 'und' ? ' ' + f.contenidoUnidad : ''}` : '—'],
+    ['Laboratorio', f.laboratorio || '—'],
+    ['INVIMA', f.registroInvima ? `${f.registroInvima}${f.invimaVigente === false ? ' (no vigente)' : ''}` : '—'],
+    ['Precio', f.precioVenta ? cop(Number(f.precioVenta)) : '$0'],
+    ['Dispensación', f.controlEspecial ? 'Control especial' : f.requiereFormula ? 'Fórmula médica' : 'Venta libre'],
+  ]
+  const pasoListo = paso === 2 ? pasoOk(2) && pasoOk(4) && (!analisisOCR || revisadoOCR) : paso === 3 ? pasoOk(3) : true
+  const guardarBoton = (
+    <button type="button" className="d-bt p g" disabled={!listo || fotoOcupada} onClick={() => void guardar()}>{existente ? 'Guardar cambios' : 'Guardar producto'}</button>
+  )
+  const desactivar = existente && (
+    <button
+      type="button" className="d-bt g" style={existente.activo ? { color: 'var(--ba)' } : undefined}
+      onClick={() => {
+        void api.editarProducto(existente.id, { activo: !existente.activo })
+          .then(() => { if (existente.activo) nav('/catalogo') })
+          .catch((e: unknown) => setError((e as ApiError).message))
+      }}
+    >
+      {existente.activo ? 'Desactivar producto' : 'Reactivar'}
+    </button>
+  )
+  const nav4 = existente ? (
+    <>
+      {guardarBoton}
+      <RouterLink className="d-bt g" to="/catalogo">Cancelar</RouterLink>
+    </>
+  ) : (
+    <>
+      <button type="button" className="d-bt g" onClick={() => (paso === 1 ? nav('/catalogo') : setPaso(paso - 1))}>Atrás</button>
+      {paso === 4 ? guardarBoton : paso === 1 && fotosOCR.length > 0 && !analisisOCR ? (
+        <button type="button" className="d-bt p g" disabled={cargandoOCR} onClick={() => void analizarCaja()}>{cargandoOCR ? 'Leyendo…' : 'Leer la caja'}</button>
+      ) : (
+        <button type="button" className="d-bt p g" disabled={!pasoListo} onClick={() => setPaso(paso + 1)}>Siguiente</button>
+      )}
+    </>
+  )
+  const campo = (dato: EvidenciaReconocimiento<unknown> | undefined) => (dato && dato.valor !== null ? 'fl ocr-reconocido' : 'fl')
+
   return (
     <>
-      {movil && <BarraPasos etapas={['Escanear', 'Datos', 'Venta', 'Principios', 'Revisión']} paso={paso} />}
-      <div className="hd">
-        <div>
-          {movil && <RouterLink to="/catalogo" className="m-back"><IcChevronIzquierda size={16} />Catálogo</RouterLink>}
-          <h1>{existente ? `Editar ${existente.nombreComercial}` : 'Nuevo producto'}</h1>
-          <p>El registro impreso no confirma por sí solo su vigencia sanitaria.</p>
+      {movil
+        ? <h1 className="t-barra solo-pc">{existente ? 'Editar producto' : 'Nuevo producto'}</h1>
+        : <Encabezado titulo={existente ? `Editar ${existente.nombreComercial}` : 'Nuevo producto'} />}
+
+      {!existente && (
+        <div className="d-pasos" aria-label={`Paso ${paso} de 4: ${ETAPAS[paso - 1]}`}>
+          <div aria-hidden="true">{ETAPAS.map((e, i) => <i key={e} className={i < paso ? 'on' : ''} />)}</div>
+          <span>Paso {paso} de 4: {ETAPAS[paso - 1]}</span>
         </div>
-      </div>
+      )}
 
-      <div className="col2 pf" style={{ '--c1': '1.7fr' } as CSSProperties}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
-          <div style={mostrar(1)}>
-          <Panel titulo="Escanear caja" subtitulo="El reconocimiento sugiere datos; revisa y corrige todo antes de guardar.">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div className="pf-ocr" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button type="button" className={`b lg ${fotosOCR.length >= MAX_FOTOS_OCR ? 'off' : 'p'}`} disabled={fotosOCR.length >= MAX_FOTOS_OCR} onClick={() => camaraOCR.current?.click()}><IcCamara size={16} />{fotosOCR.length >= MAX_FOTOS_OCR ? 'Máximo 4 fotos' : GUIA_FOTOS[fotosOCR.length].boton}</button>
-                <button type="button" className="b s lg" onClick={() => archivosOCR.current?.click()}><IcSubir size={16} />Elegir fotos</button>
-                <button type="button" className={`b lg ${fotosOCR.length && !cargandoOCR ? 's' : 'off'}`} disabled={!fotosOCR.length || cargandoOCR} onClick={() => void analizarCaja()}>
-                  {cargandoOCR ? 'Analizando…' : 'Analizar caja'}
-                </button>
-                <input ref={camaraOCR} type="file" accept="image/jpeg,image/png" capture="environment" hidden onChange={(e) => void seleccionarFotosOCR(e)} />
-                <input ref={archivosOCR} type="file" accept="image/jpeg,image/png" multiple hidden onChange={(e) => void seleccionarFotosOCR(e)} />
-              </div>
-              {fotosOCR.length < 2 && (
-                <ol className="pf-guia" aria-label="Fotos recomendadas">
-                  {GUIA_FOTOS.slice(0, 2).map((g, i) => (
-                    <li key={g.titulo} className={i < fotosOCR.length ? 'hecho' : i === fotosOCR.length ? 'actual' : ''}>
-                      <span className="pf-guia-n" aria-hidden="true">{i < fotosOCR.length ? '✓' : i + 1}</span>
-                      <span><b>{g.titulo}</b><small>{g.detalle}</small></span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-              <ul className="pf-consejos" aria-label="Consejos para las fotos">
-                <li>Con 2 fotos bien enfocadas suele bastar (máximo 4).</li>
-                <li>Acércate hasta que la letra pequeña se lea.</li>
-                <li>Evita reflejos y sombras sobre la caja.</li>
-              </ul>
-              {cargandoOCR && (
-                <div role="status" aria-live="polite" className="pf-progreso">
-                  {['Enviando fotos', 'Leyendo la caja', 'Verificando los datos'].map((paso, i) => (
-                    <span key={paso} className={i < pasoOCR ? 'hecho' : i === pasoOCR ? 'activo' : ''}>
-                      <i aria-hidden="true" />{paso}{i === pasoOCR ? '…' : ''}
-                    </span>
-                  ))}
-                </div>
-              )}
-              {codigoEnFoto && codigoEnFoto === f.ean && (
-                <div role="status" className="msg ok"><span>Código de barras leído en la foto: <b className="mono">{codigoEnFoto}</b>. Confírmalo con la caja.</span></div>
-              )}
-              {fotosOCR.length > 0 && (
-                <div className="pf-fotos">
-                  {fotosOCR.map((foto, i) => (
-                    <MiniaturaFoto key={`${foto.name}-${foto.size}-${i}`} foto={foto} indice={i} quitar={() => quitarFotoOCR(i)} />
-                  ))}
-                </div>
-              )}
-              {errorOCR && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{errorOCR}</span></div>}
-              {analisisOCR && (
-                <>
-                  <div role="status" className="msg in">
-                    <span>Resultado de Gemini (Google AI Studio). No se ha guardado ningún producto. Confirma los datos contra el empaque y consulta una fuente oficial para la vigencia INVIMA.</span>
-                  </div>
-                  {existente && (
-                    <div role="status" className="msg wa">
-                      <span>En edición se conservan los valores sin evidencia OCR y los principios activos existentes no se reemplazan automáticamente. Revisa y edita los campos necesarios.</span>
-                    </div>
-                  )}
-                  <div className="ocr-evidencias">
-                    <NotaEvidencia etiqueta="Nombre comercial" dato={analisisOCR.evidencia_campos.nombre_comercial} revisado={revisadoOCR} />
-                    <NotaEvidencia etiqueta="Forma farmacéutica" dato={analisisOCR.evidencia_campos.forma_farmaceutica} revisado={revisadoOCR} />
-                    <NotaEvidencia etiqueta="Presentación" dato={analisisOCR.evidencia_campos.presentacion} revisado={revisadoOCR} />
-                    <NotaEvidencia etiqueta="Contenido" dato={analisisOCR.evidencia_campos.contenido} revisado={revisadoOCR} />
-                    <NotaEvidencia etiqueta="Unidad de contenido" dato={analisisOCR.evidencia_campos.contenido_unidad} revisado={revisadoOCR} />
-                    <NotaEvidencia etiqueta="Laboratorio" dato={analisisOCR.evidencia_campos.laboratorio} revisado={revisadoOCR} />
-                    <NotaEvidencia etiqueta="Registro INVIMA (texto impreso, no vigencia)" dato={analisisOCR.evidencia_campos.registro_invima} revisado={revisadoOCR} />
-                    <NotaEvidencia etiqueta="Código EAN/GTIN" dato={analisisOCR.evidencia_campos.ean} revisado={revisadoOCR} />
-                    {analisisOCR.evidencia_campos.principios_activos.map((dato, i) => (
-                      <NotaEvidencia key={`principio-${i}`} etiqueta={`Principio activo ${i + 1}`} dato={dato} revisado={revisadoOCR} />
-                    ))}
-                  </div>
-                  {(analisisOCR.relaciones_catalogo.forma_farmaceutica.sugerencia || analisisOCR.relaciones_catalogo.presentacion.sugerencia) && (
-                    <div className="msg wa">
-                      <span>
-                        Sugerencias para elegir o crear manualmente:
-                        {analisisOCR.relaciones_catalogo.forma_farmaceutica.sugerencia && ` forma «${analisisOCR.relaciones_catalogo.forma_farmaceutica.sugerencia}»`}
-                        {analisisOCR.relaciones_catalogo.presentacion.sugerencia && ` · presentación «${analisisOCR.relaciones_catalogo.presentacion.sugerencia}»`}
-                      </span>
-                    </div>
-                  )}
-                  {sugerenciasPrincipios.length > 0 && (
-                    <div className="msg wa">
-                      <span>
-                        Principios activos sugeridos como texto OCR, sin coincidencia exacta en catálogo: {sugerenciasPrincipios.join(', ')}. Confirma su identidad antes de guardar o crear una entrada de catálogo.
-                      </span>
-                    </div>
-                  )}
-                  <label className="ocr-confirmacion">
-                    <input type="checkbox" checked={revisadoOCR} onChange={(e) => setRevisadoOCR(e.target.checked)} />
-                    Revisé los textos reconocidos contra la caja. Esto no verifica la vigencia legal del registro INVIMA.
-                  </label>
-                  <details>
-                    <summary className="b g sm">Ver texto OCR original</summary>
-                    <div className="ocr-texto">{analisisOCR.ocr.fotos.map((foto, i) => <p key={`texto-${i}`}>{foto.texto || 'Sin texto reconocido en esta foto.'}</p>)}</div>
-                  </details>
-                </>
-              )}
-            </div>
-          </Panel>
+      {/* Paso 1: fotos */}
+      <div style={mostrar(1)}>
+        {leyendo ? (
+          <div className="d-leyendo" role="status" aria-live="polite">
+            <span className="caja">{fotosOCR[0] && <VistaFoto foto={fotosOCR[0]} alt="" />}<i aria-hidden="true" /></span>
+            <strong>Leyendo la caja</strong>
+            <span>{['Enviando fotos', 'Leyendo la caja', 'Verificando los datos'][pasoOCR]}…</span>
           </div>
-
-          <div style={mostrar(2)}>
-          <Panel titulo="Datos del producto">
-            <div className="g2">
-              <label className={`fl ${analisisOCR?.evidencia_campos.nombre_comercial.valor !== null && analisisOCR ? 'ocr-reconocido' : ''}`}>
-                Nombre comercial
-                <input type="text" value={f.nombreComercial} onChange={(e) => set('nombreComercial', e.target.value)} />
-              </label>
-              <SelectorCatalogo
-                etiqueta="Forma farmacéutica"
-                lista={db.formas}
-                valor={f.formaId}
-                cambiar={(v) => set('formaId', v)}
-                crear={api.crearForma}
-                ejemplo="Óvulo, gotas, gel…"
-                reconocido={!!analisisOCR?.evidencia_campos.forma_farmaceutica.valor}
-              />
-              {analisisOCR?.relaciones_catalogo.forma_farmaceutica.sugerencia && (
-                <span className="h" style={{ gridColumn: '1 / -1' }}>
-                  Sugerencia OCR: {analisisOCR.relaciones_catalogo.forma_farmaceutica.sugerencia}. Elige una coincidencia o crea una forma.
-                </span>
+        ) : (
+          <>
+            <section className="d-tj">
+              <div className="d-tj-cab"><h2>Fotos de la caja</h2></div>
+              <div className="d-fotos">
+                {Array.from({ length: huecos }, (_, i) => {
+                  const g = GUIA_FOTOS[i]
+                  const foto = fotosOCR[i]
+                  return (
+                    <div key={i}>
+                      {foto ? (
+                        <span className="d-toma">
+                          <VistaFoto foto={foto} alt={g.titulo} />
+                          <button type="button" aria-label={`Quitar foto ${i + 1}`} onClick={() => quitarFotoOCR(i)}>×</button>
+                        </span>
+                      ) : (
+                        <button type="button" className="d-toma vacia" aria-label={g.boton} onClick={() => camaraOCR.current?.click()}><IcCamara size={24} />Tomar foto</button>
+                      )}
+                      <span><strong>{i === 1 ? 'Lateral' : g.titulo}</strong><small>{i === 0 ? 'Nombre y concentración' : i === 1 ? 'Registro y código' : g.detalle}</small></span>
+                    </div>
+                  )
+                })}
+              </div>
+              <button type="button" className="d-bt ancho" disabled={fotosOCR.length >= MAX_FOTOS_OCR} onClick={() => archivosOCR.current?.click()}><IcSubir size={20} />Elegir fotos guardadas</button>
+              {existente && fotosOCR.length > 0 && (
+                <button type="button" className="d-bt p ancho" disabled={cargandoOCR} onClick={() => void analizarCaja()}>{cargandoOCR ? 'Leyendo…' : 'Leer la caja'}</button>
               )}
-              <div className="fl" style={{ gridColumn: '1 / -1' }}>
-                Presentación
-                <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-                  <div style={{ flex: '1 1 220px', maxWidth: 360, minWidth: 0 }}>
-                    <SelectorCatalogo
-                      etiqueta="Empaque"
-                      oculta
-                      lista={db.presentaciones}
-                      valor={f.presentacionId}
-                      cambiar={(v) => set('presentacionId', v)}
-                      crear={api.crearPresentacion}
-                      ejemplo="Estuche, pote, bolsa…"
-                      reconocido={!!analisisOCR?.evidencia_campos.presentacion.valor}
-                    />
-                  </div>
-                  <span className="por" style={{ alignSelf: 'center', color: 'var(--mu)' }}>x</span>
-                  <input className={analisisOCR?.evidencia_campos.contenido.valor !== null && analisisOCR ? 'ocr-reconocido' : ''} type="text" inputMode="numeric" aria-label="Cantidad que trae" placeholder="10" value={f.contenido} onChange={(e) => set('contenido', e.target.value.replace(/\D/g, ''))} style={{ width: 90 }} />
-                  <select className={analisisOCR?.evidencia_campos.contenido_unidad.valor !== null && analisisOCR ? 'ocr-reconocido' : ''} aria-label="Unidad de la cantidad" value={f.contenidoUnidad ?? ''} onChange={(e) => set('contenidoUnidad', (e.target.value || null) as UnidadContenido | null)} style={{ width: 130 }}>
-                    <option value="">Elige unidad</option>
-                    <option value="und">unidades</option>
-                    <option value="ml">ml</option>
-                    <option value="g">g</option>
-                  </select>
-                </div>
-                <span className="h">Por ejemplo: Caja x 30 unidades, Frasco x 120 ml.</span>
-                {analisisOCR?.relaciones_catalogo.presentacion.sugerencia && <span className="h">Sugerencia OCR: {analisisOCR.relaciones_catalogo.presentacion.sugerencia}. Elige una coincidencia o crea una presentación.</span>}
-              </div>
-              <label className={`fl ${analisisOCR?.evidencia_campos.laboratorio.valor !== null && analisisOCR ? 'ocr-reconocido' : ''}`}>
-                Laboratorio
-                <input type="text" value={f.laboratorio} onChange={(e) => set('laboratorio', e.target.value)} />
-              </label>
-              <label className={`fl ${analisisOCR?.evidencia_campos.registro_invima.valor !== null && analisisOCR ? 'ocr-reconocido' : ''}`}>
-                Registro sanitario INVIMA
-                <input className="mono" type="text" placeholder="2020M-0045678" value={f.registroInvima} onChange={(e) => cambiarRegistroInvima(e.target.value.toUpperCase())} />
-              </label>
-              <label className={`${eanDuplicado || eanCorto ? 'fl err' : 'fl'} ${analisisOCR?.evidencia_campos.ean.valor !== null && analisisOCR ? 'ocr-reconocido' : ''}`}>
-                Código de barras de la caja (EAN)
-                <input className="mono" type="text" inputMode="numeric" value={f.ean} onChange={(e) => { setCodigoLeido(''); setCodigoEnFoto(null); set('ean', e.target.value.replace(/\D/g, '').slice(0, 14)) }} />
-                <span className="h">{enOtro(f.ean) ? 'Ya existe un producto con este código' : f.ean.length < 8 ? 'Ingresa un código EAN/GTIN de 8 a 14 dígitos.' : 'Escanéalo con el lector o escríbelo (8 a 14 dígitos)'}</span>
-                <button type="button" className="b s sm" style={{ alignSelf: 'flex-start' }} onClick={() => setEscanerAbierto(true)}><IcCamara size={14} />Escanear código</button>
-              </label>
-              <div className="ean-extra">
-                {f.eansExtra.map((e, i) => (
-                  <label key={i} className={enOtro(e) || (e && e.length < 8) ? 'fl err' : 'fl'}>
-                    Código de barras adicional {i + 1}
-                    <span className="ean-fila">
-                      <input className="mono" type="text" inputMode="numeric" value={e} onChange={(ev) => ponerExtra(i, ev.target.value.replace(/\D/g, '').slice(0, 14))} />
-                      <button type="button" className="b s sm" onClick={() => set('eansExtra', f.eansExtra.filter((_, j) => j !== i))}>Quitar</button>
-                    </span>
-                    {(enOtro(e) || (e && e.length < 8)) && <span className="h">{enOtro(e) ? 'Ya existe un producto con este código' : 'De 8 a 14 dígitos.'}</span>}
-                  </label>
-                ))}
-                <div className="ean-fila">
-                  <button type="button" className="b s sm" onClick={() => setEscanerAbierto('extra')}><IcCamara size={14} />Escanear otro código</button>
-                  <button type="button" className="b s sm" onClick={() => set('eansExtra', [...f.eansExtra, ''])}>Escribir otro código</button>
-                </div>
-              </div>
-              <label className="fl">
-                Stock mínimo (cajas disponibles)
-                <input type="text" inputMode="numeric" value={f.stockMinimo} onChange={(e) => set('stockMinimo', e.target.value.replace(/\D/g, ''))} />
-                <span className="h">Debajo de este número llega un aviso para pedir</span>
-              </label>
-              <label className="fl">
-                Precio de venta por caja
-                <input className="num" type="text" inputMode="numeric" value={miles(f.precioVenta)} onChange={(e) => set('precioVenta', e.target.value.replace(/\D/g, ''))} />
-                <span className="h">IVA incluido. Es el precio que sale al vender.</span>
-              </label>
-            </div>
-          </Panel>
-          </div>
-
-          <div style={mostrar(3)}>
-          <Panel titulo="Estado para la venta" subtitulo="La vigencia INVIMA debe verificarse en una fuente oficial.">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <label className="fl" style={{ maxWidth: 420 }}>
-                Estado de vigencia del registro INVIMA
-                <select
-                  aria-label="Estado de vigencia del registro INVIMA"
-                  value={f.invimaVigente === null ? 'pendiente' : f.invimaVigente ? 'vigente' : 'no_vigente'}
-                  onChange={(e) => set('invimaVigente', e.target.value === 'pendiente' ? null : e.target.value === 'vigente')}
-                >
-                  <option value="pendiente">Pendiente de consulta oficial</option>
-                  <option value="vigente">Vigente — consultado en fuente oficial</option>
-                  <option value="no_vigente">No vigente</option>
-                </select>
-                <span className="h">{f.invimaVigente === null ? 'No se puede guardar hasta verificar este estado.' : f.invimaVigente ? 'La selección fue confirmada por el usuario; el OCR no la valida.' : 'No vigente: el producto no se podrá vender.'}</span>
-              </label>
-
-              <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
-                <button
-                  type="button" role="switch" aria-checked={f.aLaVenta} aria-label="Producto encendido para la venta"
-                  className={f.aLaVenta ? 'tg on' : 'tg no'} style={{ marginTop: 2 }}
-                  onClick={() => set('aLaVenta', !f.aLaVenta)}
-                />
-                <div style={{ flex: 1 }}>
-                  <b style={{ fontWeight: 500 }}>Producto encendido para la venta</b>
-                  <div className="mu" style={{ fontSize: 12.5 }}>
-                    Apágalo cuando no se deba vender por un motivo distinto a la rotación: retiro del laboratorio, alerta sanitaria o revisión de calidad.
-                  </div>
-                </div>
-                <span className={f.aLaVenta ? 't ok' : 't ba'}>{f.aLaVenta ? 'Encendido' : 'Apagado'}</span>
-              </div>
-
-              {!f.aLaVenta && (
-                <label className="fl" style={{ marginLeft: 52 }}>
-                  Motivo del apagado
-                  <select value={f.motivoApagado} onChange={(e) => set('motivoApagado', e.target.value as MotivoApagado)}>
-                    {Object.entries(api.MOTIVOS_APAGADO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                  </select>
-                  <span className="h">Se muestra al vender: «Producto apagado: no vender».</span>
-                </label>
-              )}
-            </div>
-          </Panel>
-
-          <Panel titulo="Dispensación" subtitulo="Lo que se exige al vender este producto">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
-                <button
-                  type="button" role="switch" aria-checked={f.requiereFormula || f.controlEspecial} aria-label="Venta bajo fórmula médica"
-                  className={f.requiereFormula || f.controlEspecial ? 'tg on' : 'tg no'} style={{ marginTop: 2 }}
-                  disabled={f.controlEspecial}
-                  onClick={() => set('requiereFormula', !f.requiereFormula)}
-                />
-                <div style={{ flex: 1 }}>
-                  <b style={{ fontWeight: 500 }}>Venta bajo fórmula médica</b>
-                  <div className="mu" style={{ fontSize: 12.5 }}>
-                    Al vender se pide confirmar que el cliente presentó la fórmula (antibióticos, antihipertensivos y demás medicamentos con receta).
-                  </div>
-                </div>
-              </div>
-              <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
-                <button
-                  type="button" role="switch" aria-checked={f.controlEspecial} aria-label="Medicamento de control especial"
-                  className={f.controlEspecial ? 'tg on' : 'tg no'} style={{ marginTop: 2 }}
-                  onClick={() => set('controlEspecial', !f.controlEspecial)}
-                />
-                <div style={{ flex: 1 }}>
-                  <b style={{ fontWeight: 500 }}>Medicamento de control especial</b>
-                  <div className="mu" style={{ fontSize: 12.5 }}>
-                    Monopolio del Estado o sujeto a control del Fondo Nacional de Estupefacientes. Al vender se registran la fórmula, el paciente y el médico, y cada movimiento queda en el libro oficial.
-                  </div>
-                </div>
-              </div>
-            </div>
-          </Panel>
-          </div>
-
-          <div style={mostrar(4)}>
-          <ImagenProducto imagen={imagen} cambiar={setImagen} nombre={f.nombreComercial} ocupado={setFotoOcupada} />
-
-          <Panel titulo="Principios activos" subtitulo="Al menos uno, cada uno con su concentración">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {principios.map((p, i) => (
-                <div key={i} className="pf-pa" style={{ display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-                  <label className={`fl ${analisisOCR?.evidencia_campos.principios_activos[i]?.valor !== null && analisisOCR?.evidencia_campos.principios_activos[i] ? 'ocr-reconocido' : ''}`} style={{ flex: 3, minWidth: 160 }}>
-                    Principio activo
-                    <input type="text" value={p.nombre} onChange={(e) => { setRevisadoOCR(false); setPrincipios((ps) => ps.map((x, j) => (j === i ? { ...x, nombre: e.target.value } : x))) }} />
-                  </label>
-                  <label className={`fl ${analisisOCR?.evidencia_campos.principios_activos[i]?.valor !== null && analisisOCR?.evidencia_campos.principios_activos[i] ? 'ocr-reconocido' : ''}`} style={{ flex: 1, minWidth: 90 }}>
-                    Concentración
-                    <input type="text" value={p.concentracion || ''} onChange={(e) => { setRevisadoOCR(false); setPrincipios((ps) => ps.map((x, j) => (j === i ? { ...x, concentracion: Number(e.target.value.replace(',', '.')) || 0 } : x))) }} />
-                  </label>
-                  <label className={`fl ${analisisOCR?.evidencia_campos.principios_activos[i]?.valor !== null && analisisOCR?.evidencia_campos.principios_activos[i] ? 'ocr-reconocido' : ''}`} style={{ flex: 1, minWidth: 90 }}>
-                    Unidad
-                    <select value={p.unidad} onChange={(e) => { setRevisadoOCR(false); setPrincipios((ps) => ps.map((x, j) => (j === i ? { ...x, unidad: e.target.value } : x))) }}>
-                      {unidades.map((u) => <option key={u} value={u}>{u}</option>)}
-                    </select>
-                  </label>
-                  <button
-                    type="button" className="ib" aria-label="Quitar principio activo"
-                    style={{ borderColor: 'var(--bd)', height: 36, width: 36 }}
-                    disabled={principios.length === 1}
-                    onClick={() => { setRevisadoOCR(false); setPrincipios((ps) => ps.filter((_, j) => j !== i)) }}
-                  >
-                    <IcBasura size={17} />
-                  </button>
-                </div>
-              ))}
-              {!principiosOk && (
+              <input ref={camaraOCR} type="file" accept="image/jpeg,image/png" capture="environment" hidden onChange={(e) => void seleccionarFotosOCR(e)} />
+              <input ref={archivosOCR} type="file" accept="image/jpeg,image/png" multiple hidden onChange={(e) => void seleccionarFotosOCR(e)} />
+              {codigoEnFoto && codigoEnFoto === f.ean && <div role="status" className="msg ok"><span>Código de barras leído en la foto: <b>{codigoEnFoto}</b>. Confírmalo con la caja.</span></div>}
+              {errorOCR && (
                 <div role="alert" className="msg ba">
                   <IcAlerta size={18} />
-                  <span>Agrega al menos un principio activo con su concentración para poder guardar.</span>
+                  <span>{errorOCR}{!existente && fotosOCR.length > 0 && <> <button type="button" className="d-enlace" onClick={() => setPaso(2)}>Escribir los datos a mano</button></>}</span>
                 </div>
               )}
-              <button type="button" className="b s" style={{ alignSelf: 'flex-start' }} onClick={() => { setRevisadoOCR(false); setPrincipios((ps) => [...ps, { nombre: '', concentracion: 0, unidad: 'mg' }]) }}>
-                <IcMas size={15} />Agregar principio activo
-              </button>
-            </div>
-          </Panel>
-          </div>
-        </div>
+            </section>
+            {!existente && (
+              <section className="d-tj">
+                <div className="d-tj-cab"><h2>Para que se lea bien</h2></div>
+                <span>Con 2 fotos bien enfocadas suele bastar, máximo 4.</span>
+                <span>Acércate hasta que la letra pequeña se lea.</span>
+                <span>Evita reflejos y sombras sobre la caja.</span>
+              </section>
+            )}
+          </>
+        )}
+      </div>
 
-        <div style={mostrar(5)}>
-        <Panel titulo="Así se verá en el catálogo">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div className="pc">
-              {imagen
-                ? <FotoProducto src={imagen} nombre={f.nombreComercial || 'Producto'} />
-                : <Tile texto={f.nombreComercial || 'P'} />}
+      {/* Paso 2: datos */}
+      <div style={mostrar(2)}>
+        {analisisOCR && (
+          <div role="status" className="msg in"><span>Los datos salen de las fotos (Gemini, de Google). Compáralos con la caja y corrige lo que haga falta.{existente && ' Lo que no se leyó se conserva.'}</span></div>
+        )}
+        <div className={fotosOCR.length ? 'd-datos-foto' : undefined}>
+          {fotosOCR.length > 0 && (
+            <section className="d-tj d-caras">
+              {fotosOCR.map((foto, i) => <VistaFoto key={`${foto.name}-${i}`} foto={foto} alt={`${GUIA_FOTOS[i].titulo} de la caja`} />)}
+            </section>
+          )}
+          <section className="d-tj d-form">
+            <div className="d-tj-cab"><h2>Datos del producto</h2></div>
+            <div className="d-campos">
               <div>
-                <b>{f.nombreComercial || 'Nombre comercial'}</b>
-                <small>{db.formas.find((x) => x.id === f.formaId)?.nombre ?? 'Forma'} · {db.presentaciones.find((x) => x.id === f.presentacionId)?.nombre ?? 'Presentación'} x{f.contenido || '?'}{f.contenidoUnidad && f.contenidoUnidad !== 'und' ? ' ' + f.contenidoUnidad : ''} · {f.precioVenta ? cop(Number(f.precioVenta)) : '$0'}</small>
+                <label className={campo(evidencia?.nombre_comercial)}>Nombre comercial<input type="text" value={f.nombreComercial} onChange={(e) => set('nombreComercial', e.target.value)} /></label>
+                <Lectura dato={evidencia?.nombre_comercial} />
               </div>
-            </div>
-            <div>
-              {principios.filter((p) => p.nombre).map((p, i) => (
-                <span className="pi" key={i}>{p.nombre.toLowerCase()} {String(p.concentracion).replace('.', ',')} {p.unidad}</span>
+              <div>
+                <label className={campo(evidencia?.laboratorio)}>Laboratorio<input type="text" value={f.laboratorio} onChange={(e) => set('laboratorio', e.target.value)} /></label>
+                <Lectura dato={evidencia?.laboratorio} />
+              </div>
+              <div>
+                <SelectorCatalogo etiqueta="Forma farmacéutica" lista={db.formas} valor={f.formaId} cambiar={(v) => set('formaId', v)} crear={api.crearForma} ejemplo="Óvulo, gotas, gel…" reconocido={!!evidencia?.forma_farmaceutica.valor} />
+                <Lectura dato={evidencia?.forma_farmaceutica} />
+                {analisisOCR?.relaciones_catalogo.forma_farmaceutica.sugerencia && <span className="d-lect wa">Sugerencia: {analisisOCR.relaciones_catalogo.forma_farmaceutica.sugerencia}. Elígela o crea la forma.</span>}
+              </div>
+              <div>
+                <div className="fl">
+                  Presentación
+                  <span className="d-pres">
+                    <span><SelectorCatalogo etiqueta="Empaque" oculta lista={db.presentaciones} valor={f.presentacionId} cambiar={(v) => set('presentacionId', v)} crear={api.crearPresentacion} ejemplo="Estuche, pote, bolsa…" reconocido={!!evidencia?.presentacion.valor} /></span>
+                    <input type="text" inputMode="numeric" aria-label="Cantidad que trae" placeholder="10" value={f.contenido} onChange={(e) => set('contenido', e.target.value.replace(/\D/g, ''))} />
+                    <select aria-label="Unidad de la cantidad" value={f.contenidoUnidad ?? ''} onChange={(e) => set('contenidoUnidad', (e.target.value || null) as UnidadContenido | null)}>
+                      <option value="">Unidad</option>
+                      <option value="und">unidades</option>
+                      <option value="ml">ml</option>
+                      <option value="g">g</option>
+                    </select>
+                  </span>
+                </div>
+                <Lectura dato={evidencia?.presentacion} />
+                {analisisOCR?.relaciones_catalogo.presentacion.sugerencia && <span className="d-lect wa">Sugerencia: {analisisOCR.relaciones_catalogo.presentacion.sugerencia}. Elígela o crea la presentación.</span>}
+              </div>
+              <div>
+                <label className={campo(evidencia?.registro_invima)}>Registro INVIMA<input type="text" placeholder="2020M-0045678" value={f.registroInvima} onChange={(e) => cambiarRegistroInvima(e.target.value.toUpperCase())} /></label>
+                <Lectura dato={evidencia?.registro_invima} />
+              </div>
+              <div>
+                <label className={eanDuplicado || (eanCorto && f.ean) ? 'fl err' : campo(evidencia?.ean)}>Código de barras (EAN)<input type="text" inputMode="numeric" value={f.ean} onChange={(e) => { setCodigoLeido(''); setCodigoEnFoto(null); set('ean', e.target.value.replace(/\D/g, '').slice(0, 14)) }} /></label>
+                {enOtro(f.ean) ? <span className="d-lect ba">Ya existe un producto con este código</span> : f.ean && f.ean.length < 8 ? <span className="d-lect wa">De 8 a 14 dígitos</span> : <Lectura dato={evidencia?.ean} />}
+                <button type="button" className="d-enlace" onClick={() => setEscanerAbierto(true)}>Escanear código</button>
+              </div>
+              {f.eansExtra.map((e, i) => (
+                <div key={i}>
+                  <label className={enOtro(e) || (e && e.length < 8) ? 'fl err' : 'fl'}>Código de barras adicional {i + 1}<input type="text" inputMode="numeric" value={e} onChange={(ev) => ponerExtra(i, ev.target.value.replace(/\D/g, '').slice(0, 14))} /></label>
+                  {(enOtro(e) || (e && e.length < 8)) && <span className="d-lect ba">{enOtro(e) ? 'Ya existe un producto con este código' : 'De 8 a 14 dígitos'}</span>}
+                  <button type="button" className="d-enlace" onClick={() => set('eansExtra', f.eansExtra.filter((_, j) => j !== i))}>Quitar</button>
+                </div>
               ))}
             </div>
-            <p className="mu" style={{ fontSize: 12.5 }}>
-              Aparecerá al buscar cualquiera de sus principios activos.{!existente && ' Empieza con 0 cajas hasta su primera entrada.'}
-            </p>
+            <div className="d-fila">
+              <button type="button" className="d-enlace" onClick={() => setEscanerAbierto('extra')}>Escanear otro código</button>
+              <button type="button" className="d-enlace" onClick={() => set('eansExtra', [...f.eansExtra, ''])}>Escribir otro código</button>
+            </div>
 
-            {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
+            {principios.map((p, i) => (
+              <div key={i} className="d-pa">
+                <label className={campo(evidencia?.principios_activos[i])}>Principio activo<input type="text" value={p.nombre} onChange={(e) => { setRevisadoOCR(false); setPrincipios((ps) => ps.map((x, j) => (j === i ? { ...x, nombre: e.target.value } : x))) }} /></label>
+                <label className="fl">Concentración<input type="text" inputMode="decimal" value={p.concentracion || ''} onChange={(e) => { setRevisadoOCR(false); setPrincipios((ps) => ps.map((x, j) => (j === i ? { ...x, concentracion: Number(e.target.value.replace(',', '.')) || 0 } : x))) }} /></label>
+                <label className="fl">Unidad
+                  <select value={p.unidad} onChange={(e) => { setRevisadoOCR(false); setPrincipios((ps) => ps.map((x, j) => (j === i ? { ...x, unidad: e.target.value } : x))) }}>
+                    {unidades.map((u) => <option key={u} value={u}>{u}</option>)}
+                  </select>
+                </label>
+                <button type="button" className="ib" aria-label="Quitar principio activo" disabled={principios.length === 1} onClick={() => { setRevisadoOCR(false); setPrincipios((ps) => ps.filter((_, j) => j !== i)) }}><IcBasura size={18} /></button>
+              </div>
+            ))}
+            {sugerenciasPrincipios.length > 0 && <span className="d-lect wa">Sugeridos por la lectura, sin coincidencia exacta: {sugerenciasPrincipios.join(', ')}. Confírmalos.</span>}
+            <button type="button" className="d-enlace" style={{ alignSelf: 'flex-start' }} onClick={() => { setRevisadoOCR(false); setPrincipios((ps) => [...ps, { nombre: '', concentracion: 0, unidad: 'mg' }]) }}><IcMas size={15} /> Agregar principio activo</button>
 
-            {!movil && <button type="button" className={`b lg ${listo ? 'p' : 'off'}`} style={{ width: '100%' }} disabled={!listo || fotoOcupada} onClick={() => void guardar()}>Guardar producto</button>}
-            {!movil && !listo && <Falta items={faltanProducto} />}
-            {!movil && <RouterLink className="b s lg" to="/catalogo" style={{ width: '100%' }}>Cancelar</RouterLink>}
-            {existente && existente.activo && (
-              <button type="button" className="b g lg" style={{ width: '100%', color: 'var(--ba)' }} onClick={() => {
-                void api.editarProducto(existente.id, { activo: false })
-                  .then(() => nav('/catalogo'))
-                  .catch((e: unknown) => setError((e as ApiError).message))
-              }}>
-                Desactivar producto
-              </button>
+            {analisisOCR && (
+              <label className="d-confirmo">
+                <input type="checkbox" checked={revisadoOCR} onChange={(e) => setRevisadoOCR(e.target.checked)} />
+                Revisé los textos contra la caja. Esto no verifica la vigencia del INVIMA.
+              </label>
             )}
-            {existente && !existente.activo && (
-              <button type="button" className="b g lg" style={{ width: '100%' }} onClick={() => {
-                void api.editarProducto(existente.id, { activo: true })
-                  .catch((e: unknown) => setError((e as ApiError).message))
-              }}>Reactivar</button>
-            )}
-          </div>
-        </Panel>
+          </section>
         </div>
       </div>
-      {movil && (
-        <PiePasos atras={paso > 1 ? () => setPaso(paso - 1) : null}>
-          {paso < 5
-            ? <BotonSiguiente ok={pasoOk(paso)} onClick={() => setPaso(paso + 1)} />
-            : <button type="button" className={`b ${listo ? 'p' : 'off'}`} disabled={!listo || fotoOcupada} onClick={() => void guardar()}>{existente ? 'Guardar cambios' : 'Guardar producto'}</button>}
-        </PiePasos>
+
+      {/* Paso 3: precio y condiciones */}
+      <div style={mostrar(3)}>
+        <div className="d-mitades">
+          <section className="d-tj d-form">
+            <div className="d-tj-cab"><h2>Precio y stock</h2></div>
+            <label className="fl">Precio de venta por caja (COP)<input type="text" inputMode="numeric" placeholder="6.500" value={miles(f.precioVenta)} onChange={(e) => set('precioVenta', e.target.value.replace(/\D/g, ''))} /></label>
+            <label className="fl">Stock mínimo (cajas)<input type="text" inputMode="numeric" value={f.stockMinimo} onChange={(e) => set('stockMinimo', e.target.value.replace(/\D/g, ''))} /></label>
+            <p className="d-gris">Debajo del mínimo llega un aviso para pedir.</p>
+          </section>
+          <section className="d-tj d-form">
+            <div className="d-tj-cab"><h2>Condiciones de venta</h2></div>
+            <div className="d-grupo">
+              <strong>Registro INVIMA</strong>
+              <Filtros etiqueta="Estado del registro INVIMA" opciones={[['vigente', 'Vigente'], ['no', 'No vigente']]} valor={f.invimaVigente === null ? '' : f.invimaVigente ? 'vigente' : 'no'} elegir={(v) => set('invimaVigente', v === 'vigente')} />
+              <span className="d-gris">Verifícalo en la fuente oficial antes de guardar.</span>
+            </div>
+            {f.invimaVigente === false && <div role="status" className="msg ba"><IcAlerta size={18} /><span>No vigente: el producto no se podrá vender.</span></div>}
+            <div className="d-interruptor">
+              <span><strong>Venta bajo fórmula médica</strong><small>Se pide la fórmula al vender</small></span>
+              <button type="button" role="switch" aria-checked={conFormula} aria-label="Venta bajo fórmula médica" className="d-sw" disabled={f.controlEspecial} onClick={() => set('requiereFormula', !f.requiereFormula)}><span /></button>
+            </div>
+            <div className="d-interruptor">
+              <span><strong>Control especial</strong><small>Fórmula completa y libro oficial</small></span>
+              <button type="button" role="switch" aria-checked={f.controlEspecial} aria-label="Control especial" className="d-sw" onClick={() => set('controlEspecial', !f.controlEspecial)}><span /></button>
+            </div>
+            <div className="d-interruptor">
+              <span><strong>A la venta</strong><small>Apágalo si hay retiro, alerta o revisión de calidad</small></span>
+              <button type="button" role="switch" aria-checked={f.aLaVenta} aria-label="Producto encendido para la venta" className="d-sw" onClick={() => set('aLaVenta', !f.aLaVenta)}><span /></button>
+            </div>
+            {!f.aLaVenta && (
+              <label className="fl">Motivo del apagado
+                <select value={f.motivoApagado} onChange={(e) => set('motivoApagado', e.target.value as MotivoApagado)}>
+                  {Object.entries(api.MOTIVOS_APAGADO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+              </label>
+            )}
+          </section>
+        </div>
+      </div>
+
+      {/* Paso 4: revisión */}
+      <div style={mostrar(4)}>
+        <section className="d-tj">
+          <div className="d-tj-cab"><h2>Así se verá en el catálogo</h2></div>
+          <div className="d-revision">
+            <span className="img">{imagen ? <img src={imagen} alt={f.nombreComercial} /> : <span className="d-gris">Sin imagen</span>}</span>
+            <dl>
+              {resumen.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+            </dl>
+          </div>
+          <p className="d-gris">El fondo de la foto se vuelve blanco solo.{!existente && ' Empieza con 0 cajas hasta su primera entrada.'}</p>
+        </section>
+        <ImagenProducto imagen={imagen} cambiar={setImagen} nombre={f.nombreComercial} ocupado={setFotoOcupada} sugerida={originalesOCR[0]} />
+      </div>
+
+      {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
+      {(existente || paso > 1) && !listo && (existente || paso === 4) && <Falta items={faltanProducto} />}
+      {!leyendo && (
+        <div className={movil ? 'd-pie d-navpasos' : 'd-navpasos'}>
+          {nav4}
+          {desactivar}
+        </div>
       )}
+
       {escanerAbierto && (
         <EscanerCamara
           cerrar={() => setEscanerAbierto(false)}

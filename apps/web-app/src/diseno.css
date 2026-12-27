@@ -242,3 +242,85 @@ html body .fsf-aviso b { display: grid; place-items: center; min-height: 44px; p
   .d-equipo li { flex-wrap: wrap }
   .d-equipo li > b { font-size: 14px }
 }
+
+/* Nuevo producto, por pasos */
+.d-pasos { display: flex; flex-direction: column; gap: 8px; color: var(--mu) }
+.d-pasos div { display: flex; gap: 6px }
+.d-pasos i { flex: 1; height: 5px; border-radius: 3px; background: var(--bd) }
+.d-pasos i.on { background: var(--pr) }
+.d-fotos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px }
+.d-fotos > div { display: flex; flex-direction: column; gap: 8px; line-height: 1.35 }
+.d-fotos strong { display: block; font-weight: 600 }
+.d-fotos small { font-size: 15px; color: var(--mu) }
+.d-toma { position: relative; display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden }
+.d-toma img { width: 100%; height: 100%; object-fit: cover; display: block }
+.d-toma > button { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; border: 0; border-radius: 22px; background: rgba(12,28,32,.75); color: #fff; font-size: 24px; cursor: pointer }
+button.d-toma.vacia { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border: 2px dashed #9DB1B3; background: var(--sf); color: var(--pr); font: 600 16px var(--tit); cursor: pointer }
+.d-leyendo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; min-height: 460px; padding: 24px; border-radius: 16px; background: #1B343A; color: #fff }
+.d-leyendo .caja { position: relative; width: min(420px, 80%); min-height: 200px; border-radius: 14px; overflow: hidden }
+.d-leyendo img { width: 100%; display: block }
+.d-leyendo i { position: absolute; left: 0; right: 0; top: 0; height: 3px; background: #85CED1; box-shadow: 0 0 22px 8px rgba(133,206,209,.5); animation: d-barrido 1.6s ease-in-out infinite alternate }
+@keyframes d-barrido { from { top: 6% } to { top: 94% } }
+@media (prefers-reduced-motion: reduce) { .d-leyendo i { animation: none; top: 50% } }
+.d-leyendo strong { font-size: 22px; font-weight: 600 }
+.d-leyendo > span:last-child { color: #B9CDCF }
+.d-datos-foto { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 24px; align-items: start }
+.d-caras img { width: 100%; border-radius: 10px; display: block }
+.d-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px }
+.d-campos > div { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0 }
+.d-campos > div > .fl { align-self: stretch }
+html body .d-form .fl { display: flex; flex-direction: column; gap: 6px; margin: 0; min-width: 0; font-size: 15px; font-weight: 600 }
+html body .d-form .fl input, html body .d-form .fl select { width: 100%; min-width: 0; height: 50px; padding: 0 14px; border: 1px solid #9DB1B3; border-radius: 10px; background: var(--sf); color: var(--tx); font: 400 16px var(--tit) }
+html body .d-form .fl.err input { border-color: var(--ba) }
+.d-lect { font-size: 14px; color: var(--ok) }
+.d-lect.wa { color: var(--wa) }
+.d-lect.ba { color: var(--ba) }
+.d-pres { display: grid; grid-template-columns: minmax(0, 1fr) 76px 118px; gap: 8px; align-items: start; font-weight: 400 }
+.d-pres > span { min-width: 0 }
+.d-fila { display: flex; flex-wrap: wrap; gap: 18px }
+.d-pa { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1.2fr) minmax(0, 1fr) 44px; gap: 10px; align-items: end }
+.d-pa > button { height: 50px; width: 44px }
+html body .d-confirmo { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 10px; background: var(--bg) }
+.d-confirmo input { flex: none; width: 22px; height: 22px; accent-color: #1F6F78 }
+.d-mitades { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start }
+.d-grupo { display: flex; flex-direction: column; gap: 10px }
+.d-grupo strong, .d-interruptor strong { font-weight: 600 }
+.d-interruptor { display: flex; align-items: center; justify-content: space-between; gap: 14px; line-height: 1.35 }
+.d-interruptor strong, .d-interruptor small { display: block }
+.d-interruptor small { font-size: 15px; color: var(--mu) }
+.d-sw:disabled { opacity: .5; cursor: default }
+.d-revision { display: flex; gap: 24px }
+.d-revision .img { flex: none; display: grid; place-items: center; width: 300px; aspect-ratio: 1; border: 1px solid var(--bd); border-radius: 12px; background: #fff; overflow: hidden }
+.d-revision .img img { width: 100%; height: 100%; object-fit: contain }
+.d-revision dl { flex: 1; min-width: 0; margin: 0 }
+.d-revision dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid var(--bd) }
+.d-revision dl > div:first-child { border-top: 0 }
+.d-revision dt { color: var(--mu) }
+.d-revision dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere }
+.d-navpasos { display: flex; flex-wrap: wrap; gap: 12px }
+.d-pie.d-navpasos .d-bt { flex: 1; padding: 0 12px }
+.d-listo { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding: 56px; border-radius: 14px; background: var(--okb) }
+.d-listo .d-foto { width: 140px; height: 140px }
+.d-listo .d-foto img { width: 100%; height: 100%; object-fit: contain }
+.d-listo h2 { margin: 0; font-size: 30px; font-weight: 600 }
+.d-listo p { margin: 0; font-size: 18px }
+.d-listo > div { display: flex; flex-wrap: wrap; gap: 10px }
+@media (max-width: 900px) {
+  .d-fotos { gap: 12px }
+  .d-fotos small { font-size: 14px }
+  .d-datos-foto, .d-mitades { grid-template-columns: minmax(0, 1fr); gap: 14px }
+  .d-caras { flex-direction: row !important }
+  .d-caras img { flex: 1; min-width: 0 }
+  .d-campos { grid-template-columns: minmax(0, 1fr) }
+  .d-pa { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px }
+  .d-pa > .fl:first-child { grid-column: 1 / -1 }
+  .d-revision { flex-direction: column }
+  .d-revision .img { width: 100% }
+  .d-listo { padding: 26px }
+  .d-listo > div { flex-direction: column; align-self: stretch }
+}
+@media (max-width: 900px) {
+  /* El botón fijo de abajo llega hasta el borde aunque la pantalla sea corta */
+  html body .app main:has(.pagina-anim:not([style*='none']) .d-pie) { padding-bottom: 0 }
+  .pagina-anim:has(.d-pie) { min-height: calc(100dvh - 76px) }
+}

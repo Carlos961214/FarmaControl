@@ -62,7 +62,7 @@ export default function AppLayout() {
   // Sin barra inferior: en el celular se vuelve con la flecha. Las secciones abiertas (?s=) ya traen la suya.
   const enInicio = loc.pathname === '/inicio'
   const portada = loc.pathname.startsWith('/seccion/') ? seccionesDe(usuario.rol).find((s) => s.a === loc.pathname)?.etiqueta : undefined
-  const titulo = enInicio ? 'FarmaControl' : portada ?? (loc.pathname === '/inventario' ? 'Existencias' : loc.pathname === '/ambiente' ? 'Temperatura' : loc.pathname === '/diagnostico' ? 'Diagnóstico' : actual?.etiqueta ?? 'FarmaControl')
+  const titulo = enInicio ? 'FarmaControl' : portada ?? (loc.pathname === '/inventario' ? 'Existencias' : loc.pathname === '/ambiente' ? 'Temperatura' : loc.pathname === '/diagnostico' ? 'Diagnóstico' : loc.pathname.startsWith('/catalogo/') ? (loc.pathname.endsWith('/nuevo') ? 'Nuevo producto' : 'Editar producto') : actual?.etiqueta ?? 'FarmaControl')
   const flecha = movil && !enInicio && !new URLSearchParams(loc.search).has('s')
   const atras = () => ((window.history.state as { idx?: number } | null)?.idx ? navegar(-1) : navegar('/inicio'))
 
