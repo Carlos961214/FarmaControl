@@ -170,3 +170,13 @@ html[data-tema="oscuro"] .lg-claro{
 html[data-tema="oscuro"] .lg-claro input{color:#fff}
 html[data-tema="oscuro"] .lg-claro .lg-h1{color:#fff!important}
 html[data-tema="oscuro"] .lg-claro .lg-form h2{color:#fff}
+
+/* Menú lateral: todos los iconos en un mismo tono, sin verdes, en los dos modos */
+html .rail .it{border:0;background:transparent;font-family:inherit;text-align:left;width:calc(100% - 16px);cursor:pointer}
+html .rail .it:hover{background:rgba(31,30,27,.06)}
+html .rail .gh{color:var(--tenue)}
+html .rail .gh:hover{color:var(--tinta);background:rgba(31,30,27,.06)}
+html .rail a svg,html .rail a.on svg,html .rail .gh .gi,html .rail .gh:hover .gi,html .rail .it svg{color:#3A3935}
+html[data-tema="oscuro"] .rail a svg,html[data-tema="oscuro"] .rail a.on svg,html[data-tema="oscuro"] .rail .gh .gi,html[data-tema="oscuro"] .rail .gh:hover .gi,html[data-tema="oscuro"] .rail .it svg{color:#D6D3CA}
+html[data-tema="oscuro"] .rail .gh{color:#B8B4A9}
+html[data-tema="oscuro"] .rail .gh:hover,html[data-tema="oscuro"] .rail .it:hover{color:var(--tx);background:rgba(255,255,255,.06)}

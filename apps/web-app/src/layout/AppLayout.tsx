@@ -159,7 +159,15 @@ function Riel({ items, contadores }: { items: typeof itemsNav; contadores: Recor
       return {}
     }
   })
-  const estaAbierto = (g: GrupoId) => g === 'inicio' || abiertos[g] === true || g === activo
+  // El grupo de la pantalla actual se abre solo al llegar, pero también se puede cerrar
+  const estaAbierto = (g: GrupoId) => g === 'inicio' || (abiertos[g] ?? g === activo)
+  const [grupoVisto, setGrupoVisto] = useState<GrupoId>()
+  if (activo !== grupoVisto) {
+    setGrupoVisto(activo)
+    if (activo && abiertos[activo] === false) setAbiertos({ ...abiertos, [activo]: true })
+  }
+  // El menú se ensancha al pasar el cursor y se recoge al elegir una sección, al salir o con su botón
+  const [ancho, setAncho] = useState(false)
   const alternar = (g: GrupoId) => {
     const sig = { ...abiertos, [g]: !estaAbierto(g) }
     setAbiertos(sig)
@@ -172,7 +180,13 @@ function Riel({ items, contadores }: { items: typeof itemsNav; contadores: Recor
 
   return (
     <div className="rail">
-      <nav aria-label="Menú principal">
+      <nav
+        aria-label="Menú principal"
+        className={ancho ? 'abierto' : undefined}
+        onPointerEnter={(e) => { if (e.pointerType === 'mouse') setAncho(true) }}
+        onPointerLeave={(e) => { if (e.pointerType === 'mouse') setAncho(false) }}
+        onClick={(e) => { if ((e.target as HTMLElement).closest('a')) setAncho(false) }}
+      >
         <div className="in">
           <div className="lg">
             <Marca />
@@ -223,10 +237,10 @@ function Riel({ items, contadores }: { items: typeof itemsNav; contadores: Recor
           })}
           <div className="sp" />
           <hr />
-          <div className="it" title="Control del menú">
+          <button type="button" className="it" aria-expanded={ancho} title={ancho ? 'Comprimir menú' : 'Expandir menú'} onClick={() => setAncho((v) => !v)}>
             <IcPanel />
-            <span className="lb">Se expande al pasar el cursor</span>
-          </div>
+            <span className="lb">{ancho ? 'Comprimir menú' : 'Expandir menú'}</span>
+          </button>
         </div>
       </nav>
     </div>
