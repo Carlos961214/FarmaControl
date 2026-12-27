@@ -146,3 +146,99 @@ body:has(.lado.mini) .d-capa { left: 76px }
 }
 
 @media (max-width: 900px) { .filas li > a, .filas li > .filas-tx { flex-basis: calc(100% - 60px) } }
+
+/* Enlaces, interruptor, ventanas y pie fijo */
+.d-enlace { padding: 0; min-height: 36px; border: 0; background: none; color: var(--pr); font: 400 15px var(--tit); text-decoration: underline; text-underline-offset: 3px; cursor: pointer }
+p .d-enlace { min-height: 0 }
+.d-sw { flex: none; display: flex; align-items: center; width: 52px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer }
+.d-sw span { display: flex; width: 52px; height: 30px; padding: 3px; border-radius: 15px; background: #9DB1B3 }
+.d-sw span::after { content: ''; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .14s }
+.d-sw[aria-checked='true'] span { background: var(--pr) }
+.d-sw[aria-checked='true'] span::after { transform: translateX(22px) }
+html body .d-dialogo { display: flex; flex-direction: column; gap: 14px; margin: 16px; padding: 22px; width: calc(100% - 32px); border-radius: 14px; background: var(--sf); color: var(--tx) }
+html body .d-dialogo h2 { margin: 0; font-size: 21px; font-weight: 600 }
+.d-dialogo p { margin: 0 }
+.d-opcion { min-height: 50px; padding: 0 16px; border: 1px solid var(--bd-fuerte); border-radius: 10px; background: var(--sf); color: var(--tx); font: 600 15px var(--tit); text-align: left; cursor: pointer }
+.d-opcion:hover { background: var(--mub) }
+.d-pie { position: sticky; bottom: 0; z-index: 5; margin: auto -16px 0; padding: 12px 16px; background: var(--sf); border-top: 1px solid var(--bd) }
+
+/* Catálogo */
+.d-cat { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px }
+.d-cat article { display: flex; flex-direction: column; overflow: hidden; background: var(--sf); border: 1px solid var(--bd); border-radius: 14px }
+.d-cat article.off { opacity: .6 }
+.d-cat .img { display: grid; place-items: center; height: 170px; padding: 10px; border-bottom: 1px solid var(--bd); background: #fff }
+.d-cat .datos { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 14px 16px; line-height: 1.4 }
+.d-cat .s, .d-cat-lista .s { font-size: 15px; color: var(--mu) }
+.d-cat .f { display: flex; align-items: center; justify-content: space-between; align-self: stretch; margin-top: auto }
+.d-cat .f2 { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; align-self: stretch; font-size: 15px; white-space: nowrap }
+.d-cat .f2 > span { font-weight: 600 }
+.d-cat-nombre { padding: 0; border: 0; background: none; color: var(--tx); font: 600 18px/1.4 var(--tit); text-align: left; cursor: pointer }
+.d-cat-precio { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--tx); font: 600 20px var(--tit); cursor: pointer }
+.d-cat-ini { font-size: 30px; font-weight: 700; color: #1B343A }
+.d-cat-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px }
+.d-cat-lista li { display: flex; gap: 14px; padding: 14px; background: var(--sf); border: 1px solid var(--bd); border-radius: 14px }
+.d-cat-lista li > div { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; line-height: 1.4 }
+.d-cat-lista .d-cat-nombre { font-size: 17px }
+.d-cat-lista .d-cat-precio { font-size: 18px }
+.d-cat-lista .f { display: flex; align-items: center; justify-content: space-between; align-self: stretch }
+.d-cat-lista .e { font-size: 14px; font-weight: 600 }
+html body .fsf-aviso { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin: 0; padding: 13px 16px; border: 0; border-radius: 10px; background: var(--inb); color: var(--in); font: 400 15px var(--tit); cursor: pointer }
+html body .fsf-aviso b { display: grid; place-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--bd-fuerte); border-radius: 10px; background: var(--sf); color: var(--tx); font-weight: 600 }
+
+/* Reportes */
+.d-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px }
+.d-kpis > div { padding: 22px; background: var(--sf); border: 1px solid var(--bd); border-radius: 14px; line-height: 1.35 }
+.d-kpis span { display: block; font-size: 16px; color: var(--mu) }
+.d-kpis strong { display: block; font-size: 32px; line-height: 1.25; font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere }
+.d-kpis small { font-size: 15px }
+.d-rejilla { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 24px }
+.d-rejilla.arriba { align-items: start }
+.d-sel { margin: 0; font-size: 18px; font-weight: 600 }
+.d-barras { display: flex; align-items: stretch; gap: 10px; height: 250px; border-bottom: 1px solid #9DB1B3 }
+.d-barras.denso, .d-ejes.denso { gap: 2px }
+.d-barras button { flex: 1; min-width: 0; display: flex; align-items: flex-end; padding: 0; border: 0; background: none; cursor: pointer }
+.d-barras button span { width: 100%; border-radius: 4px 4px 0 0; background: #A9CDD0 }
+.d-barras button[aria-pressed='true'] span { background: var(--pr) }
+.d-ejes { display: flex; gap: 10px; margin-top: -10px; font-size: 14px; color: var(--mu) }
+.d-ejes span { flex: 1; min-width: 0; text-align: center; white-space: nowrap }
+.d-ejes.denso span { overflow: visible }
+.d-top, .d-vence, .d-equipo { list-style: none; margin: 0; padding: 0 }
+.d-top { display: flex; flex-direction: column; gap: 12px }
+.d-top li { display: flex; align-items: center; gap: 14px }
+.d-top li > span:last-child { flex: 1; min-width: 0 }
+.d-top .f { display: flex; justify-content: space-between; gap: 10px }
+.d-top strong { font-weight: 600 }
+.d-top .pista { display: block; height: 8px; margin-top: 6px; border-radius: 4px; background: var(--bd2) }
+.d-top .pista i { display: block; height: 100%; border-radius: 4px; background: var(--pr) }
+.d-vence { margin: -6px 0 }
+.d-vence li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--bd) }
+.d-vence li:first-child { border-top: 0 }
+.d-vence a { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; color: inherit }
+.d-vence a strong { font-weight: 600 }
+.d-vence a span { font-size: 15px; color: var(--mu) }
+
+/* Usuarios y ajustes */
+.d-860 { max-width: 860px }
+.d-640 { max-width: 640px }
+.d-equipo { margin: -8px 0 }
+.d-equipo li { display: flex; align-items: center; gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--bd) }
+.d-equipo .av { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #E4EFE9; color: #365F4C; font-weight: 600 }
+.d-equipo .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.4 }
+.d-equipo strong, .d-equipo b { font-weight: 600 }
+.d-equipo .tx span { font-size: 15px; color: var(--mu); overflow-wrap: anywhere }
+.d-caja { display: flex; align-items: center; gap: 8px; height: 50px; padding: 0 14px; border: 1px solid #9DB1B3; border-radius: 10px; background: var(--sf) }
+.d-caja:focus-within { border-color: var(--pr) }
+.d-campo .d-caja input { flex: 1; width: 100%; height: 100%; padding: 0; border: 0; outline: 0 !important }
+.d-caja span { font-weight: 400; color: var(--mu); white-space: nowrap }
+
+@media (max-width: 900px) {
+  .d-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+  .d-kpis > div { padding: 14px }
+  .d-kpis span, .d-kpis small { font-size: 14px }
+  .d-kpis strong { font-size: 24px }
+  .d-rejilla { grid-template-columns: minmax(0, 1fr); gap: 14px }
+  .d-barras { height: 190px; gap: 6px }
+  .d-ejes { gap: 6px }
+  .d-equipo li { flex-wrap: wrap }
+  .d-equipo li > b { font-size: 14px }
+}
