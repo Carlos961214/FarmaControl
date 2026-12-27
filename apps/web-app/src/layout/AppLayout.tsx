@@ -76,7 +76,7 @@ export default function AppLayout() {
       )}
       <div className="main">
         <header className="top">
-          {flecha && <button type="button" className="ib fr-atras" aria-label="Volver" onClick={atras}><IcChevronIzquierda size={20} /></button>}
+          {flecha && <button type="button" className="ib fr-atras atras-top" aria-label="Volver" onClick={atras}><IcChevronIzquierda size={20} /></button>}
           {movil && enInicio && <Marca size={30} />}
           {movil && <div className="crumb"><b>{titulo}</b></div>}
           {movil ? (
@@ -89,6 +89,7 @@ export default function AppLayout() {
             </button>
           )}
           {!movil && <span className="sede">{db.configuracion.nombreDrogueria}</span>}
+          {movil && <div id="barra-acciones" />}
           <Campana />
           {movil && <Usuario movil abrirGuia={() => setGuia(true)} />}
         </header>

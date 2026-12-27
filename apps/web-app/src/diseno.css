@@ -1,0 +1,148 @@
+/* Piezas del diseño empresarial: cabeceras, tarjetas, tablas, filtros y listas. */
+.d-cab { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 24px }
+.d-cab > div:first-child { display: flex; flex-direction: column; gap: 4px; min-width: 0 }
+html body .d-cab h1 { margin: 0 }
+.d-cab p { margin: 0; max-width: 70ch; font-size: 16px; color: var(--mu) }
+.d-acc { display: flex; flex-wrap: wrap; gap: 10px }
+
+.d-bt { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 1px solid var(--bd-fuerte); border-radius: 10px; background: var(--sf); color: var(--tx); font: 600 16px var(--tit); white-space: nowrap; cursor: pointer }
+.d-bt:hover { background: var(--mub); color: var(--tx) }
+.d-bt.p { background: var(--pr); border-color: var(--pr); color: #fff }
+.d-bt.p:hover { background: var(--prh); color: #fff }
+.d-bt.t { background: transparent; border-color: transparent }
+.d-bt.g { min-height: 54px }
+.d-bt.ancho { width: 100% }
+.d-bt:disabled { opacity: .45; cursor: default }
+
+.d-tj { min-width: 0; display: flex; flex-direction: column; gap: 18px; padding: 24px; background: var(--sf); border: 1px solid var(--bd); border-radius: 14px }
+.d-tj-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px }
+.d-tj h2, .d-tj-cab h2 { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 600 }
+.d-gris { color: var(--mu) }
+.d-entre { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px }
+
+.d-buscar { flex: 0 1 380px; display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 14px; border: 1px solid #9DB1B3; border-radius: 10px; background: var(--sf); color: var(--tx) }
+.d-buscar:focus-within { border-color: var(--pr); box-shadow: 0 0 0 3px rgba(31, 111, 120, .25) }
+.d-buscar svg { flex: none }
+.d-buscar input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0 !important; background: transparent; color: var(--tx); font: 400 16px var(--tit) }
+
+.d-filtros { display: flex; flex-wrap: wrap; gap: 8px }
+.d-filtros button { min-height: 44px; padding: 0 16px; border: 1px solid var(--bd-fuerte); border-radius: 22px; background: var(--sf); color: var(--tx); font: 600 15px var(--tit); white-space: nowrap; cursor: pointer }
+.d-filtros button[aria-pressed='true'] { background: var(--menu); border-color: var(--menu); color: #fff }
+html[data-tema="oscuro"] .d-filtros button[aria-pressed='true'] { background: var(--pr); border-color: var(--pr) }
+
+.d-campo { display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0; font-size: 15px; font-weight: 600 }
+.d-campo.linea { flex-direction: row; align-items: center; gap: 10px; width: auto }
+.d-campo :is(input, select) { height: 50px; min-width: 0; padding: 0 14px; border: 1px solid #9DB1B3; border-radius: 10px; background: var(--sf); color: var(--tx); font: 400 16px var(--tit) }
+
+.d-p { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 13px; background: var(--mub); color: var(--mu); font-size: 14px; font-weight: 600; white-space: nowrap }
+.d-p.ok { background: var(--okb); color: var(--ok) }
+.d-p.wa { background: var(--wab); color: var(--wa) }
+.d-p.ba { background: var(--bab); color: var(--ba) }
+.d-p.in { background: var(--inb); color: var(--in) }
+.d-p.mo { background: #ECEAF6; color: #4F477C }
+html[data-tema="oscuro"] .d-p.mo { background: #2A2646; color: #C3BBEA }
+
+.d-foto { flex: none; display: inline-grid; place-items: center; overflow: hidden; border: 1px solid var(--bd); border-radius: 10px; background: #fff }
+.d-foto .foto-mini, .d-foto .tile { margin: 0; border: 0; border-radius: 8px }
+.d-foto .tile { width: calc(100% - 10px); height: calc(100% - 10px) }
+
+.d-scroll { overflow-x: auto }
+html body table.d-tabla { width: 100%; min-width: 820px; border-collapse: separate; border-spacing: 0; font-size: 15px; font-variant-numeric: tabular-nums }
+html body table.d-tabla th, html body table.d-tabla td { padding: 12px; border: 0; border-bottom: 1px solid var(--bd); background: transparent; text-align: left; font-weight: 400; vertical-align: middle; color: var(--tx) }
+html body table.d-tabla thead th { padding-top: 0; font-size: 14px; font-weight: 600; color: var(--mu); border-bottom-color: var(--bd-fuerte); white-space: nowrap }
+html body table.d-tabla :is(th, td):first-child { padding-left: 0 }
+html body table.d-tabla :is(th, td).r { text-align: right }
+html body table.d-tabla tbody tr:hover > * { background: var(--mub) }
+.d-tabla b, .d-tabla strong { font-weight: 600 }
+.d-tabla .s { display: block; color: var(--mu) }
+.d-prod { display: flex; align-items: center; gap: 16px; font-weight: 600 }
+.d-prod > span:last-child, .d-prod > button:last-child { min-width: 0; line-height: 1.4 }
+.d-prod button.n { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer }
+.d-prod .n b { display: block; font-size: 17px }
+.d-prod .n .s { font-weight: 400 }
+.d-prod .n .etq { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px }
+.d-num { font-size: 18px }
+.d-vacio { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 30px 0; text-align: center; color: var(--mu) }
+
+/* Listas de filas (celular) */
+.d-lista { list-style: none; margin: 0; padding: 0; background: var(--sf); border: 1px solid var(--bd); border-radius: 14px; overflow: hidden }
+.d-lista > li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--bd) }
+.d-lista > li:first-child { border-top: 0 }
+.d-lista .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; line-height: 1.38; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer }
+.d-lista .tx b { font-weight: 600 }
+.d-lista .tx small { font-size: 14px; color: var(--mu) }
+.d-lista .tx .nota { font-size: 14px }
+.d-lista .tx .etq { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px }
+.d-lista .fin { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; line-height: 1.2; text-align: right }
+.d-lista .fin b { font-size: 22px; font-weight: 600 }
+.d-lista .fin small { font-size: 14px; color: var(--mu) }
+.d-carril { margin: 0 -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none }
+.d-carril .d-filtros { flex-wrap: nowrap; width: max-content }
+
+/* Lotes y kardex */
+.d-ficha { display: flex; align-items: center; gap: 32px }
+.d-ficha > div:first-child { flex: 1.3; display: flex; align-items: center; gap: 18px; min-width: 0; line-height: 1.45 }
+.d-ficha > div:first-child > div { min-width: 0 }
+.d-ficha strong { display: block; font-size: 28px; line-height: 1.2; font-weight: 600 }
+.d-ficha .s { display: block; color: var(--mu) }
+.d-cifras { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px }
+.d-cifras strong { font-size: 38px; line-height: 1.1 }
+.d-cifras div:last-child strong { font-size: 28px; line-height: 1.5 }
+.d-cifras span { font-size: 15px; color: var(--mu) }
+.d-datos { display: flex; flex-wrap: wrap; gap: 8px 36px; padding-top: 16px; border-top: 1px solid var(--bd); color: var(--mu) }
+.d-datos b { font-weight: 600; color: var(--tx); overflow-wrap: anywhere }
+.d-lotes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
+.d-lotes button { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 2px solid var(--bd); border-radius: 12px; background: var(--sf); color: var(--tx); font: inherit; text-align: left; cursor: pointer }
+.d-lotes button[aria-pressed='true'] { border-color: var(--pr); background: var(--prs) }
+.d-lotes button.off { opacity: .6 }
+.d-lotes .o { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #1B343A; color: #fff; font-weight: 600 }
+.d-lotes .tx { flex: 1; min-width: 0; line-height: 1.35 }
+.d-lotes .tx b { display: block; font-weight: 600 }
+.d-lotes .tx small { font-size: 14px; color: var(--mu) }
+.d-dos { display: flex; gap: 10px }
+.d-movs { list-style: none; margin: 0; padding: 0 }
+.d-movs li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--bd) }
+.d-movs .tx { flex: 1; min-width: 0; line-height: 1.4 }
+.d-movs .tx > span { display: block }
+.d-movs .tx > .d-p { display: inline-flex }
+.d-movs .fin { text-align: right }
+.d-movs .fin b { display: block; font-size: 19px; font-weight: 600 }
+.d-movs .fin small { font-size: 14px; color: var(--mu) }
+.d-mas { color: var(--ok) }
+.d-menos { color: var(--ba) }
+
+@media (max-width: 1180px) { .d-lotes { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+@media (max-width: 900px) {
+  .d-tj { gap: 14px; padding: 16px }
+  .d-tj h2, .d-tj-cab h2 { font-size: 18px }
+  .d-buscar { flex: none; width: 100% }
+  .d-ficha { flex-direction: column; align-items: stretch; gap: 16px }
+  .d-ficha strong { font-size: 21px }
+  .d-cifras strong { font-size: 28px }
+  .d-cifras div:last-child strong { font-size: 21px; line-height: 1.47 }
+  .d-lotes { grid-template-columns: 1fr }
+
+  /* Cabecera de las pantallas de adentro: solo la flecha, el título y las acciones de la pantalla */
+  html body .app:not(.en-inicio) .top > .ib:not(.atras-top), html body .app:not(.en-inicio) .top .nt, html body .app:not(.en-inicio) .top > .who { display: none }
+}
+#barra-acciones { display: flex; gap: 4px; margin-left: auto }
+#barra-acciones:empty { display: none }
+#barra-acciones button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--tx); cursor: pointer }
+#barra-acciones button:active { background: var(--mub) }
+
+/* Lotes y kardex ocupa el área de la pantalla, al lado del menú */
+.d-pila { display: flex; flex-direction: column; gap: 24px }
+.d-capa { position: fixed; z-index: 30; top: 72px; right: 0; bottom: 0; left: 252px; overflow-y: auto; padding: 32px 40px 40px; background: var(--bg) }
+body:has(.lado.mini) .d-capa { left: 76px }
+@media (max-width: 900px) { .d-pila { gap: 14px } .m-sheet-body.d-pila { display: flex; padding: 16px } }
+
+/* Separación entre bloques de una pantalla */
+.pagina-anim { display: flex; flex-direction: column; gap: 24px; min-width: 0 }
+@media (max-width: 900px) {
+  .pagina-anim { gap: 14px }
+  .d-campo.linea:has(input[type='date']) { flex: 1; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; min-width: 0 }
+  .d-campo.linea input { width: 100% }
+  .d-carril { flex: none }
+}
+
+@media (max-width: 900px) { .filas li > a, .filas li > .filas-tx { flex-basis: calc(100% - 60px) } }

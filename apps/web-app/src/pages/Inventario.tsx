@@ -1,21 +1,17 @@
 import { useEffect, useState } from 'react'
 import { FilasEsqueleto } from '../components/Esqueleto'
 import { useSearchParams } from 'react-router-dom'
-import FotoProducto from '../components/FotoProducto'
-import { infoFoto } from '../components/fotoInfo'
+import { Buscar, Encabezado, EnBarra, Filtros, Miniatura, Pildora, Tarjeta, presentacion, principios } from '../components/diseno'
 import * as api from '../api/store'
 import type { Lote, Producto } from '../api/types'
-import { DiasChip, EstadoLoteTag, Panel, Tag, Tile, Vacio, Vence } from '../components/ui'
-import { IcBuscar, IcCerrar, IcChevronIzquierda, IcDescargar, IcDocumento, IcImprimir } from '../components/iconos'
-import { cop, diasRestantes, fecha, fechaHora, hoyISO, iniciales, sumarDias } from '../utils/formato'
+import { EstadoLoteTag } from '../components/ui'
+import { IcChevronIzquierda, IcDescargar, IcImprimir } from '../components/iconos'
+import { cop, diasRestantes, fecha, fechaHora, hoyISO, sumarDias } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
 import { usePorTandas } from '../utils/porTandas'
 import { descargarCSV, descargarPDF } from '../utils/exportar'
 
-type Filtro = 'todos' | 'con_aviso' | 'en_cuarentena'
-
-const principiosTexto = (p: Producto) =>
-  p.principios.map((x) => `${x.nombre} ${String(x.concentracion).replace('.', ',')} ${x.unidad}`).join(' · ')
+type Filtro = 'todos' | 'con_aviso' | 'en_cuarentena' | 'stock_bajo' | 'no_se_vende'
 
 export default function Inventario() {
   const db = api.useDb()
@@ -24,6 +20,7 @@ export default function Inventario() {
   const filtro = (params.get('filtro') as Filtro) ?? 'todos'
   const movil = useMovil()
   const [kardex, setKardex] = useState<Producto | null>(null)
+  const [descargas, setDescargas] = useState(false)
 
   const setParam = (k: string, v: string) => {
     const n = new URLSearchParams(params)
@@ -37,9 +34,15 @@ export default function Inventario() {
   const tieneCuarentena = (p: Producto) => lotesVisibles(p).some((l) => l.estado === 'cuarentena' || l.estado === 'vencido')
 
   const base = api.buscarProductos(q).filter((p) => p.activo)
-  const productos = base.filter((p) => (filtro === 'con_aviso' ? tieneAviso(p) : filtro === 'en_cuarentena' ? tieneCuarentena(p) : true))
+  const porFiltro: Record<Filtro, (p: Producto) => boolean> = {
+    todos: () => true,
+    con_aviso: tieneAviso,
+    en_cuarentena: tieneCuarentena,
+    stock_bajo: (p) => api.stock(p.id).disponibles < p.stockMinimo,
+    no_se_vende: (p) => !p.aLaVenta || !p.invimaVigente,
+  }
+  const productos = base.filter(porFiltro[filtro] ?? porFiltro.todos)
   const { limite, centinela } = usePorTandas(productos.length, `${q}|${filtro}`)
-  const totalCajas = base.reduce((s, p) => s + api.stock(p.id).total, 0)
 
   /** Una fila por lote con cajas, en el orden en que deben salir (FEFO). */
   const filasInventario = () => productos.flatMap((p) => {
@@ -51,95 +54,76 @@ export default function Inventario() {
   })
   const encInventario = ['Producto', 'Principio activo', 'Registro INVIMA', 'Laboratorio', 'Lote', 'Vence', 'Días', 'Cajas', 'Estado']
 
-  const pestanas: [Filtro, string, number][] = [
-    ['todos', 'Todos', base.length],
-    ['con_aviso', 'Con aviso', base.filter(tieneAviso).length],
-    ['en_cuarentena', 'En cuarentena', base.filter(tieneCuarentena).length],
+  const opciones: [Filtro, string][] = [
+    ['todos', 'Todos'],
+    ['con_aviso', 'Con aviso'],
+    ['en_cuarentena', 'En cuarentena'],
+    ['stock_bajo', 'Stock bajo'],
+    ['no_se_vende', 'No se vende'],
   ]
 
   const notasDe = (p: Producto) => {
     const s = api.stock(p.id)
-    const notas: { t: string; tono: 'ba' | 'wa' }[] = []
+    const notas: { t: string; tono: 'ba' | 'in' }[] = []
     if (!p.aLaVenta) notas.push({ t: 'Apagado · no vender', tono: 'ba' })
     if (!p.invimaVigente) notas.push({ t: 'INVIMA no vigente', tono: 'ba' })
     if (s.disponibles === 0) notas.push({ t: '0 disponibles', tono: 'ba' })
-    else if (s.disponibles < p.stockMinimo) notas.push({ t: `Stock bajo · mín. ${p.stockMinimo}`, tono: 'wa' })
+    else if (s.disponibles < p.stockMinimo) notas.push({ t: 'Stock bajo', tono: 'in' })
     return notas
   }
+
+  const excel = () => descargarCSV(`inventario-${hoyISO()}`, encInventario, filasInventario())
+  const pdf = () => void descargarPDF(`inventario-${hoyISO()}.pdf`, { titulo: 'Inventario por lote', subtitulo: `${db.configuracion.nombreDrogueria} · ${fecha(hoyISO())}`, encabezados: encInventario, anchos: [2.2, 2, 1.5, 1.5, 1, 1, 0.6, 0.6, 1], filas: filasInventario() })
+  const filas = productos.slice(0, limite).map((p) => {
+    const lotes = lotesVisibles(p)
+    return { p, st: api.stock(p.id), lotes, sale: api.lotesFefo(p.id)[0] ?? lotes[0], notas: notasDe(p) }
+  })
+  const vacio = productos.length === 0 && (
+    <div className="d-vacio">
+      <span>No hay productos con ese filtro.</span>
+      <button type="button" className="d-bt" onClick={() => setParams(new URLSearchParams(), { replace: true })}>Limpiar filtros</button>
+    </div>
+  )
+  const filtros = <Filtros etiqueta="Filtrar inventario" opciones={opciones} valor={filtro} elegir={(v) => setParam('filtro', v === 'todos' ? '' : v)} />
 
   if (movil) {
     return (
       <>
-        <section className="m-hero">
-          <h1 className="t-barra">Existencias</h1>
-          <p>{totalCajas} cajas en {base.length} productos</p>
-        </section>
-
-        <div className="m-filtros">
-          <label className="m-search">
-            <IcBuscar size={18} />
-            <input
-              type="search"
-              value={q}
-              placeholder="Producto, principio o lote"
-              onChange={(e) => setParam('q', e.target.value)}
-              aria-label="Filtrar inventario"
-            />
-            {q && <button type="button" aria-label="Limpiar" onClick={() => setParam('q', '')}><IcCerrar size={16} /></button>}
-          </label>
-          <div className="m-chips" role="tablist">
-            {pestanas.map(([v, etiqueta, n]) => (
-              <button key={v} type="button" role="tab" aria-selected={filtro === v} className={filtro === v ? 'on' : ''} onClick={() => setParam('filtro', v === 'todos' ? '' : v)}>
-                {etiqueta}<span className="num">{n}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="m-leyenda" aria-label="Colores del tiempo restante">
-          <span><i className="ok" />Más de {db.configuracion.diasAvisoVencimiento} d</span>
-          <span><i className="wa" />Aviso ≤ {db.configuracion.diasAvisoVencimiento} d</span>
-          <span><i className="ba" />Cuarentena ≤ {db.configuracion.diasCuarentena} d</span>
-        </div>
-        <div style={{ display: 'flex', gap: 8, margin: '0 0 12px' }}>
-          <button type="button" className="b s sm" onClick={() => descargarCSV(`inventario-${hoyISO()}`, encInventario, filasInventario())}>Descargar Excel</button>
-          <button type="button" className="b s sm" onClick={() => void descargarPDF(`inventario-${hoyISO()}.pdf`, { titulo: 'Inventario por lote', subtitulo: `${db.configuracion.nombreDrogueria} · ${fecha(hoyISO())}`, encabezados: encInventario, anchos: [2.2, 2, 1.5, 1.5, 1, 1, 0.6, 0.6, 1], filas: filasInventario() })}>Descargar PDF</button>
-        </div>
-
-        {productos.length === 0 ? (
-          <div className="m-vacio"><IcBuscar size={22} /><span>No hay productos con ese filtro.</span></div>
-        ) : (
-          <div className="ex-lista">
-            {productos.slice(0, limite).map((p) => {
-              const st = api.stock(p.id)
-              const lotes = lotesVisibles(p)
-              const siguiente = api.lotesFefo(p.id)[0] ?? lotes[0]
-              const notas = notasDe(p)
-              return (
-                <div key={p.id} role="button" tabIndex={0} className="ex-fila" onClick={() => setKardex(p)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setKardex(p) } }} aria-label={`${p.nombreComercial}: ver lotes y kardex`}>
-                  {p.imagenUrl
-                    ? <FotoProducto src={p.imagenUrl} nombre={p.nombreComercial} size={48} info={infoFoto(p)} />
-                    : <Tile texto={p.nombreComercial} />}
-                  <div className="ex-tx">
-                    <b>{p.nombreComercial}</b>
-                    <small>{siguiente ? <>Sale primero {siguiente.codigo} · {lotes.length} {lotes.length === 1 ? 'lote' : 'lotes'}</> : 'Sin lotes con existencias'}</small>
-                    <span className="ex-tags">
-                      {siguiente && <DiasChip lote={siguiente} />}
-                      {notas.map((n) => <Tag key={n.t} tono={n.tono}>{n.t}</Tag>)}
-                    </span>
-                  </div>
-                  <div className="ex-cajas">
-                    <b className={st.disponibles === 0 ? 'neg' : undefined}>{st.disponibles}</b>
-                    <small>{st.disponibles === 1 ? 'caja' : 'cajas'}</small>
-                    {st.enCuarentena > 0 && <small className="neg">{st.enCuarentena} en cuar.</small>}
-                  </div>
-                </div>
-              )
-            })}
-            {centinela}
+        <EnBarra>
+          <button type="button" aria-label="Descargar Excel o PDF" onClick={() => setDescargas((v) => !v)}><IcDescargar size={22} /></button>
+        </EnBarra>
+        <h1 className="t-barra solo-pc">Existencias</h1>
+        {descargas && (
+          <div className="d-dos">
+            <button type="button" className="d-bt ancho" onClick={() => { setDescargas(false); excel() }}>Excel</button>
+            <button type="button" className="d-bt ancho" onClick={() => { setDescargas(false); pdf() }}>PDF</button>
           </div>
         )}
-
+        <Buscar valor={q} cambiar={(v) => setParam('q', v)} />
+        <div className="d-carril">{filtros}</div>
+        {productos.length > 0 && (
+          <ul className="d-lista">
+            {filas.map(({ p, st, sale, notas }) => (
+              <li key={p.id}>
+                <Miniatura producto={p} size={64} />
+                <button type="button" className="tx" onClick={() => setKardex(p)} aria-label={`${p.nombreComercial}: ver lotes y kardex`}>
+                  <b>{p.nombreComercial}</b>
+                  <small>{sale ? `Sale primero ${sale.codigo}` : 'Sin lotes con existencias'}</small>
+                  <span className="etq">
+                    {sale && <TiempoRestante lote={sale} />}
+                    {notas.map((n) => <Pildora key={n.t} tono={n.tono}>{n.t}</Pildora>)}
+                  </span>
+                </button>
+                <span className="fin">
+                  <b>{st.disponibles}</b>
+                  <small>{st.disponibles === 1 ? 'caja' : 'cajas'}</small>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {centinela}
+        {vacio}
         {kardex && <Kardex key={kardex.id} producto={kardex} cerrar={() => setKardex(null)} />}
       </>
     )
@@ -147,119 +131,69 @@ export default function Inventario() {
 
   return (
     <>
-      <div className="hd">
-        <div>
-          <h1 className="t-barra">Existencias</h1>
-          <p>{totalCajas} cajas en {base.length} productos. Abre un producto para ver sus lotes en orden FEFO y su kardex.</p>
-        </div>
-        <div className="meta" style={{ gap: 14 }}>
-          <span><span className="t ok">Disponible</span> más de {db.configuracion.diasAvisoVencimiento} días</span>
-          <span><span className="t wa">Aviso</span> {db.configuracion.diasAvisoVencimiento} o menos</span>
-          <span><span className="t ba">Cuarentena</span> {db.configuracion.diasCuarentena} o menos</span>
-        </div>
-      </div>
+      <Encabezado titulo="Existencias" bajada="Un producto por fila, del que vence primero al último.">
+        <button type="button" className="d-bt no-print" onClick={excel}><IcDescargar size={20} />Excel</button>
+        <button type="button" className="d-bt no-print" onClick={pdf}><IcDescargar size={20} />PDF</button>
+      </Encabezado>
 
-      <div className="inv-barra">
-        <div className="tabs">
-        {pestanas.map(([v, etiqueta, n]) => (
-          <button key={v} type="button" className={filtro === v ? 'on' : ''} onClick={() => setParam('filtro', v === 'todos' ? '' : v)}>
-            {etiqueta} <span className="mu num">{n}</span>
-          </button>
-        ))}
+      <Tarjeta>
+        <div className="d-entre">
+          <Buscar valor={q} cambiar={(v) => setParam('q', v)} />
+          {filtros}
         </div>
-        <span style={{ flex: 1 }} />
-        <button type="button" className="b s sm no-print" onClick={() => descargarCSV(`inventario-${hoyISO()}`, encInventario, filasInventario())}>Excel</button>
-        <button type="button" className="b s sm no-print" onClick={() => void descargarPDF(`inventario-${hoyISO()}.pdf`, { titulo: 'Inventario por lote', subtitulo: `${db.configuracion.nombreDrogueria} · ${fecha(hoyISO())}`, encabezados: encInventario, anchos: [2.2, 2, 1.5, 1.5, 1, 1, 0.6, 0.6, 1], filas: filasInventario() })}>PDF</button>
-        <div className="sch">
-          <IcBuscar size={16} />
-          <input
-            type="text"
-            value={q}
-            placeholder="Filtrar por producto, principio o lote"
-            onChange={(e) => setParam('q', e.target.value)}
-            style={{ flex: 1, border: 0, background: 'transparent', outline: 'none', font: 'inherit', color: 'var(--tx)', minWidth: 0 }}
-          />
-        </div>
-      </div>
-
-      <Panel sinPadding>
-        <div className="tbl">
-          <table className="tarj">
-            <thead>
-              <tr>
-                <th>Producto</th>
-                <th>Próximo a salir (FEFO)</th>
-                <th>Tiempo restante</th>
-                <th className="r">Disponibles</th>
-                <th className="r">Cuarentena</th>
-                <th className="r">Total</th>
-                <th className="r" aria-label="Acciones" />
-              </tr>
-            </thead>
-            <tbody>
-              {productos.slice(0, limite).map((p) => {
-                const s = api.stock(p.id)
-                const lotes = lotesVisibles(p)
-                const siguiente = api.lotesFefo(p.id)[0] ?? lotes[0]
-                const notas = notasDe(p)
-                return (
+        {productos.length > 0 && (
+          <div className="d-scroll">
+            <table className="d-tabla">
+              <thead>
+                <tr>
+                  <th style={{ width: '38%' }}>Producto</th>
+                  <th style={{ width: '17%' }}>Sale primero</th>
+                  <th style={{ width: '15%' }}>Tiempo restante</th>
+                  <th className="r" style={{ width: '11%' }}>Disponibles</th>
+                  <th className="r" style={{ width: '11%' }}>Cuarentena</th>
+                  <th className="r" style={{ width: '8%' }}>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filas.map(({ p, st, sale, notas }) => (
                   <tr key={p.id} onClick={() => setKardex(p)} style={{ cursor: 'pointer' }}>
                     <td>
-                      <div className="pc">
-                        {p.imagenUrl
-                          ? <FotoProducto src={p.imagenUrl} nombre={p.nombreComercial} info={infoFoto(p)} />
-                          : <Tile texto={p.nombreComercial} />}
-                        <div>
+                      <div className="d-prod">
+                        <Miniatura producto={p} />
+                        <button type="button" className="n" onClick={(e) => { e.stopPropagation(); setKardex(p) }} aria-label={`${p.nombreComercial}: ver lotes y kardex`}>
                           <b>{p.nombreComercial}</b>
-                          <small>{principiosTexto(p)}</small>
-                          {notas.length > 0 && (
-                            <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 4 }}>
-                              {notas.map((n) => <Tag key={n.t} tono={n.tono}>{n.t}</Tag>)}
-                            </div>
-                          )}
-                        </div>
+                          <span className="s">{principios(p)}</span>
+                          {notas.length > 0 && <span className="etq">{notas.map((n) => <Pildora key={n.t} tono={n.tono}>{n.t}</Pildora>)}</span>}
+                        </button>
                       </div>
                     </td>
-                    <td data-label="Próximo a salir (FEFO)">
-                      {siguiente ? (
-                        <div className="pc">
-                          <div>
-                            <b className="mono">{siguiente.codigo}</b>
-                            <small>Vence {fecha(siguiente.fechaVencimiento)} · {lotes.length} {lotes.length === 1 ? 'lote' : 'lotes'}</small>
-                          </div>
-                        </div>
-                      ) : <span className="mu">Sin lotes</span>}
-                    </td>
-                    <td className="full" data-label="Tiempo restante">{siguiente && <Vence lote={siguiente} />}</td>
-                    <td className="r num" data-label="Disponibles" style={{ fontWeight: 600, fontSize: 15 }}>{s.disponibles}</td>
-                    <td className="r num" data-label="Cuarentena">{s.enCuarentena > 0 ? <span className="neg">{s.enCuarentena}</span> : <span className="zero">0</span>}</td>
-                    <td className="r num" data-label="Total">{s.total}</td>
-                    <td className="r acc">
-                      <button className="b s sm" type="button" onClick={(e) => { e.stopPropagation(); setKardex(p) }}>
-                        <IcDocumento size={15} />Lotes y kardex
-                      </button>
-                    </td>
+                    <td>{sale ? <><b>{sale.codigo}</b><span className="s">{fecha(sale.fechaVencimiento)}</span></> : <span className="d-gris">Sin lotes</span>}</td>
+                    <td>{sale && <TiempoRestante lote={sale} />}</td>
+                    <td className="r"><b className="d-num">{st.disponibles}</b></td>
+                    <td className="r">{st.enCuarentena}</td>
+                    <td className="r">{st.total}</td>
                   </tr>
-                )
-              })}
-            </tbody>
-          </table>
-          {centinela}
-          {productos.length === 0 && <Vacio>No hay productos con ese filtro.</Vacio>}
-        </div>
-      </Panel>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {centinela}
+        {vacio}
+      </Tarjeta>
 
       {kardex && <Kardex key={kardex.id} producto={kardex} cerrar={() => setKardex(null)} />}
     </>
   )
 }
 
-const coloresResponsable = ['#1B343A', '#2C6DB0', '#8F5B00', '#6B4FA0', '#1B343A']
-function colorDe(nombre: string) {
-  return coloresResponsable[[...nombre].reduce((s, ch) => s + ch.charCodeAt(0), 0) % coloresResponsable.length]
+function TiempoRestante({ lote }: { lote: Lote }) {
+  const d = diasRestantes(lote.fechaVencimiento)
+  if (lote.estado === 'vencido' || d < 0) return <Pildora tono="ba">Vencido</Pildora>
+  return <Pildora tono={d <= 30 ? 'ba' : d <= 90 ? 'wa' : 'ok'}>{d} {d === 1 ? 'día' : 'días'}</Pildora>
 }
 
-const chipMovimiento: Record<string, string> = { entrada: 'ok', salida: 'in', ajuste: 'wa', devolucion: 'mu' }
+const tonoMovimiento = { entrada: 'ok', salida: 'in', ajuste: 'wa', devolucion: 'mo' } as const
 
 function Kardex({ producto, cerrar }: { producto: Producto; cerrar: () => void }) {
   const db = api.useDb()
@@ -306,6 +240,7 @@ function Kardex({ producto, cerrar }: { producto: Producto; cerrar: () => void }
     // Se vuelve a pedir cuando llegan movimientos nuevos de este producto
   }, [producto.id, desde, hasta, loteId, rangoValido, movimientosNuevos])
 
+  const quienDe = (m: api.Kardex['movimientos'][number]) => m.responsable ?? api.usuario(m.usuarioId)?.nombre ?? '—'
   const codigoLote = (m: { loteId: string; lote?: string | null }) => m.lote ?? db.lotes.find((l) => l.id === m.loteId)?.codigo ?? '—'
   const periodo = datosKardex?.movimientos ?? []
   const kIni = datosKardex?.saldoInicial ?? 0
@@ -335,274 +270,137 @@ function Kardex({ producto, cerrar }: { producto: Producto; cerrar: () => void }
     URL.revokeObjectURL(url)
   }
 
-  const filaLote = (l: Lote, cerrado = false) => {
-    const pos = ordenFefo.indexOf(l.id)
-    const on = loteId === l.id
-    return (
-      <tr
-        key={l.id}
-        onClick={() => setLoteId(on ? null : l.id)}
-        aria-selected={on}
-        style={{ cursor: 'pointer', background: on ? 'var(--prs)' : undefined, opacity: cerrado ? 0.6 : 1 }}
-      >
-        <td className="nofull" data-label="Orden" style={{ width: 56 }}>
-          {pos >= 0 ? (
-            <span className="t" style={{ background: pos === 0 ? '#1B343A' : 'var(--mub)', color: pos === 0 ? '#fff' : 'var(--mu)', borderColor: 'transparent', minWidth: 22, justifyContent: 'center' }}>
-              {pos + 1}
-            </span>
-          ) : <span className="mu">—</span>}
-        </td>
-        <td data-label="Lote"><b className="mono" style={{ fontWeight: 600 }}>{l.codigo}</b></td>
-        <td data-label="Vence">{fecha(l.fechaVencimiento)}</td>
-        <td className="full" data-label="Tiempo restante">{l.cantidad > 0 || l.estado === 'vencido' ? <Vence lote={l} /> : <span className="mu">—</span>}</td>
-        <td className="r num" data-label="Cajas" style={{ fontWeight: 600 }}>{l.cantidad}</td>
-        <td data-label="Estado"><EstadoLoteTag lote={l} /></td>
-        <td className="r acc">
-          <span style={{ fontSize: 12.5, fontWeight: 500, color: on ? 'var(--pr)' : 'var(--mu)' }}>{on ? 'Viendo sus movimientos' : 'Ver movimientos'}</span>
-        </td>
-      </tr>
-    )
-  }
+  const vende = producto.aLaVenta && producto.invimaVigente
+  const cuerpo = (
+    <>
+      <Tarjeta>
+        <div className="d-ficha">
+          <div>
+            <Miniatura producto={producto} size={movil ? 112 : 168} />
+            <div>
+              <strong>{producto.nombreComercial}</strong>
+              {principios(producto)}
+              <span className="s">{presentacion(producto)}</span>
+              <span style={{ display: 'block', marginTop: 6 }}><Pildora tono={vende ? 'ok' : 'ba'}>{vende ? 'Se puede vender' : 'No se puede vender'}</Pildora></span>
+            </div>
+          </div>
+          <div className="d-cifras">
+            <div><strong style={{ display: 'block' }}>{s.disponibles}</strong><span>Disponibles</span></div>
+            <div><strong style={{ display: 'block' }}>{s.enCuarentena}</strong><span>Cuarentena</span></div>
+            <div><strong style={{ display: 'block' }}>{cop(producto.precioVenta)}</strong><span>Precio</span></div>
+          </div>
+        </div>
+        <div className="d-datos">
+          <span>INVIMA <b>{producto.registroInvima}</b></span>
+          <span>Laboratorio <b>{producto.laboratorio}</b></span>
+          <span>EAN <b>{api.codigosDe(producto).join(' · ')}</b></span>
+          <span>Stock mínimo <b>{producto.stockMinimo} cajas</b></span>
+        </div>
+      </Tarjeta>
+
+      <Tarjeta titulo="Lotes en orden de salida" nota={movil ? null : <span className="d-gris">Toca un lote para ver solo sus movimientos</span>}>
+        {todosLotes.length === 0 ? <p className="d-gris">Este producto todavía no tiene lotes. Empieza con su primera entrada.</p> : (
+          <div className="d-lotes">
+            {[...activos, ...cerrados].map((l) => {
+              const pos = ordenFefo.indexOf(l.id)
+              const on = loteId === l.id
+              return (
+                <button key={l.id} type="button" className={cerrados.includes(l) ? 'off' : undefined} aria-pressed={on} onClick={() => setLoteId(on ? null : l.id)}>
+                  <span className="o">{pos >= 0 ? pos + 1 : '—'}</span>
+                  <span className="tx"><b>{l.codigo}</b><small>{fecha(l.fechaVencimiento)}, {l.cantidad} {l.cantidad === 1 ? 'caja' : 'cajas'}</small></span>
+                  {l.cantidad > 0 || l.estado === 'vencido' ? <TiempoRestante lote={l} /> : <EstadoLoteTag lote={l} />}
+                </button>
+              )
+            })}
+          </div>
+        )}
+      </Tarjeta>
+
+      <Tarjeta titulo={`Movimientos de ${alcance}`} nota={elegido ? <button type="button" className="d-bt t" onClick={() => setLoteId(null)}>Ver todos</button> : null}>
+        <div className="d-dos">
+          <label className="d-campo">Desde<input type="date" value={desde} max={hasta} onChange={(e) => setDesde(e.target.value)} /></label>
+          <label className="d-campo">Hasta<input type="date" value={hasta} min={desde} onChange={(e) => setHasta(e.target.value)} /></label>
+        </div>
+        <div className="d-datos" style={{ borderTop: 0, paddingTop: 0 }}>
+          <span>Saldo inicial <b>{kIni}</b></span>
+          <span>Entradas <b>{kIn ? `+${kIn}` : 0}</b></span>
+          <span>Salidas y ajustes <b>{kOut ? `−${kOut}` : 0}</b></span>
+          <span>Saldo final <b>{kFin}</b></span>
+        </div>
+        {filas.length === 0 ? (
+          cargandoKardex && rangoValido && !errorKardex
+            ? <FilasEsqueleto filas={3} etiqueta="Cargando kardex" />
+            : <p className="d-gris" style={{ margin: 0 }}>{!rangoValido ? 'La fecha inicial debe ser anterior a la final.' : errorKardex ?? 'No hay movimientos en este periodo.'}</p>
+        ) : movil ? (
+          <ul className="d-movs">
+            {filas.map(({ m, saldo: sl }) => (
+              <li key={m.id}>
+                <span className="tx">
+                  <Pildora tono={tonoMovimiento[m.tipo]}>{api.etiquetaMovimiento[m.tipo]}</Pildora>
+                  <span style={{ marginTop: 4 }}>{[m.documento, m.motivo].filter(Boolean).join(' · ') || 'Sin documento'}</span>
+                  <span className="d-gris" style={{ fontSize: 14 }}>{fechaHora(m.fecha)}, lote {codigoLote(m)}, {quienDe(m)}</span>
+                </span>
+                <span className="fin">
+                  <b className={m.cantidad > 0 ? 'd-mas' : 'd-menos'}>{m.cantidad > 0 ? `+${m.cantidad}` : `−${-m.cantidad}`}</b>
+                  <small>saldo {sl}</small>
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="d-scroll">
+            <table className="d-tabla">
+              <thead>
+                <tr>
+                  <th>Fecha y hora</th><th>Movimiento</th><th>Documento o motivo</th><th>Lote</th><th>Responsable</th>
+                  <th className="r">Entrada</th><th className="r">Salida</th><th className="r">Saldo</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filas.map(({ m, saldo: sl }) => (
+                  <tr key={m.id}>
+                    <td><b>{fechaHora(m.fecha)}</b></td>
+                    <td><Pildora tono={tonoMovimiento[m.tipo]}>{api.etiquetaMovimiento[m.tipo]}</Pildora></td>
+                    <td>{[m.documento, m.motivo].filter(Boolean).join(' · ')}</td>
+                    <td>{codigoLote(m)}</td>
+                    <td>{quienDe(m)}</td>
+                    <td className="r"><b className="d-mas">{m.cantidad > 0 ? `+${m.cantidad}` : ''}</b></td>
+                    <td className="r"><b className="d-menos">{m.cantidad < 0 ? `−${-m.cantidad}` : ''}</b></td>
+                    <td className="r">{sl}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="d-gris" style={{ margin: 0 }}>Nada se edita ni se borra: un error se corrige con un ajuste del regente.</p>
+      </Tarjeta>
+    </>
+  )
 
   if (movil) {
-    const vende = producto.aLaVenta && producto.invimaVigente
     return (
       <div className="m-sheet" role="dialog" aria-modal="true" aria-label={`Lotes y kardex de ${producto.nombreComercial}`}>
         <header className="m-sheet-top">
           <button type="button" className="m-icb" aria-label="Volver al inventario" onClick={cerrar}><IcChevronIzquierda size={20} /></button>
-          <div className="m-sheet-tt">
-            <b>{producto.nombreComercial}</b>
-            <small>Lotes y kardex</small>
-          </div>
+          <div className="m-sheet-tt"><b>Lotes y kardex</b></div>
           <button type="button" className="m-icb" aria-label="Imprimir" onClick={() => window.print()}><IcImprimir size={19} /></button>
           <button type="button" className="m-icb" aria-label="Descargar Excel" onClick={exportar}><IcDescargar size={19} /></button>
         </header>
-
-        <div className="m-sheet-body">
-          <section className="m-card m-ficha">
-            <div className="m-row">
-              {producto.imagenUrl
-                ? <FotoProducto src={producto.imagenUrl} nombre={producto.nombreComercial} size={52} info={infoFoto(producto)} />
-                : <Tile texto={producto.nombreComercial} />}
-              <div className="m-row-tx">
-                <b className="m-ficha-n">{producto.nombreComercial}</b>
-                <div>{producto.principios.map((x) => (
-                  <span className="pi" key={x.nombre}>{x.nombre} {String(x.concentracion).replace('.', ',')} {x.unidad}</span>
-                ))}</div>
-              </div>
-            </div>
-            <dl className="m-dl">
-              <div><dt>Presentación</dt><dd>{api.nombreForma(producto)} · {api.textoPresentacion(producto)}</dd></div>
-              <div><dt>Laboratorio</dt><dd>{producto.laboratorio}</dd></div>
-              <div><dt>Registro INVIMA</dt><dd className="mono">{producto.registroInvima}</dd></div>
-              <div><dt>EAN</dt><dd className="mono">{api.codigosDe(producto).join(' · ')}</dd></div>
-            </dl>
-          </section>
-
-          <div className="m-kpis">
-            <div className="m-kpi"><span className="m-kpi-lb">Disponibles</span><b className="num">{s.disponibles}</b><small>Mínimo {producto.stockMinimo}</small></div>
-            <div className="m-kpi"><span className="m-kpi-lb">En cuarentena</span><b className={`num ${s.enCuarentena > 0 ? 'neg' : ''}`}>{s.enCuarentena}</b><small>No se venden</small></div>
-            <div className="m-kpi"><span className="m-kpi-lb">Total</span><b className="num">{s.total}</b><small>{activos.length} {activos.length === 1 ? 'lote' : 'lotes'} con cajas</small></div>
-            <div className="m-kpi"><span className="m-kpi-lb">Precio por caja</span><b className="num">{cop(producto.precioVenta)}</b><small className={vende ? 'pos' : 'neg'}>{vende ? 'A la venta' : 'No se vende'}</small></div>
-          </div>
-
-          <section className="m-sec">
-            <div className="m-sec-h"><div><h2>Lotes en orden FEFO</h2><p>Sale primero el n.º 1 · toca un lote para filtrar</p></div></div>
-            {todosLotes.length === 0 ? (
-              <div className="m-vacio"><span>Este producto todavía no tiene lotes. Empieza con su primera entrada.</span></div>
-            ) : (
-              <div className="m-card m-list">
-                {[...activos, ...cerrados].map((l) => {
-                  const pos = ordenFefo.indexOf(l.id)
-                  const on = loteId === l.id
-                  const cerrado = cerrados.includes(l)
-                  return (
-                    <button key={l.id} type="button" className={`m-lote${on ? ' on' : ''}${cerrado ? ' off' : ''}`} aria-pressed={on} onClick={() => setLoteId(on ? null : l.id)}>
-                      <span className={`m-ord${pos === 0 ? ' first' : ''}`}>{pos >= 0 ? pos + 1 : '—'}</span>
-                      <div className="m-row-tx">
-                        <b className="mono">{l.codigo}</b>
-                        <small>Vence {fecha(l.fechaVencimiento)} · {l.cantidad} {l.cantidad === 1 ? 'caja' : 'cajas'}</small>
-                        <div className="m-tags"><EstadoLoteTag lote={l} /></div>
-                      </div>
-                      <div className="m-row-end">
-                        {(l.cantidad > 0 || l.estado === 'vencido') && <DiasChip lote={l} />}
-                        <small className={on ? 'on' : ''}>{on ? 'Filtrando' : 'Ver movimientos'}</small>
-                      </div>
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-          </section>
-
-          <section className="m-sec">
-            <div className="m-sec-h">
-              <div><h2>Movimientos</h2><p>{elegido ? <>Solo el lote <span className="mono">{elegido.codigo}</span></> : 'Todos los lotes'} · del más reciente al más antiguo</p></div>
-              {elegido && <button type="button" className="m-link" onClick={() => setLoteId(null)}>Ver todos</button>}
-            </div>
-            <div className="m-card">
-              <div className="m-rango">
-                <label><span>Desde</span><input type="date" value={desde} max={hasta} onChange={(e) => setDesde(e.target.value)} /></label>
-                <label><span>Hasta</span><input type="date" value={hasta} min={desde} onChange={(e) => setHasta(e.target.value)} /></label>
-              </div>
-              <div className="m-resumen">
-                <div><span>Saldo inicial</span><b className="num">{kIni}</b></div>
-                <div><span>Entradas</span><b className={`num ${kIn ? 'pos' : ''}`}>{kIn ? `+${kIn}` : '0'}</b></div>
-                <div><span>Salidas y ajustes</span><b className={`num ${kOut ? 'neg' : ''}`}>{kOut ? `−${kOut}` : '0'}</b></div>
-                <div className="fin"><span>Saldo final</span><b className="num">{kFin}</b></div>
-              </div>
-              {filas.length === 0 ? (
-                cargandoKardex && rangoValido && !errorKardex ? <FilasEsqueleto filas={3} etiqueta="Cargando kardex" /> : <div className="m-vacio plano"><span>{!rangoValido ? 'La fecha inicial debe ser anterior a la final.' : errorKardex ?? 'No hay movimientos en este periodo.'}</span></div>
-              ) : (
-                <ol className="m-movs">
-                  {filas.map(({ m, saldo: sl }) => {
-                    const quien = m.responsable ?? api.usuario(m.usuarioId)?.nombre ?? '—'
-                    return (
-                      <li key={m.id} className="m-mov">
-                        <div className="m-mov-a">
-                          <span className={`t ${chipMovimiento[m.tipo] ?? 'mu'}`}>{api.etiquetaMovimiento[m.tipo]}</span>
-                          <b className={`m-mov-q num ${m.cantidad > 0 ? 'pos' : 'neg'}`}>{m.cantidad > 0 ? `+${m.cantidad}` : `−${-m.cantidad}`}</b>
-                        </div>
-                        <p className="m-mov-doc">{[m.documento, m.motivo].filter(Boolean).join(' · ') || 'Sin documento'}</p>
-                        <div className="m-mov-b">
-                          <span>{fechaHora(m.fecha)}{!elegido && <> · <span className="mono">{codigoLote(m)}</span></>}</span>
-                          <span>Saldo <b className="num">{sl}</b></span>
-                        </div>
-                        <div className="whs m-mov-who"><span style={{ background: colorDe(quien) }}>{iniciales(quien)}</span>{quien}</div>
-                      </li>
-                    )
-                  })}
-                </ol>
-              )}
-            </div>
-          </section>
-
-          <p className="m-nota">Nada se edita ni se borra: un error se corrige con un ajuste del regente.</p>
-        </div>
+        <div className="m-sheet-body d-pila">{cuerpo}</div>
       </div>
     )
   }
 
   return (
-    <div className="scrim" onClick={(e) => e.target === e.currentTarget && cerrar()}>
-      <div
-        className="dlg"
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Lotes y kardex de ${producto.nombreComercial}`}
-        style={{ maxHeight: 'calc(100vh - 48px)', overflowY: 'auto' }}
-      >
-        <div className="dh">
-          {producto.imagenUrl
-            ? <FotoProducto src={producto.imagenUrl} nombre={producto.nombreComercial} size={56} info={infoFoto(producto)} />
-            : <Tile texto={producto.nombreComercial} />}
-          <div style={{ flex: '1 1 360px', minWidth: 0 }}>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-              <b style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-.01em' }}>{producto.nombreComercial}</b>
-              {producto.principios.map((x) => (
-                <span className="pi" key={x.nombre}>{x.nombre} {String(x.concentracion).replace('.', ',')} {x.unidad}</span>
-              ))}
-            </div>
-            <div className="meta" style={{ marginTop: 4 }}>
-              <span>Presentación <b>{api.nombreForma(producto)} · {api.textoPresentacion(producto)}</b></span>
-              <span>Laboratorio <b>{producto.laboratorio}</b></span>
-              <span>INVIMA <b className="mono">{producto.registroInvima}</b></span>
-              <span>EAN <b className="mono">{api.codigosDe(producto).join(' · ')}</b></span>
-            </div>
-          </div>
-          <button className="b s" type="button" onClick={() => window.print()}><IcImprimir size={15} />Imprimir</button>
-          <button className="b s" type="button" onClick={exportar}><IcDescargar size={15} />Excel</button>
-          <button className="ib" type="button" aria-label="Cerrar" onClick={cerrar}><IcCerrar size={18} /></button>
-        </div>
-
-        <div className="db">
-          <div className="ks">
-            <div><span>Disponibles para vender</span><b>{s.disponibles}</b><small>Mínimo {producto.stockMinimo}</small></div>
-            <div><span>En cuarentena</span><b>{s.enCuarentena}</b><small>No se venden</small></div>
-            <div><span>Total en la farmacia</span><b>{s.total}</b><small>{activos.length} {activos.length === 1 ? 'lote' : 'lotes'} con cajas</small></div>
-            <div><span>Precio por caja</span><b>{cop(producto.precioVenta)}</b><small>{producto.aLaVenta && producto.invimaVigente ? 'A la venta' : 'No se vende'}</small></div>
-          </div>
-
-          <Panel titulo="Lotes en orden FEFO" subtitulo="Sale primero el número 1. Toca un lote para ver solo sus movimientos." sinPadding>
-            <div className="tbl">
-              <table className="tarj">
-                <thead>
-                  <tr><th>Orden</th><th>Lote</th><th>Vence</th><th>Tiempo restante</th><th className="r">Cajas</th><th>Estado</th><th aria-label="Acción" /></tr>
-                </thead>
-                <tbody>
-                  {activos.map((l) => filaLote(l))}
-                  {cerrados.map((l) => filaLote(l, true))}
-                </tbody>
-              </table>
-              {todosLotes.length === 0 && <Vacio>Este producto todavía no tiene lotes. Empieza con su primera entrada.</Vacio>}
-            </div>
-          </Panel>
-
-          <Panel
-            titulo={`Movimientos · ${alcance}`}
-            subtitulo={`Del ${fecha(desde)} al ${fecha(hasta)}, del más reciente al más antiguo`}
-            acciones={
-              <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-                {elegido && <button className="b g sm" type="button" onClick={() => setLoteId(null)}>Ver todos los lotes</button>}
-                <label className="fl" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  Desde<input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} style={{ width: 150 }} />
-                </label>
-                <label className="fl" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  Hasta<input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} style={{ width: 150 }} />
-                </label>
-              </div>
-            }
-            sinPadding
-          >
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', borderBottom: '1px solid var(--bd2)' }}>
-              {[
-                ['Saldo inicial', String(kIni), ''],
-                ['Entradas', kIn ? `+${kIn}` : '0', kIn ? 'pos' : ''],
-                ['Salidas, ajustes y devoluciones', kOut ? `−${kOut}` : '0', kOut ? 'neg' : ''],
-                ['Saldo final', String(kFin), ''],
-              ].map(([t, v, cls], i) => (
-                <div key={t} style={{ padding: '12px 18px', borderLeft: i ? '1px solid var(--bd2)' : 0, background: i === 3 ? 'var(--prs)' : undefined }}>
-                  <div className="mu" style={{ fontSize: 12 }}>{t}</div>
-                  <b className={`num ${cls}`} style={{ fontSize: 20, fontWeight: 600 }}>{v}</b>
-                </div>
-              ))}
-            </div>
-            <div className="tbl">
-              <table className="tarj">
-                <thead>
-                  <tr>
-                    <th>Fecha y hora</th><th>Movimiento</th>{!elegido && <th>Lote</th>}<th>Documento o motivo</th><th>Responsable</th>
-                    <th className="r">Entrada</th><th className="r">Salida</th><th className="r">Saldo {elegido ? 'lote' : 'producto'}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filas.map(({ m, saldo: sl }) => {
-                    const quien = m.responsable ?? api.usuario(m.usuarioId)?.nombre ?? '—'
-                    return (
-                      <tr key={m.id}>
-                        <td>{fechaHora(m.fecha)}</td>
-                        <td className="tipo"><span className={`t ${chipMovimiento[m.tipo] ?? 'mu'}`}>{api.etiquetaMovimiento[m.tipo]}</span></td>
-                        {!elegido && <td className="mono" data-label="Lote">{codigoLote(m)}</td>}
-                        <td className="full" data-label="Documento o motivo" style={{ whiteSpace: 'normal', minWidth: 180 }}>{[m.documento, m.motivo].filter(Boolean).join(' · ')}</td>
-                        <td data-label="Responsable">
-                          <div className="whs">
-                            <span style={{ background: colorDe(quien) }}>{iniciales(quien)}</span>{quien}
-                          </div>
-                        </td>
-                        <td className="r pos" data-label="Entrada">{m.cantidad > 0 ? `+${m.cantidad}` : ''}</td>
-                        <td className="r neg" data-label="Salida">{m.cantidad < 0 ? `−${-m.cantidad}` : ''}</td>
-                        <td className="r saldo" data-label={`Saldo ${elegido ? 'lote' : 'producto'}`} style={{ fontWeight: 600 }}>{sl}</td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-              {filas.length === 0 && (cargandoKardex && rangoValido && !errorKardex ? <FilasEsqueleto filas={3} etiqueta="Cargando kardex" /> : <Vacio>{!rangoValido ? 'La fecha inicial debe ser anterior a la final.' : errorKardex ?? 'No hay movimientos en este periodo.'}</Vacio>)}
-            </div>
-          </Panel>
-
-          <p className="mu" style={{ fontSize: 12.5 }}>Nada se edita ni se borra: un error se corrige con un ajuste del regente.</p>
-        </div>
+    <div className="d-capa" role="dialog" aria-modal="true" aria-label={`Lotes y kardex de ${producto.nombreComercial}`}>
+      <div className="d-pila">
+        <Encabezado titulo="Lotes y kardex">
+          <button className="d-bt t" type="button" onClick={cerrar}><IcChevronIzquierda size={20} />Volver a existencias</button>
+          <button className="d-bt" type="button" onClick={() => window.print()}><IcImprimir size={20} />Imprimir</button>
+          <button className="d-bt" type="button" onClick={exportar}><IcDescargar size={20} />Excel</button>
+        </Encabezado>
+        {cuerpo}
       </div>
     </div>
   )

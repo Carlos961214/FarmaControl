@@ -14,6 +14,7 @@ import './animaciones.css'
 import './dark.css'
 import './h5.css'
 import './empresarial.css'
+import './diseno.css'
 import { instalarHaptica } from './utils/haptica'
 import { instalarSeleccion } from './utils/seleccion'
 
