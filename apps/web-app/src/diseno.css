@@ -447,3 +447,71 @@ html body .d-medida .valor input { field-sizing: content; min-width: 2ch }
   .d-lotes, .d-elegir { grid-template-columns: minmax(0, 1fr); gap: 14px }
   .d-plazos { grid-template-columns: minmax(0, 1fr) }
 }
+
+/* Conteos */
+.d-cto-ficha { display: flex; align-items: center; gap: 16px; line-height: 1.4 }
+.d-cto-ficha > div { min-width: 0 }
+.d-cto-ficha strong { display: block; font-size: 20px; line-height: 1.2; font-weight: 600 }
+.d-cto-ficha span { display: block; color: var(--mu) }
+.d-cto-resumen { display: flex; align-items: center; gap: 18px }
+.d-cto-resumen > div { flex: 1; min-width: 0 }
+.d-cto-resumen strong { display: block; font-size: 24px; font-weight: 600 }
+.d-cto-resumen > div > span { color: var(--mu) }
+.d-cto-lista { list-style: none; margin: 0; padding: 0; background: var(--sf); border: 1px solid var(--bd); border-radius: 14px; overflow: hidden }
+.d-cto-lista li { display: flex; align-items: center; gap: 18px; padding: 12px 22px; border-top: 1px solid var(--bd); line-height: 1.4 }
+.d-cto-lista li:first-child { border-top: 0 }
+.d-cto-lista li > span:not(.d-foto) { flex: 1; min-width: 0 }
+.d-cto-lista strong { display: block; font-size: 18px; font-weight: 600 }
+.d-cto-lista small { display: block; font-size: 16px; color: var(--mu) }
+.d-cto-contar { width: 100%; max-width: 640px; margin: 0 auto }
+.d-total { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px; border-radius: 14px; background: #1B343A; color: #fff }
+.d-total small { display: block; font-size: 15px; color: #B9CDCF }
+.d-total strong { font-size: 60px; line-height: 1; font-weight: 600; letter-spacing: -.03em }
+.d-centro { margin: 0; padding: 18px; text-align: center }
+.d-partes { list-style: none; margin: -8px 0; padding: 0 }
+.d-partes li { display: flex; align-items: center; gap: 12px; min-height: 54px; border-bottom: 1px solid var(--bd) }
+.d-partes li:last-child { border: 0 }
+.d-partes li > span { flex: 1 }
+.d-partes small { margin-left: 8px; color: var(--mu) }
+.d-partes button { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--mu); cursor: pointer }
+.d-aprobar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); gap: 24px; align-items: start }
+.d-cola { display: flex; flex-direction: column; gap: 10px }
+.d-cola button { display: flex; align-items: center; gap: 12px; padding: 12px; border: 2px solid var(--bd); border-radius: 12px; background: var(--sf); color: var(--tx); font-family: var(--tit); line-height: 1.35; text-align: left; cursor: pointer }
+.d-cola button[aria-pressed='true'] { border-color: var(--pr) }
+.d-cola button > span:nth-child(2) { flex: 1; min-width: 0 }
+.d-cola strong { display: block; font-weight: 600 }
+.d-cola small { display: block; font-size: 14px; color: var(--mu) }
+.d-cifras3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
+.d-cifras3 > div { display: flex; flex-direction: column; justify-content: space-between; padding: 14px; border-radius: 12px; background: var(--bg) }
+.d-cifras3.sueltas > div { justify-content: flex-start; background: var(--sf); border: 1px solid var(--bd); border-radius: 14px }
+.d-cifras3 span { font-size: 15px; color: var(--mu) }
+.d-cifras3 strong { font-size: 32px; line-height: 1.15; font-weight: 600 }
+.d-cifras3 .dif strong { color: var(--wa) }
+.d-sub { display: block; font-weight: 600 }
+.d-movs { list-style: none; margin: 6px 0 0; padding: 0 }
+.d-movs li { display: flex; align-items: baseline; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--bd) }
+.d-movs li strong { flex: none; width: 44px; font-weight: 600 }
+.d-movs li span { flex: 1; min-width: 0 }
+.d-movs li small { font-size: 15px; color: var(--mu); text-align: right }
+.d-vacio-centro { padding: 40px 0; text-align: center }
+.d-vacio-centro strong { display: block; font-size: 20px; font-weight: 600 }
+.d-vacio-centro span { color: var(--mu) }
+.d-personas { list-style: none; margin: 0; padding: 0 }
+.d-personas li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 66px; border-top: 1px solid var(--bd) }
+.d-personas strong { display: block; font-weight: 600 }
+.d-personas small { font-size: 16px; color: var(--mu) }
+.d-listo.wa { background: var(--wab) }
+.d-listo.wa .d-check { background: #874500 }
+@media (max-width: 900px) {
+  .d-cto-ficha strong { font-size: 19px }
+  .d-cto-resumen strong { font-size: 20px }
+  .d-cto-lista li { gap: 12px; padding: 12px 14px }
+  .d-cto-lista strong { font-size: 16px }
+  .d-aprobar { grid-template-columns: minmax(0, 1fr); gap: 14px }
+  .d-cifras3 { gap: 8px }
+  .d-cifras3.sueltas strong { font-size: 28px }
+  .d-cifras3 span { font-size: 14px }
+  .d-movs li { flex-wrap: wrap }
+  .d-movs li small { flex-basis: 100%; padding-left: 58px; text-align: left }
+}
+.d-tj > .d-p { align-self: flex-start }

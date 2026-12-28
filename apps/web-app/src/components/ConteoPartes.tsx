@@ -57,11 +57,12 @@ function Teclado({ guardar, cerrar }: { guardar: (n: number) => void; cerrar: ()
   )
 }
 
-export default function ConteoPartes({ partes, cambiar, guardando, finalizar }: {
+export default function ConteoPartes({ partes, cambiar, guardando, finalizar, volver }: {
   partes: Parte[]
   cambiar: (nuevas: Parte[]) => void
   guardando: boolean
   finalizar: (total: number) => void
+  volver: () => void
 }) {
   const [teclado, setTeclado] = useState(false)
   const cerrar = useCallback(() => setTeclado(false), [])
@@ -70,33 +71,30 @@ export default function ConteoPartes({ partes, cambiar, guardando, finalizar }: 
 
   return (
     <>
-      <div className={`pt-total ${partes.length ? '' : 'cero'}`} role="status">
-        <span>Total contado</span>
+      <div className="d-total" role="status">
+        <span>Total contado<small>{partes.length ? `${partes.length} ${partes.length === 1 ? 'parte guardada' : 'partes guardadas'}` : 'Cuenta un sitio y agrégalo'}</small></span>
         <strong>{total}</strong>
-        <em>{partes.length ? `${partes.length} ${partes.length === 1 ? 'parte guardada' : 'partes guardadas'}` : 'Cuenta un sitio y toca +'}</em>
       </div>
 
-      {partes.length === 0 ? (
-        <div className="pt-vacio"><b>Aún no has guardado nada</b><small>Puedes contar por partes: estante, bodega, nevera…</small></div>
-      ) : (
-        <ul className="pt-lista">
-          {partes.map((x, i) => (
-            <li key={`${x.hora}-${i}`}>
-              <i>{i + 1}</i>
-              <div><b>Conteo {i + 1}</b><small>{x.hora}</small></div>
-              <strong>{x.n}</strong>
-              <button type="button" aria-label={`Borrar conteo ${i + 1}`} onClick={() => cambiar(partes.filter((_, j) => j !== i))}><IcCerrar size={16} /></button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <section className="d-tj">
+        {partes.length === 0 ? (
+          <p className="d-gris d-centro">Puedes contar por partes: estante, bodega, nevera…</p>
+        ) : (
+          <ul className="d-partes">
+            {partes.map((x, i) => (
+              <li key={`${x.hora}-${i}`}>
+                <span>Conteo {i + 1}<small>{x.hora}</small></span>
+                <strong>{x.n}</strong>
+                <button type="button" aria-label={`Borrar conteo ${i + 1}`} onClick={() => cambiar(partes.filter((_, j) => j !== i))}><IcCerrar size={16} /></button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
-      <div className="cto-pie pt-pie">
-        <button type="button" className={`pt-fin ${listo ? '' : 'off'}`} disabled={!listo} onClick={() => finalizar(total)}>{guardando ? 'Comparando…' : 'Finalizar conteo'}</button>
-        <button type="button" className="pt-mas" aria-label="Agregar lo que conté" onClick={() => setTeclado(true)}>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-        </button>
-      </div>
+      <button type="button" className="d-bt g ancho" onClick={() => setTeclado(true)}>+ Agregar lo que conté</button>
+      <button type="button" className="d-bt p g ancho" disabled={!listo} onClick={() => finalizar(total)}>{guardando ? 'Comparando…' : 'Finalizar conteo'}</button>
+      <button type="button" className="d-bt t ancho" onClick={volver}>Volver a la lista</button>
 
       {teclado && (
         <Teclado

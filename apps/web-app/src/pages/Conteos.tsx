@@ -6,15 +6,14 @@ import * as conteos from '../api/conteos'
 import type { Avance, Causa, ConteoPendiente, Diferencia, Grupo, PorAprobar, ResumenConteos } from '../api/conteos'
 import type { ApiError, Producto } from '../api/types'
 import { useUsuario } from '../auth/AuthContext'
-import FotoProducto from '../components/FotoProducto'
 import { useAvisos } from '../components/Avisos'
 import { precalentarLector } from '../utils/lectorRapido'
 import ConteoPartes, { usePartes } from '../components/ConteoPartes'
 import DeslizarConfirmar from '../components/DeslizarConfirmar'
-import TarjetaDeslizar from '../components/TarjetaDeslizar'
 import { FilasEsqueleto } from '../components/Esqueleto'
-import { CabeceraSeccion, useSeccion } from '../components/Secciones'
-import { Tag, Tile, Vacio } from '../components/ui'
+import { useSeccion } from '../components/Secciones'
+import { EnBarra, Encabezado, Miniatura, Tarjeta } from '../components/diseno'
+import { useMovil } from '../utils/useMovil'
 import { IcAlerta, IcBuscar, IcChequeo, IcChevronDerecha, IcDataMatrix, IcEscanear, IcInventario } from '../components/iconos'
 import { useAtras } from '../utils/atras'
 import { fecha, fechaHora } from '../utils/formato'
@@ -32,31 +31,16 @@ const TITULOS: Record<string, string> = { meta: 'Meta', semanal: 'Meta semanal',
 const delGrupo = (pendientes: ConteoPendiente[], g: string) => pendientes.filter((c) => c.grupos.includes(g as Grupo))
 const soloDigitos = (t: string) => t.replace(/\D/g, '')
 const cajas = (n: number) => `${n} ${n === 1 ? 'caja' : 'cajas'}`
-const lotes = (n: number) => `${n} ${n === 1 ? 'lote' : 'lotes'} por contar`
+const lotes = (n: number) => `${n} ${n === 1 ? 'lote' : 'lotes'}`
 
-function Foto({ p, size }: { p: Producto; size: number }) {
-  return p.imagenUrl
-    ? <img className="ent-foto" src={p.imagenUrl} alt="" loading="lazy" decoding="async" draggable={false} style={{ width: size, height: size }} />
-    : <Tile texto={p.nombreComercial} />
-}
-
-const Barras = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M8 9v6M12 9v6M16 9v6" /></svg>
-)
-
-/** Producto con foto que se amplía, nombre, lote y los 6 últimos dígitos del EAN. */
-function Ficha({ p, c, conLote }: { p: Producto; c: ConteoPendiente; /** Al contar hace falta saber qué lote es. */ conLote?: boolean }) {
+/** Foto que se amplía, nombre, lote y los 6 últimos dígitos del EAN. */
+function Ficha({ p, c, size = 84 }: { p: Producto; c: { lote: string }; size?: number }) {
   return (
-    <div className="cto-prod">
-      {/* Tocar la foto la amplía; no debe contar como deslizar la tarjeta */}
-      <div className="cto-foto" onPointerDown={(e) => e.stopPropagation()}>
-        {p.imagenUrl ? <FotoProducto src={p.imagenUrl} nombre={p.nombreComercial} size={88} /> : <Tile texto={p.nombreComercial} />}
-      </div>
-      <div className="cto-datos">
-        <p>{p.nombreComercial}{p.principios.some((x) => p.nombreComercial.includes(String(x.concentracion))) ? '' : ` ${p.principios.map((x) => `${x.concentracion}${x.unidad}`).join(' / ')}`}</p>
-        {conLote && <small>Lote <span className="mono">{c.lote}</span> · vence {fecha(c.vence)}</small>}
-        <span className="cto-ean"><Barras /><span className="mono">{codigosDe(p).map((e) => e.slice(-6)).join(' · ')}</span></span>
-        {c.estado === 'recontar' && <Tag tono="wa">Segundo conteo</Tag>}
+    <div className="d-cto-ficha">
+      <Miniatura producto={p} size={size} />
+      <div>
+        <strong>{p.nombreComercial}</strong>
+        <span>Lote {c.lote}, EAN …{codigosDe(p).map((e) => e.slice(-6)).join(' · …')}</span>
       </div>
     </div>
   )
@@ -98,7 +82,6 @@ export default function Conteos() {
   const sec = useSeccion()
   const [datos, setDatos] = useState<ResumenConteos | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const avisar = useAvisos()
   const [activo, setActivo] = useState<ConteoPendiente | null>(null)
   const [buscar, setBuscar] = useState('')
   const [buscando, setBuscando] = useState(false)
@@ -106,14 +89,16 @@ export default function Conteos() {
   const [escaneando, setEscaneando] = useState(false)
   const [varios, setVarios] = useState<{ ean: string; lotes: ConteoPendiente[] } | null>(null)
   const [leido, setLeido] = useState('')
+  const [resultado, setResultado] = useState<{ tipo: 'bien' | 'aprobar'; texto: string; siguiente: ConteoPendiente | null } | null>(null)
+  const movil = useMovil()
 
   const cargar = useCallback(() => conteos.listar()
     .then((d) => { setDatos(d); setError(null) })
     .catch((e: ApiError) => setError(e.message)), [])
   useEffect(() => { void cargar() }, [cargar])
 
-  const salirDelConteo = () => { setActivo(null); setEscaneando(false); setLeido('') }
-  useAtras(!!activo, salirDelConteo)
+  const salirDelConteo = () => { setActivo(null); setEscaneando(false); setLeido(''); setResultado(null) }
+  useAtras(!!activo || !!resultado, salirDelConteo)
   useAtras(escaneando && !activo && !varios, () => setEscaneando(false))
   useAtras(!!varios, () => { setVarios(null); setEscaneando(false) })
 
@@ -124,7 +109,7 @@ export default function Conteos() {
 
   const contarEscaneado = (c: ConteoPendiente, ean: string) => { setVarios(null); setLeido(ean); setActivo(c) }
   const alEscanear = (codigo: string) => {
-    const suyos = de('mensual').filter((c) => { const p = producto(c.productoId); return p && tieneEan(p, codigo) })
+    const suyos = de(sec.actual ?? '').filter((c) => { const p = producto(c.productoId); return p && tieneEan(p, codigo) })
     if (!suyos.length) {
       const p = db.productos.find((x) => tieneEan(x, codigo))
       return p
@@ -147,19 +132,38 @@ export default function Conteos() {
           eanLeido={escaneando ? leido : ''}
           volver={salirDelConteo}
           recontar={() => { setActivo({ ...activo, estado: 'recontar' }); void cargar() }}
-          terminado={(texto) => {
-            // Se pasa solo al siguiente; en la mensual no hay orden: se vuelve al escáner o a la lista
+          terminado={(tipo, texto) => {
             const resto = de(sec.actual ?? '').filter((c) => c.id !== activo.id)
-            const siguiente = sec.actual === 'mensual' ? null : resto[0] ?? null
             if (!resto.length) setEscaneando(false)
-            avisar(texto, { tono: texto.startsWith('Correcto') ? 'ok' : 'info', duracion: 5000 })
             setDatos((d) => d && { ...d, pendientes: d.pendientes.filter((c) => c.id !== activo.id) })
-            setActivo(siguiente)
+            setActivo(null)
+            setResultado({ tipo, texto, siguiente: resto[0] ?? null })
             void cargar()
           }}
         />
       )
     }
+  }
+
+  if (resultado) {
+    const seguir = () => {
+      const sig = resultado.siguiente
+      setResultado(null); setLeido('')
+      // En la mensual no hay orden: se vuelve al escáner
+      if (sec.actual === 'mensual') setEscaneando(!!sig)
+      else setActivo(sig)
+    }
+    return (
+      <section role="status" className={`d-listo${resultado.tipo === 'aprobar' ? ' wa' : ''}`}>
+        <span className="d-check" aria-hidden="true">{resultado.tipo === 'bien' ? '✓' : '!'}</span>
+        <h2>{resultado.tipo === 'bien' ? 'El conteo cuadra' : 'Quedó por aprobar'}</h2>
+        <p>{resultado.texto}</p>
+        <div>
+          {resultado.siguiente && <button type="button" className="d-bt p g" onClick={seguir}>Contar el siguiente</button>}
+          <button type="button" className="d-bt g" onClick={salirDelConteo}>Volver a la lista</button>
+        </div>
+      </section>
+    )
   }
 
   const abierta = sec.actual && TITULOS[sec.actual] ? sec.actual : null
@@ -179,20 +183,21 @@ export default function Conteos() {
   const fila = (r: (typeof GRUPOS)[number]) => {
     const a = datos?.avance?.[r.id] ?? { hechos: 0, total: 0 }
     const n = de(r.id).length
-    const estado = n ? lotes(n) : a.total && a.hechos >= a.total ? 'Completada' : 'Nada pendiente'
+    const estado = n ? `${lotes(n)} por contar` : a.total && a.hechos >= a.total ? 'Completada' : 'Nada pendiente'
     return <Fila key={r.id} icono={r.id === 'misiones' ? <IcDataMatrix /> : <IcInventario />} titulo={r.titulo} detalle={`${r.plazo} · ${estado}`} fin={<Anillo a={a} />} abrir={() => abrir(r.id)} />
   }
   if (!abierta) {
     const resumen = (g: (typeof GRUPOS)[number]) => {
       const a = datos?.avance?.[g.id]
       const n = de(g.id).length
-      if (n) return lotes(n)
-      return a?.total && a.hechos >= a.total ? 'Completada' : 'Nada pendiente'
+      if (g.id === 'misiones') return n ? lotes(n) : 'Nada pendiente'
+      if (a?.total) return a.hechos >= a.total ? 'Completada' : `${a.hechos} de ${a.total}`
+      return n ? `${lotes(n)} por contar` : 'Nada pendiente'
     }
     const opciones = [
-      ...GRUPOS.map((g) => ({ id: g.id as string, titulo: g.id === 'misiones' ? g.titulo : `Conteo ${g.titulo.toLowerCase()}`, detalle: g.plazo, nota: datos ? resumen(g) : '', ficha: g.id === 'misiones' ? 'Misiones' : `Conteo${g.titulo}` })),
+      ...GRUPOS.map((g) => ({ id: g.id as string, titulo: g.titulo, detalle: g.id === 'misiones' ? 'Faltantes y productos con pocas cajas' : g.plazo.replace(' · ', ', '), nota: datos ? resumen(g) : '', ficha: g.id === 'misiones' ? 'Misiones' : `Conteo${g.titulo}` })),
       ...(datos?.puedeAprobar ? [
-        { id: 'aprobar', titulo: 'Por aprobar', detalle: 'Conteos que no cuadraron', nota: datos.porAprobar ? `${datos.porAprobar} por revisar` : '', ficha: 'Aprobar' },
+        { id: 'aprobar', titulo: 'Por aprobar', detalle: 'Conteos que no cuadraron', nota: datos.porAprobar ? `${datos.porAprobar} ${datos.porAprobar === 1 ? 'conteo' : 'conteos'}` : '', ficha: 'Aprobar' },
         { id: 'diferencias', titulo: 'Diferencias', detalle: 'Facturación, ingreso o sin explicación', nota: '', ficha: 'Diferencias' },
       ] : []),
       ...(usuario.rol === 'administrador' ? [{ id: 'personas', titulo: 'Quién aprueba', detalle: 'Permisos del equipo', nota: '', ficha: 'QuienAprueba' }] : []),
@@ -225,7 +230,7 @@ export default function Conteos() {
       .flatMap((g) => de(g).map((c) => ({ g, c })))[0]
     return (
       <div className="cto">
-        <CabeceraSeccion titulo={TITULOS.meta} volver={sec.volver} />
+        {!movil && <Encabezado titulo={TITULOS.meta}><button type="button" className="d-bt t" onClick={sec.volver}>Todos los conteos</button></Encabezado>}
         {mensajes}
         {!datos && !error && <FilasEsqueleto filas={3} etiqueta="Cargando conteos" />}
         {datos && (
@@ -245,43 +250,77 @@ export default function Conteos() {
   const esGrupo = GRUPOS.some((g) => g.id === abierta)
   const lista = esGrupo ? de(abierta) : []
   const visibles = lista.filter((c) => { const p = producto(c.productoId); return p && coincide(p) })
+  const avance = esGrupo ? datos?.avance?.[abierta as Grupo] : undefined
+  const tituloVista = esGrupo ? (abierta === 'misiones' ? 'Misiones' : `Conteo ${abierta}`) : TITULOS[abierta]
+  const escanear = () => { setLeido(''); setEscaneando(true) }
+  const volverAConteos = () => { setBuscar(''); setBuscando(false); sec.volver() }
+  const botonEscanear = lista.length > 0 && (
+    <button type="button" className={movil ? 'd-bt p g ancho' : 'd-bt p'} onClick={escanear}><IcEscanear size={20} />Escanear para contar</button>
+  )
 
   return (
-    <div className="cto">
-      <CabeceraSeccion titulo={TITULOS[abierta]} volver={() => { setBuscar(''); setBuscando(false); sec.volver() }}>
-        {/* La búsqueda es solo una lupa; la casilla aparece al tocarla */}
-        {esGrupo && (
-          buscando ? (
-            <div className="cto-busca">
-              <input type="search" autoFocus aria-label="Buscar producto" value={buscar} placeholder="Nombre o EAN" onChange={(e) => setBuscar(e.target.value)} />
-              <button type="button" aria-label="Cerrar búsqueda" onClick={() => { setBuscar(''); setBuscando(false) }}>×</button>
-            </div>
-          ) : (
-            <button type="button" className="cto-lupa" aria-label="Buscar producto" onClick={() => setBuscando(true)}><IcBuscar size={22} /></button>
-          )
-        )}
-      </CabeceraSeccion>
+    <div className="d-pila">
+      {movil ? (
+        // La búsqueda es solo una lupa arriba; la casilla aparece al tocarla
+        esGrupo && !buscando && <EnBarra><button type="button" aria-label="Buscar en el conteo" onClick={() => setBuscando(true)}><IcBuscar size={22} /></button></EnBarra>
+      ) : (
+        <Encabezado titulo={tituloVista}>
+          {abierta === 'aprobar' && usuario.rol === 'administrador' && <button type="button" className="d-bt" onClick={() => abrir('personas')}>Quién aprueba</button>}
+          {esGrupo && !buscando && <button type="button" className="d-bt" onClick={() => setBuscando(true)}><IcBuscar size={20} />Buscar</button>}
+          <button type="button" className="d-bt t" onClick={volverAConteos}>Todos los conteos</button>
+        </Encabezado>
+      )}
       {mensajes}
       {!datos && !error && <FilasEsqueleto filas={3} etiqueta="Cargando conteos" />}
 
-      {datos && esGrupo && lista.length === 0 && <Vacio>{abierta === 'misiones' ? 'No hay misiones por ahora.' : 'Meta completada: no queda nada por contar.'}</Vacio>}
-      {visibles.length > 0 && <p className="cto-guia">{abierta === 'mensual' ? 'Escanea cualquier producto, en el orden que quieras, o deslízalo para contarlo.' : 'Desliza el producto de derecha a izquierda para contarlo.'}</p>}
-      {visibles.map((c) => {
-        const p = producto(c.productoId)!
-        return (
-          <TarjetaDeslizar key={c.id} etiqueta={`Contar ${p.nombreComercial} lote ${c.lote}`} elegir={() => setActivo(c)}>
-            <Ficha p={p} c={c} />
-          </TarjetaDeslizar>
-        )
-      })}
+      {esGrupo && buscando && (
+        <label className="d-campo">Buscar producto
+          <span className="d-fila">
+            <input type="search" autoFocus value={buscar} placeholder="Nombre o EAN" onChange={(e) => setBuscar(e.target.value)} style={{ flex: 1 }} />
+            <button type="button" className="d-bt" onClick={() => { setBuscar(''); setBuscando(false) }}>Cerrar</button>
+          </span>
+        </label>
+      )}
+
+      {datos && esGrupo && (
+        <Tarjeta>
+          <div className="d-cto-resumen">
+            {avance && <Anillo a={avance} />}
+            <div>
+              <strong>{avance?.total ? `${avance.hechos} de ${avance.total} contados` : `${lotes(lista.length)} por contar`}</strong>
+              <span>Escanea cualquier producto, en el orden que quieras.</span>
+            </div>
+            {!movil && botonEscanear}
+          </div>
+        </Tarjeta>
+      )}
+
+      {datos && esGrupo && lista.length === 0 && (
+        abierta === 'misiones' && !avance?.total
+          ? <Tarjeta><p className="d-gris" style={{ margin: 0 }}>No hay misiones por ahora.</p></Tarjeta>
+          : <div role="status" className="msg ok"><span><b>Meta completada.</b> No queda nada por contar.</span></div>
+      )}
 
       {visibles.length > 0 && (
-        <div className="cto-pie">
-          {abierta === 'mensual'
-            ? <button type="button" className="b p lg" onClick={() => { setLeido(''); setEscaneando(true) }}><IcEscanear size={20} />Iniciar conteo</button>
-            : <button type="button" className="b p lg" onClick={() => setActivo(visibles[0])}>Iniciar conteo</button>}
-        </div>
+        <ul className="d-cto-lista">
+          {visibles.map((c) => {
+            const p = producto(c.productoId)!
+            return (
+              <li key={c.id}>
+                <Miniatura producto={p} size={movil ? 60 : 72} />
+                <span>
+                  <strong>{p.nombreComercial}</strong>
+                  <small>Lote {c.lote}, EAN …{codigosDe(p).map((e) => e.slice(-6)).join(' · …')}</small>
+                  {c.estado === 'recontar' && <span className="d-p wa">Segundo conteo</span>}
+                </span>
+                <button type="button" className="d-bt" aria-label={`Contar ${p.nombreComercial} lote ${c.lote}`} onClick={() => { setLeido(''); setActivo(c) }}>Contar</button>
+              </li>
+            )
+          })}
+        </ul>
       )}
+
+      {movil && botonEscanear && <div className="d-pie">{botonEscanear}</div>}
 
       {escaneando && !varios && (
         <Suspense fallback={null}>
@@ -326,7 +365,7 @@ function Contar({ p, c, eanLeido, volver, recontar, terminado }: {
   eanLeido: string
   volver: () => void
   recontar: () => void
-  terminado: (texto: string) => void
+  terminado: (tipo: 'bien' | 'aprobar', texto: string) => void
 }) {
   // La cámara se abre sola apenas se elige el producto
   const [camara, setCamara] = useState(!eanLeido)
@@ -337,6 +376,7 @@ function Contar({ p, c, eanLeido, volver, recontar, terminado }: {
   const usuario = useUsuario()
   const [partes, setPartes] = usePartes(`farmacontrol.partes.${usuario.id}.${c.id}.${c.estado}`)
   const [guardando, setGuardando] = useState(false)
+  const movil = useMovil()
   const avisar = useAvisos()
   const fallo = useCallback((texto: string) => avisar(texto, { tono: 'mal' }), [avisar])
 
@@ -357,10 +397,9 @@ function Contar({ p, c, eanLeido, volver, recontar, terminado }: {
     try {
       const { resultado } = await conteos.contar(c.id, total, ean)
       setPartes([])
-      if (resultado === 'correcto') terminado(`Correcto: ${p.nombreComercial} lote ${c.lote}.`)
-      else if (resultado === 'por_aprobar') terminado(`${p.nombreComercial} lote ${c.lote} no cuadró en el segundo conteo y quedó enviado a aprobación.`)
+      if (resultado === 'correcto') terminado('bien', `${p.nombreComercial}, lote ${c.lote}: ${cajas(total)}, igual que en el sistema.`)
+      else if (resultado === 'por_aprobar') terminado('aprobar', `${p.nombreComercial} no cuadró en el segundo conteo. Contaste ${cajas(total)} y otra persona lo va a revisar.`)
       else {
-        fallo('El conteo no coincide. Verifica y vuelve a contar.')
         navigator.vibrate?.([60, 60, 60])
         recontar()
       }
@@ -372,33 +411,30 @@ function Contar({ p, c, eanLeido, volver, recontar, terminado }: {
   }
 
   return (
-    <div className="cto pt-contar">
-      <CabeceraSeccion titulo={c.estado === 'recontar' ? 'Segundo conteo' : 'Contar'} volver={volver}>
-        {ean && <span className="pt-verificado" role="status"><IcChequeo size={14} />Verificado</span>}
-      </CabeceraSeccion>
-      <div className="ent-tarjeta"><Ficha p={p} c={c} conLote /></div>
+    <div className="d-pila d-cto-contar">
+      {!movil && <Encabezado titulo={c.estado === 'recontar' ? 'Segundo conteo' : 'Contar'}><button type="button" className="d-bt t" onClick={volver}>Volver a la lista</button></Encabezado>}
+      <Tarjeta><Ficha p={p} c={c} />{ean && <span className="d-p ok" role="status"><IcChequeo size={14} />Verificado</span>}</Tarjeta>
+      {c.estado === 'recontar' && <div role="status" className="msg wa"><span><b>El conteo no coincide.</b> Verifica y vuelve a contar.</span></div>}
 
       {!ean ? (
         <>
-          <form className="cto-escribir" onSubmit={(e) => { e.preventDefault(); if (confirmar(escrito)) setEscrito('') }}>
-            <label className="fl">
-              O escribe el EAN completo
-              <input ref={campoEan} type="text" inputMode="numeric" value={escrito} onChange={(e) => setEscrito(soloDigitos(e.target.value))} />
-            </label>
-            <button type="submit" className={`b ${escrito.length >= 8 ? 's' : 'off'}`} disabled={escrito.length < 8}>Confirmar</button>
-          </form>
-          <div className="cto-pie">
-            <button type="button" className="b p lg" onClick={() => setCamara(true)}><IcEscanear size={20} />Escanear código para confirmar</button>
-          </div>
+          <button type="button" className="d-bt p g ancho" onClick={() => setCamara(true)}><IcEscanear size={20} />Escanear código para confirmar</button>
+          <Tarjeta>
+            <form className="d-pila" onSubmit={(e) => { e.preventDefault(); if (confirmar(escrito)) setEscrito('') }}>
+              <label className="d-campo">O escribe el EAN completo<input ref={campoEan} type="text" inputMode="numeric" placeholder={`Termina en ${terminaciones}`} value={escrito} onChange={(e) => setEscrito(soloDigitos(e.target.value))} /></label>
+              <button type="submit" className="d-bt ancho" disabled={escrito.length < 8}>Confirmar</button>
+            </form>
+          </Tarjeta>
+          <button type="button" className="d-bt t ancho" onClick={volver}>Cancelar</button>
         </>
       ) : (
-        <ConteoPartes partes={partes} cambiar={setPartes} guardando={guardando} finalizar={(total) => void guardar(total)} />
+        <ConteoPartes partes={partes} cambiar={setPartes} guardando={guardando} finalizar={(total) => void guardar(total)} volver={volver} />
       )}
 
       {camara && (
         <Suspense fallback={null}>
           <EscanerCamara
-            cerrar={volver}
+            cerrar={() => setCamara(false)}
             resumen="Cancelar"
             textoManual="Ingreso manual"
             ingresarCodigo={() => { setCamara(false); campoEan.current?.focus() }}
@@ -429,8 +465,6 @@ function Aprobacion({ f, ocupado, resolver }: {
   resolver: (id: string, accion: 'aprobar' | 'recontar', causa?: Causa, nota?: string) => Promise<boolean>
 }) {
   const db = api.useDb()
-  const [abierto, setAbierto] = useState(false)
-  const [ver, setVer] = useState(false)
   const [causa, setCausa] = useState<Causa | null>(null)
   const [nota, setNota] = useState('')
   const p = db.productos.find((x) => x.id === f.productoId)
@@ -439,72 +473,63 @@ function Aprobacion({ f, ocupado, resolver }: {
   const despues = movimientos.filter((m) => m.despues).length
 
   return (
-    <article className="ent-tarjeta">
-      <button type="button" className="cto-abrir" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
-        <div className="cto-ficha">
-          {p && <Foto p={p} size={56} />}
-          <div>
-            <b>{p?.nombreComercial}</b>
-            <small>Lote <span className="mono">{f.lote}</span></small>
-            <small>Contó {(f.contadoPor && api.usuario(f.contadoPor)?.nombre) || '—'}{f.contadoEn ? ` · ${fechaHora(f.contadoEn)}` : ''}</small>
-            {!f.propio && dif !== 0 && <Tag tono="ba">{dif < 0 ? 'Faltan' : 'Sobran'} {cajas(Math.abs(dif))}</Tag>}
-          </div>
+    <Tarjeta className="d-aprobar-detalle">
+      <div className="d-cto-ficha">
+        <Miniatura producto={p} size={84} />
+        <div>
+          <strong>{p?.nombreComercial}</strong>
+          <span>Lote {f.lote}</span>
+          <span>Contó {(f.contadoPor && api.usuario(f.contadoPor)?.nombre) || '—'}{f.contadoEn ? `, ${fechaHora(f.contadoEn)}` : ''}</span>
         </div>
-        <span className={`cto-flecha${abierto ? ' on' : ''}`} aria-hidden="true"><IcChevronDerecha size={20} /></span>
-      </button>
-      {!abierto ? null : f.propio ? (
-        <p className="mu">Tú hiciste este conteo: lo debe revisar otra persona.</p>
+      </div>
+      {f.propio ? (
+        <p className="d-gris" style={{ margin: 0 }}>Tú hiciste este conteo: lo debe revisar otra persona.</p>
       ) : (
         <>
-          <div className="ent-resumen">
-            <div><span>{f.mio ? 'Contaste' : 'Contó'}</span><b>{cajas(f.segundo ?? 0)}</b></div>
-            {f.primero !== null && f.primero !== f.segundo && <div><span>Primer conteo</span><b>{cajas(f.primero)}</b></div>}
-            <div><span>El sistema dice</span><b>{cajas(f.sistema ?? 0)}</b></div>
-            <div><span>{dif < 0 ? 'Faltan' : dif > 0 ? 'Sobran' : 'Diferencia'}</span><b>{cajas(Math.abs(dif))}</b></div>
+          <div className="d-cifras3">
+            <div><span>{f.mio ? 'Contaste' : 'Contó'}</span><strong>{f.segundo ?? 0}</strong></div>
+            <div><span>El sistema dice</span><strong>{f.sistema ?? 0}</strong></div>
+            <div className="dif"><span>Diferencia</span><strong>{conSigno(dif)}</strong></div>
           </div>
-          <p className="mu">{f.ultimoCorrecto ? <>Último conteo correcto: <b>{fechaHora(f.ultimoCorrecto)}</b></> : 'Este lote nunca ha cuadrado: se muestran los últimos 90 días.'}</p>
+          {f.primero !== null && f.primero !== f.segundo && <span className="d-gris">Primer conteo: {cajas(f.primero)}.</span>}
           {f.cruzados?.map((c) => (
-            <div key={c.lote} className="cto-aviso">Al lote <span className="mono">{c.lote}</span> del mismo producto le {c.diferencia > 0 ? 'sobran' : 'faltan'} {cajas(Math.abs(c.diferencia))}. Puede que se haya vendido el lote equivocado.</div>
+            <div key={c.lote} className="msg wa"><span>Al lote {c.lote} del mismo producto le {c.diferencia > 0 ? 'sobran' : 'faltan'} {cajas(Math.abs(c.diferencia))}. Puede que se haya vendido el lote equivocado.</span></div>
           ))}
-          {despues > 0 && <div className="cto-aviso">Hubo movimientos después del conteo. Si con ellos ya corregiste la diferencia, no apruebes: pide contar de nuevo.</div>}
-          <button type="button" className="cto-ver" aria-expanded={ver} onClick={() => setVer(!ver)}>
-            Ver movimientos del lote ({movimientos.length})<span aria-hidden="true">{ver ? '▲' : '▼'}</span>
-          </button>
-          {ver && (
-            movimientos.length === 0 ? <p className="mu">No hay entradas ni ventas en este periodo.</p> : (
-              <ul className="cto-movs">
+          {despues > 0 && <div className="msg wa"><span>Hubo movimientos después del conteo. Si con ellos ya corregiste la diferencia, no apruebes: pide contar de nuevo.</span></div>}
+          <div>
+            <strong className="d-sub">{f.ultimoCorrecto ? 'Desde el último conteo correcto' : 'Movimientos de los últimos 90 días'}</strong>
+            {f.ultimoCorrecto && <span className="d-gris">{fechaHora(f.ultimoCorrecto)}</span>}
+            {movimientos.length === 0 ? <p className="d-gris">No hay entradas ni ventas en este periodo.</p> : (
+              <ul className="d-movs">
                 {movimientos.map((m) => (
-                  <li key={m.id} className={m.despues ? 'despues' : ''}>
-                    <em className={m.cantidad < 0 ? 'sale' : 'entra'}>{conSigno(m.cantidad)}</em>
-                    <div>
-                      <b>{NOMBRE_MOV[m.tipo] ?? m.tipo}{m.tipo === 'ajuste' ? ` · ${m.motivo ?? ''}` : m.documento ? ` · ${m.documento}` : m.tipo === 'entrada' ? ' · sin remisión' : ''}</b>
-                      <small>{fechaHora(m.fecha)}{m.usuario ? ` · ${m.usuario}` : ''}{m.despues ? ' · después del conteo' : ''}</small>
-                    </div>
+                  <li key={m.id}>
+                    <strong>{conSigno(m.cantidad)}</strong>
+                    <span>{NOMBRE_MOV[m.tipo] ?? m.tipo}{m.tipo === 'ajuste' ? `, ${m.motivo ?? ''}` : m.documento ? `, ${m.documento}` : m.tipo === 'entrada' ? ', sin remisión' : ''}{m.despues ? ' (después del conteo)' : ''}</span>
+                    <small>{fechaHora(m.fecha)}{m.usuario ? `, ${m.usuario}` : ''}</small>
                   </li>
                 ))}
               </ul>
-            )
-          )}
-          <fieldset className="cto-causas">
-            <legend>Motivo del ajuste</legend>
+            )}
+          </div>
+          <strong className="d-sub">Motivo del ajuste</strong>
+          <div className="d-elegir">
             {CAUSAS.map((c) => (
-              <label key={c.id}>
-                <input type="radio" name={`causa-${f.id}`} checked={causa === c.id} onChange={() => setCausa(c.id)} />
-                <span><b>{c.titulo}</b><small>{c.detalle}</small></span>
-              </label>
+              <button key={c.id} type="button" aria-pressed={causa === c.id} onClick={() => setCausa(c.id)}>
+                <span><strong>{c.titulo}</strong><small>{c.detalle}</small></span>
+              </button>
             ))}
-          </fieldset>
-          {causa && <input type="text" className="cto-nota" maxLength={200} value={nota} onChange={(e) => setNota(e.target.value)} aria-label="Factura o dato que lo explica (opcional)" placeholder="Factura o dato que lo explica (opcional)" />}
+          </div>
+          <label className="d-campo">Factura o dato que lo explica (opcional)<input type="text" maxLength={200} value={nota} onChange={(e) => setNota(e.target.value)} /></label>
           <DeslizarConfirmar
             texto={causa ? 'Desliza para aprobar y ajustar' : 'Elige el motivo del ajuste'}
             hecho="Ajuste aprobado"
             apagado={!causa || (!!ocupado && ocupado !== f.id)}
             alConfirmar={() => resolver(f.id, 'aprobar', causa!, nota)}
           />
-          <button type="button" className="b g lg cto-quitar" disabled={!!ocupado} onClick={() => void resolver(f.id, 'recontar')}>Fue un error al digitar: quitar y contar de nuevo</button>
+          <button type="button" className="d-bt t ancho" disabled={!!ocupado} onClick={() => void resolver(f.id, 'recontar')}>Fue un error al digitar: contar de nuevo</button>
         </>
       )}
-    </article>
+    </Tarjeta>
   )
 }
 
@@ -512,6 +537,9 @@ function Bandeja({ cambiada }: { cambiada: () => void }) {
   const [filas, setFilas] = useState<PorAprobar[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState<string | null>(null)
+  const [sel, setSel] = useState<string | null>(null)
+  const db = api.useDb()
+  const elegida = filas?.find((f) => f.id === sel) ?? filas?.[0]
 
   const cargar = useCallback(() => conteos.bandeja().then(setFilas).catch((e: ApiError) => setError(e.message)), [])
   useEffect(() => { void cargar() }, [cargar])
@@ -542,8 +570,29 @@ function Bandeja({ cambiada }: { cambiada: () => void }) {
     <>
       {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
       {!filas && !error && <FilasEsqueleto filas={2} etiqueta="Cargando aprobaciones" />}
-      {filas?.length === 0 && <Vacio>No hay conteos por aprobar.</Vacio>}
-      {filas?.map((f) => <Aprobacion key={f.id} f={f} ocupado={ocupado} resolver={resolver} />)}
+      {filas?.length === 0 && (
+        <Tarjeta>
+          <div className="d-vacio-centro"><strong>No hay conteos por aprobar</strong><span>Nadie aprueba sus propios conteos.</span></div>
+        </Tarjeta>
+      )}
+      {filas && elegida && (
+        <div className="d-aprobar">
+          <div className="d-cola">
+            {filas.map((f) => {
+              const p = db.productos.find((x) => x.id === f.productoId)
+              const dif = f.segundo !== null && f.sistema !== null ? f.segundo - f.sistema : 0
+              return (
+                <button key={f.id} type="button" aria-pressed={f.id === elegida.id} onClick={() => setSel(f.id)}>
+                  <Miniatura producto={p} size={56} />
+                  <span><strong>{p?.nombreComercial}</strong><small>Lote {f.lote}{f.contadoEn ? `, ${fechaHora(f.contadoEn)}` : ''}</small></span>
+                  {!f.propio && dif !== 0 && <span className="d-p wa">{conSigno(dif)}</span>}
+                </button>
+              )
+            })}
+          </div>
+          <Aprobacion key={elegida.id} f={elegida} ocupado={ocupado} resolver={resolver} />
+        </div>
+      )}
     </>
   )
 }
@@ -553,33 +602,37 @@ function Diferencias() {
   const [error, setError] = useState<string | null>(null)
   useEffect(() => { conteos.diferencias().then(setFilas).catch((e: ApiError) => setError(e.message)) }, [])
 
+  const db = api.useDb()
+
   return (
     <>
       {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
       {!filas && !error && <FilasEsqueleto filas={3} etiqueta="Cargando diferencias" />}
       {filas && (
-        <article className="ent-tarjeta">
-          <p className="mu">Aprobadas en los últimos 90 días.</p>
-          <div className="cto-totales">
+        <>
+          <div className="d-cifras3 sueltas">
             {CAUSAS.map((c) => (
-              <div key={c.id}><b>{filas.filter((d) => d.causa === c.id).length}</b><small>{c.titulo.replace('Error de ', '')}</small></div>
+              <div key={c.id}><strong>{filas.filter((d) => d.causa === c.id).length}</strong><span>{c.id === 'facturacion' ? 'Facturación' : c.id === 'ingreso' ? 'Ingreso' : c.titulo}</span></div>
             ))}
           </div>
-          {filas.length === 0 ? <Vacio>Todavía no hay diferencias aprobadas.</Vacio> : (
-            <ul className="cto-movs">
-              {filas.map((d) => (
-                <li key={d.id}>
-                  <em className={d.cantidad < 0 ? 'sale' : 'entra'}>{conSigno(d.cantidad)}</em>
-                  <div>
-                    <b>{d.producto} · <span className="mono">{d.lote}</span></b>
-                    <small>{CAUSAS.find((c) => c.id === d.causa)?.titulo} · {fechaHora(d.fecha)}{d.aprobo ? ` · aprobó ${d.aprobo}` : ''}</small>
-                    {d.nota?.includes(' · ') && <small>{d.nota.slice(d.nota.indexOf(' · ') + 3)}</small>}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </article>
+          <Tarjeta titulo="Aprobadas en los últimos 90 días">
+            {filas.length === 0 ? <p className="d-gris" style={{ margin: 0 }}>Todavía no hay diferencias aprobadas.</p> : (
+              <ul className="d-devueltos">
+                {filas.map((d) => (
+                  <li key={d.id}>
+                    <Miniatura producto={db.productos.find((p) => p.nombreComercial === d.producto)} size={60} />
+                    <span>
+                      <strong>{d.producto}</strong>
+                      <small>{CAUSAS.find((c) => c.id === d.causa)?.titulo}, {fechaHora(d.fecha)}. Lote {d.lote}{d.aprobo ? `, aprobó ${d.aprobo}` : ''}</small>
+                      {d.nota?.includes(' · ') && <small>{d.nota.slice(d.nota.indexOf(' · ') + 3)}</small>}
+                    </span>
+                    <strong>{conSigno(d.cantidad)}</strong>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Tarjeta>
+        </>
       )}
     </>
   )
@@ -597,16 +650,21 @@ function Personas() {
 
   const personas = db.usuarios.filter((u) => u.activo && u.rol !== 'administrador')
   return (
-    <>
-      <p className="mu">El administrador siempre puede aprobar. Marca a quién más le permites hacerlo. Nadie aprueba sus propios conteos.</p>
+    <Tarjeta className="d-860">
+      <p style={{ margin: 0 }}>El administrador siempre puede aprobar. Marca a quién más le permites hacerlo.</p>
       {error && <div role="alert" className="msg ba"><IcAlerta size={18} /><span>{error}</span></div>}
-      {asignados && personas.length === 0 && <Vacio>No hay más personas activas.</Vacio>}
-      {asignados && personas.map((u) => (
-        <label key={u.id} className="cto-persona">
-          <span><b>{u.nombre}</b><small>{u.rol === 'regente' ? 'Regente' : 'Auxiliar'}</small></span>
-          <input type="checkbox" checked={asignados.includes(u.id)} onChange={(e) => void cambiar(u.id, e.target.checked)} />
-        </label>
-      ))}
-    </>
+      {asignados && personas.length === 0 && <p className="d-gris" style={{ margin: 0 }}>No hay más personas activas.</p>}
+      {asignados && (
+        <ul className="d-personas">
+          {personas.map((u) => (
+            <li key={u.id}>
+              <span><strong>{u.nombre}</strong><small>{u.rol === 'regente' ? 'Regente' : 'Auxiliar'}</small></span>
+              <button type="button" role="switch" aria-checked={asignados.includes(u.id)} aria-label={`Puede aprobar ${u.nombre}`} className="d-sw" onClick={() => void cambiar(u.id, !asignados.includes(u.id))}><span /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <span className="d-gris">Nadie aprueba sus propios conteos.</span>
+    </Tarjeta>
   )
 }
