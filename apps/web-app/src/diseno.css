@@ -633,3 +633,68 @@ html[data-tema='oscuro'] .v-control > span strong { color: #CDBBF5 }
 .cam3 .cam3-sug .d-foto { margin-right: 12px }
 html body .v-top h1 { color: inherit }
 .cam3 .cam3-sug .d-foto + * { flex: 1; min-width: 0; text-align: left }
+
+/* Registrar entrada */
+.d-entrada { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 24px; align-items: start }
+.d-entrada > .d-pila { gap: 20px }
+.d-ent-revision { position: sticky; top: 84px }
+.d-tj.apagada { opacity: .6 }
+.d-tj fieldset { display: contents }
+.d-bt.o { background: var(--menu); border-color: var(--menu); color: #fff }
+.d-bt.o:hover { background: #24464E; color: #fff }
+.d-ent-ficha .pa { color: var(--tx) }
+.d-campos > div > .d-caja { align-self: stretch }
+.d-ent-ficha small { display: block; font-size: 14px; color: var(--mu); overflow-wrap: anywhere }
+.d-ent-ficha strong { font-size: 24px }
+.d-ent-ficha .ent-ver { flex: none; padding: 2px; border: 1px solid var(--bd); border-radius: 12px; background: #fff; overflow: hidden; cursor: pointer }
+.d-ent-ficha .ent-ver img, .d-listo .ent-ver img { width: 100%; height: 100%; object-fit: contain }
+.d-listo .ent-ver { width: 140px; padding: 4px; border: 1px solid var(--bd); border-radius: 12px; background: #fff }
+.d-caja.d-ent-busca { height: 54px; padding-right: 4px }
+.d-caja.d-ent-caja { padding-right: 4px; gap: 0 }
+.d-ent-busca input, .d-ent-caja input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--tx); font: 400 16px var(--tit) }
+.d-ent-busca button, .d-ent-caja button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: var(--pr); cursor: pointer }
+.d-ent-caja button:disabled { opacity: .4 }
+.d-ent-nota { margin: 0 }
+.d-ent-leido { font-size: 14px; color: var(--ok) }
+.d-res { display: flex; flex-direction: column }
+.d-res button { display: flex; align-items: center; gap: 12px; padding: 8px 6px; border: 0; border-bottom: 1px solid var(--bd); background: transparent; color: var(--tx); font-family: var(--tit); text-align: left; line-height: 1.35; cursor: pointer }
+.d-res button > span:not(.d-foto) { flex: 1; min-width: 0 }
+.d-res strong, .d-res small { display: block }
+.d-res strong { font-weight: 600 }
+.d-res small { font-size: 14px; color: var(--mu) }
+.d-ent-cajas { display: flex; justify-content: center }
+.d-pasito.g button { width: 72px; height: 72px; font-size: 32px }
+.d-pasito input { width: 120px; height: 72px; border: 0; background: transparent; color: var(--tx); text-align: center; font: 600 34px var(--tit) }
+.d-visor { position: relative; display: flex; align-items: flex-end; justify-content: center; height: 220px; padding: 16px; border: 0; border-radius: 16px; background: #0C1C20; color: #fff; font: 600 16px var(--tit); cursor: pointer }
+.d-visor > span { position: absolute; left: 50%; top: 45%; width: 220px; height: 120px; margin: -60px 0 0 -110px }
+.d-visor i { position: absolute; width: 30px; height: 30px; border: 0 solid #85CED1 }
+.d-visor i:nth-child(1) { top: 0; left: 0; border-width: 3px 0 0 3px; border-radius: 10px 0 0 }
+.d-visor i:nth-child(2) { top: 0; right: 0; border-width: 3px 3px 0 0; border-radius: 0 10px 0 0 }
+.d-visor i:nth-child(3) { bottom: 0; left: 0; border-width: 0 0 3px 3px; border-radius: 0 0 0 10px }
+.d-visor i:nth-child(4) { bottom: 0; right: 0; border-width: 0 3px 3px 0; border-radius: 0 0 10px }
+@media (max-width: 900px) {
+  .d-entrada { grid-template-columns: minmax(0, 1fr) }
+  .d-ent-ficha strong { font-size: 20px }
+}
+.d-tj h2 { margin: 0 }
+.d-ic-lista { list-style: none; margin: 0; padding: 0 }
+.d-ic-lista li { border-bottom: 1px solid var(--bd) }
+.d-ic-fila { display: flex; align-items: center; gap: 14px; padding: 12px 0; background: var(--sf) }
+.d-ic-fila .ent-ver { flex: none; padding: 2px; border: 1px solid var(--bd); border-radius: 12px; background: #fff; overflow: hidden }
+.d-ic-fila .ent-ver img { width: 100%; height: 100%; object-fit: contain }
+.d-ic-tx { flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--tx); font-family: var(--tit); text-align: left; line-height: 1.4; cursor: pointer }
+.d-ic-tx strong { display: block; font-size: 17px; font-weight: 600 }
+.d-ic-tx span { display: block; color: var(--mu) }
+.d-ic-tx span.ba { color: var(--ba) }
+.d-ic-x { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: var(--mu); cursor: pointer }
+.d-check-linea { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer }
+.d-check-linea input { width: 22px; height: 22px; accent-color: var(--pr) }
+.d-ic-form { width: 100%; max-width: 640px }
+@media (max-width: 900px) {
+  .d-ic-fila { flex-wrap: wrap; gap: 10px }
+  .d-ic-tx { flex-basis: calc(100% - 80px) }
+  .d-ic-fila .d-pasito { margin-left: 74px }
+  .d-ic-x { margin-left: auto }
+  .d-ic-form .d-pie.d-navpasos .d-bt { flex: 1 1 30% }
+  .d-ic-form .d-pie.d-navpasos .d-bt.p { flex-basis: 100%; order: -1 }
+}
