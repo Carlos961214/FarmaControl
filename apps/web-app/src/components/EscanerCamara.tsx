@@ -7,7 +7,9 @@ import { createPortal } from 'react-dom'
 import { codigoAceptable, crearLector, type Lectura } from '../utils/lectorRapido'
 import { ajustarPista, ERROR_CAMARA_INSEGURA, mensajeErrorCamara, pedirCamara, soltarCamara } from '../utils/camara'
 import { haptica } from '../utils/haptica'
-import { IcCerrar, IcAlerta, IcChequeo } from './iconos'
+import { IcBuscar, IcCerrar, IcAlerta, IcChequeo } from './iconos'
+import { Miniatura } from './diseno'
+import * as api from '../api/store'
 import { useAtras } from '../utils/atras'
 
 export interface ResultadoLectura {
@@ -243,7 +245,10 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
           </div>
           <div className="cam3-top">
             <button type="button" className="cam-btn" aria-label="Cerrar cámara" onClick={cerrar}><IcCerrar size={22} /></button>
-            {linternaBtn}
+            <span>
+              <button type="button" className="cam-btn" aria-label="Buscar o escribir el código" tabIndex={escribiendo ? -1 : 0} onClick={abrirBuscar}><IcBuscar size={22} /></button>
+              {linternaBtn}
+            </span>
           </div>
           {estado === 'iniciando' && <div className="cam3-estado">Abriendo la cámara…</div>}
           {estado === 'error' && <div className="cam3-estado mal">{error}</div>}
@@ -261,11 +266,8 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
             </div>
           )}
           <div className={`cam3-cab${escribiendo ? ' abierta' : ''}`}>
-            <span className="cam3-tit">Carrito: {venta.nCajas} {venta.nCajas === 1 ? 'caja' : 'cajas'}</span>
-            <button type="button" className="cam3-buscar-btn" tabIndex={escribiendo ? -1 : 0} onClick={abrirBuscar}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-              Buscar
-            </button>
+            <span className="cam3-tit">{venta.lineas.length} {venta.lineas.length === 1 ? 'producto' : 'productos'}</span>
+            <span className="cam3-cuantas">{venta.nCajas} {venta.nCajas === 1 ? 'caja' : 'cajas'}</span>
             <form className="cam3-buscar" role="search" aria-hidden={!escribiendo} onSubmit={(e) => { e.preventDefault(); enviarTexto() }}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
               <input
@@ -285,6 +287,7 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
             <div className="cam3-sugs" role="listbox" aria-label="Productos encontrados">
               {sugerencias.map((x, i) => (
                 <button type="button" key={x.id} className={`cam3-sug${x.agotado ? ' agotado' : ''}`} style={{ animationDelay: `${i * 28}ms` }} onClick={() => enviarTexto(x.id)}>
+                  <Miniatura producto={api.producto(x.id)} size={44} />
                   <b>{x.nombre}</b><small>{x.agotado ? 'Sin stock' : x.detalle}</small>
                 </button>
               ))}
@@ -300,8 +303,8 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
             {venta.lineas.length === 0 && <li className="cam3-vacio">Escanea una caja y aparece aquí.</li>}
             {venta.lineas.map((l, i) => (
               <li key={l.id} className={i === 0 && ultimo?.ok ? 'nuevo' : ''}>
-                <div className="cam3-nom"><b>{l.nombre}</b><small>{l.detalle}</small></div>
-                <span className="cam3-sub">{l.subtotal}</span>
+                <Miniatura producto={api.producto(l.id)} size={54} />
+                <div className="cam3-nom"><b>{l.nombre}</b><small>{l.detalle}</small><span className="cam3-sub">{l.subtotal}</span></div>
                 <div className="cam3-cant">
                   <button type="button" aria-label={`Quitar una caja de ${l.nombre}`} onClick={() => venta.cambiar(l.id, l.cantidad - 1)}>−</button>
                   <b>{l.cantidad}</b>
@@ -312,7 +315,7 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
           </ul>
           <div className="cam3-pie">
             <div><small>Total</small><b>{venta.total}</b></div>
-            <button type="button" className="cam3-cobrar" disabled={!venta.puedeCobrar} onClick={venta.cobrar}>Cobrar</button>
+            <button type="button" className="cam3-cobrar" disabled={!venta.puedeCobrar} onClick={venta.cobrar}>Ir a pagar</button>
           </div>
         </div>
       </div>,

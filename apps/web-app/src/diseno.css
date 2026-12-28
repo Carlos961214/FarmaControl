@@ -515,3 +515,121 @@ html body .d-medida .valor input { field-sizing: content; min-width: 2ch }
   .d-movs li small { flex-basis: 100%; padding-left: 58px; text-align: left }
 }
 .d-tj > .d-p { align-self: flex-start }
+
+/* Punto de venta */
+.v-pantalla { min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--tx); font-family: var(--tit) }
+.v-top { flex: none; display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 8px 32px; padding-top: calc(8px + env(safe-area-inset-top)); background: #1B343A; color: #fff }
+.v-top h1 { margin: 0; font-size: 20px; font-weight: 600; white-space: nowrap }
+.v-top .v-atajos { flex: 1; color: #B9CDCF }
+.v-top button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 0 16px; border: 1px solid rgba(255,255,255,.3); border-radius: 10px; background: transparent; color: #fff; font: 600 15px var(--tit); white-space: nowrap; cursor: pointer }
+.v-top.clara { background: var(--sf); color: var(--tx); border-bottom: 1px solid var(--bd); gap: 6px; padding-left: 6px; min-height: 60px }
+.v-x { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--mu); cursor: pointer }
+.v-top.clara .v-x { border: 0; color: var(--tx) }
+.v-cuerpo { flex: 1; display: flex; align-items: stretch }
+.v-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 18px; padding: 28px 32px }
+.v-pago { flex: none; width: 440px; display: flex; flex-direction: column; gap: 20px; padding: 28px; background: var(--sf); border-left: 1px solid var(--bd) }
+.v-abajo { margin-top: auto; position: sticky; bottom: 0; padding: 8px 0; background: var(--sf) }
+.v-cobrar { min-height: 60px; font-size: 18px }
+.v-total span { display: block; color: var(--mu) }
+.v-total strong { display: block; font-size: 58px; line-height: 1.05; font-weight: 600; letter-spacing: -.03em }
+.v-grupo { display: flex; flex-direction: column; gap: 10px }
+.v-cop { display: flex; align-items: center; gap: 10px; height: 50px; padding-right: 14px; border: 1px solid #9DB1B3; border-radius: 10px; background: var(--sf) }
+.d-campo .v-cop input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; font-size: 16px }
+.v-cop > span { color: var(--mu); font-weight: 400 }
+.v-cambio { display: flex; align-items: baseline; justify-content: space-between }
+.v-cambio strong { font-size: 26px; font-weight: 600 }
+.v-formula { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 10px; background: var(--wab); color: var(--wa); cursor: pointer }
+.v-formula input { flex: none; width: 22px; height: 22px; accent-color: var(--pr) }
+.v-formula strong, .v-control > span strong { display: block; font-weight: 600 }
+.v-control { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: 10px; background: #F3EEFB; color: #24143F }
+.v-control > span strong { color: #4F2C94 }
+.v-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+.v-busca { position: relative; display: flex; gap: 12px }
+.v-busca label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 18px; border: 2px solid var(--pr); border-radius: 12px; background: var(--sf) }
+.v-busca input { flex: 1; min-width: 0; border: 0; outline: 0 !important; background: transparent; color: var(--tx); font: 400 18px var(--tit) }
+.v-busca > button { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 60px; min-height: 60px; padding: 0 20px; border: 1px solid #1B343A; border-radius: 10px; background: #1B343A; color: #fff; font: 600 16px var(--tit); cursor: pointer }
+.v-sug { position: absolute; z-index: 20; left: 0; right: 0; top: 68px; max-height: 60vh; overflow-y: auto; border: 1px solid var(--bd); border-radius: 12px; background: var(--sf); box-shadow: 0 14px 40px rgba(20,38,42,.2) }
+.v-sug > div { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-bottom: 1px solid var(--bd); line-height: 1.35; cursor: pointer }
+.v-sug > div[aria-selected='true'] { background: var(--mub) }
+.v-sug > div[aria-disabled='true'] { opacity: .65 }
+.v-sug > div > span:not(.d-foto) { flex: 1; min-width: 0 }
+.v-sug strong, .v-sug b { font-weight: 600 }
+.v-sug strong, .v-sug small { display: block }
+.v-sug small { font-size: 14px; color: var(--mu) }
+.v-sug small.ba { color: var(--ba) }
+.v-aviso { display: flex; align-items: center; gap: 12px; padding: 12px 8px 12px 14px; border-radius: 12px; background: var(--sf); border: 1px solid var(--bd); line-height: 1.3 }
+.v-aviso > .v-marca { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--okb); color: var(--ok) }
+.v-aviso.error > .v-marca { background: var(--bab); color: var(--ba) }
+.v-aviso.info > .v-marca { background: var(--inb); color: var(--in) }
+.v-aviso > span:nth-child(2) { flex: 1; min-width: 0 }
+.v-aviso strong, .v-aviso strong + span { display: block; font-weight: 600 }
+.v-aviso strong + span { font-weight: 400; font-size: 15px }
+.v-deshacer { flex: none; min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--pr); font: 600 15px var(--tit); cursor: pointer }
+.v-quitado { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 8px 6px 18px; border-radius: 10px; background: #1B343A; color: #fff }
+.v-quitado button { min-height: 44px; padding: 0 16px; border: 1px solid rgba(255,255,255,.3); border-radius: 10px; background: rgba(255,255,255,.14); color: #fff; font: 600 15px var(--tit); cursor: pointer }
+.v-venta { flex: 1; padding: 6px 22px 16px; background: var(--sf); border: 1px solid var(--bd); border-radius: 14px }
+.v-venta-cab { display: flex; align-items: center; justify-content: space-between; min-height: 52px }
+.v-venta h2 { margin: 0; font-size: 18px; font-weight: 600 }
+.v-venta ul { list-style: none; margin: 0; padding: 0 }
+.v-venta li { border-bottom: 1px solid var(--bd) }
+.v-vacio { padding: 56px 20px; text-align: center }
+.v-vacio strong { display: block; font-size: 20px; font-weight: 600 }
+.v-vacio span { color: var(--mu) }
+.v-linea { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 14px 0; background: var(--sf) }
+.v-linea.nueva { background: color-mix(in srgb, var(--okb) 55%, var(--sf)) }
+.v-info { flex: 1 1 220px; min-width: 0; line-height: 1.4 }
+.v-info > strong { display: block; font-size: 18px; font-weight: 600 }
+.v-info > span { display: block; color: var(--mu) }
+.v-info b { color: var(--tx); font-weight: 600 }
+.v-info > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 2px }
+.v-info em { font-style: normal }
+.v-info button { min-height: 30px; padding: 0; border: 0; background: transparent; color: var(--pr); font: 400 14px var(--tit); text-decoration: underline; text-underline-offset: 3px; cursor: pointer }
+.v-cant { display: inline-flex; align-items: center; border: 1px solid var(--bd-fuerte); border-radius: 10px; background: var(--sf) }
+.v-cant button { width: 44px; height: 44px; border: 0; background: transparent; color: var(--tx); font: 500 20px var(--tit); cursor: pointer }
+.v-cant button:disabled { opacity: .35; cursor: default }
+.v-cant input { width: 42px; height: 44px; border: 0; background: transparent; color: var(--tx); text-align: center; font: 600 16px var(--tit) }
+.v-sub { min-width: 96px; text-align: right; font-size: 18px; font-weight: 600 }
+.v-listo { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 56px 24px; background: #1B343A; color: #fff; text-align: center }
+.v-listo .v-marca { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: #85CED1; color: #14262A }
+.v-listo h2 { margin: 0; font-size: 28px; font-weight: 600 }
+.v-listo div > span, .v-listo p { display: block; margin: 0; color: #B9CDCF }
+.v-listo div > strong { display: block; font-size: 92px; line-height: 1.05; font-weight: 600; letter-spacing: -.03em }
+.v-botones { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 14px }
+.v-botones .d-bt:not(.p) { background: transparent; border-color: rgba(255,255,255,.35); color: #fff }
+.v-pie { position: sticky; bottom: 0; z-index: 8; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: auto -16px 0; padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); background: var(--sf); border-top: 1px solid var(--bd) }
+.v-pie span { line-height: 1.15 }
+.v-pie small { display: block; font-size: 14px; color: var(--mu) }
+.v-pie strong { display: block; font-size: 26px; font-weight: 600 }
+html[data-tema='oscuro'] .v-control { background: #2B2140; color: #EDE6FA }
+html[data-tema='oscuro'] .v-control > span strong { color: #CDBBF5 }
+@media (max-width: 900px) {
+  .v-top { padding: 8px 12px; padding-top: calc(8px + env(safe-area-inset-top)); gap: 8px }
+  .v-top button { padding: 0 10px }
+  .v-top .v-atajos { min-width: 0 }
+  .v-main { gap: 14px; padding: 14px 16px 0 }
+  .v-total strong { font-size: 50px }
+  .v-campos { grid-template-columns: minmax(0, 1fr) }
+  .v-busca label { padding: 0 12px }
+  .v-busca input { font-size: 16px }
+  .v-venta { padding: 4px 14px 10px }
+  .v-linea { gap: 10px }
+  .v-linea .d-foto { width: 54px !important; height: 54px !important }
+  .v-info { flex-basis: calc(100% - 70px) }
+  .v-info > strong { font-size: 16px }
+  .v-cant { margin-left: 64px }
+  .v-sub { flex: 1; min-width: 0 }
+  .v-listo div > strong { font-size: 64px }
+}
+.v-top h1, .v-listo h2 { color: inherit }
+.cam3-top > span { display: flex; gap: 10px }
+.cam3 .cam3-cab { text-transform: none; letter-spacing: 0; color: var(--mu) }
+.cam3 .cam3-tit { color: var(--tx); font-size: 18px; font-weight: 600 }
+.cam3-cuantas { flex: none; font-size: 15px; font-weight: 400 }
+.cam3-cab.abierta .cam3-cuantas { opacity: 0 }
+.cam3 .cam3-nom b { font-size: 16px; font-weight: 600 }
+.cam3 .cam3-nom small { font-size: 14px }
+.cam3 .cam3-nom .cam3-sub { font-size: 16px; font-weight: 600 }
+.cam3 .cam3-cobrar:not(:disabled) { background: var(--pr); color: #fff }
+.cam3 .cam3-sug .d-foto { margin-right: 12px }
+html body .v-top h1 { color: inherit }
+.cam3 .cam3-sug .d-foto + * { flex: 1; min-width: 0; text-align: left }
