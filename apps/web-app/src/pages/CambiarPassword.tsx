@@ -1,10 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Alert, Box, Button, CircularProgress, IconButton, InputAdornment, Stack, TextField, Typography } from '@mui/material'
-import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined'
-import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined'
 import { useAuth } from '../auth/AuthContext'
-import LogoF from '../components/ingreso/LogoF'
+import { Encabezado, Tarjeta } from '../components/diseno'
 import { ApiError } from '../api/types'
 
 /** Primer ingreso (o contraseña restablecida): hay que poner una propia antes de usar la app. */
@@ -36,55 +33,38 @@ export default function CambiarPassword() {
     }
   }
 
-  const campo = (label: string, valor: string, poner: (v: string) => void, autoComplete: string, fallo: string) => (
-    <TextField
-      label={label}
-      type={ver ? 'text' : 'password'}
-      value={valor}
-      onChange={(e) => poner(e.target.value)}
-      autoComplete={autoComplete}
-      error={!!fallo}
-      helperText={fallo || undefined}
-      fullWidth
-      slotProps={{
-        htmlInput: { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false },
-        input: {
-          endAdornment: (
-            <InputAdornment position="end">
-              <IconButton aria-label={ver ? 'Ocultar contraseñas' : 'Mostrar contraseñas'} aria-pressed={ver} onClick={() => setVer((v) => !v)} edge="end">
-                {ver ? <VisibilityOutlined /> : <VisibilityOffOutlined />}
-              </IconButton>
-            </InputAdornment>
-          ),
-        },
-      }}
-    />
+  const campo = (etiqueta: string, valor: string, poner: (v: string) => void, autoComplete: string, fallo: string) => (
+    <div>
+      <label className="d-campo">{etiqueta}
+        <input type={ver ? 'text' : 'password'} value={valor} onChange={(e) => poner(e.target.value)} autoComplete={autoComplete}
+          aria-invalid={!!fallo} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+      </label>
+      {fallo && <span role="status" className="d-fallo">{fallo}</span>}
+    </div>
   )
 
   return (
-    <Box component="main" sx={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', bgcolor: 'background.default', px: 2.5, py: 'max(24px, env(safe-area-inset-top))' }}>
-      <Box component="form" onSubmit={guardar} noValidate sx={{ width: '100%', maxWidth: 400 }}>
-        <Box sx={{ width: 56, height: 56 }}><LogoF id="lf-cp" /></Box>
-        <Typography component="h1" sx={{ mt: 2, fontFamily: 'Outfit, sans-serif', fontSize: 28, fontWeight: 700, letterSpacing: '-.02em', lineHeight: 1.15 }}>
-          Crea tu contraseña
-        </Typography>
-        <Typography sx={{ mt: 1, color: 'text.secondary', fontSize: 15, lineHeight: 1.5 }}>
-          {usuario?.nombre.split(' ')[0]}, la que tienes es temporal. Pon una que solo sepas tú.
-        </Typography>
-        <Stack spacing={1.75} sx={{ mt: 3 }}>
+    <main className="d-clave">
+      <form className="d-640 d-pila" onSubmit={guardar} noValidate>
+        <Encabezado titulo="Crea tu contraseña" bajada="Reemplaza la contraseña temporal que te dieron." />
+        <div className="solo-movil">
+          <h1>Crea tu contraseña</h1>
+          <p className="d-gris">Reemplaza la contraseña temporal que te dieron.</p>
+        </div>
+        <Tarjeta>
           <input type="text" name="username" autoComplete="username" value={usuario?.usuario ?? ''} readOnly hidden />
           {campo('Contraseña temporal', actual, setActual, 'current-password', '')}
-          {campo('Contraseña nueva', nueva, setNueva, 'new-password', corta ? 'Mínimo 8 caracteres' : igual ? 'Debe ser distinta de la temporal' : '')}
-          {campo('Repite la nueva', repetida, setRepetida, 'new-password', distinta ? 'No coincide' : '')}
-        </Stack>
-        {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
-        <Button type="submit" variant="contained" size="large" fullWidth disabled={!listo || guardando} sx={{ mt: 3, height: 52 }}>
-          {guardando ? <CircularProgress size={22} aria-label="Guardando" /> : 'Guardar y entrar'}
-        </Button>
-        <Button fullWidth sx={{ mt: 1, height: 48 }} onClick={() => { salir(); nav('/ingreso') }}>
-          Cerrar sesión
-        </Button>
-      </Box>
-    </Box>
+          {campo('Contraseña nueva', nueva, setNueva, 'new-password', corta ? 'Usa mínimo 8 caracteres.' : igual ? 'Debe ser distinta de la temporal.' : '')}
+          {campo('Repite la nueva', repetida, setRepetida, 'new-password', distinta ? 'No coincide con la anterior.' : '')}
+          <label className="d-check-linea">
+            <input type="checkbox" checked={ver} onChange={(e) => setVer(e.target.checked)} />
+            Mostrar contraseñas
+          </label>
+          {error && <div role="alert" className="msg ba"><span>{error}</span></div>}
+          <button type="submit" className="d-bt p g ancho" disabled={!listo || guardando}>{guardando ? 'Guardando…' : 'Guardar y entrar'}</button>
+        </Tarjeta>
+        <button type="button" className="d-bt t ancho" onClick={() => { salir(); nav('/ingreso') }}>Cerrar sesión</button>
+      </form>
+    </main>
   )
 }

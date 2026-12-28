@@ -3,6 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { seccionesDe } from '../layout/secciones'
+import { leerBorrador } from '../utils/ingresoCaja'
 import { Arte, Ficha } from '../components/Arte'
 import { IcChevronDerecha } from '../components/iconos'
 
@@ -15,7 +16,9 @@ export default function Seccion() {
   if (!s) return <Navigate to="/inicio" replace />
 
   const porSeparar = db.lotes.filter((l) => (l.estado === 'cuarentena' || l.estado === 'vencido') && l.cantidad > 0).length
+  const sinRegistrar = leerBorrador(usuario.id).lineas.length
   const nota: Record<string, string | undefined> = {
+    '/entrada?caja=1': sinRegistrar ? `${sinRegistrar} sin registrar` : undefined,
     '/inventario': `${db.productos.length} productos`,
     '/catalogo': `${db.productos.length} productos`,
     '/cuarentena': porSeparar ? `${porSeparar} en cuarentena` : undefined,
@@ -30,7 +33,7 @@ export default function Seccion() {
       </div>
       <nav className="portada-opciones" aria-label={`Opciones de ${s.etiqueta}`}>
         {s.opciones.map((o) => (
-          <Link key={o.a} to={o.a}>
+          <Link key={o.a} to={o.a} className={nota[o.a] && s.id !== 'recibir' ? 'con-dato' : undefined}>
             <span className="ico"><Ficha de={o.ficha} /></span>
             <span className="tx">
               <strong>{o.etiqueta}</strong>

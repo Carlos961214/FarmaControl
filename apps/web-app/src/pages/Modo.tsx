@@ -1,9 +1,7 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { IcSalir, Marca } from '../components/iconos'
-import { Avatar } from '../components/ui'
 import { useAuth, useUsuario } from '../auth/AuthContext'
-import * as api from '../api/store'
 import { Arte } from '../components/Arte'
 import { seccionesDe } from '../layout/secciones'
 
@@ -19,9 +17,6 @@ export default function Modo() {
   const usuario = useUsuario()
   const { salir } = useAuth()
   const nav = useNavigate()
-  const db = api.useDb()
-  const avisos = api.notificacionesDe(usuario.rol).filter((n) => !n.leidaPor.includes(usuario.id)).length
-  const nombre = usuario.nombre.split(' ')[0]
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
@@ -40,15 +35,13 @@ export default function Modo() {
       <header>
         <Marca />
         <b>FarmaControl</b>
-        <span className="sede">{db.configuracion.nombreDrogueria}</span>
-        <Avatar nombre={usuario.nombre} />
-        <span className="nom">{usuario.nombre}</span>
+        <span className="sede" />
         <button type="button" className="ib" aria-label="Cerrar sesión" onClick={() => { salir(); nav('/ingreso') }}>
           <IcSalir size={18} />
         </button>
       </header>
 
-      <h1>Hola, {nombre}. ¿En qué vas a trabajar?</h1>
+      <h1>¿En qué vas a trabajar?</h1>
 
       <div className="modo-tarjetas">
         {veVender && (
@@ -70,7 +63,6 @@ export default function Modo() {
           <ul>
             <li><Check />Registrar mercancía por lote</li>
             <li><Check />Existencias y kardex</li>
-            <li><Check />{avisos} avisos pendientes en la campana</li>
           </ul>
         </button>
       </div>

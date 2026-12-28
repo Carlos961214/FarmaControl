@@ -1,11 +1,7 @@
+import { Encabezado, Tarjeta } from '../components/diseno'
 import { limpiarDiagnostico, useDiagnostico } from '../utils/diagnostico'
 
-const caja: React.CSSProperties = { overflow: 'hidden', maxWidth: '100%', background: 'var(--sf, #fff)', border: '1px solid var(--bd, #E4E2DA)', borderRadius: 14, padding: '12px 14px', marginBottom: 12 }
-const th: React.CSSProperties = { textAlign: 'left', fontWeight: 600, fontSize: 11, color: 'var(--mu)', padding: '4px 6px 4px 0' }
-const td: React.CSSProperties = { whiteSpace: 'normal', fontSize: 12.5, padding: '5px 6px 5px 0', verticalAlign: 'top', fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }
-// Tablas que nunca ensanchan la página: antes una fila larga hacía que el navegador alejara toda la vista
-const tabla: React.CSSProperties = { width: '100%', marginTop: 6, tableLayout: 'fixed' }
-const color = (ms: number, malo: number) => (ms >= malo ? 'var(--ba, #B3261E)' : ms >= malo / 2 ? 'var(--wa, #8F5B00)' : 'var(--ok, #17703F)')
+const color = (ms: number, malo: number) => (ms >= malo ? 'var(--ba)' : ms >= malo / 2 ? 'var(--wa)' : 'var(--ok)')
 
 export default function Diagnostico() {
   const d = useDiagnostico()
@@ -29,61 +25,50 @@ export default function Diagnostico() {
     void navigator.clipboard?.writeText(l.join('\n'))
   }
   return (
-    <div style={{ padding: '4px 2px 24px' }}>
-      <h1 className="t-barra" style={{ marginBottom: 4 }}>Diagnóstico de velocidad</h1>
-      <p style={{ color: 'var(--mu)', fontSize: 13.5, margin: '0 0 14px' }}>Usa la app con normalidad (abre pantallas, desplázate, guarda algo) y vuelve aquí. Aparecen solo las acciones lentas. Toca «Copiar» y pégalo en el chat.</p>
-      <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-        <button type="button" className="b p" onClick={resumen}>Copiar resumen</button>
-        <button type="button" className="b g" onClick={limpiarDiagnostico}>Limpiar</button>
+    <div className="d-pila">
+      <Encabezado titulo="Diagnóstico de velocidad" bajada="Aparecen solo las acciones lentas." />
+      <p className="d-gris solo-movil" style={{ margin: 0 }}>Aparecen solo las acciones lentas.</p>
+      <div className="d-campos d-diag">
+        <Tarjeta titulo="Este teléfono">
+          <dl className="d-datos">{equipo.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+        </Tarjeta>
+        <Tarjeta titulo="Llamadas al servidor">
+          {d.llamadas.length === 0 ? <p className="d-gris">Aún no hay llamadas. Guarda o recarga algo.</p> : (
+            <dl className="d-datos">
+              {d.llamadas.slice(0, 20).map((c, i) => (
+                <div key={i}><dt>{c.metodo} {c.ruta}{c.estado >= 400 ? ` · ${c.estado}` : ''}</dt><dd style={{ color: color(c.ms, 1500) }}>{c.ms} ms{c.kb ? `, ${c.kb} KB` : ''}</dd></div>
+              ))}
+            </dl>
+          )}
+          <p className="d-gris" style={{ margin: 0 }}>Más de 1.500 ms se considera lento.</p>
+        </Tarjeta>
+        <Tarjeta titulo="Al abrir la app">
+          {Object.keys(d.arranque).length === 0 ? <p className="d-gris">Sin datos todavía.</p> : (
+            <dl className="d-datos">{Object.entries(d.arranque).map(([k, v]) => <div key={k}><dt>{k}</dt><dd style={{ color: color(v, 2500) }}>{v} ms</dd></div>)}</dl>
+          )}
+        </Tarjeta>
+        <Tarjeta titulo="Toques lentos (más de 64 ms)">
+          {d.interacciones.length === 0 ? <p className="d-gris">Ninguno por ahora.</p> : (
+            <dl className="d-datos">
+              {d.interacciones.slice(0, 20).map((i, k) => (
+                <div key={k}><dt>{i.ruta} · {i.objetivo}<small>espera {i.espera}, código {i.proceso}, dibujo {i.dibujo}</small></dt><dd style={{ color: color(i.total, 200) }}>{i.total} ms</dd></div>
+              ))}
+            </dl>
+          )}
+        </Tarjeta>
+        <Tarjeta titulo="Cuadros congelados (más de 80 ms)">
+          {d.cuadros.length === 0 ? <p className="d-gris">Ninguno por ahora.</p> : (
+            <dl className="d-datos">
+              {d.cuadros.slice(0, 15).map((c, k) => (
+                <div key={k}><dt>{c.ruta}{c.scripts.map((x, j) => <small key={j}>{x.origen} · {x.funcion} · {x.ms} ms{x.tipo ? ` (${x.tipo.slice(0, 40)})` : ''}</small>)}</dt><dd style={{ color: color(c.duracion, 200) }}>{c.duracion} ms</dd></div>
+              ))}
+            </dl>
+          )}
+        </Tarjeta>
       </div>
-
-      <div style={caja}>
-        <b style={{ fontSize: 13 }}>Este teléfono</b>
-        <table style={tabla}><tbody>{equipo.map(([k, v]) => <tr key={k}><td style={{ ...td, color: 'var(--mu)', width: 96 }}>{k}</td><td style={td}>{v}</td></tr>)}</tbody></table>
-      </div>
-
-      <div style={caja}>
-        <b style={{ fontSize: 13 }}>Al abrir la app</b>
-        <table style={tabla}><tbody>
-          {Object.entries(d.arranque).map(([k, v]) => <tr key={k}><td style={{ ...td, color: 'var(--mu)' }}>{k}</td><td style={{ ...td, color: color(v, 2500), fontWeight: 600 }}>{v} ms</td></tr>)}
-          {Object.keys(d.arranque).length === 0 && <tr><td style={td}>Sin datos todavía.</td></tr>}
-        </tbody></table>
-      </div>
-
-      <div style={caja}>
-        <b style={{ fontSize: 13 }}>Llamadas al servidor</b>
-        <table style={tabla}>
-          <thead><tr><th style={th}>Qué</th><th style={th}>Tiempo</th><th style={th}>Tamaño</th></tr></thead>
-          <tbody>
-            {d.llamadas.slice(0, 20).map((c, i) => (
-              <tr key={i}><td style={td}>{c.metodo} {c.ruta}{c.estado >= 400 ? ` · ${c.estado}` : ''}</td><td style={{ ...td, color: color(c.ms, 1500), fontWeight: 600 }}>{c.ms} ms</td><td style={td}>{c.kb ? `${c.kb} KB` : '—'}</td></tr>
-            ))}
-            {d.llamadas.length === 0 && <tr><td style={td} colSpan={3}>Aún no hay llamadas. Guarda o recarga algo.</td></tr>}
-          </tbody>
-        </table>
-      </div>
-
-      <div style={caja}>
-        <b style={{ fontSize: 13 }}>Toques que tardaron en responder (más de 64 ms)</b>
-        <table style={tabla}>
-          <thead><tr><th style={th}>Dónde</th><th style={th}>Total</th><th style={th}>Espera · código · dibujo</th></tr></thead>
-          <tbody>
-            {d.interacciones.slice(0, 20).map((i, k) => (
-              <tr key={k}><td style={td}>{i.ruta} · {i.objetivo}</td><td style={{ ...td, color: color(i.total, 200), fontWeight: 600 }}>{i.total} ms</td><td style={td}>{i.espera} · {i.proceso} · {i.dibujo}</td></tr>
-            ))}
-            {d.interacciones.length === 0 && <tr><td style={td} colSpan={3}>Ninguno por ahora.</td></tr>}
-          </tbody>
-        </table>
-      </div>
-
-      <div style={caja}>
-        <b style={{ fontSize: 13 }}>Cuadros que se congelaron (más de 80 ms)</b>
-        {d.cuadros.slice(0, 15).map((c, k) => (
-          <div key={k} style={{ ...td, borderTop: k ? '1px solid var(--bd, #E4E2DA)' : undefined, marginTop: k ? 6 : 6, paddingTop: k ? 6 : 0 }}>
-            <b style={{ color: color(c.duracion, 200) }}>{c.duracion} ms</b> en {c.ruta}{c.scripts.map((s, j) => <div key={j} style={{ color: 'var(--mu)' }}>↳ {s.origen} · {s.funcion} · {s.ms} ms {s.tipo && `(${s.tipo.slice(0, 40)})`}</div>)}
-          </div>
-        ))}
-        {d.cuadros.length === 0 && <div style={{ ...td, marginTop: 6 }}>Ninguno por ahora.</div>}
+      <div className="d-fila">
+        <button type="button" className="d-bt p" onClick={resumen}>Copiar resumen</button>
+        <button type="button" className="d-bt" onClick={limpiarDiagnostico}>Limpiar</button>
       </div>
     </div>
   )

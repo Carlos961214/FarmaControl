@@ -41,8 +41,8 @@ export default function LegalLayout({ titulo, resumen, secciones, children }: Pr
       </Box>
 
       <Container maxWidth="md" sx={{ py: { xs: 3, md: 6 } }}>
-        <Box sx={{ bgcolor: 'background.paper', borderRadius: { xs: '20px', md: '28px' }, p: { xs: 2.5, md: 6 }, boxShadow: '0 24px 60px -34px rgba(11,37,44,.35), 0 0 0 1px rgba(11,37,44,.05)' }}>
-          <Typography component="h1" sx={{ fontSize: { xs: 28, md: 38 }, fontWeight: 800, letterSpacing: '-.04em', color: 'text.primary', lineHeight: 1.1 }}>
+        <Box sx={{ bgcolor: 'background.paper', borderRadius: '16px', p: { xs: 2.5, md: 4 }, border: 1, borderColor: 'divider' }}>
+          <Typography component="h1" sx={{ fontSize: { xs: 26, md: 34 }, fontWeight: 600, letterSpacing: '-.015em', color: 'text.primary', lineHeight: 1.1 }}>
             {titulo}
           </Typography>
           <Typography sx={{ mt: 1, fontSize: 14, color: 'text.secondary' }}>

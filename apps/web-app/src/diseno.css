@@ -698,3 +698,22 @@ html body .v-top h1 { color: inherit }
   .d-ic-form .d-pie.d-navpasos .d-bt { flex: 1 1 30% }
   .d-ic-form .d-pie.d-navpasos .d-bt.p { flex-basis: 100%; order: -1 }
 }
+
+/* Stickers, contraseña y diagnóstico */
+.d-sticker { display: flex; justify-content: center; padding: 20px; border: 1px dashed var(--bd-fuerte); border-radius: 12px; background: #fff }
+.d-punto { display: flex; gap: 12px; align-items: flex-start }
+.d-punto svg { flex: none; color: var(--pr) }
+.d-clave { min-height: 100dvh; display: grid; place-items: center; padding: max(24px, env(safe-area-inset-top)) 20px 24px; background: var(--bg); color: var(--tx) }
+.d-clave form { width: 100%; max-width: 480px }
+.d-clave h1 { margin: 0 }
+.d-fallo { display: block; margin-top: 6px; color: var(--ba); font-size: 14px }
+.d-diag { align-items: start }
+.d-diag dt small { display: block; font-size: 13px; color: var(--mu) }
+.d-diag dt, .d-diag dd { overflow-wrap: anywhere; min-width: 0 }
+
+/* Portadas en el celular: el título ya va en la barra */
+@media (max-width: 900px) {
+  .portada .portada-cab { height: 126px; min-height: 126px }
+  .portada .portada-cab h1 { display: none }
+  .portada .portada-opciones .con-dato .tx > span { display: none }
+}
