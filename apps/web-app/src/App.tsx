@@ -91,6 +91,7 @@ export default function App() {
               <Route path="/inicio" element={<Inicio />} />
               <Route path="/seccion/:id" element={<Seccion />} />
               <Route path="/tareas" element={<Tareas />} />
+              <Route path="/tareas/:grupo" element={<Tareas />} />
               <Route path="/entrada" element={<Protegida ruta="/entrada"><Entrada /></Protegida>} />
               <Route path="/stickers" element={<Protegida ruta="/stickers"><Stickers /></Protegida>} />
               <Route path="/inventario" element={<Inventario />} />
