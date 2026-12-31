@@ -74,7 +74,13 @@ export class AdminController {
   @Roles('administrador')
   editarUsuario(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: { activo?: boolean; rol?: Rol; passwordTemporal?: string },
+    @Body()
+    body: {
+      activo?: boolean;
+      rol?: Rol;
+      passwordTemporal?: string;
+      correo?: string;
+    },
   ) {
     return this.admin.editarUsuario(id, body);
   }

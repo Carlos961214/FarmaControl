@@ -766,7 +766,24 @@ html body .v-top h1 { color: inherit }
   .ajustes-cel label { display: flex; align-items: center; justify-content: space-between; min-height: 56px; border-bottom: 1px solid var(--bd2); font-weight: 600 }
   .ajustes-cel .salir { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0; border: 0; background: none; color: #B3261E; font: inherit; font-weight: 600; cursor: pointer }
 }
-.sedes-de { display: block; align-self: flex-start; min-height: 32px; padding: 0; border: 0; background: none; text-align: left; font: inherit; font-size: 14px; cursor: pointer }
 .sede-nombre { flex: 1; min-width: 0 }
 .ajustes-cel { display: flex; flex-direction: column }
 .ajustes-cel label { display: flex; align-items: center; justify-content: space-between; min-height: 56px; border-bottom: 1px solid var(--bd2); font-weight: 600 }
+
+/* Equipo: una tarjeta por persona y el lápiz para editarla */
+.lapiz { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--bd); border-radius: 12px; background: var(--sf); color: var(--pr); cursor: pointer }
+.ver-clave { align-self: flex-start; min-height: 32px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; cursor: pointer }
+.personas { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none }
+.personas li { padding: 14px 16px 6px; border-radius: 14px; background: var(--sf); box-shadow: 0 2px 6px rgba(16, 40, 46, .04), 0 16px 34px -18px rgba(16, 40, 46, .3) }
+.personas li.apagada { opacity: .62 }
+.persona-cab { display: flex; align-items: center; gap: 12px }
+.persona-cab .av { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: #E3F1F2; color: #1F6F78; font-weight: 700 }
+.persona-cab div { display: flex; flex-direction: column; align-items: flex-start; flex: 1; min-width: 0; gap: 4px; line-height: 1.25 }
+.persona-cab strong { font-size: 16px; font-weight: 600 }
+.persona-cab .rol { padding: 2px 10px; border-radius: 999px; background: var(--bg); font-size: 13px; font-weight: 600; color: var(--mu) }
+.personas dl { margin: 12px 0 0; font-size: 14px }
+.personas dl div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--bd2) }
+.personas dt { flex: none; color: var(--mu) }
+.personas dd { margin: 0; min-width: 0; text-align: right; overflow-wrap: anywhere }
+.persona-pie { display: flex; align-items: center; justify-content: space-between; min-height: 52px; border-top: 1px solid var(--bd2); font-weight: 600 }
+.personas-nota { margin: 0 }

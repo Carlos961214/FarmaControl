@@ -19,7 +19,7 @@ export class AdminService {
 
   async listarUsuarios() {
     const data = await this.hasura.query<{ usuario: UsuarioRow[] }>(
-      `query Usuarios { usuario(order_by: { nombre: asc }) { ${USUARIO_FIELDS} } }`,
+      `query Usuarios { usuario(order_by: { nombre: asc }) { ${USUARIO_FIELDS} correo } }`,
     );
     return data.usuario.map(usuarioDto);
   }
@@ -105,7 +105,12 @@ export class AdminService {
 
   async editarUsuario(
     id: string,
-    dto: { activo?: boolean; rol?: Rol; passwordTemporal?: string },
+    dto: {
+      activo?: boolean;
+      rol?: Rol;
+      passwordTemporal?: string;
+      correo?: string;
+    },
   ) {
     const data = await this.hasura.query<{ usuario: UsuarioRow[] }>(
       `query Usuario($id: uuid!) {
@@ -156,6 +161,20 @@ export class AdminService {
       set.password_hash = await bcrypt.hash(dto.passwordTemporal, 10);
       set.debe_cambiar_password = true;
     }
+    if (dto.correo !== undefined) {
+      const correo = dto.correo.trim().toLowerCase();
+      if (
+        correo &&
+        (correo.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo))
+      ) {
+        throw new ApiError(
+          422,
+          'CORREO_INVALIDO',
+          'Revisa el correo: debe verse como nombre@dominio.com.',
+        );
+      }
+      set.correo = correo || null;
+    }
     if (!Object.keys(set).length) return usuarioDto(actual);
 
     const res = await this.hasura.mutate<{
@@ -163,7 +182,7 @@ export class AdminService {
     }>(
       `mutation EditarUsuario($id: uuid!, $set: usuario_set_input!) {
         update_usuario_by_pk(pk_columns: { id: $id }, _set: $set) {
-          id nombre usuario rol activo debe_cambiar_password ultimo_ingreso creado_en
+          id nombre usuario rol activo debe_cambiar_password ultimo_ingreso creado_en correo
         }
       }`,
       { id, set },

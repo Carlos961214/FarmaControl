@@ -27,6 +27,7 @@ export function usuarioDto(u: UsuarioRow): UsuarioPublico {
     debeCambiarPassword: u.debe_cambiar_password,
     ultimoIngreso: u.ultimo_ingreso,
     creadoEn: u.creado_en ?? null,
+    ...(u.correo !== undefined && { correo: u.correo }),
   };
 }
 

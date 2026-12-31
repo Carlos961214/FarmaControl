@@ -18,6 +18,8 @@ export interface UsuarioRow {
   debe_cambiar_password: boolean;
   ultimo_ingreso: string | null;
   creado_en?: string | null;
+  /** Solo se pide en las consultas del administrador: no viaja en la sincronización. */
+  correo?: string | null;
 }
 
 export interface UsuarioPublico {
@@ -29,6 +31,7 @@ export interface UsuarioPublico {
   debeCambiarPassword: boolean;
   ultimoIngreso: string | null;
   creadoEn: string | null;
+  correo?: string | null;
 }
 
 export interface ConfiguracionRow {

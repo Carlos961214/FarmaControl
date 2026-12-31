@@ -8,6 +8,6 @@ export { producto, lote, usuario, lotesDe, lotesFefo, repartoFefo, disponiblesVe
 export { login, cambiarPassword, restaurarSesion, cerrarSesion } from './sesion'
 export { type FormulaVenta, crearVenta, reportarFaltante, registrarEntrada } from './mostrador'
 export { type ProductoInput, crearForma, crearPresentacion, crearProducto, analizarFotosProducto, precalentarServidor, leerLote, editarProducto } from './catalogo'
-export { confirmarSeparacion, registrarDevolucion, cerrarIncidente, crearUsuario, cambiarActivo, guardarConfiguracionRapido, guardarConfiguracion, marcarLeida, descartarNotificacion, descartarLeidas, marcarTodasLeidas } from './operaciones'
+export { confirmarSeparacion, registrarDevolucion, cerrarIncidente, crearUsuario, cambiarActivo, editarUsuario, guardarConfiguracionRapido, guardarConfiguracion, marcarLeida, descartarNotificacion, descartarLeidas, marcarTodasLeidas } from './operaciones'
 export { type PaginaHistorial, historial, type Kardex, kardex } from './historial'
 export { type DatosZona, zonasAmbientales, crearZona, eliminarZona, actualizarZona, registrarAmbiental, precargarAmbiente, registrosAmbientales, libroControlEspecial } from './ambiente'

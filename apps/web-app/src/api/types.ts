@@ -16,6 +16,8 @@ export interface Usuario {
   ultimoIngreso: string | null
   /** Cuándo se registró (puede faltar en datos guardados antes) */
   creadoEn?: string | null
+  /** Solo lo recibe el administrador */
+  correo?: string | null
 }
 
 export type UnidadContenido = 'und' | 'ml' | 'g'
