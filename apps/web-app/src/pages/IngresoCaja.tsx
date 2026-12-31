@@ -59,7 +59,7 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
   const [cerrado, setCerrado] = useState<{ titulo: string; detalle: string; fotos: string[] } | null>(null)
 
   // «Atrás» del teléfono vuelve a la lista, y desde la lista a la entrada de un producto
-  useAtras(true, salir)
+  useAtras(!movil, salir)
   useAtras(!!form, () => setForm(null))
 
   const { lineas, documento } = borrador

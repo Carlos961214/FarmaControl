@@ -9,6 +9,7 @@ import type { CampoLote } from '../components/EscanerTexto'
 import { MicIcono } from '../components/DictadoVoz'
 import { IcAlerta, IcBuscar, IcCaja, IcCamara, IcEscanear } from '../components/iconos'
 import { diasRestantes, fecha } from '../utils/formato'
+import { useAtras } from '../utils/atras'
 import { useMovil } from '../utils/useMovil'
 import { vozDisponible } from '../utils/voz'
 import { recordarUso } from '../utils/busqueda'
@@ -46,7 +47,6 @@ export default function Entrada() {
   const [dictado, setDictado] = useState<CampoLote | null>(null)
   const [origen, setOrigen] = useState<{ lote?: Origen; vence?: Origen }>({})
   const [hayVoz] = useState(vozDisponible)
-  const [vista, setVista] = useState(1)
   // Desde el menú se entra directo a «Caja con varios» con ?caja=1
   const [params, setParams] = useSearchParams()
   const pideCaja = params.get('caja') === '1'
@@ -87,7 +87,6 @@ export default function Entrada() {
     setProducto(p)
     setBuscar(p.nombreComercial)
     setError(null)
-    if (window.matchMedia('(max-width: 900px)').matches) setVista(2)
   }
 
   const leerCodigo = (codigo: string): ResultadoLectura => {
@@ -113,7 +112,7 @@ export default function Entrada() {
     try {
       const mov = await api.registrarEntrada({ productoId: producto.id, codigoLote: lote, fechaVencimiento: vence, cajas: nCajas, documento })
       setHecho({ producto, lote: lote.trim().toUpperCase(), cajas: nCajas, pendiente: mov.id.startsWith('local-') })
-      setLote(''); setVence(''); setCajas(''); setDocumento(''); setProducto(null); setBuscar(''); setOrigen({}); setVista(1)
+      setLote(''); setVence(''); setCajas(''); setDocumento(''); setProducto(null); setBuscar(''); setOrigen({})
     } catch (e) {
       setError((e as ApiError).message)
     } finally {
@@ -122,7 +121,7 @@ export default function Entrada() {
   }
 
   const limpiar = () => {
-    setProducto(null); setBuscar(''); setLote(''); setVence(''); setCajas(''); setDocumento(''); setError(null); setCamara(false); setOrigen({}); setVista(1)
+    setProducto(null); setBuscar(''); setLote(''); setVence(''); setCajas(''); setDocumento(''); setError(null); setCamara(false); setOrigen({})
   }
 
   const movil = useMovil()
@@ -132,6 +131,9 @@ export default function Entrada() {
     document.documentElement.classList.add('cab-clara')
     return () => document.documentElement.classList.remove('cab-clara')
   }, [movil])
+
+  // En el celular «Atrás», con un producto elegido, vuelve a buscar otro
+  useAtras(movil && !enCaja && !!producto && !hecho, limpiar)
 
   if (enCaja) return <IngresoCaja salir={() => { setEnCaja(false); if (pideCaja) setParams({}, { replace: true }) }} />
 
@@ -178,8 +180,6 @@ export default function Entrada() {
     </>
   )
 
-  const etapas = ['Producto', 'Lote', 'Cantidad', 'Revisión']
-  const loteOk = !!lote.trim() && !!vence && !fechaDistinta && !porVencer
   const principios = producto?.principios.map((x) => `${x.nombre} ${x.concentracion}${x.unidad}`).join(' · ')
 
   const fichaProducto = producto && (
@@ -309,41 +309,30 @@ export default function Entrada() {
 
   if (movil) {
     if (registrada) return <div className="d-pila">{registrada}</div>
-    const siguiente = vista === 4 ? botonGuardar : (
-      <button type="button" className="d-bt p g ancho" disabled={vista === 1 ? !producto : vista === 2 ? !loteOk : !cajasValidas} onClick={() => setVista(vista + 1)}>Continuar</button>
-    )
     return (
       <div className="d-pila">
-        <div className="d-pasos" aria-label={`Paso ${vista} de 4: ${etapas[vista - 1]}`}>
-          <div aria-hidden="true">{etapas.map((e, i) => <i key={e} className={i < vista ? 'on' : ''} />)}</div>
-          <span>Paso {vista} de 4: {etapas[vista - 1]}</span>
-        </div>
-
-        {vista === 1 && !producto && (
+        {!producto ? (
           <>
             <button type="button" className="d-visor" onClick={() => { setError(null); setCamara(true) }}>
               <span aria-hidden="true"><i /><i /><i /><i /></span>
               Toca para escanear el código
             </button>
             {busqueda}
-            <button type="button" className="d-bt ancho" onClick={abrirCaja}><IcCaja size={20} />{textoCaja}</button>
           </>
-        )}
-        {vista === 1 && producto && (
-          <Tarjeta>
-            {fichaProducto}
-            <button type="button" className="d-bt ancho" onClick={limpiar}>Elegir otro producto</button>
-          </Tarjeta>
-        )}
-        {vista === 2 && producto && <Tarjeta titulo="Están impresos en la caja">{campoLote}</Tarjeta>}
-        {vista === 3 && producto && <Tarjeta titulo="¿Cuántas cajas llegaron?">{campoCajas}</Tarjeta>}
-        {vista === 4 && producto && <Tarjeta>{fichaProducto}{revision}{fallo}</Tarjeta>}
-
-        {producto && (
-          <div className="d-pie d-navpasos">
-            {vista > 1 && <button type="button" className="d-bt g" onClick={() => setVista(vista - 1)}>Atrás</button>}
-            {siguiente}
-          </div>
+        ) : (
+          <>
+            <Tarjeta>
+              {fichaProducto}
+              <button type="button" className="d-bt ancho" disabled={guardando} onClick={limpiar}>Elegir otro producto</button>
+            </Tarjeta>
+            <Tarjeta titulo="Lote y vencimiento">{campoLote}</Tarjeta>
+            <Tarjeta titulo="¿Cuántas cajas llegaron?">
+              {campoCajas}
+              {cajasValidas && <p className="d-gris d-ent-nota">El lote quedará en {(loteExistente?.cantidad ?? 0) + nCajas} cajas.</p>}
+              {fallo}
+            </Tarjeta>
+            <div className="d-pie d-navpasos">{botonGuardar}</div>
+          </>
         )}
         {overlays}
       </div>
