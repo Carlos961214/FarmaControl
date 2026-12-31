@@ -13,6 +13,7 @@ export function ListaTareas({ tareas }: { tareas: Tarea[] }) {
           <div className="filas-tx">
             <b>{t.titulo}</b>
             <small>{t.detalle}</small>
+            {t.extra}
             {t.atraso > 0 && <Tag tono="wa">Atrasado {t.atraso} {t.atraso === 1 ? 'día' : 'días'}</Tag>}
           </div>
           {t.accion && (t.accion.ruta

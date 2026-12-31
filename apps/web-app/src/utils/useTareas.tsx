@@ -2,13 +2,18 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { ApiError, type Producto, type Rol, type TipoNotificacion } from '../api/types'
-import { Mono } from '../components/ui'
+import { DiasChip, Mono } from '../components/ui'
 import { apilar } from '../components/pila'
 import { diasEntre, diasRestantes, fecha, hoyISO, sumarDias, toISODate } from './formato'
 import { useMovil } from './useMovil'
 import { etiquetaJornada, horaInicio, jornadaDe, jornadasDe } from './jornadas'
 
+export type Grupo = 'cuarentena' | 'vencido' | 'porvencer' | 'agotado' | 'poragotarse' | 'temperatura' | 'faltantes' | 'otros'
+
 export interface Tarea {
+  grupo: Grupo
+  /** Dato corto junto al título (p. ej. los días para vencer). */
+  extra?: ReactNode
   clave: string
   producto?: Producto
   titulo: ReactNode
@@ -26,6 +31,11 @@ const YA_ES_TAREA: Record<Rol, TipoNotificacion[]> = {
   administrador: ['cuarentena', 'devolucion_pendiente', 'vencido', 'faltante'],
 }
 
+const GRUPO_DE_AVISO: Partial<Record<TipoNotificacion, Grupo>> = {
+  sin_separar: 'cuarentena', cuarentena: 'cuarentena', devolucion_pendiente: 'cuarentena',
+  vencido: 'vencido', faltante: 'faltantes', ambiente_fuera_rango: 'temperatura',
+}
+
 /** Lo que falta por hacer hoy, según el rol. */
 export function useTareas(): Tarea[] {
   const usuario = useUsuario()
@@ -41,6 +51,7 @@ export function useTareas(): Tarea[] {
     const atraso = Math.max(0, diasEntre(l.cuarentenaDesde ?? hoy, hoy) - db.configuracion.diasPlazoSeparacion)
     if (usuario.rol === 'auxiliar' || usuario.rol === 'regente') {
       tareas.push({
+        grupo: 'cuarentena',
         clave: `sep-${l.id}`,
         producto: p,
         titulo: <>Separar {p.nombreComercial} · <Mono>{l.codigo}</Mono></>,
@@ -58,6 +69,7 @@ export function useTareas(): Tarea[] {
   }
   if (lecturasPendientes.length) {
     tareas.push({
+      grupo: 'temperatura',
       clave: 'ambiente',
       titulo: <>Registrar temperatura y humedad</>,
       detalle: lecturasPendientes.length <= 2 ? `Falta la lectura de ${lecturasPendientes.join(' y ')}.` : `Faltan ${lecturasPendientes.length} lecturas de hoy.`,
@@ -70,6 +82,7 @@ export function useTareas(): Tarea[] {
       const l = api.lote(f.loteId)
       const p = api.producto(l.productoId)
       tareas.push({
+        grupo: 'faltantes',
         clave: `fal-${f.id}`,
         producto: p,
         titulo: <>Contar {p.nombreComercial} · <Mono>{l.codigo}</Mono></>,
@@ -81,6 +94,7 @@ export function useTareas(): Tarea[] {
     for (const l of db.lotes.filter((x) => (x.estado === 'cuarentena' || x.estado === 'vencido') && x.cantidad > 0)) {
       const p = api.producto(l.productoId)
       tareas.push({
+        grupo: l.estado === 'vencido' ? 'vencido' : 'cuarentena',
         clave: `dev-${l.id}`,
         producto: p,
         titulo: <>Devolver {p.nombreComercial} · <Mono>{l.codigo}</Mono></>,
@@ -91,13 +105,44 @@ export function useTareas(): Tarea[] {
     }
   }
 
-  // En el celular no hay campana: lo que no sea ya una tarea se muestra aquí (lo de vencimientos está en Inicio)
+  // En el celular no hay campana ni panel de vencimientos: todo lo pendiente se junta aquí
   if (movil) {
-    for (const n of api.notificacionesDe(usuario.rol)) {
-      if (n.tipo === 'vence_pronto' || YA_ES_TAREA[usuario.rol].includes(n.tipo) || n.leidaPor.includes(usuario.id)) continue
+    const porVencer = db.lotes.filter((l) => api.conAviso(l) && l.cantidad > 0).sort((a, b) => a.fechaVencimiento.localeCompare(b.fechaVencimiento))
+    for (const l of porVencer) {
+      const p = api.producto(l.productoId)
       tareas.push({
-        clave: `avi-${n.id}`,
+        grupo: 'porvencer',
+        clave: `ven-${l.id}`,
+        producto: p,
+        titulo: <>{p.nombreComercial} · <Mono>{l.codigo}</Mono></>,
+        detalle: `${l.cantidad} ${l.cantidad === 1 ? 'caja' : 'cajas'} · vence ${fecha(l.fechaVencimiento)}`,
+        extra: <DiasChip lote={l} />,
+        atraso: 0,
+        accion: { texto: 'Ver', ruta: `/inventario?q=${encodeURIComponent(p.nombreComercial)}` },
+      })
+    }
+    // Existencias en vivo: sale de aquí apenas entra mercancía
+    for (const p of db.productos.filter((x) => x.activo)) {
+      const { disponibles } = api.stock(p.id)
+      if (disponibles > 0 && disponibles >= p.stockMinimo) continue
+      tareas.push({
+        grupo: disponibles === 0 ? 'agotado' : 'poragotarse',
+        clave: `sto-${p.id}`,
+        producto: p,
+        titulo: p.nombreComercial,
+        detalle: disponibles === 0 ? `Sin cajas para vender · mínimo ${p.stockMinimo}` : `${disponibles === 1 ? 'Queda 1 caja' : `Quedan ${disponibles} cajas`} · mínimo ${p.stockMinimo}`,
+        atraso: 0,
+        accion: { texto: 'Ver', ruta: `/inventario?q=${encodeURIComponent(p.nombreComercial)}` },
+      })
+    }
+    for (const n of api.notificacionesDe(usuario.rol)) {
+      // Vencimientos y existencias ya salen arriba, calculados con lo que hay ahora
+      if (n.tipo === 'vence_pronto' || n.tipo === 'stock_bajo' || n.tipo === 'sin_stock') continue
+      if (YA_ES_TAREA[usuario.rol].includes(n.tipo) || n.leidaPor.includes(usuario.id)) continue
+      tareas.push({
+        grupo: GRUPO_DE_AVISO[n.tipo] ?? 'otros',
         aviso: true,
+        clave: `avi-${n.id}`,
         titulo: n.titulo,
         detalle: n.detalle,
         atraso: 0,

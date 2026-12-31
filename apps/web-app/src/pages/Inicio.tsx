@@ -48,40 +48,40 @@ export default function Inicio() {
         ))}
       </nav>
 
-      <div className="inicio-paneles">
-        {!movil && (
+      {!movil && (
+        <div className="inicio-paneles">
           <section className="pn">
             <div className="ph"><h2>Pendiente de hoy</h2></div>
             <ListaTareas tareas={tareas} />
           </section>
-        )}
 
-        <section className="pn">
-          <div className="ph">
-            <h2>Próximos a vencer</h2>
-            <Link className="b g sm" to="/inventario?filtro=con_aviso">Ver todos</Link>
-          </div>
-          {porVencer.length === 0 ? <Vacio>Ningún lote vence en {aviso} días o menos.</Vacio> : (
-            <ul className="filas">
-              {porVencer.slice(0, 5).map((l) => {
-                const p = api.producto(l.productoId)
-                return (
-                  <li key={l.id}>
-                    <Link to={`/inventario?q=${encodeURIComponent(p.nombreComercial)}`}>
-                      <Foto p={p} />
-                      <div className="filas-tx">
-                        <b>{p.nombreComercial}</b>
-                        <small>Lote {l.codigo}, {l.cantidad} cajas · vence {fecha(l.fechaVencimiento)}</small>
-                      </div>
-                      <DiasChip lote={l} />
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </section>
-      </div>
+          <section className="pn">
+            <div className="ph">
+              <h2>Próximos a vencer</h2>
+              <Link className="b g sm" to="/inventario?filtro=con_aviso">Ver todos</Link>
+            </div>
+            {porVencer.length === 0 ? <Vacio>Ningún lote vence en {aviso} días o menos.</Vacio> : (
+              <ul className="filas">
+                {porVencer.slice(0, 5).map((l) => {
+                  const p = api.producto(l.productoId)
+                  return (
+                    <li key={l.id}>
+                      <Link to={`/inventario?q=${encodeURIComponent(p.nombreComercial)}`}>
+                        <Foto p={p} />
+                        <div className="filas-tx">
+                          <b>{p.nombreComercial}</b>
+                          <small>Lote {l.codigo}, {l.cantidad} cajas · vence {fecha(l.fechaVencimiento)}</small>
+                        </div>
+                        <DiasChip lote={l} />
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
+        </div>
+      )}
     </div>
   )
 }

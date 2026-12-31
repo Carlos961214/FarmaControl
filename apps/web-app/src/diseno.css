@@ -734,7 +734,20 @@ html body .v-top h1 { color: inherit }
   .portada .portada-opciones .objeto3d { flex: none; width: 116px; height: 116px; margin: -4px 0 }
   .portada .portada-opciones strong { font-size: 19px; line-height: 1.2 }
   .portada .portada-opciones .con-dato .tx > span { display: none }
-  .tareas-hoy .pn { border-radius: 26px }
+  .tareas-hoy { display: flex; flex-direction: column; gap: 12px }
+  .grupo { border-radius: 26px; background: var(--sf); box-shadow: 0 2px 6px rgba(16, 40, 46, .04), 0 16px 34px -18px rgba(16, 40, 46, .3) }
+  .grupo-cab { display: flex; align-items: center; gap: 10px; min-height: 96px; padding: 4px 16px 4px 6px; list-style: none }
+  summary.grupo-cab { cursor: pointer }
+  .grupo-cab::-webkit-details-marker { display: none }
+  .grupo-cab .objeto3d { flex: none; width: 90px; height: 90px }
+  .grupo-cab div { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.3 }
+  .grupo-cab strong { font-size: 18px; font-weight: 600 }
+  .grupo-cab span { font-size: 14px; color: var(--mu) }
+  .grupo-cab .cuenta { display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 999px; background: var(--pr); color: #fff; font-size: 14px }
+  .grupo-cab svg { flex: none; color: var(--fa); transition: transform .16s }
+  .grupo[open] .grupo-cab svg { transform: rotate(90deg) }
+  .grupo.al-dia { opacity: .62 }
+  .tareas-hoy .grupo .pn { border: 0; border-top: 1px solid var(--bd2); border-radius: 0; background: none; box-shadow: none }
   html body .app.en-inicio .top { gap: 10px; background: var(--bg) !important; border-color: transparent; color: var(--tx) }
   .top-sede { display: flex; align-items: center; gap: 8px; min-width: 0; margin-right: auto }
   .top-sede .objeto3d { flex: none; width: 58px; height: 58px; margin-left: -6px }
