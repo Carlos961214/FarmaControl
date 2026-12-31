@@ -81,7 +81,7 @@ export default function Usuarios() {
       {!movil && <div className="d-carril"><Filtros etiqueta="Vista" opciones={vistas} valor={vista ?? 'equipo'} elegir={setVista} /></div>}
 
       {vista === null && (
-        <nav className="tareas-hoy secciones-usuarios" aria-label="Secciones de usuarios y ajustes">
+        <nav className="tareas-hoy" aria-label="Secciones de usuarios y ajustes">
           {VISTAS_USUARIOS.map((v) => (
             <Link key={v.id} to={`/usuarios?s=${v.id}`} className="grupo grupo-cab">
               <Objeto3D de={v.icono} />
