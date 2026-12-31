@@ -5,12 +5,15 @@ import * as api from '../api/store'
 import { seccionesDe } from '../layout/secciones'
 import { leerBorrador } from '../utils/ingresoCaja'
 import { Arte, Ficha } from '../components/Arte'
+import { Objeto3D } from '../components/Objeto3D'
+import { useMovil } from '../utils/useMovil'
 import { IcChevronDerecha } from '../components/iconos'
 
 /** Portada de una sección: su ilustración y las opciones que tiene. */
 export default function Seccion() {
   const { id } = useParams()
   const usuario = useUsuario()
+  const movil = useMovil()
   const db = api.useDb()
   const s = seccionesDe(usuario.rol).find((x) => x.id === id && x.opciones.length > 0)
   if (!s) return <Navigate to="/inicio" replace />
@@ -28,7 +31,7 @@ export default function Seccion() {
   return (
     <div className="portada" style={{ '--sec': s.color, '--sec-suave': s.suave } as CSSProperties}>
       <div className="portada-cab">
-        <Arte de={s.id} />
+        {movil ? <Objeto3D de={s.id} /> : <Arte de={s.id} />}
         <h1>{s.etiqueta}</h1>
       </div>
       <nav className="portada-opciones" aria-label={`Opciones de ${s.etiqueta}`}>

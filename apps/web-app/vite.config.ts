@@ -52,7 +52,7 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         clientsClaim: true,
         // El WASM del lector se descarga al abrir la cámara y luego queda disponible sin conexión.
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
         globIgnores: ['**/*.wasm', 'ocr/**', 'modelos/**'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: '/index.html',

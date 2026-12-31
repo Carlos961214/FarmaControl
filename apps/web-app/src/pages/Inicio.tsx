@@ -6,6 +6,8 @@ import { ApiError, type Producto } from '../api/types'
 import { DiasChip, Mono, Tag, Vacio } from '../components/ui'
 import { Foto } from '../components/Recepcion'
 import { Arte } from '../components/Arte'
+import { Objeto3D } from '../components/Objeto3D'
+import { useMovil } from '../utils/useMovil'
 import { seccionesDe } from '../layout/secciones'
 import { diasEntre, diasRestantes, fecha, hoyISO, sumarDias, toISODate } from '../utils/formato'
 import { apilar } from '../components/pila'
@@ -13,6 +15,7 @@ import { etiquetaJornada, horaInicio, jornadaDe, jornadasDe } from '../utils/jor
 
 export default function Inicio() {
   const usuario = useUsuario()
+  const movil = useMovil()
   const db = api.useDb()
   const hoy = hoyISO()
   const lecturasPendientes = useLecturasPendientes(hoy, db.configuracion.opera24h)
@@ -88,7 +91,7 @@ export default function Inicio() {
       <nav className="franjas" aria-label="Secciones">
         {secciones.map((s) => (
           <Link key={s.id} to={s.a} className={`franja ${s.id}`} style={{ '--sec': s.color } as CSSProperties}>
-            <Arte de={s.id} />
+            {movil ? <Objeto3D de={s.id} /> : <Arte de={s.id} />}
             <strong>{s.etiqueta}</strong>
             <span>{s.detalle}</span>
           </Link>

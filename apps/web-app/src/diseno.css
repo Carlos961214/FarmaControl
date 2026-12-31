@@ -717,3 +717,17 @@ html body .v-top h1 { color: inherit }
   .portada .portada-cab h1 { display: none }
   .portada .portada-opciones .con-dato .tx > span { display: none }
 }
+
+/* Celular: tarjetas blancas con los objetos 3D */
+@media (max-width: 900px) {
+  .franjas { overflow: visible; border-radius: 0; gap: 14px }
+  .franjas .franja, .franjas .franja:first-child, .franjas .franja.vender { display: grid; grid-template-columns: 136px minmax(0, 1fr); grid-template-rows: 1fr 1fr; column-gap: 10px; row-gap: 4px; align-items: center; height: auto; min-height: 138px; padding: 6px 14px 6px 4px; border-radius: 26px; background: var(--sf); color: var(--tx); box-shadow: 0 2px 6px rgba(16, 40, 46, .04), 0 16px 34px -18px rgba(16, 40, 46, .3) }
+  .franjas .franja:hover, .franjas .franja:focus-visible { color: var(--tx); filter: none }
+  .franjas .franja:focus-visible { outline-offset: -4px; outline-color: var(--pr) }
+  .franjas .franja:active { transform: scale(.98) }
+  .franjas .franja .objeto3d { grid-row: 1 / 3; width: 140px; height: 140px; margin: -6px 0 }
+  .franjas .franja strong, .franjas .franja.vender strong { align-self: end; font-size: 21px; line-height: 1.15 }
+  .franjas .franja span { align-self: start; font-size: 14px; line-height: 1.35; color: var(--mu) }
+  .portada .portada-cab { justify-content: center; height: 186px; min-height: 186px; padding: 0; border-radius: 26px; background: var(--sf); box-shadow: 0 2px 6px rgba(16, 40, 46, .04), 0 16px 34px -18px rgba(16, 40, 46, .3) }
+  .portada .portada-cab .objeto3d { width: 190px; height: 190px }
+}
