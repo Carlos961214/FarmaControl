@@ -9,16 +9,17 @@ import { seccionesDe } from './secciones'
 import Menu from './Menu'
 import { nombreRol, useAuth, useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
-import { Avatar, Marca, Tile } from '../components/ui'
+import { Avatar } from '../components/ui'
+import { Hoja } from '../components/Hoja'
+import { Objeto3D } from '../components/Objeto3D'
 import EstadoConexion from '../components/EstadoConexion'
 import GuiaInicial from '../components/GuiaInicial'
 import { guiaVista } from '../components/guiaEstado'
-import { IcBuscar, IcCampana, IcCerrar, IcChevronIzquierda, IcSalir } from '../components/iconos'
-import { diasRestantes, haceCuanto } from '../utils/formato'
+import { IcBuscar, IcCampana, IcChevronIzquierda, IcSalir } from '../components/iconos'
+import { diasRestantes, haceCuanto, iniciales } from '../utils/formato'
 import { fijarTema, useOscuro } from '../utils/tema'
 import { fijarHaptica, hapticaActiva, hapticaDisponible } from '../utils/haptica'
 import type { Notificacion } from '../api/types'
-import { useAtras } from '../utils/atras'
 
 const colorAviso: Record<Notificacion['tipo'], string> = {
   sin_separar: '#C98A12',
@@ -64,8 +65,10 @@ export default function AppLayout() {
   const portada = loc.pathname.startsWith('/seccion/') ? seccionesDe(usuario.rol).find((s) => s.a === loc.pathname)?.etiqueta : undefined
   // Las secciones de Conteos (?s=) llevan su nombre en la barra
   const conteo = loc.pathname === '/conteos' ? CONTEOS[new URLSearchParams(loc.search).get('s') ?? ''] : undefined
-  const titulo = enInicio ? 'FarmaControl' : portada ?? conteo ?? (loc.pathname === '/inventario' ? 'Existencias' : loc.pathname === '/entrada' && loc.search.includes('caja=1') ? 'Caja con varios' : loc.pathname === '/cuarentena' && loc.search.includes('devolver=') ? 'Registrar devolución' : loc.pathname === '/ambiente' ? (loc.search.includes('lectura=1') ? 'Registrar lectura' : 'Temperatura') : loc.pathname === '/diagnostico' ? 'Diagnóstico' : loc.pathname === '/tareas' ? 'Tareas para hoy' : loc.pathname.startsWith('/catalogo/') ? (loc.pathname.endsWith('/nuevo') ? 'Nuevo producto' : 'Editar producto') : actual?.etiqueta ?? 'FarmaControl')
+  const titulo = portada ?? conteo ?? (loc.pathname === '/inventario' ? 'Existencias' : loc.pathname === '/entrada' && loc.search.includes('caja=1') ? 'Caja con varios' : loc.pathname === '/cuarentena' && loc.search.includes('devolver=') ? 'Registrar devolución' : loc.pathname === '/ambiente' ? (loc.search.includes('lectura=1') ? 'Registrar lectura' : 'Temperatura') : loc.pathname === '/diagnostico' ? 'Diagnóstico' : loc.pathname === '/tareas' ? 'Tareas para hoy' : loc.pathname.startsWith('/catalogo/') ? (loc.pathname.endsWith('/nuevo') ? 'Nuevo producto' : 'Editar producto') : actual?.etiqueta ?? 'FarmaControl')
   const flecha = movil && !enInicio
+  // Inicio del celular: la droguería a la izquierda y el usuario a la derecha
+  const portadaCel = movil && enInicio
   const atras = () => ((window.history.state as { idx?: number } | null)?.idx ? navegar(-1) : navegar('/inicio'))
 
   return (
@@ -73,17 +76,23 @@ export default function AppLayout() {
       {!movil && (
         <Menu
           pendientes={{ '/cuarentena': contadores.cuarentena, '/conteos': contadores.faltantes }}
-          cuenta={(mini) => <Usuario movil={false} enMenu mini={mini} abrirGuia={() => setGuia(true)} />}
+          cuenta={(mini) => <Usuario mini={mini} abrirGuia={() => setGuia(true)} />}
         />
       )}
       <div className="main">
         <header className="top">
           {flecha && <button type="button" className="ib fr-atras atras-top" aria-label="Volver" onClick={atras}><IcChevronIzquierda size={20} /></button>}
-          {movil && enInicio && <Marca size={30} />}
-          {movil && <div className="crumb"><b>{titulo}</b></div>}
-          {movil ? (
-            <button type="button" className="ib" aria-label="Buscar" onClick={() => setBuscar(true)}><IcBuscar size={18} /></button>
-          ) : (
+          {portadaCel && (
+            <div className="top-sede">
+              <Objeto3D de="tienda" />
+              <div>
+                <span>Estás en</span>
+                <b>{db.configuracion.nombreDrogueria}</b>
+              </div>
+            </div>
+          )}
+          {movil && !enInicio && <div className="crumb"><b>{titulo}</b></div>}
+          {!movil && (
             <button type="button" className="sch" onClick={() => setBuscar(true)}>
               <IcBuscar size={16} />
               <span>Buscar producto, principio o lote</span>
@@ -92,8 +101,8 @@ export default function AppLayout() {
           )}
           {!movil && <span className="sede">{db.configuracion.nombreDrogueria}</span>}
           {movil && <div id="barra-acciones" />}
-          <Campana />
-          {movil && <Usuario movil abrirGuia={() => setGuia(true)} />}
+          {!movil && <Campana />}
+          {portadaCel && <UsuarioMovil />}
         </header>
         <main>
           <EstadoConexion />
@@ -101,7 +110,7 @@ export default function AppLayout() {
         </main>
       </div>
       {movil && <JalarSincronizar />}
-      <Buscador abierto={buscar} cerrar={() => setBuscar(false)} movil={movil} />
+      <Buscador abierto={buscar} cerrar={() => setBuscar(false)} />
       <GuiaInicial abierta={guia} uid={usuario.id} cerrar={() => setGuia(false)} />
     </div>
   )
@@ -249,7 +258,8 @@ function Campana() {
   )
 }
 
-function Usuario({ movil, abrirGuia, enMenu, mini }: { movil: boolean; abrirGuia: () => void; enMenu?: boolean; mini?: boolean }) {
+/** Cuenta del menú lateral (computador). */
+function Usuario({ abrirGuia, mini }: { abrirGuia: () => void; mini?: boolean }) {
   const usuario = useUsuario()
   const { salir } = useAuth()
   const nav = useNavigate()
@@ -261,31 +271,20 @@ function Usuario({ movil, abrirGuia, enMenu, mini }: { movil: boolean; abrirGuia
     <>
       <button type="button" className="who" aria-label="Menú de usuario" title={mini ? usuario.nombre : undefined} onClick={(e) => setAnchor(e.currentTarget)}>
         <Avatar nombre={usuario.nombre} size={34} />
-        {!movil && (
-          <div className="tx">
-            <b>{usuario.nombre}</b>
-            <span>{nombreRol[usuario.rol]}</span>
-          </div>
-        )}
+        <div className="tx">
+          <b>{usuario.nombre}</b>
+          <span>{nombreRol[usuario.rol]}</span>
+        </div>
       </button>
       <MenuMui
         anchorEl={anchor}
         open={!!anchor}
         onClose={() => setAnchor(null)}
         transitionDuration={{ enter: 100, exit: 0 }}
-        anchorOrigin={enMenu ? { vertical: 'top', horizontal: 'left' } : { vertical: 'bottom', horizontal: 'right' }}
-        transformOrigin={enMenu ? { vertical: 'bottom', horizontal: 'left' } : { vertical: 'top', horizontal: 'right' }}
+        anchorOrigin={{ vertical: 'top', horizontal: 'left' }}
+        transformOrigin={{ vertical: 'bottom', horizontal: 'left' }}
         slotProps={{ paper: { sx: { minWidth: 240, mt: 0.75, borderRadius: '14px', boxShadow: '0 8px 24px -10px rgba(46, 74, 79,.3)' } } }}
       >
-        {movil && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px 12px', borderBottom: '1px solid var(--bd2)', marginBottom: 4 }}>
-            <Avatar nombre={usuario.nombre} size={38} />
-            <div style={{ minWidth: 0 }}>
-              <b style={{ display: 'block', fontWeight: 600, fontSize: 14, color: 'var(--tx, #1B343A)' }}>{usuario.nombre}</b>
-              <span style={{ fontSize: 12.5, color: 'var(--mu)' }}>{nombreRol[usuario.rol]}</span>
-            </div>
-          </div>
-        )}
         {usuario.rol === 'auxiliar' && <MenuItem sx={{ minHeight: 44 }} onClick={() => cerrarY(() => { nav('/modo') })}>Cambiar de modo</MenuItem>}
         {hapticaDisponible() && (
           <MenuItem sx={{ minHeight: 44 }} onClick={() => cerrarY(() => fijarHaptica(!hapticaActiva()))}>
@@ -308,9 +307,40 @@ function Usuario({ movil, abrirGuia, enMenu, mini }: { movil: boolean; abrirGuia
   )
 }
 
-function Buscador({ abierto, cerrar, movil }: { abierto: boolean; cerrar: () => void; movil: boolean }) {
+/** Cuenta en el celular: el medallón de Inicio y una hoja con solo los ajustes del teléfono. */
+function UsuarioMovil() {
+  const usuario = useUsuario()
+  const { salir } = useAuth()
+  const nav = useNavigate()
+  const oscuro = useOscuro()
+  const [abierta, setAbierta] = useState(false)
+  const [vibra, setVibra] = useState(hapticaActiva)
+  return (
+    <>
+      <button type="button" className="medallon" aria-label="Menú de usuario" onClick={() => setAbierta(true)}><span>{iniciales(usuario.nombre)}</span></button>
+      <Hoja abierta={abierta} onCerrar={() => setAbierta(false)} titulo={usuario.nombre} subtitulo={nombreRol[usuario.rol]}>
+        <div className="ajustes-cel">
+          <label>
+            Modo oscuro
+            <button type="button" role="switch" aria-checked={oscuro} className="d-sw" onClick={() => fijarTema(oscuro ? 'claro' : 'oscuro')}><span /></button>
+          </label>
+          {hapticaDisponible() && (
+            <label>
+              Vibración
+              <button type="button" role="switch" aria-checked={vibra} className="d-sw" onClick={() => { fijarHaptica(!vibra); setVibra(!vibra) }}><span /></button>
+            </label>
+          )}
+          <button type="button" className="salir" onClick={() => { setAbierta(false); window.setTimeout(() => { salir(); nav('/ingreso') }, 80) }}>
+            <IcSalir size={18} />Cerrar sesión
+          </button>
+        </div>
+      </Hoja>
+    </>
+  )
+}
+
+function Buscador({ abierto, cerrar }: { abierto: boolean; cerrar: () => void }) {
   const [q, setQ] = useState('')
-  useAtras(abierto, cerrar)
   const nav = useNavigate()
   api.useDb()
   const res = q.trim() ? api.buscarProductos(q).slice(0, 8) : []
@@ -320,62 +350,6 @@ function Buscador({ abierto, cerrar, movil }: { abierto: boolean; cerrar: () => 
     cerrar()
     setQ('')
     nav(`/inventario?q=${encodeURIComponent(texto)}`)
-  }
-
-  if (movil) {
-    return (
-      <Dialog open={abierto} onClose={cerrar} fullScreen className="m-busca-dlg" slotProps={{ paper: { className: 'm-busca' } }}>
-        <div className="m-busca-top">
-          <button type="button" className="m-icb" aria-label="Cerrar búsqueda" onClick={cerrar}><IcChevronIzquierda size={20} /></button>
-          <label className="m-search">
-            <IcBuscar size={18} />
-            <input
-              autoFocus
-              type="search"
-              enterKeyHint="search"
-              placeholder="Producto, principio, código o lote"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter' && res[0]) { e.preventDefault(); ir(res[0].nombreComercial) } }}
-            />
-            {q && <button type="button" aria-label="Limpiar" onClick={() => setQ('')}><IcCerrar size={16} /></button>}
-          </label>
-        </div>
-        <div className="m-busca-body">
-          {!q.trim() && (
-            <div className="m-vacio plano"><IcBuscar size={22} /><span>Busca por nombre comercial, principio activo, código de barras o lote.</span></div>
-          )}
-          {q.trim() && res.length === 0 && (
-            <div className="m-vacio plano"><IcBuscar size={22} /><span>Sin resultados para «{q}».</span></div>
-          )}
-          {res.length > 0 && (
-            <>
-              <div className="m-busca-n">{res.length} {res.length === 1 ? 'resultado' : 'resultados'}</div>
-              <div className="m-card m-list">
-                {res.map((p) => {
-                  const lotes = api.lotesDe(p.id).filter((l) => l.cantidad > 0)
-                  const st = api.stock(p.id)
-                  return (
-                    <button key={p.id} type="button" className="m-row m-tap m-busca-it" onClick={() => ir(p.nombreComercial)}>
-                      <Tile texto={p.nombreComercial} />
-                      <div className="m-row-tx">
-                        <b>{p.nombreComercial}</b>
-                        <small>{p.principios.map((x) => x.nombre).join(' · ')}</small>
-                        {lotes.length > 0 && <small className="mono">{lotes.map((l) => l.codigo).join(' · ')}</small>}
-                      </div>
-                      <div className="m-row-end">
-                        <b className={`num ${st.disponibles === 0 ? 'neg' : ''}`}>{st.disponibles}</b>
-                        <small>disponibles</small>
-                      </div>
-                    </button>
-                  )
-                })}
-              </div>
-            </>
-          )}
-        </div>
-      </Dialog>
-    )
   }
 
   return (

@@ -98,7 +98,7 @@ html[data-tema="oscuro"] .voz-fondo{background:rgba(0,0,0,.6)}
 html[data-tema="oscuro"] .voz-opcion,html[data-tema="oscuro"] .cam-opcion{background:var(--mub)!important;color:var(--tx)!important;border-color:var(--bd)!important}
 
 /* ── Revisión completa: el resto de superficies con fondo claro fijo ── */
-html[data-tema="oscuro"] .m-lote,html[data-tema="oscuro"] .m-kpi,html[data-tema="oscuro"] .m-busca-top,html[data-tema="oscuro"] .m-busca-it,html[data-tema="oscuro"] .m-chips button,html[data-tema="oscuro"] .res,html[data-tema="oscuro"] .mode,html[data-tema="oscuro"] .dlg,html[data-tema="oscuro"] .mt,html[data-tema="oscuro"] .pimg,html[data-tema="oscuro"] .foto-mini .pimg,html[data-tema="oscuro"] .vb .dt,html[data-tema="oscuro"] .cua-pasos > div > div:first-child > span:first-child,html[data-tema="oscuro"] .wz-mov .wz,html[data-tema="oscuro"] .ent-hd .wz,html[data-tema="oscuro"] .wz em,html[data-tema="oscuro"] .m-rango input,html[data-tema="oscuro"] .m-ajuste-v input,html[data-tema="oscuro"] .amb-pdf input[type=month],html[data-tema="oscuro"] .amb-otra input,html[data-tema="oscuro"] .amb-otra select,html[data-tema="oscuro"] .fl textarea,html[data-tema="oscuro"] .filtros-hist > .b.g,html[data-tema="oscuro"] kbd,html[data-tema="oscuro"] .seg .on,html[data-tema="oscuro"] .conex-f,html[data-tema="oscuro"] .conex-f button{background:var(--sf)!important;color:var(--tx);border-color:var(--bd)}
+html[data-tema="oscuro"] .m-lote,html[data-tema="oscuro"] .m-kpi,html[data-tema="oscuro"] .m-chips button,html[data-tema="oscuro"] .res,html[data-tema="oscuro"] .mode,html[data-tema="oscuro"] .dlg,html[data-tema="oscuro"] .mt,html[data-tema="oscuro"] .pimg,html[data-tema="oscuro"] .foto-mini .pimg,html[data-tema="oscuro"] .vb .dt,html[data-tema="oscuro"] .cua-pasos > div > div:first-child > span:first-child,html[data-tema="oscuro"] .wz-mov .wz,html[data-tema="oscuro"] .ent-hd .wz,html[data-tema="oscuro"] .wz em,html[data-tema="oscuro"] .m-rango input,html[data-tema="oscuro"] .m-ajuste-v input,html[data-tema="oscuro"] .amb-pdf input[type=month],html[data-tema="oscuro"] .amb-otra input,html[data-tema="oscuro"] .amb-otra select,html[data-tema="oscuro"] .fl textarea,html[data-tema="oscuro"] .filtros-hist > .b.g,html[data-tema="oscuro"] kbd,html[data-tema="oscuro"] .seg .on,html[data-tema="oscuro"] .conex-f,html[data-tema="oscuro"] .conex-f button{background:var(--sf)!important;color:var(--tx);border-color:var(--bd)}
 html[data-tema="oscuro"] .m-vacio{background:rgba(255,255,255,.04)!important;color:var(--mu)}
 html[data-tema="oscuro"] .m-sheet-top{background:rgba(28,27,25,.94)!important;color:var(--tx)}
 html[data-tema="oscuro"] .m-sheet-top *{color:inherit}
@@ -111,7 +111,7 @@ html[data-tema="oscuro"] .vb .z1{background:var(--bab)!important}html[data-tema=
 html[data-tema="oscuro"] .mode.i .ico{background:var(--okb)!important;color:var(--ok)}
 html[data-tema="oscuro"] .ph{background:transparent!important}
 /* Texto que traía color oscuro fijo en estas piezas */
-html[data-tema="oscuro"] .m-lote,html[data-tema="oscuro"] .m-lote b,html[data-tema="oscuro"] .m-kpi b,html[data-tema="oscuro"] .m-busca-it b,html[data-tema="oscuro"] .m-ficha-n,html[data-tema="oscuro"] .res b,html[data-tema="oscuro"] .mode b,html[data-tema="oscuro"] .m-dl dd,html[data-tema="oscuro"] .m-row-tx b{color:var(--tx)}
+html[data-tema="oscuro"] .m-lote,html[data-tema="oscuro"] .m-lote b,html[data-tema="oscuro"] .m-kpi b,html[data-tema="oscuro"] .m-ficha-n,html[data-tema="oscuro"] .res b,html[data-tema="oscuro"] .mode b,html[data-tema="oscuro"] .m-dl dd,html[data-tema="oscuro"] .m-row-tx b{color:var(--tx)}
 html[data-tema="oscuro"] .m-kpi-lb,html[data-tema="oscuro"] .m-kpi small:not(.pos):not(.neg),html[data-tema="oscuro"] .m-dl dt,html[data-tema="oscuro"] .m-lote small,html[data-tema="oscuro"] .m-lote span:not([class]),
 html[data-tema="oscuro"] .m-sec-h p,html[data-tema="oscuro"] .m-row-tx small{color:var(--mu)}
 html[data-tema="oscuro"] .m-sec-h h2,html[data-tema="oscuro"] .m-sheet-top h1,html[data-tema="oscuro"] .m-sheet-top b{color:var(--tx)}
@@ -144,7 +144,6 @@ html[data-tema="oscuro"] table.tarj td .pc b{color:var(--tx)}
 html[data-tema="oscuro"] .m-ajuste-v input{color:var(--tx)}
 html[data-tema="oscuro"] .cua-lote .ph b{color:var(--tx)}
 html[data-tema="oscuro"] table.cua-tbl td.cua-prod b{color:var(--tx)}
-html[data-tema="oscuro"] .m-busca-it .m-row-end b{color:var(--tx)}
 html[data-tema="oscuro"] h2{color:var(--tx)}
 html[data-tema="oscuro"] .tabs a,html[data-tema="oscuro"] .tabs button{color:var(--mu)}
 html[data-tema="oscuro"] .tabs a.on,html[data-tema="oscuro"] .tabs button.on,html[data-tema="oscuro"] .seg .on,html[data-tema="oscuro"] .pf-progreso .activo,html[data-tema="oscuro"] .pf-progreso .hecho{color:var(--ok)!important}

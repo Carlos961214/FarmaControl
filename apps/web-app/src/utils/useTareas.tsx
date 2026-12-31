@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
-import { ApiError, type Producto } from '../api/types'
+import { ApiError, type Producto, type Rol, type TipoNotificacion } from '../api/types'
 import { Mono } from '../components/ui'
 import { apilar } from '../components/pila'
 import { diasEntre, diasRestantes, fecha, hoyISO, sumarDias, toISODate } from './formato'
+import { useMovil } from './useMovil'
 import { etiquetaJornada, horaInicio, jornadaDe, jornadasDe } from './jornadas'
 
 export interface Tarea {
@@ -14,12 +15,22 @@ export interface Tarea {
   detalle: string
   atraso: number
   accion?: { texto: string; onClick?: () => void; ruta?: string }
+  /** Aviso que antes salía en la campana (no tiene producto ni es una lectura). */
+  aviso?: boolean
+}
+
+/** Avisos que ya aparecen como tarea para ese rol: no se repiten. */
+const YA_ES_TAREA: Record<Rol, TipoNotificacion[]> = {
+  auxiliar: ['sin_separar', 'cuarentena'],
+  regente: ['sin_separar', 'cuarentena', 'devolucion_pendiente', 'vencido', 'faltante'],
+  administrador: ['cuarentena', 'devolucion_pendiente', 'vencido', 'faltante'],
 }
 
 /** Lo que falta por hacer hoy, según el rol. */
 export function useTareas(): Tarea[] {
   const usuario = useUsuario()
   const db = api.useDb()
+  const movil = useMovil()
   const hoy = hoyISO()
   const lecturasPendientes = useLecturasPendientes(hoy, db.configuracion.opera24h)
   const cuarentena = db.lotes.filter((l) => l.estado === 'cuarentena' && l.cantidad > 0)
@@ -76,6 +87,21 @@ export function useTareas(): Tarea[] {
         detalle: `${l.cantidad} cajas · ${l.estado === 'vencido' ? 'vencido en la farmacia' : `a más tardar ${fecha(api.devolverAMasTardar(l))}`}`,
         atraso: l.estado === 'vencido' ? -diasRestantes(l.fechaVencimiento) : 0,
         accion: { texto: 'Devolver', ruta: '/cuarentena?s=lotes' },
+      })
+    }
+  }
+
+  // En el celular no hay campana: lo que no sea ya una tarea se muestra aquí (lo de vencimientos está en Inicio)
+  if (movil) {
+    for (const n of api.notificacionesDe(usuario.rol)) {
+      if (n.tipo === 'vence_pronto' || YA_ES_TAREA[usuario.rol].includes(n.tipo) || n.leidaPor.includes(usuario.id)) continue
+      tareas.push({
+        clave: `avi-${n.id}`,
+        aviso: true,
+        titulo: n.titulo,
+        detalle: n.detalle,
+        atraso: 0,
+        accion: { texto: 'Entendido', onClick: () => { void api.marcarLeida(n.id, usuario.id) } },
       })
     }
   }

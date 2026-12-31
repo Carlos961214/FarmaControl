@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Foto } from './Recepcion'
 import { Tag, Vacio } from './ui'
+import { IcCampana } from './iconos'
 import type { Tarea } from '../utils/useTareas'
 
 export function ListaTareas({ tareas }: { tareas: Tarea[] }) {
@@ -8,7 +9,7 @@ export function ListaTareas({ tareas }: { tareas: Tarea[] }) {
     <ul className="filas">
       {tareas.map((t) => (
         <li key={t.clave}>
-          {t.producto ? <Foto p={t.producto} /> : <span className="filas-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d="M10 14.5V5a2 2 0 0 1 4 0v9.500a4 4 0 1 1-4 0z" /></svg></span>}
+          {t.producto ? <Foto p={t.producto} /> : t.aviso ? <span className="filas-ico"><IcCampana size={22} /></span> : <span className="filas-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d="M10 14.5V5a2 2 0 0 1 4 0v9.500a4 4 0 1 1-4 0z" /></svg></span>}
           <div className="filas-tx">
             <b>{t.titulo}</b>
             <small>{t.detalle}</small>
