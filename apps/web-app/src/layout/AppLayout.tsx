@@ -7,6 +7,7 @@ import { Dialog, InputBase, List, ListItemButton, ListItemText, Menu as MenuMui,
 import { itemsNav } from './nav'
 import { seccionesDe } from './secciones'
 import { GRUPOS } from '../utils/gruposTareas'
+import { VISTAS_USUARIOS } from '../utils/vistasUsuarios'
 import Menu from './Menu'
 import { nombreRol, useAuth, useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
@@ -66,7 +67,8 @@ export default function AppLayout() {
   const portada = loc.pathname.startsWith('/seccion/') ? seccionesDe(usuario.rol).find((s) => s.a === loc.pathname)?.etiqueta : undefined
   // Las secciones de Conteos (?s=) llevan su nombre en la barra
   const conteo = loc.pathname === '/conteos' ? CONTEOS[new URLSearchParams(loc.search).get('s') ?? ''] : undefined
-  const titulo = portada ?? conteo ?? (loc.pathname === '/inventario' ? 'Existencias' : loc.pathname === '/entrada' && loc.search.includes('caja=1') ? 'Caja con varios' : loc.pathname === '/cuarentena' && loc.search.includes('devolver=') ? 'Registrar devolución' : loc.pathname === '/ambiente' ? (loc.search.includes('lectura=1') ? 'Registrar lectura' : 'Temperatura') : loc.pathname === '/diagnostico' ? 'Diagnóstico' : loc.pathname.startsWith('/tareas') ? GRUPOS.find((g) => loc.pathname === `/tareas/${g.id}`)?.nombre ?? 'Tareas para hoy' : loc.pathname.startsWith('/catalogo/') ? (loc.pathname.endsWith('/nuevo') ? 'Nuevo producto' : 'Editar producto') : actual?.etiqueta ?? 'FarmaControl')
+  const vistaUsuarios = loc.pathname === '/usuarios' ? VISTAS_USUARIOS.find((v) => v.id === new URLSearchParams(loc.search).get('s'))?.nombre : undefined
+  const titulo = vistaUsuarios ?? portada ?? conteo ?? (loc.pathname === '/inventario' ? 'Existencias' : loc.pathname === '/entrada' && loc.search.includes('caja=1') ? 'Caja con varios' : loc.pathname === '/cuarentena' && loc.search.includes('devolver=') ? 'Registrar devolución' : loc.pathname === '/ambiente' ? (loc.search.includes('lectura=1') ? 'Registrar lectura' : 'Temperatura') : loc.pathname === '/diagnostico' ? 'Diagnóstico' : loc.pathname.startsWith('/tareas') ? GRUPOS.find((g) => loc.pathname === `/tareas/${g.id}`)?.nombre ?? 'Tareas para hoy' : loc.pathname.startsWith('/catalogo/') ? (loc.pathname.endsWith('/nuevo') ? 'Nuevo producto' : 'Editar producto') : actual?.etiqueta ?? 'FarmaControl')
   const flecha = movil && !enInicio
   // Inicio del celular: la droguería a la izquierda y el usuario a la derecha
   const portadaCel = movil && enInicio

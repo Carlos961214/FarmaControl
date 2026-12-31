@@ -4,22 +4,26 @@ import { useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { ApiError, type Rol } from '../api/types'
 import { Falta } from '../components/ui'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { Objeto3D } from '../components/Objeto3D'
+import { VISTAS_USUARIOS, type VistaUsuarios } from '../utils/vistasUsuarios'
 import { Encabezado, Filtros, Tarjeta } from '../components/diseno'
-import { IcAlerta } from '../components/iconos'
+import { IcAlerta, IcChevronDerecha } from '../components/iconos'
 import { apilar } from '../components/pila'
 import { fechaHora } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
 
 const rolTexto: Record<Rol, string> = { auxiliar: 'Auxiliar', regente: 'Regente', administrador: 'Administrador' }
 
-type Vista = 'equipo' | 'crear' | 'ajustes'
-
 export default function Usuarios() {
   const yo = useUsuario()
   const db = api.useDb()
   const movil = useMovil()
-  const [vista, setVista] = useState<Vista>('equipo')
+  // En el celular se entra a cada sección desde tres tarjetas; en el computador son pestañas
+  const [params, setParams] = useSearchParams()
+  const pedida = VISTAS_USUARIOS.find((v) => v.id === params.get('s'))?.id
+  const vista = pedida ?? (movil ? null : 'equipo')
+  const setVista = (v: VistaUsuarios) => setParams({ s: v }, { replace: true })
   const [nuevo, setNuevo] = useState({ nombre: '', usuario: '', rol: 'auxiliar' as Rol, passwordTemporal: '' })
   const [error, setError] = useState<string | null>(null)
   const avisar = useAvisos()
@@ -69,12 +73,24 @@ export default function Usuarios() {
       <span className="d-caja"><input inputMode="numeric" value={cfg[clave]} onChange={numero(clave)} aria-label={etiqueta} /><span>{unidad}</span></span>
     </label>
   )
-  const vistas: [Vista, string][] = [['equipo', 'Equipo'], ['crear', 'Crear usuario'], ['ajustes', 'Vencimientos y avisos']]
+  const vistas = VISTAS_USUARIOS.map((v): [VistaUsuarios, string] => [v.id, v.nombre])
 
   return (
     <>
       {movil ? <h1 className="t-barra solo-pc">Usuarios y ajustes</h1> : <Encabezado titulo="Usuarios y ajustes" />}
-      <div className="d-carril"><Filtros etiqueta="Vista" opciones={vistas} valor={vista} elegir={setVista} /></div>
+      {!movil && <div className="d-carril"><Filtros etiqueta="Vista" opciones={vistas} valor={vista ?? 'equipo'} elegir={setVista} /></div>}
+
+      {vista === null && (
+        <nav className="tareas-hoy secciones-usuarios" aria-label="Secciones de usuarios y ajustes">
+          {VISTAS_USUARIOS.map((v) => (
+            <Link key={v.id} to={`/usuarios?s=${v.id}`} className="grupo grupo-cab">
+              <Objeto3D de={v.icono} />
+              <div><strong>{v.nombre}</strong><span>{v.detalle}</span></div>
+              <IcChevronDerecha size={18} />
+            </Link>
+          ))}
+        </nav>
+      )}
 
       {vista === 'equipo' && (
         <Tarjeta className="d-860">
