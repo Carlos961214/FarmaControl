@@ -92,6 +92,14 @@ export class AdminService {
         },
       },
     );
+    // Empieza en la primera sede activa; el administrador la cambia en Equipo
+    const sedes = await this.hasura.query<{ sede: { id: string }[] }>(
+      `query PrimeraSede { sede(where: { activa: { _eq: true } }, order_by: { creada_en: asc }, limit: 1) { id } }`,
+    );
+    await this.hasura.mutate(
+      `mutation AsignarSede($usuario: uuid!, $sede: uuid!) { insert_usuario_sede(objects: [{ usuario_id: $usuario, sede_id: $sede }]) { affected_rows } }`,
+      { usuario: data.insert_usuario_one.id, sede: sedes.sede[0].id },
+    );
     return usuarioDto(data.insert_usuario_one);
   }
 

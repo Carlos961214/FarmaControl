@@ -1,4 +1,7 @@
-import { useState, type ChangeEvent } from 'react'
+import { useEffect, useState, type ChangeEvent } from 'react'
+import { asignarSedes, listarSedes, type Sede } from '../api/sedes'
+import { Hoja } from '../components/Hoja'
+import { SedesAdmin } from '../components/SedesAdmin'
 import { useAvisos } from '../components/Avisos'
 import { useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
@@ -29,6 +32,22 @@ export default function Usuarios() {
   const avisar = useAvisos()
   const [cfg, setCfg] = useState(() => ({ ...db.configuracion }))
   const [errorCfg, setErrorCfg] = useState<string | null>(null)
+  const [sedes, setSedes] = useState<Sede[]>([])
+  /** id de la persona cuyas sedes se están eligiendo */
+  const [eligiendo, setEligiendo] = useState<string | null>(null)
+  const cuantos = db.usuarios.length
+  useEffect(() => {
+    listarSedes().then(setSedes).catch((e: unknown) => apilar((e as ApiError).message, { tono: 'mal' }))
+  }, [cuantos])
+  const activas = sedes.filter((s) => s.activa)
+  const persona = db.usuarios.find((u) => u.id === eligiendo)
+  const sedesDe = (uid: string) => activas.filter((s) => s.usuarios.includes(uid))
+  const alternarSede = (uid: string, sede: string) => {
+    const antes = sedesDe(uid).map((s) => s.id)
+    const nuevas = antes.includes(sede) ? antes.filter((x) => x !== sede) : [...antes, sede]
+    if (!nuevas.length) return apilar('Debe quedar al menos una sede.', { tono: 'mal' })
+    void asignarSedes(uid, nuevas).then(setSedes).catch((e: unknown) => apilar((e as ApiError).message, { tono: 'mal' }))
+  }
 
   const duplicado = db.usuarios.some((u) => u.usuario === nuevo.usuario.trim().toLowerCase())
   const puedeCrear = !!nuevo.nombre && !!nuevo.usuario && !duplicado && nuevo.passwordTemporal.length >= 8
@@ -101,6 +120,9 @@ export default function Usuarios() {
                 <span className="tx">
                   <strong>{u.nombre}{u.id === yo.id && ' (tú)'}</strong>
                   <span>{rolTexto[u.rol]} · {u.usuario}, último ingreso {u.ultimoIngreso ? fechaHora(u.ultimoIngreso) : 'nunca'}{u.debeCambiarPassword && u.activo ? ', contraseña temporal' : ''}</span>
+                  {activas.length > 1 && u.rol !== 'administrador' && (
+                    <button type="button" className="d-enlace sedes-de" onClick={() => setEligiendo(u.id)}>Sedes: {sedesDe(u.id).map((s) => s.nombre).join(', ') || 'ninguna'}</button>
+                  )}
                 </span>
                 <b>{u.activo ? 'Activo' : 'Desactivado'}</b>
                 {u.id !== yo.id && u.rol !== 'administrador' && (
@@ -112,6 +134,19 @@ export default function Usuarios() {
           <p className="d-gris" style={{ margin: 0 }}>Un usuario con movimientos se desactiva, nunca se borra.</p>
         </Tarjeta>
       )}
+
+      <Hoja abierta={!!persona} onCerrar={() => setEligiendo(null)} titulo={persona?.nombre ?? ''} subtitulo="Sedes en las que puede trabajar">
+        <div className="ajustes-cel">
+          {activas.map((s) => (
+            <label key={s.id}>
+              {s.nombre}
+              <button type="button" role="switch" aria-checked={!!persona && s.usuarios.includes(persona.id)} className="d-sw" onClick={() => persona && alternarSede(persona.id, s.id)}><span /></button>
+            </label>
+          ))}
+        </div>
+      </Hoja>
+
+      {vista === 'sedes' && <SedesAdmin sedes={sedes} alCambiar={setSedes} />}
 
       {vista === 'crear' && (
         <Tarjeta className="d-640">

@@ -6,6 +6,7 @@ import { GeminiOcrService } from './gemini-ocr.service';
 import { OcrRateLimitService } from './ocr-rate-limit.service';
 import { ConteosService } from './conteos.service';
 import { CuarentenaService } from './cuarentena.service';
+import { SedesService } from './sedes.service';
 import { DatosService } from './datos.service';
 import { EntradasService } from './entradas.service';
 import { InicioService } from './inicio.service';
@@ -30,6 +31,7 @@ import { VentasService } from './ventas.service';
     CuarentenaService,
     InicioService,
     AdminService,
+    SedesService,
   ],
   exports: [
     DatosService,
@@ -46,6 +48,7 @@ import { VentasService } from './ventas.service';
     CuarentenaService,
     InicioService,
     AdminService,
+    SedesService,
   ],
 })
 export class DomainModule {}
