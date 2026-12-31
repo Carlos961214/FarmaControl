@@ -7,6 +7,7 @@ import type { Avance, Causa, ConteoPendiente, Diferencia, Grupo, PorAprobar, Res
 import type { ApiError, Producto } from '../api/types'
 import { useUsuario } from '../auth/AuthContext'
 import { useAvisos } from '../components/Avisos'
+import { Objeto3D } from '../components/Objeto3D'
 import { precalentarLector } from '../utils/lectorRapido'
 import ConteoPartes, { usePartes } from '../components/ConteoPartes'
 import DeslizarConfirmar from '../components/DeslizarConfirmar'
@@ -204,17 +205,20 @@ export default function Conteos() {
     ]
     return (
       <div className="portada" style={{ '--sec': '#2B5474', '--sec-suave': '#E4EDF4' } as CSSProperties}>
-        <div className="portada-cab">
-          <Arte de="inventario" />
-          <h1 className="t-barra">Conteos</h1>
-        </div>
+        {/* En el celular el nombre ya está en la barra de arriba */}
+        {movil ? <h1 className="t-barra solo-pc">Conteos</h1> : (
+          <div className="portada-cab">
+            <Arte de="inventario" />
+            <h1 className="t-barra">Conteos</h1>
+          </div>
+        )}
         {mensajes}
         {!datos && !error && <FilasEsqueleto filas={3} etiqueta="Cargando conteos" />}
         {datos && (
           <nav className="portada-opciones" aria-label="Opciones de Conteos">
             {opciones.map((o) => (
               <button key={o.id} type="button" onClick={() => abrir(o.id)}>
-                <span className="ico"><Dibujo de={o.ficha} /></span>
+                {movil ? <Objeto3D de={`cto-${o.id}`} /> : <span className="ico"><Dibujo de={o.ficha} /></span>}
                 <span className="tx"><strong>{o.titulo}</strong><span>{o.detalle}</span>{o.nota && <em>{o.nota}</em>}</span>
                 <span className="ir"><IcChevronDerecha size={18} /></span>
               </button>
