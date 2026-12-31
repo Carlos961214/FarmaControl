@@ -30,14 +30,17 @@ export default function Seccion() {
 
   return (
     <div className="portada" style={{ '--sec': s.color, '--sec-suave': s.suave } as CSSProperties}>
-      <div className="portada-cab">
-        {movil ? <Objeto3D de={s.id} /> : <Arte de={s.id} />}
-        <h1>{s.etiqueta}</h1>
-      </div>
+      {/* En el celular el nombre ya está en la barra de arriba */}
+      {!movil && (
+        <div className="portada-cab">
+          <Arte de={s.id} />
+          <h1>{s.etiqueta}</h1>
+        </div>
+      )}
       <nav className="portada-opciones" aria-label={`Opciones de ${s.etiqueta}`}>
         {s.opciones.map((o) => (
           <Link key={o.a} to={o.a} className={nota[o.a] && s.id !== 'recibir' ? 'con-dato' : undefined}>
-            <span className="ico"><Ficha de={o.ficha} /></span>
+            {movil ? <Objeto3D de={`op-${o.ficha.toLowerCase()}`} /> : <span className="ico"><Ficha de={o.ficha} /></span>}
             <span className="tx">
               <strong>{o.etiqueta}</strong>
               <span>{o.detalle}</span>

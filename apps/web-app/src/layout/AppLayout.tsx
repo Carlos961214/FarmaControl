@@ -64,7 +64,7 @@ export default function AppLayout() {
   const portada = loc.pathname.startsWith('/seccion/') ? seccionesDe(usuario.rol).find((s) => s.a === loc.pathname)?.etiqueta : undefined
   // Las secciones de Conteos (?s=) llevan su nombre en la barra
   const conteo = loc.pathname === '/conteos' ? CONTEOS[new URLSearchParams(loc.search).get('s') ?? ''] : undefined
-  const titulo = enInicio ? 'FarmaControl' : portada ?? conteo ?? (loc.pathname === '/inventario' ? 'Existencias' : loc.pathname === '/entrada' && loc.search.includes('caja=1') ? 'Caja con varios' : loc.pathname === '/cuarentena' && loc.search.includes('devolver=') ? 'Registrar devolución' : loc.pathname === '/ambiente' ? (loc.search.includes('lectura=1') ? 'Registrar lectura' : 'Temperatura') : loc.pathname === '/diagnostico' ? 'Diagnóstico' : loc.pathname.startsWith('/catalogo/') ? (loc.pathname.endsWith('/nuevo') ? 'Nuevo producto' : 'Editar producto') : actual?.etiqueta ?? 'FarmaControl')
+  const titulo = enInicio ? 'FarmaControl' : portada ?? conteo ?? (loc.pathname === '/inventario' ? 'Existencias' : loc.pathname === '/entrada' && loc.search.includes('caja=1') ? 'Caja con varios' : loc.pathname === '/cuarentena' && loc.search.includes('devolver=') ? 'Registrar devolución' : loc.pathname === '/ambiente' ? (loc.search.includes('lectura=1') ? 'Registrar lectura' : 'Temperatura') : loc.pathname === '/diagnostico' ? 'Diagnóstico' : loc.pathname === '/tareas' ? 'Tareas para hoy' : loc.pathname.startsWith('/catalogo/') ? (loc.pathname.endsWith('/nuevo') ? 'Nuevo producto' : 'Editar producto') : actual?.etiqueta ?? 'FarmaControl')
   const flecha = movil && !enInicio
   const atras = () => ((window.history.state as { idx?: number } | null)?.idx ? navegar(-1) : navegar('/inicio'))
 
@@ -109,7 +109,7 @@ export default function AppLayout() {
 
 /** Pantallas que se quedan abiertas (ocultas) al salir de ellas: volver es instantáneo y conservan lo que estabas haciendo. */
 const CONTEOS: Record<string, string> = { meta: 'Meta', semanal: 'Conteo semanal', bisemanal: 'Conteo bisemanal', mensual: 'Conteo mensual', misiones: 'Misiones', aprobar: 'Por aprobar', diferencias: 'Diferencias', personas: 'Quién aprueba' }
-const SE_CONSERVAN = new Set(['/inicio', '/inventario', '/historial', '/cuarentena', '/conteos', '/catalogo', '/ambiente', '/reportes', '/control-especial', '/usuarios', '/stickers', '/entrada'])
+const SE_CONSERVAN = new Set(['/inicio', '/tareas', '/inventario', '/historial', '/cuarentena', '/conteos', '/catalogo', '/ambiente', '/reportes', '/control-especial', '/usuarios', '/stickers', '/entrada'])
 const MAX_ABIERTAS = 6
 
 function Paginas() {

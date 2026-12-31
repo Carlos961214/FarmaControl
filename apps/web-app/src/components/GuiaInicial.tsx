@@ -9,7 +9,7 @@ import type { ReactNode } from 'react'
 import { marcarVista } from './guiaEstado'
 
 const PASOS: { icono: ReactNode; titulo: string; texto: string }[] = [
-  { icono: <HomeOutlined fontSize="large" />, titulo: 'Inicio: lo que falta por hacer', texto: 'En «Pendiente de hoy» ves lo que necesita atención: lotes por separar, lecturas por completar y productos por vencer. Las demás secciones están debajo.' },
+  { icono: <HomeOutlined fontSize="large" />, titulo: 'Inicio: lo que falta por hacer', texto: 'Aquí ves lo que necesita atención: lotes por separar, lecturas por completar y productos por vencer. En el celular entra a «Tareas para hoy»; en el computador, mira «Pendiente de hoy».' },
   { icono: <PointOfSaleOutlined fontSize="large" />, titulo: 'Vender en dos pasos', texto: 'Primero agrega los productos: escanea el código con la cámara o búscalos por nombre. Luego toca «Ir a pagar», elige el medio de pago y cobra. Sale primero el lote que vence antes.' },
   { icono: <LocalShippingOutlined fontSize="large" />, titulo: 'Recibir mercancía', texto: 'En «Entrada» sigues tres pasos: el producto, el lote con su vencimiento y la cantidad, y la revisión. Puedes leer el lote con la cámara, dictarlo o escribirlo. El progreso queda fijo arriba.' },
   { icono: <CloudOffOutlined fontSize="large" />, titulo: 'Si se va el internet', texto: 'Puedes seguir vendiendo y recibiendo mercancía. Todo se guarda en el teléfono y se envía solo al volver la señal; arriba verás cuántas cosas esperan. Esta guía está siempre en el menú de tu usuario.' },
