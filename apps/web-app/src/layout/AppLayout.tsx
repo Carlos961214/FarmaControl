@@ -310,7 +310,7 @@ function Usuario({ abrirGuia, mini }: { abrirGuia: () => void; mini?: boolean })
   )
 }
 
-/** Cuenta en el celular: el medallón de Inicio y una hoja con solo los ajustes del teléfono. */
+/** Cuenta en el celular: el botón de menú de Inicio y una hoja con solo los ajustes del teléfono. */
 function UsuarioMovil() {
   const usuario = useUsuario()
   const { salir } = useAuth()
@@ -320,7 +320,9 @@ function UsuarioMovil() {
   const [vibra, setVibra] = useState(hapticaActiva)
   return (
     <>
-      <button type="button" className="medallon" aria-label="Menú de usuario" onClick={() => setAbierta(true)}><span>{iniciales(usuario.nombre)}</span></button>
+      <button type="button" className="bt-menu" aria-label="Menú de usuario" onClick={() => setAbierta(true)}>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M10 17h10" /></svg>
+      </button>
       <Hoja abierta={abierta} onCerrar={() => setAbierta(false)} titulo={usuario.nombre} subtitulo={nombreRol[usuario.rol]}>
         <div className="ajustes-cel">
           <label>
