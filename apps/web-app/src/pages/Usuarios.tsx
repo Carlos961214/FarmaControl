@@ -11,9 +11,10 @@ import { Falta } from '../components/ui'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Objeto3D } from '../components/Objeto3D'
 import { VISTAS_USUARIOS, type VistaUsuarios } from '../utils/vistasUsuarios'
-import { Encabezado, Filtros, Tarjeta } from '../components/diseno'
+import { Buscar, Encabezado, Filtros, Tarjeta } from '../components/diseno'
 import { IcAlerta, IcChevronDerecha, IcLapiz } from '../components/iconos'
 import { apilar } from '../components/pila'
+import { normalizar } from '../utils/busqueda'
 import { fechaHora } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
 
@@ -42,6 +43,17 @@ export default function Usuarios() {
   const nav = useNavigate()
   const activas = sedes.filter((x) => x.activa)
   const sedesDe = (uid: string) => activas.filter((x) => x.usuarios.includes(uid))
+  const [buscado, setBuscado] = useState('')
+  const visibles = db.usuarios.filter((u) => {
+    const texto = normalizar(`${u.nombre} ${u.usuario} ${rolTexto[u.rol]} ${extras[u.id]?.correo ?? ''}`)
+    return normalizar(buscado).split(/\s+/).every((p) => texto.includes(p))
+  })
+  const buscador = (
+    <>
+      <Buscar valor={buscado} cambiar={setBuscado} texto="Buscar por nombre, usuario o rol" />
+      {!visibles.length && <p className="d-gris personas-nota" role="status">Nadie coincide con «{buscado.trim()}».</p>}
+    </>
+  )
   const editando = db.usuarios.find((u) => u.id === params.get('u'))
   useEffect(() => {
     listarEquipo()
@@ -113,8 +125,9 @@ export default function Usuarios() {
 
       {vista === 'equipo' && !editando && !movil && (
         <Tarjeta className="d-860">
+          {buscador}
           <ul className="d-equipo">
-            {db.usuarios.map((u) => (
+            {visibles.map((u) => (
               <li key={u.id} style={u.activo ? undefined : { opacity: 0.6 }}>
                 <Avatar nombre={u.nombre} foto={extras[u.id]?.foto} />
                 <span className="tx">
@@ -135,8 +148,9 @@ export default function Usuarios() {
 
       {vista === 'equipo' && !editando && movil && (
         <>
+          {buscador}
           <ul className="personas">
-            {db.usuarios.map((u) => (
+            {visibles.map((u) => (
               <li key={u.id} className={u.activo ? undefined : 'apagada'}>
                 <div className="persona-cab">
                   <Avatar nombre={u.nombre} foto={extras[u.id]?.foto} />
