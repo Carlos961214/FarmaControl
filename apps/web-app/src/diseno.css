@@ -797,3 +797,14 @@ html body .v-top h1 { color: inherit }
 .foto-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 4px }
 .foto-acciones label { cursor: pointer }
 .solo-lector { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden }
+/* Buscador que se despliega desde la lupa */
+.buscar-plegable { display: flex; align-items: center; justify-content: flex-end; min-height: 44px }
+.buscar-plegable .resumen { flex: 1; overflow: hidden; white-space: nowrap; font-size: 13px; color: var(--mu) }
+.buscar-plegable .caja { flex: none; display: flex; align-items: center; width: 44px; height: 44px; overflow: hidden; border: 1px solid var(--bd); border-radius: 10px; background: var(--sf); transition: width .25s ease, border-color .25s }
+.buscar-plegable button { flex: none; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; background: none; color: var(--pr); cursor: pointer }
+.buscar-plegable input { flex: 1; width: 0; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0 !important; background: transparent; color: var(--tx); font: 400 15px var(--tit) }
+.buscar-plegable input::-webkit-search-cancel-button { display: none }
+.buscar-plegable .cerrar { color: var(--mu) }
+.buscar-plegable.abierta .resumen { flex: 0; width: 0 }
+.buscar-plegable.abierta .caja { width: 100%; border-color: var(--pr) }
+@media (prefers-reduced-motion: reduce) { .buscar-plegable .caja { transition: none } }

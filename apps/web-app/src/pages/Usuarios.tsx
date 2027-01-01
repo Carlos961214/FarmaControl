@@ -1,6 +1,7 @@
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { listarEquipo, listarSedes, type Sede } from '../api/sedes'
 import { Avatar } from '../components/Avatar'
+import { BuscarPlegable } from '../components/BuscarPlegable'
 import { EditarUsuario } from '../components/EditarUsuario'
 import { SedesAdmin } from '../components/SedesAdmin'
 import { useAvisos } from '../components/Avisos'
@@ -11,7 +12,7 @@ import { Falta } from '../components/ui'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Objeto3D } from '../components/Objeto3D'
 import { VISTAS_USUARIOS, type VistaUsuarios } from '../utils/vistasUsuarios'
-import { Buscar, Encabezado, Filtros, Tarjeta } from '../components/diseno'
+import { Encabezado, Filtros, Tarjeta } from '../components/diseno'
 import { IcAlerta, IcChevronDerecha, IcLapiz } from '../components/iconos'
 import { apilar } from '../components/pila'
 import { normalizar } from '../utils/busqueda'
@@ -50,7 +51,7 @@ export default function Usuarios() {
   })
   const buscador = (
     <>
-      <Buscar valor={buscado} cambiar={setBuscado} texto="Buscar por nombre, usuario o rol" />
+      <BuscarPlegable valor={buscado} cambiar={setBuscado} texto="Nombre, usuario o rol" resumen={`${db.usuarios.length} ${db.usuarios.length === 1 ? 'persona' : 'personas'}`} />
       {!visibles.length && <p className="d-gris personas-nota" role="status">Nadie coincide con «{buscado.trim()}».</p>}
     </>
   )
