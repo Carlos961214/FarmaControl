@@ -1,1 +1,2 @@
+ALTER TABLE usuario DROP COLUMN foto;
 ALTER TABLE usuario DROP COLUMN correo;

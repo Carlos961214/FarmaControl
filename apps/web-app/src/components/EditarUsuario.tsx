@@ -2,13 +2,16 @@ import { useState } from 'react'
 import * as api from '../api/store'
 import { asignarSedes, type Sede } from '../api/sedes'
 import type { ApiError, Rol, Usuario } from '../api/types'
+import { fotoPerfil } from '../utils/fotoPerfil'
+import { Avatar } from './Avatar'
 import { Filtros, Tarjeta } from './diseno'
-import { IcAlerta } from './iconos'
+import { IcAlerta, IcCamara } from './iconos'
 import { apilar } from './pila'
 
 interface Props {
   persona: Usuario
   correo: string
+  foto: string
   /** El administrador edita su correo; su rol y contraseña no se cambian desde aquí */
   soyYo: boolean
   sedes: Sede[]
@@ -16,11 +19,12 @@ interface Props {
   cerrar: () => void
 }
 
-export function EditarUsuario({ persona, correo, soyYo, sedes, alCambiarSedes, cerrar }: Props) {
+export function EditarUsuario({ persona, correo, foto, soyYo, sedes, alCambiarSedes, cerrar }: Props) {
   const activas = sedes.filter((s) => s.activa)
   const antes = activas.filter((s) => s.usuarios.includes(persona.id)).map((s) => s.id)
   const [rol, setRol] = useState<Rol>(persona.rol)
   const [mail, setMail] = useState<string | null>(null)
+  const [nuevaFoto, setNuevaFoto] = useState<string | null>(null)
   const [clave, setClave] = useState('')
   const [ver, setVer] = useState(false)
   const [elegidas, setElegidas] = useState<string[] | null>(null)
@@ -30,7 +34,18 @@ export function EditarUsuario({ persona, correo, soyYo, sedes, alCambiarSedes, c
   const marcadas = elegidas ?? antes
   const nuevoCorreo = mail ?? correo
   const cambiaSedes = !esAdmin && elegidas !== null && [...elegidas].sort().join() !== [...antes].sort().join()
+  const fotoVista = nuevaFoto ?? foto
+  const elegirFoto = async (archivo?: File) => {
+    if (!archivo) return
+    setError(null)
+    try {
+      setNuevaFoto(await fotoPerfil(archivo))
+    } catch {
+      setError('No pudimos leer esa imagen. Elige otra.')
+    }
+  }
   const cambios = {
+    ...(fotoVista !== foto && { foto: fotoVista }),
     ...(rol !== persona.rol && { rol }),
     ...(nuevoCorreo.trim() !== correo && { correo: nuevoCorreo.trim() }),
     ...(clave && { passwordTemporal: clave }),
@@ -55,9 +70,19 @@ export function EditarUsuario({ persona, correo, soyYo, sedes, alCambiarSedes, c
 
   return (
     <Tarjeta className="d-640">
-      <div>
-        <strong style={{ display: 'block', fontWeight: 600 }}>{persona.nombre}</strong>
-        <span className="d-gris">Ingresa con el usuario {persona.usuario}</span>
+      <div className="foto-editar">
+        <Avatar nombre={persona.nombre} foto={fotoVista} />
+        <div>
+          <strong>{persona.nombre}</strong>
+          <span className="d-gris">Ingresa con el usuario {persona.usuario}</span>
+          <div className="foto-acciones">
+            <label className="d-bt">
+              <IcCamara size={18} />{fotoVista ? 'Cambiar foto' : 'Agregar foto'}
+              <input type="file" accept="image/*" className="solo-lector" onChange={(e) => { void elegirFoto(e.target.files?.[0]); e.target.value = '' }} />
+            </label>
+            {fotoVista && <button type="button" className="d-enlace ver-clave" onClick={() => setNuevaFoto('')}>Quitar</button>}
+          </div>
+        </div>
       </div>
       {!esAdmin && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

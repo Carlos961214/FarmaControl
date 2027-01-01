@@ -80,6 +80,7 @@ export class AdminController {
       rol?: Rol;
       passwordTemporal?: string;
       correo?: string;
+      foto?: string;
     },
   ) {
     return this.admin.editarUsuario(id, body);

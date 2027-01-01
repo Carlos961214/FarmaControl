@@ -1,5 +1,6 @@
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { listarEquipo, listarSedes, type Sede } from '../api/sedes'
+import { Avatar } from '../components/Avatar'
 import { EditarUsuario } from '../components/EditarUsuario'
 import { SedesAdmin } from '../components/SedesAdmin'
 import { useAvisos } from '../components/Avisos'
@@ -13,7 +14,7 @@ import { VISTAS_USUARIOS, type VistaUsuarios } from '../utils/vistasUsuarios'
 import { Encabezado, Filtros, Tarjeta } from '../components/diseno'
 import { IcAlerta, IcChevronDerecha, IcLapiz } from '../components/iconos'
 import { apilar } from '../components/pila'
-import { fechaHora, iniciales } from '../utils/formato'
+import { fechaHora } from '../utils/formato'
 import { useMovil } from '../utils/useMovil'
 
 const rolTexto: Record<Rol, string> = { auxiliar: 'Auxiliar', regente: 'Regente', administrador: 'Administrador' }
@@ -37,14 +38,14 @@ export default function Usuarios() {
   useEffect(() => {
     listarSedes().then(setSedes).catch((e: unknown) => apilar((e as ApiError).message, { tono: 'mal' }))
   }, [cuantos])
-  const [correos, setCorreos] = useState<Record<string, string>>({})
+  const [extras, setExtras] = useState<Record<string, { correo: string; foto: string }>>({})
   const nav = useNavigate()
   const activas = sedes.filter((x) => x.activa)
   const sedesDe = (uid: string) => activas.filter((x) => x.usuarios.includes(uid))
   const editando = db.usuarios.find((u) => u.id === params.get('u'))
   useEffect(() => {
     listarEquipo()
-      .then((l) => setCorreos(Object.fromEntries(l.map((u) => [u.id, u.correo ?? '']))))
+      .then((l) => setExtras(Object.fromEntries(l.map((u) => [u.id, { correo: u.correo ?? '', foto: u.foto ?? '' }]))))
       .catch((e: unknown) => apilar((e as ApiError).message, { tono: 'mal' }))
   }, [cuantos, params])
 
@@ -115,7 +116,7 @@ export default function Usuarios() {
           <ul className="d-equipo">
             {db.usuarios.map((u) => (
               <li key={u.id} style={u.activo ? undefined : { opacity: 0.6 }}>
-                <span className="av" aria-hidden="true">{iniciales(u.nombre)}</span>
+                <Avatar nombre={u.nombre} foto={extras[u.id]?.foto} />
                 <span className="tx">
                   <strong>{u.nombre}{u.id === yo.id && ' (tú)'}</strong>
                   <span>{rolTexto[u.rol]} · {u.usuario}, último ingreso {u.ultimoIngreso ? fechaHora(u.ultimoIngreso) : 'nunca'}{u.debeCambiarPassword && u.activo ? ', contraseña temporal' : ''}</span>
@@ -138,25 +139,24 @@ export default function Usuarios() {
             {db.usuarios.map((u) => (
               <li key={u.id} className={u.activo ? undefined : 'apagada'}>
                 <div className="persona-cab">
-                  <span className="av" aria-hidden="true">{iniciales(u.nombre)}</span>
+                  <Avatar nombre={u.nombre} foto={extras[u.id]?.foto} />
                   <div>
-                    <strong>{u.nombre}{u.id === yo.id && ' (tú)'}</strong>
-                    <span className="rol">{rolTexto[u.rol]}</span>
+                    <strong>{u.nombre}</strong>
+                    <span className="rol">{rolTexto[u.rol]}{u.id === yo.id && ' · tú'}</span>
                   </div>
-                  <button type="button" className="lapiz" aria-label={`Editar ${u.nombre}`} onClick={() => editar(u.id)}><IcLapiz /></button>
+                  <button type="button" className="lapiz" aria-label={`Editar ${u.nombre}`} onClick={() => editar(u.id)}><IcLapiz size={18} /></button>
                 </div>
                 <dl>
                   <div><dt>Usuario</dt><dd>{u.usuario}</dd></div>
-                  <div><dt>Correo</dt><dd>{correos[u.id] || 'Sin correo'}</dd></div>
                   <div><dt>Sedes</dt><dd>{u.rol === 'administrador' ? 'Todas' : sedesDe(u.id).map((x) => x.nombre).join(', ') || 'Ninguna'}</dd></div>
-                  <div><dt>Último ingreso</dt><dd>{u.ultimoIngreso ? fechaHora(u.ultimoIngreso) : 'Nunca'}{u.debeCambiarPassword && u.activo ? ' · contraseña temporal' : ''}</dd></div>
+                  <div className="ancho"><dt>Correo</dt><dd>{extras[u.id]?.correo || 'Sin correo'}</dd></div>
                 </dl>
-                {u.id !== yo.id && u.rol !== 'administrador' && (
-                  <label className="persona-pie">
-                    {u.activo ? 'Activo' : 'Desactivado'}
+                <div className="persona-pie">
+                  <span>Último ingreso: {u.ultimoIngreso ? fechaHora(u.ultimoIngreso) : 'nunca'}{u.debeCambiarPassword && u.activo ? ' · clave temporal' : ''}</span>
+                  {u.id !== yo.id && u.rol !== 'administrador' && (
                     <button type="button" role="switch" aria-checked={u.activo} aria-label={`Usuario activo: ${u.nombre}`} className="d-sw" onClick={() => alternar(u)}><span /></button>
-                  </label>
-                )}
+                  )}
+                </div>
               </li>
             ))}
           </ul>
@@ -165,7 +165,7 @@ export default function Usuarios() {
       )}
 
       {vista === 'equipo' && editando && (
-        <EditarUsuario key={editando.id} persona={editando} correo={correos[editando.id] ?? ''} soyYo={editando.id === yo.id} sedes={sedes} alCambiarSedes={setSedes} cerrar={() => nav(-1)} />
+        <EditarUsuario key={editando.id} persona={editando} correo={extras[editando.id]?.correo ?? ''} foto={extras[editando.id]?.foto ?? ''} soyYo={editando.id === yo.id} sedes={sedes} alCambiarSedes={setSedes} cerrar={() => nav(-1)} />
       )}
 
       {vista === 'sedes' && <SedesAdmin sedes={sedes} alCambiar={setSedes} />}

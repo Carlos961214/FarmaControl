@@ -28,6 +28,7 @@ export function usuarioDto(u: UsuarioRow): UsuarioPublico {
     ultimoIngreso: u.ultimo_ingreso,
     creadoEn: u.creado_en ?? null,
     ...(u.correo !== undefined && { correo: u.correo }),
+    ...(u.foto !== undefined && { foto: u.foto }),
   };
 }
 

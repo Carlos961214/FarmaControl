@@ -773,17 +773,27 @@ html body .v-top h1 { color: inherit }
 /* Equipo: una tarjeta por persona y el lápiz para editarla */
 .lapiz { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--bd); border-radius: 12px; background: var(--sf); color: var(--pr); cursor: pointer }
 .ver-clave { align-self: flex-start; min-height: 32px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; cursor: pointer }
+.av img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit }
 .personas { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none }
-.personas li { padding: 14px 16px 6px; border-radius: 14px; background: var(--sf); box-shadow: 0 2px 6px rgba(16, 40, 46, .04), 0 16px 34px -18px rgba(16, 40, 46, .3) }
-.personas li.apagada { opacity: .62 }
-.persona-cab { display: flex; align-items: center; gap: 12px }
-.persona-cab .av { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: #E3F1F2; color: #1F6F78; font-weight: 700 }
-.persona-cab div { display: flex; flex-direction: column; align-items: flex-start; flex: 1; min-width: 0; gap: 4px; line-height: 1.25 }
-.persona-cab strong { font-size: 16px; font-weight: 600 }
-.persona-cab .rol { padding: 2px 10px; border-radius: 999px; background: var(--bg); font-size: 13px; font-weight: 600; color: var(--mu) }
-.personas dl { margin: 12px 0 0; font-size: 14px }
-.personas dl div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--bd2) }
-.personas dt { flex: none; color: var(--mu) }
-.personas dd { margin: 0; min-width: 0; text-align: right; overflow-wrap: anywhere }
-.persona-pie { display: flex; align-items: center; justify-content: space-between; min-height: 52px; border-top: 1px solid var(--bd2); font-weight: 600 }
-.personas-nota { margin: 0 }
+.personas li { overflow: hidden; border: 1px solid var(--bd); border-radius: 10px; background: var(--sf); box-shadow: 0 1px 2px rgba(16, 40, 46, .06), 0 14px 26px -16px rgba(16, 40, 46, .42) }
+.personas li.apagada { opacity: .6 }
+.persona-cab { display: flex; align-items: center; gap: 12px; padding: 12px; background: radial-gradient(120% 160% at 100% 0, #2C8C95 0, transparent 55%), linear-gradient(120deg, #1B343A, #1F5B63); color: #fff }
+.persona-cab .av { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border: 2px solid rgba(255, 255, 255, .85); border-radius: 10px; background: #E3F1F2; color: #1F6F78; font-size: 15px; font-weight: 700; box-shadow: 0 6px 14px -6px rgba(0, 0, 0, .5) }
+.persona-cab > div { display: flex; flex-direction: column; align-items: flex-start; flex: 1; min-width: 0; gap: 4px; line-height: 1.25 }
+.persona-cab strong { font-size: 14px; font-weight: 600; color: #fff }
+.persona-cab .rol { padding: 1px 8px; border-radius: 6px; background: rgba(255, 255, 255, .16); font-size: 11px; font-weight: 600; color: #D7EFF0 }
+.persona-cab .lapiz { width: 38px; height: 38px; border: 1px solid rgba(255, 255, 255, .7); border-radius: 10px; background: linear-gradient(180deg, #FFFFFF, #E3F1F2); color: #17535B; box-shadow: 0 6px 12px -6px rgba(0, 0, 0, .55) }
+.persona-cab .lapiz:active { transform: scale(.94) }
+.personas dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin: 0; padding: 12px }
+.personas dl .ancho { grid-column: 1 / -1 }
+.personas dt { font-size: 11px; color: var(--mu) }
+.personas dd { margin: 1px 0 0; font-size: 13px; font-weight: 600; overflow-wrap: anywhere }
+.persona-pie { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 4px 12px; border-top: 1px solid var(--bd2); background: var(--bg); font-size: 12px; color: var(--mu) }
+.personas-nota { margin: 0; font-size: 12px }
+.foto-editar { display: flex; align-items: center; gap: 14px }
+.foto-editar .av { flex: none; display: grid; place-items: center; width: 84px; height: 84px; border-radius: 12px; background: #E3F1F2; color: #1F6F78; font-size: 24px; font-weight: 700 }
+.foto-editar > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 13px }
+.foto-editar strong { font-size: 15px; font-weight: 600 }
+.foto-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 4px }
+.foto-acciones label { cursor: pointer }
+.solo-lector { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden }

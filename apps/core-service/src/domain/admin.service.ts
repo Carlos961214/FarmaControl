@@ -19,7 +19,7 @@ export class AdminService {
 
   async listarUsuarios() {
     const data = await this.hasura.query<{ usuario: UsuarioRow[] }>(
-      `query Usuarios { usuario(order_by: { nombre: asc }) { ${USUARIO_FIELDS} correo } }`,
+      `query Usuarios { usuario(order_by: { nombre: asc }) { ${USUARIO_FIELDS} correo foto } }`,
     );
     return data.usuario.map(usuarioDto);
   }
@@ -110,6 +110,7 @@ export class AdminService {
       rol?: Rol;
       passwordTemporal?: string;
       correo?: string;
+      foto?: string;
     },
   ) {
     const data = await this.hasura.query<{ usuario: UsuarioRow[] }>(
@@ -175,6 +176,23 @@ export class AdminService {
       }
       set.correo = correo || null;
     }
+    if (dto.foto !== undefined) {
+      // Vacía quita la foto
+      if (
+        dto.foto &&
+        (dto.foto.length > 80_000 ||
+          !/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(
+            dto.foto,
+          ))
+      ) {
+        throw new ApiError(
+          422,
+          'FOTO_INVALIDA',
+          'La foto no es válida o pesa demasiado. Elige otra.',
+        );
+      }
+      set.foto = dto.foto || null;
+    }
     if (!Object.keys(set).length) return usuarioDto(actual);
 
     const res = await this.hasura.mutate<{
@@ -182,7 +200,7 @@ export class AdminService {
     }>(
       `mutation EditarUsuario($id: uuid!, $set: usuario_set_input!) {
         update_usuario_by_pk(pk_columns: { id: $id }, _set: $set) {
-          id nombre usuario rol activo debe_cambiar_password ultimo_ingreso creado_en correo
+          id nombre usuario rol activo debe_cambiar_password ultimo_ingreso creado_en correo foto
         }
       }`,
       { id, set },

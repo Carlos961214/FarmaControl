@@ -29,7 +29,7 @@ export async function crearUsuario(d: { nombre: string; usuario: string; rol: Ro
 }
 
 /** Cambios del administrador sobre una persona: rol, correo y contraseña temporal. */
-export async function editarUsuario(uid: string, cambios: { rol?: Rol; correo?: string; passwordTemporal?: string }): Promise<void> {
+export async function editarUsuario(uid: string, cambios: { rol?: Rol; correo?: string; foto?: string; passwordTemporal?: string }): Promise<void> {
   await http.patch(`/usuarios/${uid}`, cambios)
   await recargar()
 }

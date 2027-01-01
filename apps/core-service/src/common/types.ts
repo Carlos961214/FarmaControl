@@ -20,6 +20,7 @@ export interface UsuarioRow {
   creado_en?: string | null;
   /** Solo se pide en las consultas del administrador: no viaja en la sincronización. */
   correo?: string | null;
+  foto?: string | null;
 }
 
 export interface UsuarioPublico {
@@ -32,6 +33,7 @@ export interface UsuarioPublico {
   ultimoIngreso: string | null;
   creadoEn: string | null;
   correo?: string | null;
+  foto?: string | null;
 }
 
 export interface ConfiguracionRow {

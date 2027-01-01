@@ -18,6 +18,7 @@ export interface Usuario {
   creadoEn?: string | null
   /** Solo lo recibe el administrador */
   correo?: string | null
+  foto?: string | null
 }
 
 export type UnidadContenido = 'und' | 'ml' | 'g'
