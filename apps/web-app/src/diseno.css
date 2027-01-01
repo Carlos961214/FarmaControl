@@ -766,7 +766,6 @@ html body .v-top h1 { color: inherit }
   .ajustes-cel label { display: flex; align-items: center; justify-content: space-between; min-height: 56px; border-bottom: 1px solid var(--bd2); font-weight: 600 }
   .ajustes-cel .salir { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0; border: 0; background: none; color: #B3261E; font: inherit; font-weight: 600; cursor: pointer }
 }
-.sede-nombre { flex: 1; min-width: 0 }
 .ajustes-cel { display: flex; flex-direction: column }
 .ajustes-cel label { display: flex; align-items: center; justify-content: space-between; min-height: 56px; border-bottom: 1px solid var(--bd2); font-weight: 600 }
 

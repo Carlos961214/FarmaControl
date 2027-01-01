@@ -1,9 +1,8 @@
 import { useEffect, useState, type ChangeEvent } from 'react'
-import { listarEquipo, listarSedes, type Sede } from '../api/sedes'
+import { listarEquipo } from '../api/equipo'
 import { Avatar } from '../components/Avatar'
 import { BuscarPlegable } from '../components/BuscarPlegable'
 import { EditarUsuario } from '../components/EditarUsuario'
-import { SedesAdmin } from '../components/SedesAdmin'
 import { useAvisos } from '../components/Avisos'
 import { useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
@@ -35,15 +34,9 @@ export default function Usuarios() {
   const avisar = useAvisos()
   const [cfg, setCfg] = useState(() => ({ ...db.configuracion }))
   const [errorCfg, setErrorCfg] = useState<string | null>(null)
-  const [sedes, setSedes] = useState<Sede[]>([])
   const cuantos = db.usuarios.length
-  useEffect(() => {
-    listarSedes().then(setSedes).catch((e: unknown) => apilar((e as ApiError).message, { tono: 'mal' }))
-  }, [cuantos])
   const [extras, setExtras] = useState<Record<string, { correo: string; foto: string }>>({})
   const nav = useNavigate()
-  const activas = sedes.filter((x) => x.activa)
-  const sedesDe = (uid: string) => activas.filter((x) => x.usuarios.includes(uid))
   const [buscado, setBuscado] = useState('')
   const visibles = db.usuarios.filter((u) => {
     const texto = normalizar(`${u.nombre} ${u.usuario} ${rolTexto[u.rol]} ${extras[u.id]?.correo ?? ''}`)
@@ -163,7 +156,6 @@ export default function Usuarios() {
                 </div>
                 <dl>
                   <div><dt>Usuario</dt><dd>{u.usuario}</dd></div>
-                  <div><dt>Sedes</dt><dd>{u.rol === 'administrador' ? 'Todas' : sedesDe(u.id).map((x) => x.nombre).join(', ') || 'Ninguna'}</dd></div>
                   <div className="ancho"><dt>Correo</dt><dd>{extras[u.id]?.correo || 'Sin correo'}</dd></div>
                 </dl>
                 <div className="persona-pie">
@@ -180,10 +172,9 @@ export default function Usuarios() {
       )}
 
       {vista === 'equipo' && editando && (
-        <EditarUsuario key={editando.id} persona={editando} correo={extras[editando.id]?.correo ?? ''} foto={extras[editando.id]?.foto ?? ''} soyYo={editando.id === yo.id} sedes={sedes} alCambiarSedes={setSedes} cerrar={() => nav(-1)} />
+        <EditarUsuario key={editando.id} persona={editando} correo={extras[editando.id]?.correo ?? ''} foto={extras[editando.id]?.foto ?? ''} soyYo={editando.id === yo.id} cerrar={() => nav(-1)} />
       )}
 
-      {vista === 'sedes' && <SedesAdmin sedes={sedes} alCambiar={setSedes} />}
 
       {vista === 'crear' && (
         <Tarjeta className="d-640">
