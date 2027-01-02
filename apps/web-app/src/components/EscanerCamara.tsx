@@ -9,8 +9,12 @@ import { ajustarPista, ERROR_CAMARA_INSEGURA, mensajeErrorCamara, pedirCamara, s
 import { haptica } from '../utils/haptica'
 import { IcBuscar, IcCerrar, IcAlerta, IcChequeo } from './iconos'
 import { Miniatura } from './diseno'
+import { Objeto3D } from './Objeto3D'
 import * as api from '../api/store'
 import { useAtras } from '../utils/atras'
+import { useMovil } from '../utils/useMovil'
+import { useSinEscanear } from '../utils/useSinEscanear'
+import { CabEscaner, Esquinas, Linterna, TarjetaEscaner } from './EscanerPartes'
 
 export interface ResultadoLectura {
   ok: boolean
@@ -33,7 +37,7 @@ export interface VentaEnEscaner {
   agregarProducto: (id: string) => ResultadoLectura
 }
 
-export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial = '', carritoResumen, verCarrito, ingresarCodigo, textoManual = 'Ingresar código', venta }: {
+export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial = '', carritoResumen, verCarrito, ingresarCodigo, textoManual = 'Ingresar código', sinEscanear, lista, venta }: {
   /** Recibe el código leído y devuelve qué pasó, para mostrarlo sobre la cámara. */
   alLeer: (codigo: string) => ResultadoLectura
   cerrar: () => void
@@ -43,6 +47,10 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
   verCarrito?: () => void
   ingresarCodigo?: () => void
   textoManual?: string
+  /** Celular: qué hacer al tocar «Continuar sin escanear». Sin él se usa ingresarCodigo o se cierra. */
+  sinEscanear?: () => void
+  /** Celular: productos que ya van en la lista, para mostrarlos como tarjeta. */
+  lista?: string
   venta?: VentaEnEscaner
 }) {
   const video = useRef<HTMLVideoElement>(null)
@@ -65,6 +73,9 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
   escribiendoRef.current = escribiendo
   const abrirBuscar = () => { campo.current?.focus(); setEscribiendo(true) }
   const cerrarBuscar = () => { setEscribiendo(false); setTexto(''); campo.current?.blur() }
+
+  const movil = useMovil()
+  const { ofrecer, fallos, registrar } = useSinEscanear(estado)
 
   useEffect(() => {
     let vivo = true
@@ -96,13 +107,7 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
         }
         ultimoCodigo = codigo
         ultimoMomento = ahora
-        const r = alLeerRef.current(codigo)
-        haptica.lectura(r.ok)
-        setUltimo(r)
-        window.clearTimeout(olvidar.current)
-        olvidar.current = window.setTimeout(() => setUltimo(null), 2600)
-        setDestello(r.ok ? 'ok' : 'mal')
-        window.setTimeout(() => setDestello(null), 350)
+        mostrar(alLeerRef.current(codigo))
         return
       }
     }
@@ -215,6 +220,7 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
 
   const mostrar = (r: ResultadoLectura) => {
     haptica.lectura(r.ok)
+    registrar(r.ok)
     setUltimo(r)
     window.clearTimeout(olvidar.current)
     olvidar.current = window.setTimeout(() => setUltimo(null), 2600)
@@ -236,20 +242,28 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
   // Con una venta en curso (Vender): cámara arriba y carrito en vivo abajo
   if (venta) {
     return createPortal(
-      <div className={`cam cam3${escribiendo ? ' escribiendo' : ''}`} role="dialog" aria-modal="true" aria-label="Escanear con la cámara">
+      <div className={`cam cam3${movil ? ' cam-in' : ''}${ofrecer ? ' con-sin' : ''}${escribiendo ? ' escribiendo' : ''}`} role="dialog" aria-modal="true" aria-label="Escanear con la cámara">
         <div className="cam3-vista">
           <video ref={video} playsInline muted className="cam-video" />
-          <div className={`cam3-marco ${destello ?? ''}`}>
-            <i /><i /><i /><i />
+          <div className={`cam3-marco ${destello ?? (movil && fallos >= 2 ? 'mal' : '')}`}>
+            <Esquinas />
             {estado === 'listo' && !destello && <span className="cam-linea" />}
           </div>
-          <div className="cam3-top">
+          {movil ? (
+            <>
+              <CabEscaner objeto="vender" mini="Estás en" titulo="Vender" cerrar={cerrar}>
+                <button type="button" className="cam-cu" aria-label="Buscar o escribir el código" tabIndex={escribiendo ? -1 : 0} onClick={abrirBuscar}><IcBuscar size={20} /></button>
+              </CabEscaner>
+              {linterna !== null && <Linterna className="cam-luz" on={linterna} alternar={alternarLinterna} />}
+              {ultimo?.ok && <em key={`${ultimo.titulo}|${ultimo.cantidad}`} className="cam-mas" aria-hidden="true">{ultimo.cantidad !== undefined ? '+1' : <IcChequeo size={24} />}</em>}
+            </>
+          ) : <div className="cam3-top">
             <button type="button" className="cam-btn" aria-label="Cerrar cámara" onClick={cerrar}><IcCerrar size={22} /></button>
             <span>
               <button type="button" className="cam-btn" aria-label="Buscar o escribir el código" tabIndex={escribiendo ? -1 : 0} onClick={abrirBuscar}><IcBuscar size={22} /></button>
               {linternaBtn}
             </span>
-          </div>
+          </div>}
           {estado === 'iniciando' && <div className="cam3-estado">Abriendo la cámara…</div>}
           {estado === 'error' && <div className="cam3-estado mal">{error}</div>}
         </div>
@@ -264,6 +278,9 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
               </div>
               {ultimo.cantidad !== undefined && <em><strong>{ultimo.cantidad}</strong>en la venta</em>}
             </div>
+          )}
+          {movil && ofrecer && !escribiendo && (
+            <TarjetaEscaner objeto="op-stickers" titulo="Continuar sin escanear" detalle="Busca por nombre o escribe el código" destacada onClick={abrirBuscar} />
           )}
           <div className={`cam3-cab${escribiendo ? ' abierta' : ''}`}>
             <span className="cam3-tit">{venta.lineas.length} {venta.lineas.length === 1 ? 'producto' : 'productos'}</span>
@@ -314,9 +331,53 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
             ))}
           </ul>
           <div className="cam3-pie">
-            <div><small>Total</small><b>{venta.total}</b></div>
-            <button type="button" className="cam3-cobrar" disabled={!venta.puedeCobrar} onClick={venta.cobrar}>Ir a pagar</button>
+            {movil && <Objeto3D de="vender" />}
+            <div><small>{movil ? `${venta.nCajas} ${venta.nCajas === 1 ? 'caja' : 'cajas'}` : 'Total'}</small><b>{venta.total}</b></div>
+            <button type="button" className="cam3-cobrar" disabled={!venta.puedeCobrar} onClick={venta.cobrar}>{movil ? 'Cobrar ›' : 'Ir a pagar'}</button>
           </div>
+        </div>
+      </div>,
+      document.body,
+    )
+  }
+
+  if (movil) {
+    return createPortal(
+      <div className="cam cam-in" role="dialog" aria-modal="true" aria-label="Escanear con la cámara">
+        <video ref={video} playsInline muted className="cam-video" />
+        <div className={`cam-marco ${destello ?? (fallos >= 2 ? 'mal' : '')}`}>
+          <Esquinas />
+          {estado === 'listo' && <span className="cam-linea" />}
+        </div>
+        <CabEscaner objeto="op-conteos" mini="Estás en" titulo="Escanear" cerrar={cerrar} />
+        {linterna !== null && <Linterna className="cam-luz" on={linterna} alternar={alternarLinterna} />}
+        {ultimo?.ok && <em key={`${ultimo.titulo}|${ultimo.cantidad}`} className="cam-mas" aria-hidden="true">{ultimo.cantidad !== undefined ? '+1' : <IcChequeo size={24} />}</em>}
+        <p className="cam-guia">Centra el código de barras</p>
+
+        <div className="cam-flota">
+          {ultimo && estado === 'listo' ? (
+            <div key={`${ultimo.titulo}|${ultimo.cantidad}`} className={`cam-pildora ${ultimo.ok ? 'ok' : 'mal'}`} role="status">
+              <i aria-hidden="true">{ultimo.ok ? <IcChequeo size={16} /> : <IcAlerta size={16} />}</i>
+              <span><b>{ultimo.titulo}</b>{ultimo.detalle && <small>{ultimo.detalle}</small>}</span>
+            </div>
+          ) : (
+            <div className={`cam-pildora ${estado === 'error' || fallos >= 2 ? 'mal' : 'espera'}`} role="status">
+              <i aria-hidden="true">{(estado === 'error' || fallos >= 2) && <IcAlerta size={16} />}</i>
+              <span>
+                <b>{estado === 'error' ? error : estado === 'iniciando' ? 'Abriendo la cámara…' : fallos >= 2 ? 'No se pudo leer' : ofrecer ? 'Aún no se lee ningún código' : 'Buscando el código…'}</b>
+              </span>
+            </div>
+          )}
+        </div>
+        <div className="cam-hoja">
+          <span className="cam-asa" aria-hidden="true" />
+          {ofrecer && (
+            <TarjetaEscaner objeto="op-stickers" titulo="Continuar sin escanear" detalle="Escribe el código o busca por nombre" destacada onClick={sinEscanear ?? ingresarCodigo ?? cerrar} />
+          )}
+          {carritoResumen && verCarrito && <TarjetaEscaner objeto="op-caja" titulo="Ver mi lista" detalle={carritoResumen} onClick={verCarrito} />}
+          {lista
+            ? <TarjetaEscaner objeto="op-caja" titulo="Ver mi lista" detalle={lista} onClick={cerrar} />
+            : <button type="button" className="cam-enlace" onClick={cerrar}>{resumen}</button>}
         </div>
       </div>,
       document.body,

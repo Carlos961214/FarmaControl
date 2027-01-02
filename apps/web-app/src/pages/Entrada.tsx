@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link as RouterLink, useSearchParams } from 'react-router-dom'
 import { useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
@@ -125,6 +125,7 @@ export default function Entrada() {
   }
 
   const movil = useMovil()
+  const campoBuscar = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (!movil) return
@@ -145,7 +146,8 @@ export default function Entrada() {
     <>
       {camara && (
         <Suspense fallback={<div role="status" className="msg">Preparando la cámara…</div>}>
-          <EscanerCamara alLeer={leerCodigo} cerrar={() => setCamara(false)} resumen="Volver a la entrada" />
+          <EscanerCamara alLeer={leerCodigo} cerrar={() => setCamara(false)} resumen="Volver a la entrada"
+            sinEscanear={() => { campoBuscar.current?.focus(); setCamara(false) }} />
         </Suspense>
       )}
       {lector && producto && (
@@ -199,6 +201,7 @@ export default function Entrada() {
       <div className="d-caja d-ent-busca">
         <IcBuscar size={20} />
         <input
+          ref={campoBuscar}
           type="search"
           autoFocus={!window.matchMedia('(pointer: coarse)').matches}
           aria-label="Escanea el código de barras o escribe el nombre"

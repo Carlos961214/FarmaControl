@@ -1,0 +1,103 @@
+/* Escáner en el celular (.cam-in): la cámara llena la pantalla y las tarjetas flotan encima.
+   El escritorio no usa esta clase. */
+.cam-in { overflow: hidden }
+.cam-in .cam-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+
+.cam-in .cam-cab { position: relative; z-index: 3; display: flex; align-items: center; gap: 10px; margin: max(12px, env(safe-area-inset-top)) 12px 0; padding: 8px 8px 8px 6px; border-radius: 24px; background: var(--sf); color: var(--tx); box-shadow: 0 14px 26px -14px rgba(0, 0, 0, .55) }
+.cam-cab > div { flex: 1; min-width: 0 }
+.cam-cab small { display: block; font-size: 13px; color: var(--mu) }
+.cam-cab b { display: block; font-size: 18px; font-weight: 600; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.cam-cab .objeto3d { flex: none; width: 56px; height: 56px; margin: -4px 0 }
+.cam-cu { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border: 0; border-radius: 15px; background: var(--mub); color: var(--tx); cursor: pointer }
+.cam-luz { position: absolute; z-index: 3; right: 14px; top: calc(max(12px, env(safe-area-inset-top)) + 84px); display: grid; place-items: center; width: 46px; height: 46px; border: 0; border-radius: 50%; background: var(--sf); color: var(--tx); cursor: pointer }
+.cam-luz.on { background: #F5C451; color: #1B343A }
+
+/* Recuadro: cuatro esquinas y la línea que barre */
+.cam-in .cam-marco, .cam-in .cam3-marco { position: absolute; left: 50%; top: 36%; width: min(86vw, 400px); height: min(50vw, 22dvh, 210px); transform: translate(-50%, -50%); border: 0; border-radius: 24px; box-shadow: 0 0 0 9999px rgba(8, 20, 24, .3) }
+.cam-in :is(.cam-marco, .cam3-marco) > i { position: absolute; width: 40px; height: 40px; border: 0 solid #fff; border-radius: 0; transition: border-color .15s }
+.cam-in :is(.cam-marco, .cam3-marco) > i:nth-child(1) { left: 0; top: 0; border-width: 5px 0 0 5px; border-radius: 24px 0 0 0 }
+.cam-in :is(.cam-marco, .cam3-marco) > i:nth-child(2) { right: 0; top: 0; border-width: 5px 5px 0 0; border-radius: 0 24px 0 0 }
+.cam-in :is(.cam-marco, .cam3-marco) > i:nth-child(3) { left: 0; bottom: 0; border-width: 0 0 5px 5px; border-radius: 0 0 0 24px }
+.cam-in :is(.cam-marco, .cam3-marco) > i:nth-child(4) { right: 0; bottom: 0; border-width: 0 5px 5px 0; border-radius: 0 0 24px 0 }
+.cam-in :is(.cam-marco, .cam3-marco) .cam-linea { height: 3px; background: #35E0C6; box-shadow: 0 0 18px 5px rgba(53, 224, 198, .55) }
+.cam-in :is(.cam-marco, .cam3-marco).ok > i { border-color: #35E0C6 }
+.cam-in :is(.cam-marco, .cam3-marco).mal > i { border-color: #FF6B5E }
+.cam-in :is(.cam-marco, .cam3-marco).mal .cam-linea { background: #FF6B5E; box-shadow: 0 0 18px 5px rgba(255, 107, 94, .55) }
+.cam-in .cam-marco.texto { height: min(30vw, 120px); width: min(74vw, 340px); overflow: hidden }
+.cam-in .cam-marco.texto > i { width: 26px; height: 26px }
+.cam-in .cam-marco.texto.quieto > i { border-color: #35E0C6 }
+.cam-in .cam-guia { position: absolute; left: 0; right: 0; top: calc(36% + min(25vw, 11dvh, 105px) + 10px); padding: 0 24px; margin: 0; text-align: center; font-size: 15px; font-weight: 600; text-shadow: 0 1px 4px rgba(0, 0, 0, .85) }
+.cam-lote .cam-guia { top: calc(36% + min(15vw, 60px) + 12px) }
+
+.cam-mas { position: absolute; z-index: 2; right: 12%; top: calc(36% - min(25vw, 11dvh, 105px) - 24px); display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: #138A5C; color: #fff; font: 700 20px 'Instrument Sans Variable', sans-serif; font-style: normal; box-shadow: 0 0 0 7px rgba(19, 138, 92, .3), 0 0 0 15px rgba(19, 138, 92, .14); animation: camMas .45s cubic-bezier(.3, 1.6, .5, 1) backwards }
+@keyframes camMas { from { opacity: 0; transform: scale(.3) rotate(-20deg) } }
+
+/* Aviso en forma de píldora, justo encima de la hoja */
+.cam-in .cam-flota { position: relative; z-index: 3; margin-top: auto; padding: 0 12px 10px; display: flex; justify-content: center }
+.cam-pildora, .cam-in.cam3 .cam3-aviso { display: flex; align-items: center; gap: 10px; max-width: 100%; padding: 8px 16px 8px 8px; border-radius: 26px; background: var(--sf); color: var(--tx); box-shadow: 0 12px 22px -10px rgba(0, 0, 0, .55) }
+.cam-pildora > i { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: #138A5C; color: #fff }
+.cam-pildora.mal > i { background: #D9493B }
+.cam-pildora.espera > i { background: none; border: 3px solid var(--bd); border-top-color: #1F9C8C; animation: camGira .8s linear infinite }
+@keyframes camGira { to { transform: rotate(360deg) } }
+.cam-pildora > span { display: flex; flex-direction: column; min-width: 0; line-height: 1.3 }
+.cam-pildora b { font-size: 15px; font-weight: 600 }
+.cam-pildora small { font-size: 12.5px; color: var(--mu) }
+
+/* Hoja de abajo */
+.cam-in .cam-hoja { position: relative; z-index: 3; display: flex; flex-direction: column; gap: 10px; padding: 8px 12px max(12px, env(safe-area-inset-bottom)); border-radius: 30px 30px 0 0; background: var(--bg, #F4F7F7); color: var(--tx); box-shadow: 0 -14px 34px -10px rgba(0, 0, 0, .45); animation: camSube .34s cubic-bezier(.22, 1, .36, 1) backwards }
+@keyframes camSube { from { transform: translateY(60%) } }
+.cam-asa { align-self: center; flex: none; width: 42px; height: 5px; border-radius: 5px; background: var(--bd) }
+.cam-tj { display: flex; align-items: center; gap: 14px; flex: none; width: 100%; padding: 8px 16px 8px 8px; border: 0; border-radius: 20px; background: var(--sf); color: var(--tx); font: inherit; text-align: left; cursor: pointer; box-shadow: 0 14px 24px -18px rgba(9, 40, 46, .5), 0 1px 3px rgba(9, 40, 46, .08) }
+.cam-tj .objeto3d { flex: none; width: 56px; height: 56px; border-radius: 15px }
+.cam-tj > span { flex: 1; min-width: 0; display: flex; flex-direction: column }
+.cam-tj b { font-size: 16px; font-weight: 600 }
+.cam-tj small { font-size: 13px; color: var(--mu) }
+.cam-tj > svg { flex: none; color: var(--pr) }
+.cam-tj.destacada { background: #1F6F78; color: #fff; box-shadow: 0 0 0 4px rgba(31, 111, 120, .28); animation: camAviso .45s cubic-bezier(.3, 1.35, .5, 1) backwards }
+.cam-tj.destacada small { color: #D3ECEC }
+.cam-tj.destacada > svg { color: #fff }
+.cam-tj.destacada .objeto3d { background: #fff }
+.cam-enlace { flex: none; min-height: 44px; border: 0; background: none; color: var(--pr); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer }
+.cam-pri { flex: none; min-height: 52px; border: 0; border-radius: 16px; background: #1F6F78; color: #fff; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer }
+.cam-pri:disabled { opacity: .6 }
+.cam-datos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.cam-dato { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; padding: 8px 8px 10px; border: 2px solid transparent; border-radius: 20px; background: var(--sf); color: var(--tx); font: inherit; cursor: pointer }
+.cam-dato.on { border-color: var(--pr) }
+.cam-dato .objeto3d { width: 50px; height: 50px }
+.cam-dato small { font-size: 13px; color: var(--mu) }
+.cam-dato b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; font-weight: 700 }
+.cam-dato b.falta { color: var(--mu); font-weight: 600 }
+.cam-dato em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--pr) }
+.cam-in .cam-opciones { max-height: 30dvh; overflow-y: auto }
+.cam-in .cam-opcion { background: var(--sf) }
+
+/* Vender: la misma vista con la venta en la hoja */
+.cam.cam3.cam-in { background: #000; color: var(--tx) }
+.cam-in .cam3-vista { position: absolute; inset: 0; height: auto; min-height: 0; border-radius: 0 }
+.cam-in .cam3-estado { bottom: auto; top: calc(36% - 22px) }
+.cam.cam3.cam-in .cam3-hoja { z-index: 3; flex: none; height: 42dvh; margin: auto 0 0; padding: 0 14px; transform: none; will-change: auto; border-radius: 30px 30px 0 0; background: var(--bg, #F4F7F7); box-shadow: 0 -14px 34px -10px rgba(0, 0, 0, .45); transition: height .24s cubic-bezier(.22, 1, .36, 1) }
+.cam.cam3.cam-in.con-sin .cam3-hoja { height: 50dvh; padding-top: 10px }
+.cam.cam3.cam-in.escribiendo .cam3-hoja { height: calc(100dvh - 104px) }
+.cam-in.cam3 .cam3-aviso { position: absolute; left: 50%; right: auto; bottom: calc(100% + 10px); width: max-content; max-width: calc(100% - 24px); transform: translateX(-50%); animation: none }
+.cam-in.cam3 .cam3-aviso > i { width: 28px; height: 28px }
+.cam-in.cam3 .cam3-aviso span { color: var(--mu) }
+.cam-in.cam3 .cam3-aviso em { background: var(--mub); color: var(--mu) }
+.cam-in.cam3 .cam3-aviso em strong { color: var(--tx); font-size: 18px }
+.cam-in .cam3-cab { flex: none; min-height: 48px; padding: 6px 2px }
+.cam-in .cam3-buscar { bottom: 2px }
+.cam-in .cam3-lista { margin: 0; padding: 0 12px; border-radius: 20px; background: var(--sf) }
+.cam-in .cam3-lista li.nuevo { margin: 0 -12px; padding-left: 12px; padding-right: 12px }
+.cam.cam3.cam-in .cam3-pie { gap: 10px; margin: 8px 0 max(10px, env(safe-area-inset-bottom)); padding: 8px 8px 8px 6px; transform: none; border-radius: 20px; background: var(--sf); box-shadow: 0 14px 24px -18px rgba(9, 40, 46, .5) }
+.cam-in .cam3-pie .objeto3d { flex: none; width: 52px; height: 52px }
+.cam-in .cam3-pie b { font-size: 21px; font-weight: 700 }
+.cam-in .cam3-cobrar { height: 52px; padding: 0 22px; border-radius: 15px; font-weight: 600 }
+
+html[data-tema="oscuro"] .cam-in :is(.cam-hoja, .cam3-hoja) { background: var(--bg, #0F191C) !important }
+@media (prefers-reduced-motion: reduce) { .cam-mas, .cam-in .cam-hoja, .cam-tj.destacada, .cam-pildora > i { animation: none !important } }
+
+/* La venta usa los colores del tema: se lee igual en claro y en oscuro */
+.cam-in .cam3-cant { background: var(--mub) }
+.cam-in .cam3-cant button, .cam-in .cam3-cant b { color: var(--tx) }
+.cam-in .cam3-lista li { border-bottom-color: var(--bd) }
+.cam-in .cam3-nom small, .cam-in .cam3-pie small, .cam-in .cam3-vacio { color: var(--mu) }
+html[data-tema="oscuro"] .cam-in .cam3-lista li.nuevo { background: var(--mub) }

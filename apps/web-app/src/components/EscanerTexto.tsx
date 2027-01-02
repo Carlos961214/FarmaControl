@@ -9,6 +9,9 @@ import { ajustarPista, ERROR_CAMARA_INSEGURA, mensajeErrorCamara, pedirCamara, s
 import { haptica } from '../utils/haptica'
 import { fecha as formatoFecha } from '../utils/formato'
 import { IcCerrar } from './iconos'
+import { useMovil } from '../utils/useMovil'
+import { Objeto3D } from './Objeto3D'
+import { CabEscaner, Esquinas, Linterna } from './EscanerPartes'
 import { calentarOcrLocal, leerLoteLocal, ocrLocalListo } from '../utils/ocrLocal'
 
 export type CampoLote = 'lote' | 'vencimiento'
@@ -406,6 +409,73 @@ export default function EscanerTexto({ inicial, lote, vence, lotesConocidos, alL
     irA(c)
     setAviso(null)
     if (faseRef.current === 'elegir') cambiarFase('buscando')
+  }
+
+  const movil = useMovil()
+  const tarjeta = (campo: CampoLote, objeto: string, nombre: string, valor: string) => (
+    <button type="button" role="tab" aria-selected={objetivo === campo} className={`cam-dato${objetivo === campo ? ' on' : ''}`} onClick={() => cambiarObjetivo(campo)}>
+      <Objeto3D de={objeto} />
+      <small>{nombre}</small>
+      <b className={valor ? 'mono' : 'falta'}>{valor || 'Falta'}</b>
+      <em>{valor ? '✓ Listo' : objetivo === campo ? 'Leyendo este' : 'Toca para leer'}</em>
+    </button>
+  )
+
+  if (movil) {
+    return createPortal(
+      <div className="cam cam-in cam-lote" role="dialog" aria-modal="true" aria-label="Leer lote y vencimiento con la cámara">
+        <video ref={video} playsInline muted className="cam-video" />
+        <div ref={marco} className={`cam-marco texto ${destello ?? (quieto && fase === 'buscando' ? 'quieto' : '')}`}>
+          <Esquinas />
+          {fase === 'leyendo' && <span className="cam-leyendo" aria-hidden="true" />}
+        </div>
+        <CabEscaner objeto="op-entrada" mini="Escaneando" titulo="Lote y vence" cerrar={cerrar} />
+        {linterna !== null && <Linterna className="cam-luz" on={linterna} alternar={alternarLinterna} />}
+        <p className="cam-guia">
+          {objetivo === 'lote' ? 'Pon el LOTE dentro del recuadro' : 'Pon el VENCIMIENTO dentro del recuadro'}
+        </p>
+
+        <div className="cam-flota">
+          {fase === 'iniciando' ? (
+            <div className="cam-pildora espera" role="status"><i /><span><b>Abriendo la cámara…</b></span></div>
+          ) : aviso ? (
+            <div className={`cam-pildora ${aviso.tono || 'espera'}`} role="status" aria-live="polite">
+              <i aria-hidden="true" />
+              <span><b>{aviso.titulo}</b>{aviso.detalle && <small>{aviso.detalle}</small>}</span>
+            </div>
+          ) : fase === 'buscando' && (
+            <div className="cam-pildora espera"><i aria-hidden="true" /><span><b>{quieto ? 'Mantén quieto…' : 'Enfoca el texto impreso'}</b></span></div>
+          )}
+        </div>
+        <div className="cam-hoja">
+          <span className="cam-asa" aria-hidden="true" />
+          {fase === 'elegir' && opciones.length > 0 ? (
+            <div className="cam-opciones">
+              {opciones.map((o) => (
+                <button key={o.valor} type="button" className="cam-opcion" onClick={() => elegir(o)}>
+                  <b className={objetivo === 'lote' ? 'mono' : ''}>{o.etiqueta}</b>
+                  {o.detalle && <span>{o.detalle}</span>}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="cam-datos" role="tablist" aria-label="Qué leer">
+              {tarjeta('lote', 'op-stickers', 'Lote', lote)}
+              {tarjeta('vencimiento', 'cto-mensual', 'Vencimiento', vence ? formatoFecha(vence) : '')}
+            </div>
+          )}
+          {fase !== 'error' && fase !== 'iniciando' && (
+            <button type="button" className="cam-pri" disabled={fase === 'leyendo'} onClick={() => capturar.current()}>
+              {fase === 'leyendo' ? 'Leyendo…' : fase === 'elegir' ? 'Ninguna: volver a leer' : 'Leer ahora'}
+            </button>
+          )}
+          <button type="button" className="cam-enlace" onClick={cerrar}>
+            {fase === 'error' ? 'Continuar sin escanear' : lote || vence ? 'Usar estos datos' : 'Volver al formulario'}
+          </button>
+        </div>
+      </div>,
+      document.body,
+    )
   }
 
   return createPortal(
