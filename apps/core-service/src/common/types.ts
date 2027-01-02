@@ -1,3 +1,4 @@
+import type { Ficha } from './ficha';
 export type Rol = 'auxiliar' | 'regente' | 'administrador';
 export type MedioPago = 'efectivo' | 'tarjeta' | 'transferencia';
 export type TipoMovimiento = 'entrada' | 'salida' | 'ajuste' | 'devolucion';
@@ -21,6 +22,7 @@ export interface UsuarioRow {
   /** Solo se pide en las consultas del administrador: no viaja en la sincronización. */
   correo?: string | null;
   foto?: string | null;
+  ficha?: Ficha | null;
 }
 
 export interface UsuarioPublico {
@@ -34,6 +36,7 @@ export interface UsuarioPublico {
   creadoEn: string | null;
   correo?: string | null;
   foto?: string | null;
+  ficha?: Ficha | null;
 }
 
 export interface ConfiguracionRow {

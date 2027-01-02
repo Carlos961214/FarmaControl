@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useState, type InputHTMLAttributes } from 'react'
 import * as api from '../api/store'
-import type { ApiError, Rol, Usuario } from '../api/types'
+import type { ApiError, Ficha, Rol, Usuario } from '../api/types'
 import { fotoPerfil } from '../utils/fotoPerfil'
 import { Avatar } from './Avatar'
 import { Filtros, Tarjeta } from './diseno'
@@ -11,15 +11,17 @@ interface Props {
   persona: Usuario
   correo: string
   foto: string
+  ficha: Ficha
   /** El administrador edita su correo; su rol y contraseña no se cambian desde aquí */
   soyYo: boolean
   cerrar: () => void
 }
 
-export function EditarUsuario({ persona, correo, foto, soyYo, cerrar }: Props) {
+export function EditarUsuario({ persona, correo, foto, ficha, soyYo, cerrar }: Props) {
   const [rol, setRol] = useState<Rol>(persona.rol)
   const [mail, setMail] = useState<string | null>(null)
   const [nuevaFoto, setNuevaFoto] = useState<string | null>(null)
+  const [datos, setDatos] = useState<Ficha>({})
   const [clave, setClave] = useState('')
   const [ver, setVer] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -36,7 +38,13 @@ export function EditarUsuario({ persona, correo, foto, soyYo, cerrar }: Props) {
       setError('No pudimos leer esa imagen. Elige otra.')
     }
   }
+  const valor = (k: keyof Ficha) => datos[k] ?? ficha[k] ?? ''
+  const cambiaFicha = (Object.keys(datos) as (keyof Ficha)[]).some((k) => (datos[k] ?? '').trim() !== (ficha[k] ?? ''))
+  const campo = (k: keyof Ficha, etiqueta: string, extra: InputHTMLAttributes<HTMLInputElement> = {}) => (
+    <label className="d-campo">{etiqueta}<input maxLength={80} autoComplete="off" {...extra} value={valor(k)} onChange={(e) => setDatos((d) => ({ ...d, [k]: e.target.value }))} /></label>
+  )
   const cambios = {
+    ...(cambiaFicha && { ficha: { ...ficha, ...datos } }),
     ...(fotoVista !== foto && { foto: fotoVista }),
     ...(rol !== persona.rol && { rol }),
     ...(nuevoCorreo.trim() !== correo && { correo: nuevoCorreo.trim() }),
@@ -82,6 +90,24 @@ export function EditarUsuario({ persona, correo, foto, soyYo, cerrar }: Props) {
         </div>
       )}
       <label className="d-campo">Correo<input type="email" inputMode="email" autoCapitalize="none" autoComplete="off" placeholder="nombre@correo.com" value={nuevoCorreo} onChange={(e) => setMail(e.target.value)} /></label>
+      <fieldset className="datos-carnet">
+        <legend>Datos del carnet</legend>
+        <p className="d-gris">Son datos personales: pide la autorización de la persona antes de guardarlos.</p>
+        {campo('cedula', 'Cédula', { inputMode: 'numeric' })}
+        {campo('nacimiento', 'Fecha de nacimiento', { type: 'date' })}
+        <label className="d-campo">Tipo de sangre
+          <select value={valor('rh')} onChange={(e) => setDatos((d) => ({ ...d, rh: e.target.value }))}>
+            <option value="">Sin registrar</option>
+            {['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'].map((r) => <option key={r}>{r}</option>)}
+          </select>
+        </label>
+        {campo('celular', 'Celular', { type: 'tel' })}
+        {campo('eps', 'EPS')}
+        {campo('arl', 'ARL')}
+        {campo('ingreso', 'Fecha de ingreso', { type: 'date' })}
+        {campo('emergenciaNombre', 'Contacto de emergencia', { placeholder: 'Nombre y parentesco' })}
+        {campo('emergenciaCelular', 'Celular de emergencia', { type: 'tel' })}
+      </fieldset>
       {!soyYo && (
         <>
           <label className="d-campo">Nueva contraseña temporal

@@ -1,3 +1,4 @@
+import { limpiarFicha, type Ficha } from '../common/ficha';
 import { Injectable } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { ApiError } from '../common/api-error';
@@ -19,7 +20,7 @@ export class AdminService {
 
   async listarUsuarios() {
     const data = await this.hasura.query<{ usuario: UsuarioRow[] }>(
-      `query Usuarios { usuario(order_by: { nombre: asc }) { ${USUARIO_FIELDS} correo foto } }`,
+      `query Usuarios { usuario(order_by: { nombre: asc }) { ${USUARIO_FIELDS} correo foto ficha } }`,
     );
     return data.usuario.map(usuarioDto);
   }
@@ -103,6 +104,7 @@ export class AdminService {
       passwordTemporal?: string;
       correo?: string;
       foto?: string;
+      ficha?: Ficha;
     },
   ) {
     const data = await this.hasura.query<{ usuario: UsuarioRow[] }>(
@@ -185,6 +187,7 @@ export class AdminService {
       }
       set.foto = dto.foto || null;
     }
+    if (dto.ficha !== undefined) set.ficha = limpiarFicha(dto.ficha);
     if (!Object.keys(set).length) return usuarioDto(actual);
 
     const res = await this.hasura.mutate<{
@@ -192,7 +195,7 @@ export class AdminService {
     }>(
       `mutation EditarUsuario($id: uuid!, $set: usuario_set_input!) {
         update_usuario_by_pk(pk_columns: { id: $id }, _set: $set) {
-          id nombre usuario rol activo debe_cambiar_password ultimo_ingreso creado_en correo foto
+          id nombre usuario rol activo debe_cambiar_password ultimo_ingreso creado_en correo foto ficha
         }
       }`,
       { id, set },

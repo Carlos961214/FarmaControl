@@ -1,3 +1,4 @@
+import type { Ficha } from '../common/ficha';
 import {
   Body,
   Controller,
@@ -47,6 +48,7 @@ export class AdminController {
       passwordTemporal?: string;
       correo?: string;
       foto?: string;
+      ficha?: Ficha;
     },
   ) {
     return this.admin.editarUsuario(id, body);

@@ -1,6 +1,6 @@
 // Cuarentena, administración y avisos.
 import { http } from '../client'
-import { type Configuracion, type Devolucion, type Notificacion, type Rol } from '../types'
+import { type Configuracion, type Devolucion, type Ficha, type Notificacion, type Rol } from '../types'
 import { recargar } from './sincronizacion'
 import { cambio, estado } from './nucleo'
 import { notificacionesDe } from './consultas'
@@ -29,7 +29,7 @@ export async function crearUsuario(d: { nombre: string; usuario: string; rol: Ro
 }
 
 /** Cambios del administrador sobre una persona: rol, correo y contraseña temporal. */
-export async function editarUsuario(uid: string, cambios: { rol?: Rol; correo?: string; foto?: string; passwordTemporal?: string }): Promise<void> {
+export async function editarUsuario(uid: string, cambios: { rol?: Rol; correo?: string; foto?: string; ficha?: Ficha; passwordTemporal?: string }): Promise<void> {
   await http.patch(`/usuarios/${uid}`, cambios)
   await recargar()
 }

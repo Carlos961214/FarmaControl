@@ -37,6 +37,7 @@ export const IcSalir = (p: P) => <Svg {...p}><path d="M14 4h4a2 2 0 0 1 2 2v12a2
 export const IcBandera = (p: P) => <Svg {...p}><path d="M5 21V4M5 4.5h11.5l-2.5 4 2.5 4H5" /></Svg>
 export const IcChequeo = (p: P) => <Svg {...p}><path d="m5 12.5 4.5 4.5L19 7.5" /></Svg>
 export const IcMas = (p: P) => <Svg {...p}><path d="M12 5v14M5 12h14" /></Svg>
+export const IcGirar = (p: P) => <Svg {...p}><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5" /></Svg>
 export const IcLapiz = (p: P) => <Svg {...p}><path d="M4 20l1.2-4.6L15.8 4.8a2.1 2.1 0 0 1 3 0l.4.4a2.1 2.1 0 0 1 0 3L8.6 18.8 4 20z" fill="currentColor" fillOpacity=".16" /><path d="M13.8 6.8l3.4 3.4M13 20h7" /></Svg>
 export const IcCamion = (p: P) => <Svg {...p}><path d="M3 6h11v10H3zM14 9.5h3.5L21 13v3h-7" /><circle cx="7" cy="17.5" r="1.8" /><circle cx="17" cy="17.5" r="1.8" /></Svg>
 export const IcEscanear = (p: P) => <Svg {...p}><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M7 12h10" /></Svg>

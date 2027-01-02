@@ -6,6 +6,9 @@ export type TipoMovimiento = 'entrada' | 'salida' | 'ajuste' | 'devolucion'
 export type EstadoLote = 'disponible' | 'cuarentena' | 'vencido' | 'devuelto' | 'agotado'
 export type MotivoApagado = 'retiro_laboratorio' | 'alerta_sanitaria' | 'revision_calidad' | 'otro'
 
+/** Datos del carnet; solo los recibe el administrador */
+export type Ficha = Partial<Record<'cedula' | 'nacimiento' | 'rh' | 'celular' | 'eps' | 'arl' | 'ingreso' | 'emergenciaNombre' | 'emergenciaCelular', string>>
+
 export interface Usuario {
   id: string
   nombre: string
@@ -19,6 +22,7 @@ export interface Usuario {
   /** Solo lo recibe el administrador */
   correo?: string | null
   foto?: string | null
+  ficha?: Ficha | null
 }
 
 export type UnidadContenido = 'und' | 'ml' | 'g'

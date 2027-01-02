@@ -2,11 +2,12 @@ import { useEffect, useState, type ChangeEvent } from 'react'
 import { listarEquipo } from '../api/equipo'
 import { Avatar } from '../components/Avatar'
 import { BuscarPlegable } from '../components/BuscarPlegable'
+import { Carnet } from '../components/Carnet'
 import { EditarUsuario } from '../components/EditarUsuario'
 import { useAvisos } from '../components/Avisos'
 import { useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
-import { ApiError, type Rol } from '../api/types'
+import { ApiError, type Ficha, type Rol } from '../api/types'
 import { Falta } from '../components/ui'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Objeto3D } from '../components/Objeto3D'
@@ -35,11 +36,11 @@ export default function Usuarios() {
   const [cfg, setCfg] = useState(() => ({ ...db.configuracion }))
   const [errorCfg, setErrorCfg] = useState<string | null>(null)
   const cuantos = db.usuarios.length
-  const [extras, setExtras] = useState<Record<string, { correo: string; foto: string }>>({})
+  const [extras, setExtras] = useState<Record<string, { correo: string; foto: string; ficha: Ficha }>>({})
   const nav = useNavigate()
   const [buscado, setBuscado] = useState('')
   const visibles = db.usuarios.filter((u) => {
-    const texto = normalizar(`${u.nombre} ${u.usuario} ${rolTexto[u.rol]} ${extras[u.id]?.correo ?? ''}`)
+    const texto = normalizar(`${u.nombre} ${u.usuario} ${rolTexto[u.rol]} ${extras[u.id]?.correo ?? ''} ${extras[u.id]?.ficha.cedula ?? ''}`)
     return normalizar(buscado).split(/\s+/).every((p) => texto.includes(p))
   })
   const buscador = (
@@ -51,7 +52,7 @@ export default function Usuarios() {
   const editando = db.usuarios.find((u) => u.id === params.get('u'))
   useEffect(() => {
     listarEquipo()
-      .then((l) => setExtras(Object.fromEntries(l.map((u) => [u.id, { correo: u.correo ?? '', foto: u.foto ?? '' }]))))
+      .then((l) => setExtras(Object.fromEntries(l.map((u) => [u.id, { correo: u.correo ?? '', foto: u.foto ?? '', ficha: u.ficha ?? {} }]))))
       .catch((e: unknown) => apilar((e as ApiError).message, { tono: 'mal' }))
   }, [cuantos, params])
 
@@ -143,27 +144,11 @@ export default function Usuarios() {
       {vista === 'equipo' && !editando && movil && (
         <>
           {buscador}
-          <ul className="personas">
+          <ul className="carnets">
             {visibles.map((u) => (
-              <li key={u.id} className={u.activo ? undefined : 'apagada'}>
-                <div className="persona-cab">
-                  <Avatar nombre={u.nombre} foto={extras[u.id]?.foto} />
-                  <div>
-                    <strong>{u.nombre}</strong>
-                    <span className="rol">{rolTexto[u.rol]}{u.id === yo.id && ' · tú'}</span>
-                  </div>
-                  <button type="button" className="lapiz" aria-label={`Editar ${u.nombre}`} onClick={() => editar(u.id)}><IcLapiz size={18} /></button>
-                </div>
-                <dl>
-                  <div><dt>Usuario</dt><dd>{u.usuario}</dd></div>
-                  <div className="ancho"><dt>Correo</dt><dd>{extras[u.id]?.correo || 'Sin correo'}</dd></div>
-                </dl>
-                <div className="persona-pie">
-                  <span>Último ingreso: {u.ultimoIngreso ? fechaHora(u.ultimoIngreso) : 'nunca'}{u.debeCambiarPassword && u.activo ? ' · clave temporal' : ''}</span>
-                  {u.id !== yo.id && u.rol !== 'administrador' && (
-                    <button type="button" role="switch" aria-checked={u.activo} aria-label={`Usuario activo: ${u.nombre}`} className="d-sw" onClick={() => alternar(u)}><span /></button>
-                  )}
-                </div>
+              <li key={u.id}>
+                <Carnet persona={u} drogueria={db.configuracion.nombreDrogueria} correo={extras[u.id]?.correo ?? ''} foto={extras[u.id]?.foto ?? ''} ficha={extras[u.id]?.ficha ?? {}} soyYo={u.id === yo.id} editar={() => editar(u.id)}
+                  interruptor={u.id !== yo.id && u.rol !== 'administrador' && <button type="button" role="switch" aria-checked={u.activo} aria-label={`Usuario activo: ${u.nombre}`} className="d-sw" onClick={() => alternar(u)}><span /></button>} />
               </li>
             ))}
           </ul>
@@ -172,7 +157,7 @@ export default function Usuarios() {
       )}
 
       {vista === 'equipo' && editando && (
-        <EditarUsuario key={editando.id} persona={editando} correo={extras[editando.id]?.correo ?? ''} foto={extras[editando.id]?.foto ?? ''} soyYo={editando.id === yo.id} cerrar={() => nav(-1)} />
+        <EditarUsuario key={editando.id} persona={editando} correo={extras[editando.id]?.correo ?? ''} foto={extras[editando.id]?.foto ?? ''} ficha={extras[editando.id]?.ficha ?? {}} soyYo={editando.id === yo.id} cerrar={() => nav(-1)} />
       )}
 
 

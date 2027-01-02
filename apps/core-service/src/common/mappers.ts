@@ -29,6 +29,7 @@ export function usuarioDto(u: UsuarioRow): UsuarioPublico {
     creadoEn: u.creado_en ?? null,
     ...(u.correo !== undefined && { correo: u.correo }),
     ...(u.foto !== undefined && { foto: u.foto }),
+    ...(u.ficha !== undefined && { ficha: u.ficha }),
   };
 }
 
