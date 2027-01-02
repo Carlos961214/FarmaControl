@@ -4,6 +4,7 @@ import { fechaHora, iniciales } from '../utils/formato'
 import { IcGirar, IcLapiz } from './iconos'
 
 const CARGO: Record<Rol, string> = { auxiliar: 'Auxiliar de farmacia', regente: 'Regente de farmacia', administrador: 'Administrador' }
+const ROL_CORTO: Record<Rol, string> = { auxiliar: 'Auxiliar', regente: 'Regente', administrador: 'Admin.' }
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 /** «1998-03-14» → «14 mar 1998», sin pasar por zonas horarias */
@@ -81,6 +82,24 @@ export function Carnet({ persona, drogueria, correo, foto, ficha, soyYo, editar,
           <button type="button" className="pista" aria-label={`Volver al frente del carnet de ${persona.nombre}`} onClick={girar}><IcGirar size={16} />Volver al frente</button>
         </div>
       </div>
+    </div>
+  )
+}
+
+/** El carnet pequeño de la lista (dos por fila): solo el frente; al tocarlo se abre grande. */
+export function CarnetMini({ persona, foto, soyYo, abrir, editar }: Pick<Props, 'persona' | 'foto' | 'soyYo' | 'editar'> & { abrir: () => void }) {
+  return (
+    <div className={`mini${persona.activo ? '' : ' apagado'}`}>
+      <button type="button" className="mini-abrir" onClick={abrir}>
+        <i className="holo" aria-hidden="true" />
+        <span className="ranura" aria-hidden="true" />
+        <span className="cab" aria-hidden="true" />
+        <span className="foto">{foto ? <img src={foto} alt="" /> : <span aria-hidden="true">{iniciales(persona.nombre)}</span>}</span>
+        <strong>{persona.nombre}</strong>
+        <span className="cargo">{ROL_CORTO[persona.rol]}{soyYo && ' · tú'}</span>
+        <span className="pista">{persona.activo ? <><IcGirar size={13} />Ver carnet</> : 'Desactivado'}</span>
+      </button>
+      <button type="button" className="lapiz" aria-label={`Editar ${persona.nombre}`} onClick={editar}><IcLapiz size={16} /></button>
     </div>
   )
 }

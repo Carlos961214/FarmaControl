@@ -1,8 +1,9 @@
 import { useEffect, useState, type ChangeEvent } from 'react'
+import { Dialog } from '@mui/material'
 import { listarEquipo } from '../api/equipo'
 import { Avatar } from '../components/Avatar'
 import { BuscarPlegable } from '../components/BuscarPlegable'
-import { Carnet } from '../components/Carnet'
+import { Carnet, CarnetMini } from '../components/Carnet'
 import { EditarUsuario } from '../components/EditarUsuario'
 import { useAvisos } from '../components/Avisos'
 import { useUsuario } from '../auth/AuthContext'
@@ -13,10 +14,11 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Objeto3D } from '../components/Objeto3D'
 import { VISTAS_USUARIOS, type VistaUsuarios } from '../utils/vistasUsuarios'
 import { Encabezado, Filtros, Tarjeta } from '../components/diseno'
-import { IcAlerta, IcChevronDerecha, IcLapiz } from '../components/iconos'
+import { IcAlerta, IcCerrar, IcChevronDerecha, IcLapiz } from '../components/iconos'
 import { apilar } from '../components/pila'
 import { normalizar } from '../utils/busqueda'
 import { fechaHora } from '../utils/formato'
+import { useAtras } from '../utils/atras'
 import { useMovil } from '../utils/useMovil'
 
 const rolTexto: Record<Rol, string> = { auxiliar: 'Auxiliar', regente: 'Regente', administrador: 'Administrador' }
@@ -49,6 +51,9 @@ export default function Usuarios() {
       {!visibles.length && <p className="d-gris personas-nota" role="status">Nadie coincide con «{buscado.trim()}».</p>}
     </>
   )
+  const [abierto, setAbierto] = useState<string | null>(null)
+  const grande = db.usuarios.find((u) => u.id === abierto)
+  useAtras(!!abierto, () => setAbierto(null))
   const editando = db.usuarios.find((u) => u.id === params.get('u'))
   useEffect(() => {
     listarEquipo()
@@ -92,7 +97,8 @@ export default function Usuarios() {
       .then(() => avisar(`${u.nombre} ${antes ? 'desactivado' : 'activado'}.`, { deshacer: () => api.cambiarActivo(u.id, antes) }))
       .catch((e: unknown) => apilar((e as ApiError).message, { tono: 'mal' }))
   }
-  const editar = (id: string) => setParams({ s: 'equipo', u: id })
+  // Desde el carnet abierto se reemplaza su entrada del historial, para que «Atrás» vuelva a la lista de una vez
+  const editar = (id: string, replace = false) => setParams({ s: 'equipo', u: id }, { replace })
   const cifra = (etiqueta: string, clave: 'diasAvisoVencimiento' | 'diasPlazoSeparacion' | 'diasEscalarAdmin' | 'stockMinimoDefecto', unidad: string) => (
     <label className="d-campo">
       {etiqueta}
@@ -147,11 +153,21 @@ export default function Usuarios() {
           <ul className="carnets">
             {visibles.map((u) => (
               <li key={u.id}>
-                <Carnet persona={u} drogueria={db.configuracion.nombreDrogueria} correo={extras[u.id]?.correo ?? ''} foto={extras[u.id]?.foto ?? ''} ficha={extras[u.id]?.ficha ?? {}} soyYo={u.id === yo.id} editar={() => editar(u.id)}
-                  interruptor={u.id !== yo.id && u.rol !== 'administrador' && <button type="button" role="switch" aria-checked={u.activo} aria-label={`Usuario activo: ${u.nombre}`} className="d-sw" onClick={() => alternar(u)}><span /></button>} />
+                <CarnetMini persona={u} foto={extras[u.id]?.foto ?? ''} soyYo={u.id === yo.id} abrir={() => setAbierto(u.id)} editar={() => editar(u.id)} />
               </li>
             ))}
           </ul>
+          <Dialog open={!!grande} onClose={() => setAbierto(null)} aria-label={grande ? `Carnet de ${grande.nombre}` : undefined}
+            slotProps={{ paper: { sx: { m: 2, width: 'calc(100% - 32px)', maxWidth: 330, overflow: 'visible', background: 'none', boxShadow: 'none' } } }}>
+            {grande && (
+              <>
+                <Carnet persona={grande} drogueria={db.configuracion.nombreDrogueria} correo={extras[grande.id]?.correo ?? ''} foto={extras[grande.id]?.foto ?? ''} ficha={extras[grande.id]?.ficha ?? {}} soyYo={grande.id === yo.id}
+                  editar={() => { setAbierto(null); editar(grande.id, true) }}
+                  interruptor={grande.id !== yo.id && grande.rol !== 'administrador' && <button type="button" role="switch" aria-checked={grande.activo} aria-label={`Usuario activo: ${grande.nombre}`} className="d-sw" onClick={() => alternar(grande)}><span /></button>} />
+                <button type="button" className="cerrar-carnet" aria-label="Cerrar carnet" onClick={() => setAbierto(null)}><IcCerrar size={20} /></button>
+              </>
+            )}
+          </Dialog>
           <p className="d-gris personas-nota">Un usuario con movimientos se desactiva, nunca se borra.</p>
         </>
       )}
