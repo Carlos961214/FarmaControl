@@ -9,10 +9,7 @@ import {
 } from '@nestjs/common';
 import { Roles } from '../auth/auth.guards';
 import { EstantesService } from '../domain/estantes.service';
-import type {
-  EstanteInput,
-  UbicacionInput,
-} from '../domain/estantes.service';
+import type { EstanteInput, UbicacionInput } from '../domain/estantes.service';
 
 /** Ubicación de los productos. La lista de estantes viaja en la sincronización. */
 @Controller()
@@ -33,10 +30,7 @@ export class EstantesController {
 
   @Patch('productos/:id/ubicacion')
   @Roles('auxiliar', 'regente', 'administrador')
-  ubicar(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: UbicacionInput,
-  ) {
+  ubicar(@Param('id', ParseUUIDPipe) id: string, @Body() body: UbicacionInput) {
     return this.estantes.ubicar(id, body);
   }
 }
