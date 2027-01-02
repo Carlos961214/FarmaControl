@@ -100,3 +100,7 @@ html[data-tema="oscuro"] .cam-in :is(.cam-hoja, .cam3-hoja) { background: var(--
 .cam-in .cam3-lista li { border-bottom-color: var(--bd) }
 .cam-in .cam3-nom small, .cam-in .cam3-pie small, .cam-in .cam3-vacio { color: var(--mu) }
 html[data-tema="oscuro"] .cam-in .cam3-lista li.nuevo { background: var(--mub) }
+
+/* Mientras se busca, el aviso (p. ej. «Sin stock») va sobre la barra de cobro y no tapa la lista */
+.cam.cam3.cam-in.escribiendo .cam3-aviso { top: auto; bottom: 100px }
+.cam-in.escribiendo :is(.cam-luz, .cam-mas) { display: none }

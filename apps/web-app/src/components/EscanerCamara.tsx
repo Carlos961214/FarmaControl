@@ -236,7 +236,10 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
       return primero ? venta.agregarProducto(primero.id) : { ok: false, titulo: 'Sin resultados', detalle: `Nada coincide con «${t}».` }
     })()
     mostrar(r)
-    if (r.ok) setTexto('')
+    if (!r.ok) return
+    // En el celular, agregado el producto se vuelve a la cámara; en el computador se sigue buscando
+    if (movil) cerrarBuscar()
+    else setTexto('')
   }
 
   // Con una venta en curso (Vender): cámara arriba y carrito en vivo abajo
