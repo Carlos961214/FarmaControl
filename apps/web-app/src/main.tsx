@@ -17,6 +17,7 @@ import './empresarial.css'
 import './diseno.css'
 import './escaner.css'
 import './conteo.css'
+import './ubicaciones.css'
 import { instalarHaptica } from './utils/haptica'
 import { instalarSeleccion } from './utils/seleccion'
 

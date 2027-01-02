@@ -43,6 +43,7 @@ function Ficha({ p, c, size = 84 }: { p: Producto; c: { lote: string }; size?: n
       <div>
         <strong>{p.nombreComercial}</strong>
         <span>Lote {c.lote}, EAN …{codigosDe(p).map((e) => e.slice(-6)).join(' · …')}</span>
+        {api.textoUbicacion(p) && <span>{api.textoUbicacion(p)}</span>}
       </div>
     </div>
   )
@@ -465,6 +466,7 @@ function Contar({ p, c, titulo, eanLeido, sinCamara, volver, recontar, terminado
             {p.imagenUrl ? <Miniatura producto={p} size={96} /> : <Objeto3D de="op-conteos" />}
             <h1>{p.nombreComercial}</h1>
             <p>Lote {c.lote} · EAN …{codigosDe(p).map((e) => e.slice(-6)).join(' · …')}</p>
+            {api.textoUbicacion(p) && <p><b>{api.textoUbicacion(p)}</b></p>}
           </div>
           {ean && <div className="ct-total" role="status"><strong>{total}</strong><span>{total === 1 ? 'caja' : 'cajas'}<br />{total === 1 ? 'contada' : 'contadas'}</span></div>}
         </div>

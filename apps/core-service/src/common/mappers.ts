@@ -129,6 +129,9 @@ export function productoDto(p: ProductoRow, config: ConfiguracionRow) {
     activo: p.activo,
     requiereFormula: p.requiere_formula ?? false,
     controlEspecial: p.control_especial ?? false,
+    ubicacion: p.estante_id
+      ? { estanteId: p.estante_id, nivel: p.nivel ?? 1, puesto: p.puesto ?? 1 }
+      : null,
     principios: (p.principios ?? []).map((x) => ({
       principioActivoId: x.principio_activo.id,
       nombre: x.principio_activo.nombre,

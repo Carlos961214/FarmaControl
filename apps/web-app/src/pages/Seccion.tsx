@@ -40,7 +40,7 @@ export default function Seccion() {
       <nav className="portada-opciones" aria-label={`Opciones de ${s.etiqueta}`}>
         {s.opciones.map((o) => (
           <Link key={o.a} to={o.a} className={nota[o.a] && s.id !== 'recibir' ? 'con-dato' : undefined}>
-            {movil ? <Objeto3D de={`op-${o.ficha.toLowerCase()}`} /> : <span className="ico"><Ficha de={o.ficha} /></span>}
+            {movil ? <Objeto3D de={o.objeto ?? `op-${o.ficha.toLowerCase()}`} /> : <span className="ico"><Ficha de={o.ficha} /></span>}
             <span className="tx">
               <strong>{o.etiqueta}</strong>
               <span>{o.detalle}</span>

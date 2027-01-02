@@ -26,6 +26,7 @@ export const FICHAS: Record<string, string> = {
   "QuienAprueba": "<circle cx=\"24\" cy=\"14\" r=\"10\" fill=\"#A9CBE3\"/><path d=\"M4 44a20 18 0 0 1 40 0z\" fill=\"#2B5474\"/>",
   "Ambiente": "<rect x=\"17\" y=\"2\" width=\"14\" height=\"32\" rx=\"7\" fill=\"#FFFFFF\"/><circle cx=\"24\" cy=\"35\" r=\"11\" fill=\"#7168A3\"/><rect x=\"21\" y=\"14\" width=\"6\" height=\"18\" rx=\"3\" fill=\"#7168A3\"/>",
   "Control": "<rect x=\"5\" y=\"4\" width=\"38\" height=\"40\" fill=\"#FFFFFF\"/><rect x=\"5\" y=\"12\" width=\"38\" height=\"12\" fill=\"#4F477C\"/><rect x=\"11\" y=\"31\" width=\"18\" height=\"5\" fill=\"#4F477C\"/>",
+  "Ubicaciones": "<path d=\"M24 45S9 30 9 19a15 15 0 0 1 30 0c0 11-15 26-15 26z\" fill=\"#365F4C\"/><circle cx=\"24\" cy=\"19\" r=\"6\" fill=\"#fff\"/>",
   "Catalogo": "<circle cx=\"13\" cy=\"13\" r=\"10\" fill=\"#54856D\"/><rect x=\"26\" y=\"3\" width=\"20\" height=\"20\" fill=\"#365F4C\"/><rect x=\"3\" y=\"28\" width=\"20\" height=\"14\" rx=\"7\" fill=\"#FFFFFF\"/><path d=\"M26 45a10 10 0 0 1 20 0z\" transform=\"translate(0 -4)\" fill=\"#B4D6C5\"/>",
   "Usuarios": "<circle cx=\"24\" cy=\"14\" r=\"10\" fill=\"#B4D6C5\"/><path d=\"M4 44a20 18 0 0 1 40 0z\" fill=\"#365F4C\"/>"
 }

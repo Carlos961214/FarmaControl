@@ -21,6 +21,7 @@ const Inventario = lazy(() => import('./pages/Inventario'))
 const Historial = lazy(() => import('./pages/Historial'))
 const Cuarentena = lazy(() => import('./pages/Cuarentena'))
 const Conteos = lazy(() => import('./pages/Conteos'))
+const Ubicaciones = lazy(() => import('./pages/Ubicaciones'))
 const Usuarios = lazy(() => import('./pages/Usuarios'))
 const Ambiente = lazy(() => import('./pages/Ambiente'))
 const Reportes = lazy(() => import('./pages/Reportes'))
@@ -34,7 +35,7 @@ const precargas = [
   () => import('./layout/AppLayout'), () => import('./pages/Inicio'), () => import('./pages/Inventario'), () => import('./pages/Entrada'),
   () => import('./pages/Vender'), () => import('./pages/Ambiente'), () => import('./pages/Cuarentena'), () => import('./pages/Historial'),
   () => precargarAmbiente(),
-  () => import('./pages/ControlEspecial'), () => import('./pages/Conteos'), () => import('./pages/Catalogo'), () => import('./pages/Usuarios'),
+  () => import('./pages/ControlEspecial'), () => import('./pages/Conteos'), () => import('./pages/Ubicaciones'), () => import('./pages/Catalogo'), () => import('./pages/Usuarios'),
 ]
 function Precarga() {
   const { usuario } = useAuth()
@@ -97,6 +98,7 @@ export default function App() {
               <Route path="/inventario" element={<Inventario />} />
               <Route path="/historial" element={<Historial />} />
               <Route path="/cuarentena" element={<Protegida ruta="/cuarentena"><Cuarentena /></Protegida>} />
+              <Route path="/ubicaciones" element={<Ubicaciones />} />
               <Route path="/conteos" element={<Protegida ruta="/conteos"><Conteos /></Protegida>} />
               <Route path="/catalogo" element={<Protegida ruta="/catalogo"><Catalogo /></Protegida>} />
               <Route path="/catalogo/nuevo" element={<Protegida ruta="/catalogo"><ProductoForm /></Protegida>} />

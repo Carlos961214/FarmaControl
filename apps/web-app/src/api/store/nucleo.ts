@@ -1,6 +1,6 @@
 // Estado compartido: la caché en memoria, quién está dentro y la copia guardada en el teléfono.
 import { useSyncExternalStore } from 'react'
-import { type Configuracion, type Devolucion, type Faltante, type Incidente, type ItemCatalogo, type Lote, type Movimiento, type Notificacion, type Producto, type Usuario, type Venta } from '../types'
+import { type Configuracion, type Devolucion, type Estante, type Faltante, type Incidente, type ItemCatalogo, type Lote, type Movimiento, type Notificacion, type Producto, type Usuario, type Venta } from '../types'
 import { guardarLocal } from '../offline'
 
 export interface Db {
@@ -16,6 +16,8 @@ export interface Db {
   incidentes: Incidente[]
   notificaciones: Notificacion[]
   configuracion: Configuracion
+  /** Puede faltar en una copia guardada por una versión anterior. */
+  estantes?: Estante[]
 }
 
 export const CONFIG_BASE: Configuracion = {
@@ -48,6 +50,7 @@ export const vacio = (): Db => ({
   incidentes: [],
   notificaciones: [],
   configuracion: { ...CONFIG_BASE },
+  estantes: [],
 })
 
 export const estado = {

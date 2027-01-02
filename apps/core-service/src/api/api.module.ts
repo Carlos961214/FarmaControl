@@ -5,6 +5,7 @@ import { CatalogController } from './catalog.controller';
 import { ConteosController } from './conteos.controller';
 import { CuarentenaController } from './cuarentena.controller';
 import { EntradasController } from './entradas.controller';
+import { EstantesController } from './estantes.controller';
 import { InicioController } from './inicio.controller';
 import { InventoryController } from './inventory.controller';
 import { RegulatorioController } from './regulatorio.controller';
@@ -17,6 +18,7 @@ import { VentasController } from './ventas.controller';
     CatalogController,
     InventoryController,
     EntradasController,
+    EstantesController,
     VentasController,
     ConteosController,
     CuarentenaController,

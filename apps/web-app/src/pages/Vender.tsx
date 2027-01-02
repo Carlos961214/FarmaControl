@@ -133,7 +133,7 @@ export default function Vender() {
     setOrden((o) => [p.id, ...o.filter((x) => x !== p.id)])
     const reparto = api.repartoFefo(p.id, nueva)
     const siguiente = reparto[reparto.length - 1]?.lote
-    const detalle = siguiente ? `Toma del lote ${siguiente.codigo} · vence ${fecha(siguiente.fechaVencimiento)}` : ''
+    const detalle = [api.textoUbicacion(p), siguiente ? `Toma del lote ${siguiente.codigo} · vence ${fecha(siguiente.fechaVencimiento)}` : ''].filter(Boolean).join(' · ')
     setAviso({ tipo: 'ok', titulo: `+${n} ${p.nombreComercial}`, texto: detalle, deshacer: { pid: p.id, cantidad: enCarrito } })
     setConsulta('')
     setResaltado(0)
@@ -571,7 +571,7 @@ export default function Vender() {
             venta={{
               lineas: lineas.map(({ pid, p, n }) => {
                 const lote = api.repartoFefo(pid, n)[0]?.lote
-                return { id: pid, nombre: p.nombreComercial, detalle: lote ? `Lote ${lote.codigo}` : '', cantidad: n, subtotal: cop(n * p.precioVenta) }
+                return { id: pid, nombre: p.nombreComercial, detalle: [api.textoUbicacion(p), lote ? `Lote ${lote.codigo}` : ''].filter(Boolean).join(' · '), cantidad: n, subtotal: cop(n * p.precioVenta) }
               }),
               total: cop(total),
               nCajas,
@@ -606,6 +606,7 @@ function LineaVenta({ producto: p, cantidad, destacada, cambiar, reportarFaltant
           <Miniatura producto={p} size={72} />
           <div className="v-info">
             <strong>{p.nombreComercial}</strong>
+            {api.textoUbicacion(p) && <span>{api.textoUbicacion(p)}</span>}
             {reparto.map(({ lote, cantidad: n }, i) => (
               <span key={lote.id}>{i ? 'y del lote' : 'Toma del lote'} <b>{lote.codigo}</b>, vence {fecha(lote.fechaVencimiento)}{reparto.length > 1 ? ` (${n})` : ''}</span>
             ))}

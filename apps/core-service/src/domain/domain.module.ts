@@ -8,6 +8,7 @@ import { ConteosService } from './conteos.service';
 import { CuarentenaService } from './cuarentena.service';
 import { DatosService } from './datos.service';
 import { EntradasService } from './entradas.service';
+import { EstantesService } from './estantes.service';
 import { InicioService } from './inicio.service';
 import { InventoryService } from './inventory.service';
 import { LoteVisionService } from './lote-vision.service';
@@ -25,6 +26,7 @@ import { VentasService } from './ventas.service';
     LoteVisionService,
     RegulatorioService,
     EntradasService,
+    EstantesService,
     VentasService,
     ConteosService,
     CuarentenaService,
@@ -41,6 +43,7 @@ import { VentasService } from './ventas.service';
     LoteVisionService,
     RegulatorioService,
     EntradasService,
+    EstantesService,
     VentasService,
     ConteosService,
     CuarentenaService,

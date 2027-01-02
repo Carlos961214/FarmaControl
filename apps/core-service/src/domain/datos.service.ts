@@ -16,6 +16,7 @@ import {
 import type {
   ConfiguracionRow,
   DevolucionRow,
+  EstanteRow,
   FaltanteRow,
   IncidenteRow,
   ItemCatalogoRow,
@@ -34,6 +35,7 @@ export const PRODUCTO_BASE_FIELDS = `
   id nombre_comercial contenido contenido_unidad laboratorio registro_invima
   invima_vigente ean eans_extra stock_minimo precio_venta a_la_venta motivo_apagado
   motivo_apagado_detalle imagen_url activo requiere_formula control_especial
+  estante_id nivel puesto
   forma_farmaceutica { id nombre activo }
   presentacion { id nombre activo }
   principios { concentracion unidad principio_activo { id nombre } }
@@ -132,6 +134,7 @@ interface SyncData {
   configuracion: ConfiguracionRow[];
   forma_farmaceutica: ItemCatalogoRow[];
   presentacion: ItemCatalogoRow[];
+  estante: EstanteRow[];
 }
 
 @Injectable()
@@ -506,6 +509,7 @@ export class DatosService {
       usuarios: data.usuario.map(usuarioDto),
       formas: data.forma_farmaceutica.map(itemCatalogoDto),
       presentaciones: data.presentacion.map(itemCatalogoDto),
+      estantes: data.estante ?? [],
       // Sin lotes anidados: van en `lotes` una sola vez
       productos: data.producto.map((p) => {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -562,6 +566,7 @@ export class DatosService {
         configuracion(where: { id: { _eq: 1 } }) { ${CONFIGURACION_FIELDS} }
         forma_farmaceutica(order_by: { nombre: asc }) { id nombre activo }
         presentacion(order_by: { nombre: asc }) { id nombre activo }
+        estante(order_by: { creado_en: asc }) { id nombre niveles puestos }
       }`,
       {
         rol,
@@ -597,6 +602,7 @@ export class DatosService {
         configuracion(where: { id: { _eq: 1 } }) { ${CONFIGURACION_FIELDS} }
         forma_farmaceutica(order_by: { nombre: asc }) { id nombre activo }
         presentacion(order_by: { nombre: asc }) { id nombre activo }
+        estante(order_by: { creado_en: asc }) { id nombre niveles puestos }
       }`,
       { rol, desde },
     );

@@ -13,6 +13,8 @@ export interface Opcion {
   detalle: string
   /** Ilustración pequeña de la portada. */
   ficha: string
+  /** Objeto 3D del celular, si no se llama como la ilustración. */
+  objeto?: string
 }
 
 export interface Seccion {
@@ -41,6 +43,7 @@ const BASE: Seccion[] = [
     id: 'inventario', etiqueta: 'Inventario', detalle: 'Existencias y conteos', color: '#2B5474', suave: '#E4EDF4', a: '/seccion/inventario',
     opciones: [
       { a: '/inventario', etiqueta: 'Existencias', detalle: 'Por lote, con fotos y vencimiento', ficha: 'Existencias' },
+      { a: '/ubicaciones', etiqueta: 'Ubicaciones', detalle: 'En qué estante está cada producto', ficha: 'Ubicaciones', objeto: 'tienda' },
       { a: '/conteos', etiqueta: 'Conteos', detalle: 'Metas, misiones y diferencias', ficha: 'Conteos' },
       { a: '/cuarentena', etiqueta: 'Cuarentena', detalle: 'Lotes separados y devoluciones', ficha: 'Cuarentena' },
       { a: '/historial', etiqueta: 'Historial', detalle: 'Todo lo que entró y salió', ficha: 'Historial' },

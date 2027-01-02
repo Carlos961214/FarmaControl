@@ -82,6 +82,13 @@ export interface LoteRow {
   } | null;
 }
 
+export interface EstanteRow {
+  id: string;
+  nombre: string;
+  niveles: number;
+  puestos: number;
+}
+
 export interface ProductoRow {
   id: string;
   nombre_comercial: string;
@@ -101,6 +108,9 @@ export interface ProductoRow {
   activo: boolean;
   requiere_formula: boolean;
   control_especial: boolean;
+  estante_id?: string | null;
+  nivel?: number | null;
+  puesto?: number | null;
   forma_farmaceutica: { id: string; nombre: string; activo: boolean };
   presentacion: { id: string; nombre: string; activo: boolean };
   principios: PrincipioRow[];

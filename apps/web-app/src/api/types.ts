@@ -89,7 +89,18 @@ export interface DatosProductoAnalizado {
   }
 }
 
+export interface Estante {
+  id: string
+  nombre: string
+  niveles: number
+  puestos: number
+}
+
+/** Nivel contado desde abajo y puesto desde la izquierda. */
+export interface Ubicacion { estanteId: string; nivel: number; puesto: number }
+
 export interface Producto {
+  ubicacion?: Ubicacion | null
   id: string
   nombreComercial: string
   formaId: string

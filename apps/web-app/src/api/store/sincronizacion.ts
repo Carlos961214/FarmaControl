@@ -1,7 +1,7 @@
 // La primera carga trae lo vigente y lo reciente; después solo se piden los cambios (cursor),
 // así el volumen no crece con los años de historia.
 import { hayToken, http } from '../client'
-import { type Configuracion, type Devolucion, type Faltante, type Incidente, type ItemCatalogo, type Lote, type Movimiento, type Notificacion, type Producto, type Usuario, type Venta } from '../types'
+import { type Configuracion, type Devolucion, type Estante, type Faltante, type Incidente, type ItemCatalogo, type Lote, type Movimiento, type Notificacion, type Producto, type Usuario, type Venta } from '../types'
 import { CONFIG_BASE, cambio, estado, guardarCopia } from './nucleo'
 import { lecturas } from './cache'
 
@@ -20,6 +20,7 @@ interface Snapshot {
   incidentes: Incidente[]
   notificaciones: Notificacion[]
   configuracion: Configuracion
+  estantes?: Estante[]
 }
 
 const normalizarProducto = (p: Snapshot['productos'][number]): Producto => ({
@@ -47,7 +48,7 @@ function aplicar(s: Snapshot) {
     // Sin novedades: no se redibuja nada (antes cada consulta de rutina repintaba toda la pantalla)
     const hay = [s.usuarios, s.productos, s.lotes, s.movimientos, s.ventas, s.devoluciones, s.faltantes, s.incidentes].some((a) => a?.length)
     const igual = (a: unknown, b: unknown) => a === undefined || JSON.stringify(a) === JSON.stringify(b)
-    if (!hay && igual(s.formas, estado.db.formas) && igual(s.presentaciones, estado.db.presentaciones) && igual(s.notificaciones, estado.db.notificaciones) && igual(s.configuracion, estado.db.configuracion)) {
+    if (!hay && igual(s.formas, estado.db.formas) && igual(s.presentaciones, estado.db.presentaciones) && igual(s.notificaciones, estado.db.notificaciones) && igual(s.configuracion, estado.db.configuracion) && igual(s.estantes, estado.db.estantes)) {
       estado.cursor = s.cursor ?? estado.cursor
       return
     }
@@ -70,6 +71,7 @@ function aplicar(s: Snapshot) {
       incidentes: unir(estado.db.incidentes, s.incidentes),
       notificaciones: s.notificaciones ?? estado.db.notificaciones,
       configuracion: s.configuracion ?? estado.db.configuracion,
+      estantes: s.estantes ?? estado.db.estantes,
     }
   } else {
     estado.db = {
@@ -85,6 +87,7 @@ function aplicar(s: Snapshot) {
       incidentes: s.incidentes ?? [],
       notificaciones: s.notificaciones ?? [],
       configuracion: { ...CONFIG_BASE, ...s.configuracion },
+      estantes: s.estantes ?? [],
     }
   }
   estado.cursor = s.cursor ?? null
