@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite'
+import { escalaLetra } from './escala-letra'
 import react from '@vitejs/plugin-react'
 import basicSsl from '@vitejs/plugin-basic-ssl'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -7,6 +8,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 // `npm run dev:movil` sirve la app por https en la red local: los celulares solo
 // permiten usar la cámara (escáner de Vender) e instalar la app en páginas seguras.
 export default defineConfig(({ mode }) => ({
+  // Letra más compacta en el celular (ver escala-letra.ts)
+  css: { postcss: { plugins: [escalaLetra] } },
   // El lector de códigos corre en un worker de módulo (ES), igual en desarrollo y en producción
   worker: { format: 'es' },
   build: {

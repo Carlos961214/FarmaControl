@@ -131,7 +131,7 @@ export default function Historial() {
                     <span className="nota">{soporte(m)}</span>
                   </span>
                   <span className="fin">
-                    <b className={m.cantidad > 0 ? 'd-mas' : undefined} style={{ fontSize: 19 }}>{api.textoCantidad(m.cantidad)}</b>
+                    <b className={m.cantidad > 0 ? 'd-cant d-mas' : 'd-cant'}>{api.textoCantidad(m.cantidad)}</b>
                     <Pildora tono={tonoTipo[m.tipo]}>{api.etiquetaMovimiento[m.tipo]}</Pildora>
                   </span>
                 </li>

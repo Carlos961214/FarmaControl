@@ -75,6 +75,7 @@ html body table.d-tabla tbody tr:hover > * { background: var(--mub) }
 .d-lista .tx .etq { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px }
 .d-lista .fin { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; line-height: 1.2; text-align: right }
 .d-lista .fin b { font-size: 22px; font-weight: 600 }
+.d-lista .fin b.d-cant { font-size: 19px }
 .d-lista .fin small { font-size: 14px; color: var(--mu) }
 .d-carril { margin: 0 -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none }
 .d-carril .d-filtros { flex-wrap: nowrap; width: max-content }
@@ -848,3 +849,10 @@ html body .v-top h1 { color: inherit }
 .buscar-plegable.abierta .caja { width: 100%; border-color: var(--pr) }
 @media (prefers-reduced-motion: reduce) { .buscar-plegable .caja { transition: none } }
 @media (prefers-reduced-motion: reduce) { .carnet-modal[open] { animation: none } }
+/* Texto base en el celular: el de MUI se genera en el navegador y no pasa por la escala de letra */
+@media screen and (max-width: 900px) {
+  html body { font-size: 14px }
+  html body .MuiTypography-body1, html body .MuiInputBase-root, html body .MuiMenuItem-root { font-size: 14px }
+}
+/* El iPhone agranda la pantalla al escribir en campos de menos de 16 px */
+@supports (-webkit-touch-callout: none) { input, select, textarea { font-size: 16px !important } }
