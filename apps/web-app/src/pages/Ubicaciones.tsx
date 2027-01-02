@@ -196,7 +196,7 @@ export default function Ubicaciones() {
   const [puestos, setPuestos] = useState(4)
   const [guardando, setGuardando] = useState(false)
   const [borrar, setBorrar] = useState(false)
-  /** El que se acaba de guardar: la cámara suele volver a ver la misma caja. */
+  /** La caja que se acaba de guardar o dejar: la cámara suele volver a verla. */
   const ultimo = useRef({ id: '', hora: 0 })
 
   const estantes = db.estantes ?? []
@@ -206,7 +206,7 @@ export default function Ubicaciones() {
   const estante = estantes.find((e) => e.id === eid)
 
   /** Deja el producto sin guardar; en «Asignar» se vuelve a la cámara. */
-  const soltar = () => { setPid(null); if (v === 'asignar') setCamara(true) }
+  const soltar = () => { if (pid) ultimo.current = { id: pid, hora: Date.now() }; setPid(null); if (v === 'asignar') setCamara(true) }
 
   useAtras(!!producto, soltar)
   useAtras(!!estante, () => { setEid(null); setBorrar(false) })
@@ -266,7 +266,7 @@ export default function Ubicaciones() {
         alLeer={(codigo) => {
           const p = productos.find((x) => tieneEan(x, codigo))
           if (!p) return { ok: false, titulo: 'Código no encontrado', detalle: codigo }
-          if (p.id === ultimo.current.id && Date.now() - ultimo.current.hora < 5000) return { ok: true, titulo: p.nombreComercial, detalle: 'Ya quedó guardado.' }
+          if (p.id === ultimo.current.id && Date.now() - ultimo.current.hora < 5000) return { ok: true, titulo: p.nombreComercial, detalle: 'Acabas de verlo. Pasa a la siguiente caja.' }
           setCamara(false)
           setPid(p.id)
           return { ok: true, titulo: p.nombreComercial }
