@@ -1,5 +1,6 @@
 import { Arte, Ficha as Dibujo } from '../components/Arte'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
 import * as api from '../api/store'
 import { codigosDe, tieneEan } from '../api/store'
 import * as conteos from '../api/conteos'
@@ -133,6 +134,7 @@ export default function Conteos() {
           key={activo.id}
           p={p}
           c={activo}
+          titulo={sec.actual === 'misiones' ? 'Misiones' : `Conteo ${sec.actual}`}
           eanLeido={escaneando ? leido : ''}
           sinCamara={sinEscaner}
           volver={salirDelConteo}
@@ -367,10 +369,11 @@ export default function Conteos() {
 }
 
 /** Un lote: confirmar el producto con su EAN y escribir lo que hay en físico. No muestra lo que dice el sistema. */
-function Contar({ p, c, eanLeido, sinCamara, volver, recontar, terminado }: {
+function Contar({ p, c, titulo, eanLeido, sinCamara, volver, recontar, terminado }: {
   p: Producto
   c: ConteoPendiente
   /** Si se llegó escaneando, el producto ya está confirmado. */
+  titulo: string
   eanLeido: string
   /** Ya se eligió contar sin escanear. */
   sinCamara: boolean
@@ -424,6 +427,64 @@ function Contar({ p, c, eanLeido, sinCamara, volver, recontar, terminado }: {
     }
   }
 
+  const camaraUi = camara && (
+    <Suspense fallback={null}>
+      <EscanerCamara
+        cerrar={() => setCamara(false)}
+        resumen="Cancelar"
+        textoManual="Ingreso manual"
+        ingresarCodigo={() => { setCamara(false); campoEan.current?.focus() }}
+        sinEscanear={() => { setCamara(false); setOmitido(true); setEan(codigoRegistrado) }}
+        alLeer={(codigo) => {
+          if (!confirmar(codigo)) return { ok: false, titulo: 'No es este producto', detalle: `El EAN debe terminar en ${terminaciones}.` }
+          setCamara(false)
+          return { ok: true, titulo: 'Producto confirmado' }
+        }}
+      />
+    </Suspense>
+  )
+  const formEan = (
+    <form className="d-pila" onSubmit={(e) => { e.preventDefault(); if (confirmar(escrito)) setEscrito('') }}>
+      <label className="d-campo">O escribe el EAN completo<input ref={campoEan} type="text" inputMode="numeric" placeholder={`Termina en ${terminaciones}`} value={escrito} onChange={(e) => setEscrito(soloDigitos(e.target.value))} /></label>
+      <button type="submit" className="d-bt ancho" disabled={escrito.length < 8}>Confirmar</button>
+    </form>
+  )
+  const total = partes.reduce((s, x) => s + x.n, 0)
+
+  // Celular: producto y total arriba; debajo, la hoja con lo contado
+  if (movil) {
+    return createPortal(
+      <div className="ct" aria-label="Contar producto">
+        <div className="ct-cima">
+          <header>
+            <button type="button" className="ct-atras" aria-label="Volver a la lista" onClick={volver}><IcChevronDerecha size={22} /></button>
+            <span>{c.estado === 'recontar' ? 'Segundo conteo' : titulo}</span>
+            {ean && (omitido ? <em className="aviso">Sin escanear</em> : <em className="ok" role="status"><IcChequeo size={14} />Verificado</em>)}
+          </header>
+          <div className="ct-ficha">
+            {p.imagenUrl ? <Miniatura producto={p} size={96} /> : <Objeto3D de="op-conteos" />}
+            <h1>{p.nombreComercial}</h1>
+            <p>Lote {c.lote} · EAN …{codigosDe(p).map((e) => e.slice(-6)).join(' · …')}</p>
+          </div>
+          {ean && <div className="ct-total" role="status"><strong>{total}</strong><span>{total === 1 ? 'caja' : 'cajas'}<br />{total === 1 ? 'contada' : 'contadas'}</span></div>}
+        </div>
+        <div className="ct-hoja">
+          {c.estado === 'recontar' && <div role="status" className="msg wa"><span><b>El conteo no coincide.</b> Verifica y vuelve a contar.</span></div>}
+          {ean ? (
+            <ConteoPartes movil partes={partes} cambiar={setPartes} guardando={guardando} finalizar={(n) => void guardar(n)} volver={volver} />
+          ) : (
+            <>
+              <button type="button" className="ct-pri" onClick={() => setCamara(true)}><IcEscanear size={20} />Escanear código para confirmar</button>
+              <div className="ct-tarjeta">{formEan}</div>
+            </>
+          )}
+        </div>
+        {camaraUi}
+      </div>,
+      document.body,
+    )
+  }
+
   return (
     <div className="d-pila d-cto-contar">
       {!movil && <Encabezado titulo={c.estado === 'recontar' ? 'Segundo conteo' : 'Contar'}><button type="button" className="d-bt t" onClick={volver}>Volver a la lista</button></Encabezado>}
@@ -435,34 +496,14 @@ function Contar({ p, c, eanLeido, sinCamara, volver, recontar, terminado }: {
       {!ean ? (
         <>
           <button type="button" className="d-bt p g ancho" onClick={() => setCamara(true)}><IcEscanear size={20} />Escanear código para confirmar</button>
-          <Tarjeta>
-            <form className="d-pila" onSubmit={(e) => { e.preventDefault(); if (confirmar(escrito)) setEscrito('') }}>
-              <label className="d-campo">O escribe el EAN completo<input ref={campoEan} type="text" inputMode="numeric" placeholder={`Termina en ${terminaciones}`} value={escrito} onChange={(e) => setEscrito(soloDigitos(e.target.value))} /></label>
-              <button type="submit" className="d-bt ancho" disabled={escrito.length < 8}>Confirmar</button>
-            </form>
-          </Tarjeta>
+          <Tarjeta>{formEan}</Tarjeta>
           <button type="button" className="d-bt t ancho" onClick={volver}>Cancelar</button>
         </>
       ) : (
         <ConteoPartes partes={partes} cambiar={setPartes} guardando={guardando} finalizar={(total) => void guardar(total)} volver={volver} />
       )}
 
-      {camara && (
-        <Suspense fallback={null}>
-          <EscanerCamara
-            cerrar={() => setCamara(false)}
-            resumen="Cancelar"
-            textoManual="Ingreso manual"
-            ingresarCodigo={() => { setCamara(false); campoEan.current?.focus() }}
-            sinEscanear={() => { setCamara(false); setOmitido(true); setEan(codigoRegistrado) }}
-            alLeer={(codigo) => {
-              if (!confirmar(codigo)) return { ok: false, titulo: 'No es este producto', detalle: `El EAN debe terminar en ${terminaciones}.` }
-              setCamara(false)
-              return { ok: true, titulo: 'Producto confirmado' }
-            }}
-          />
-        </Suspense>
-      )}
+      {camaraUi}
     </div>
   )
 }

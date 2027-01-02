@@ -1,0 +1,41 @@
+/* Contar un producto en el celular: producto y total sobre petróleo, y la hoja con lo contado. */
+.ct { position: fixed; inset: 0; z-index: 1200; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; background: #1B343A }
+.ct-cima { flex: none; display: flex; flex-direction: column; gap: 6px; padding: max(14px, env(safe-area-inset-top)) 16px 18px; color: #fff }
+.ct-cima header { display: flex; align-items: center; gap: 12px; min-height: 46px }
+.ct-cima header > span { flex: 1; font-size: 16px; font-weight: 600; color: #B9D3D6 }
+.ct-atras { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border: 0; border-radius: 15px; background: rgba(255, 255, 255, .14); color: #fff; cursor: pointer }
+.ct-atras svg { transform: rotate(180deg) }
+.ct-cima em { display: inline-flex; align-items: center; gap: 4px; padding: 5px 11px; border-radius: 99px; font-style: normal; font-size: 13px; font-weight: 600 }
+.ct-cima em.aviso { background: #FBEFD8; color: #8A5300 }
+.ct-cima em.ok { background: #DDF2E6; color: #14573A }
+.ct-ficha { display: flex; flex-direction: column; align-items: center; text-align: center }
+.ct-ficha .objeto3d { width: 96px; height: 96px }
+.ct-ficha .d-foto { background: #fff; border-radius: 18px; margin-bottom: 6px }
+.ct .ct-ficha h1 { margin: 0; font-size: 20px; font-weight: 600; color: #fff !important }
+.ct-ficha p { margin: 0; font-size: 13px; color: #B9D3D6 }
+.ct-total { display: flex; align-items: center; justify-content: center; gap: 12px }
+.ct-total strong { font-size: 84px; line-height: 1; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums }
+.ct-total span { font-size: 16px; line-height: 1.25; color: #B9D3D6 }
+.ct-hoja { flex: 1 0 auto; display: flex; flex-direction: column; gap: 12px; padding: 18px 16px 0; border-radius: 30px 30px 0 0; background: var(--bg, #F4F7F7); color: var(--tx); animation: camSube .34s cubic-bezier(.22, 1, .36, 1) backwards }
+html[data-tema="oscuro"] .ct-hoja { background: var(--bg, #0F191C) }
+.ct-tit { display: flex; justify-content: space-between; align-items: baseline; margin: 0; font-size: 16px; font-weight: 600 }
+.ct-tit span { font-size: 13px; font-weight: 400; color: var(--mu) }
+.ct-vacio { margin: 0; padding: 18px; border-radius: 20px; background: var(--sf); color: var(--mu); text-align: center; font-size: 14px }
+.ct-partes { list-style: none; margin: 0; padding: 2px 12px; border-radius: 20px; background: var(--sf) }
+.ct-partes li { display: flex; align-items: center; gap: 12px; padding: 9px 0 }
+.ct-partes li + li { border-top: 1px solid var(--bd) }
+.ct-partes .objeto3d { flex: none; width: 44px; height: 44px }
+.ct-partes li > span { flex: 1; min-width: 0; font-size: 16px; font-weight: 600 }
+.ct-partes small { display: block; font-size: 13px; font-weight: 400; color: var(--mu) }
+.ct-partes strong { font-size: 22px }
+.ct-partes button { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border: 0; border-radius: 12px; background: var(--mub); color: var(--mu); cursor: pointer }
+.ct-otro { flex: none; min-height: 52px; border: 2px dashed #85B5B9; border-radius: 17px; background: none; color: var(--pr); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer }
+.ct-pie { position: sticky; bottom: 0; margin-top: auto; padding: 10px 0 max(14px, env(safe-area-inset-bottom)); background: var(--bg, #F4F7F7) }
+.ct-pri { display: flex; align-items: center; justify-content: center; gap: 8px; flex: none; width: 100%; min-height: 54px; border: 0; border-radius: 17px; background: #1F6F78; color: #fff; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer }
+.ct-pri:disabled { opacity: .45; cursor: default }
+.ct-tarjeta { padding: 16px; border-radius: 20px; background: var(--sf); margin-bottom: 16px }
+.ct-sitios { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px }
+.ct-sitios button { min-height: 40px; padding: 0; border: 0; border-radius: 99px; background: var(--mub); color: var(--tx); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer }
+.ct-sitios button.on { background: #1F6F78; color: #fff }
+@media (prefers-reduced-motion: reduce) { .ct-hoja { animation: none } }
+.ct .pt-hoja output { margin-top: 10px }
