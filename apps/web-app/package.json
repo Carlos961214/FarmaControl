@@ -20,6 +20,7 @@
     "@mui/icons-material": "^9.5.0",
     "@mui/material": "^9.5.0",
     "barcode-detector": "^3.2.2",
+    "jsbarcode": "^3.12.3",
     "jspdf": "^4.2.1",
     "onnxruntime-web": "^1.31.1",
     "pdfjs-dist": "^6.5.438",

@@ -37,7 +37,12 @@ export interface VentaEnEscaner {
   agregarProducto: (id: string) => ResultadoLectura
 }
 
-export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial = '', carritoResumen, verCarrito, ingresarCodigo, textoManual = 'Ingresar código', sinEscanear, lista, venta }: {
+export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial = '', carritoResumen, verCarrito, ingresarCodigo, textoManual = 'Ingresar código', sinEscanear, lista, venta, titulo = 'Escanear', guia = 'Centra el código de barras', sinDetalle = 'Pasa a contar sin leer el código', extra }: {
+  /** Celular: título, indicación bajo el recuadro, texto de «Continuar sin escanear» y un enlace más. */
+  titulo?: string
+  guia?: string
+  sinDetalle?: string
+  extra?: { texto: string; onClick: () => void }
   /** Recibe el código leído y devuelve qué pasó, para mostrarlo sobre la cámara. */
   alLeer: (codigo: string) => ResultadoLectura
   cerrar: () => void
@@ -349,10 +354,10 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
           <Esquinas />
           {estado === 'listo' && <span className="cam-linea" />}
         </div>
-        <CabEscaner objeto="op-conteos" mini="Estás en" titulo="Escanear" cerrar={cerrar} />
+        <CabEscaner objeto="op-conteos" mini="Estás en" titulo={titulo} cerrar={cerrar} />
         {linterna !== null && <Linterna className="cam-luz" on={linterna} alternar={alternarLinterna} />}
         {ultimo?.ok && <em key={`${ultimo.titulo}|${ultimo.cantidad}`} className="cam-mas" aria-hidden="true">{ultimo.cantidad !== undefined ? '+1' : <IcChequeo size={24} />}</em>}
-        <p className="cam-guia">Centra el código de barras</p>
+        <p className="cam-guia">{guia}</p>
 
         <div className="cam-flota">
           {ultimo && estado === 'listo' ? (
@@ -372,10 +377,11 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
         <div className="cam-hoja">
           <span className="cam-asa" aria-hidden="true" />
           {ofrecer && sinEscanear && (
-            <TarjetaEscaner objeto="op-conteos" titulo="Continuar sin escanear" detalle="Pasa a contar sin leer el código" destacada onClick={sinEscanear} />
+            <TarjetaEscaner objeto="op-conteos" titulo="Continuar sin escanear" detalle={sinDetalle} destacada onClick={sinEscanear} />
           )}
           {/* Fuera de los conteos se conserva la salida para escribir el código */}
           {!sinEscanear && ingresarCodigo && <button type="button" className="cam-enlace" onClick={ingresarCodigo}>{textoManual}</button>}
+          {extra && <button type="button" className="cam-enlace" onClick={extra.onClick}>{extra.texto}</button>}
           {carritoResumen && verCarrito && <TarjetaEscaner objeto="op-caja" titulo="Ver mi lista" detalle={carritoResumen} onClick={verCarrito} />}
           {lista
             ? <TarjetaEscaner objeto="op-caja" titulo="Ver mi lista" detalle={lista} onClick={cerrar} />

@@ -1,6 +1,7 @@
 // Estantes y puesto de cada producto.
 import { http } from '../client'
 import type { Producto, Ubicacion } from '../types'
+import { entrepano } from '../../utils/etiquetas'
 import { estado } from './nucleo'
 import { recargar } from './sincronizacion'
 
@@ -20,9 +21,9 @@ export async function ubicarProducto(productoId: string, ubicacion: Ubicacion | 
   await recargar()
 }
 
-/** «Estante 1 · Nivel 3 · Puesto 2», o vacío si el producto no tiene ubicación. */
+/** «Estante 1 · Entrepaño A», o vacío si el producto no tiene ubicación. */
 export function textoUbicacion(p: Producto): string {
   const u = p.ubicacion
   const e = u && estado.db.estantes?.find((x) => x.id === u.estanteId)
-  return u && e ? `${e.nombre} · Nivel ${u.nivel} · Puesto ${u.puesto}` : ''
+  return u && e ? `${e.nombre} · Entrepaño ${entrepano(e, u.nivel).parte}` : ''
 }

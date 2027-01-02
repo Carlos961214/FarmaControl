@@ -11,14 +11,17 @@ import { Buscar, Encabezado, Miniatura, Tarjeta } from '../components/diseno'
 import { IcChevronDerecha, IcChevronIzquierda, IcEscanear } from '../components/iconos'
 import { Objeto3D } from '../components/Objeto3D'
 import { useAtras } from '../utils/atras'
+import { entrepano, esCodigoEntrepano, leerEntrepano, pdfEtiquetas } from '../utils/etiquetas'
+import { compartir, guardar, sePuedeCompartir } from '../utils/archivo'
 import { precalentarLector } from '../utils/lectorRapido'
 
 const EscanerCamara = lazy(() => import('../components/EscanerCamara'))
+const VisorPdf = lazy(() => import('../components/VisorPdf'))
 
 type Vista = 'crear' | 'asignar' | 'consultar' | 'sin'
 const VISTAS: { v: Vista; titulo: string; detalle: string; objeto: string }[] = [
   { v: 'crear', titulo: 'Crear ubicación', detalle: 'Los estantes que tienes disponibles', objeto: 'op-existencias' },
-  { v: 'asignar', titulo: 'Asignar ubicación', detalle: 'Escanea el producto y elige dónde queda', objeto: 'op-conteos' },
+  { v: 'asignar', titulo: 'Asignar ubicación', detalle: 'Escanea el producto y luego el entrepaño', objeto: 'op-conteos' },
   { v: 'consultar', titulo: 'Consultar ubicación', detalle: 'Por nombre o código de barras', objeto: 'op-catalogo' },
   { v: 'sin', titulo: 'Productos sin ubicación', detalle: 'Los que falta por ubicar', objeto: 'tarea-agotado' },
 ]
@@ -33,38 +36,25 @@ function buscar(q: string, productos: Producto[]) {
   return api.buscarProductos(t).filter((p) => p.activo)
 }
 
-/** El estante dibujado: el nivel 1 es el de abajo y el puesto 1 el de la izquierda. */
-function Mueble({ estante, productos = [], marca, tocar }: {
-  estante: Pick<Estante, 'id' | 'niveles' | 'puestos'>
+/** Los entrepaños de un estante, de arriba hacia abajo. */
+function Entrepanos({ estante, productos = [], elegido, tocar }: {
+  estante: Pick<Estante, 'id' | 'nombre' | 'niveles'>
   productos?: Producto[]
-  marca?: { nivel: number; puesto: number } | null
-  tocar?: (nivel: number, puesto: number) => void
+  elegido?: number
+  tocar?: (nivel: number) => void
 }) {
   return (
     <div className="ub-mueble">
-      {hasta(estante.niveles).reverse().map((nivel) => (
-        <div key={nivel} className="ub-nivel" style={{ gridTemplateColumns: `24px repeat(${estante.puestos}, 1fr)` }}>
-          <s aria-hidden="true">{nivel}</s>
-          {hasta(estante.puestos).map((puesto) => {
-            const hay = productos.filter((p) => p.ubicacion?.estanteId === estante.id && p.ubicacion.nivel === nivel && p.ubicacion.puesto === puesto).length
-            const aqui = marca?.nivel === nivel && marca.puesto === puesto
-            return (
-              <button
-                key={puesto}
-                type="button"
-                className={aqui ? 'aqui' : hay ? 'lleno' : ''}
-                aria-pressed={aqui}
-                aria-label={`Nivel ${nivel}, puesto ${puesto}${hay ? `, ${cuantos(hay, 'producto', 'productos')}` : ''}`}
-                disabled={!tocar}
-                onClick={() => tocar?.(nivel, puesto)}
-              >
-                {aqui ? 'Aquí' : puesto}
-                {hay > 0 && !aqui && <small>{hay}</small>}
-              </button>
-            )
-          })}
-        </div>
-      ))}
+      {hasta(estante.niveles).map((nivel) => {
+        const { corto, parte } = entrepano(estante, nivel)
+        const hay = productos.filter((p) => p.ubicacion?.estanteId === estante.id && p.ubicacion.nivel === nivel)
+        return (
+          <button key={nivel} type="button" className={elegido === nivel ? 'on' : ''} aria-pressed={elegido === nivel} aria-label={`Entrepaño ${parte}`} disabled={!tocar} onClick={() => tocar?.(nivel)}>
+            <b>{corto}</b>
+            <span>{elegido === nivel ? 'Aquí' : hay.length ? hay.map((p) => p.nombreComercial).join(', ') : 'Vacío'}</span>
+          </button>
+        )
+      })}
     </div>
   )
 }
@@ -113,6 +103,7 @@ function DelProducto({ p, estantes, productos, editarYa, guardando, cerrar, guar
   const [elegida, setElegida] = useState<Ubicacion | null>(guardada)
   const ver = editando ? elegida : guardada
   const estante = estantes.find((e) => e.id === ver?.estanteId) ?? estantes[0]
+  const dentro = estante && ver?.estanteId === estante.id && ver.nivel ? entrepano(estante, ver.nivel) : null
   const n = api.disponiblesVenta(p.id)
 
   return createPortal(
@@ -131,7 +122,7 @@ function DelProducto({ p, estantes, productos, editarYa, guardando, cerrar, guar
           <div className="ub-donde">
             <small>Búscalo en</small>
             <b>{estante.nombre}</b>
-            <span>Nivel {guardada!.nivel} · Puesto {guardada!.puesto}</span>
+            <span>Entrepaño {entrepano(estante, guardada!.nivel).parte}</span>
           </div>
         )}
         {editando && guardada && <p className="ub-antes">Ahora está en {api.textoUbicacion(p)}</p>}
@@ -148,22 +139,22 @@ function DelProducto({ p, estantes, productos, editarYa, guardando, cerrar, guar
               <>
                 <h2 className="ct-tit">1. ¿En qué estante?</h2>
                 <div className="ub-tabs" role="radiogroup" aria-label="Estante">
-                  {estantes.map((e) => <button key={e.id} type="button" role="radio" aria-checked={e.id === estante.id} className={e.id === estante.id ? 'on' : ''} onClick={() => setElegida({ estanteId: e.id, nivel: 0, puesto: 0 })}>{e.nombre}</button>)}
+                  {estantes.map((e) => <button key={e.id} type="button" role="radio" aria-checked={e.id === estante.id} className={e.id === estante.id ? 'on' : ''} onClick={() => setElegida({ estanteId: e.id, nivel: 0, puesto: 1 })}>{e.nombre}</button>)}
                 </div>
-                <h2 className="ct-tit">2. Toca el puesto<span>Nivel 1 es el de abajo</span></h2>
+                <h2 className="ct-tit">2. Toca el entrepaño<span>De arriba hacia abajo</span></h2>
               </>
             )}
-            <Mueble
+            <Entrepanos
               estante={estante}
               productos={productos}
-              marca={ver?.estanteId === estante.id ? ver : null}
-              tocar={editando ? (nivel, puesto) => setElegida({ estanteId: estante.id, nivel, puesto }) : undefined}
+              elegido={ver?.estanteId === estante.id ? ver.nivel : undefined}
+              tocar={editando ? (nivel) => setElegida({ estanteId: estante.id, nivel, puesto: 1 }) : undefined}
             />
             {editando && guardada && <button type="button" className="d-enlace" disabled={guardando} onClick={() => guardar(null)}>Quitar la ubicación</button>}
             <div className="ct-pie">
               {editando ? (
                 <button type="button" className="ct-pri" disabled={guardando || !elegida?.nivel} onClick={() => guardar(elegida)}>
-                  {guardando ? 'Guardando…' : elegida?.nivel ? `Guardar en ${estante.nombre} · ${elegida.nivel}-${elegida.puesto}` : 'Toca un puesto'}
+                  {guardando ? 'Guardando…' : dentro ? `Guardar en ${dentro.corto}` : 'Toca un entrepaño'}
                 </button>
               ) : (
                 <button type="button" className="ct-pri" onClick={() => setEditando(true)}>Cambiar ubicación</button>
@@ -191,13 +182,19 @@ export default function Ubicaciones() {
   const [pid, setPid] = useState<string | null>(null)
   const [eid, setEid] = useState<string | null>(null)
   const [camara, setCamara] = useState(false)
+  /** En «Asignar»: el producto que espera el código de su entrepaño. */
+  const [espera, setEspera] = useState<string | null>(null)
+  /** En «Asignar»: entrepaño que se leyó primero, para guardar ahí las cajas que sigan. */
+  const [fijo, setFijo] = useState<{ estanteId: string; nivel: number } | null>(null)
+  const [pdf, setPdf] = useState<File | null>(null)
+  const [viendo, setViendo] = useState(false)
   const [nombre, setNombre] = useState('')
   const [niveles, setNiveles] = useState(4)
-  const [puestos, setPuestos] = useState(4)
   const [guardando, setGuardando] = useState(false)
   const [borrar, setBorrar] = useState(false)
-  /** La caja que se acaba de guardar o dejar: la cámara suele volver a verla. */
-  const ultimo = useRef({ id: '', hora: 0 })
+  /** Lo que se acaba de usar (caja o etiqueta): la cámara suele volver a verlo. */
+  const ultimo = useRef<Record<string, number>>({})
+  const reciente = (id: string) => Date.now() - (ultimo.current[id] ?? 0) < 5000
 
   const estantes = db.estantes ?? []
   const productos = db.productos.filter((p) => p.activo)
@@ -206,15 +203,16 @@ export default function Ubicaciones() {
   const estante = estantes.find((e) => e.id === eid)
 
   /** Deja el producto sin guardar; en «Asignar» se vuelve a la cámara. */
-  const soltar = () => { if (pid) ultimo.current = { id: pid, hora: Date.now() }; setPid(null); if (v === 'asignar') setCamara(true) }
+  const soltar = () => { if (pid) ultimo.current[pid] = Date.now(); setPid(null); if (v === 'asignar') setCamara(true) }
 
   useAtras(!!producto, soltar)
   useAtras(!!estante, () => { setEid(null); setBorrar(false) })
   useAtras(camara && v === 'consultar', () => setCamara(false))
+  useAtras(viendo, () => setViendo(false))
 
   // «Asignar» abre de una vez el escáner
   useEffect(() => {
-    setQ(''); setPid(null); setEid(null); setCamara(v === 'asignar')
+    setQ(''); setPid(null); setEid(null); setEspera(null); setFijo(null); setCamara(v === 'asignar')
     if (v === 'asignar' || v === 'consultar') precalentarLector()
   }, [v])
 
@@ -247,33 +245,83 @@ export default function Ubicaciones() {
       crear={() => { setPid(null); ir('crear') }}
       guardar={(u) => void hacer(() => api.ubicarProducto(producto.id, u), u ? `${producto.nombreComercial}: ubicación guardada.` : 'Ubicación quitada.').then((ok) => {
         if (!ok) return
-        ultimo.current = { id: producto.id, hora: Date.now() }
+        ultimo.current[producto.id] = Date.now()
         setPid(null)
+        setEspera(null)
         // En «Asignar» se sigue con la siguiente caja
         if (v === 'asignar') { setQ(''); setCamara(true) }
       })}
     />
   )
 
+  /** Guarda sin salir de la cámara, con opción de deshacer. */
+  function colocar(p: Producto, e: Estante, nivel: number) {
+    const antes = p.ubicacion ?? null
+    ultimo.current[p.id] = Date.now()
+    ultimo.current[`${e.id}-${nivel}`] = Date.now()
+    setEspera(null)
+    api.ubicarProducto(p.id, { estanteId: e.id, nivel, puesto: 1 })
+      .then(() => avisar(`${p.nombreComercial} → ${entrepano(e, nivel).corto}`, { deshacer: () => api.ubicarProducto(p.id, antes) }))
+      .catch((x: ApiError) => avisar(x.message || 'No se pudo guardar. Revisa la conexión.', { tono: 'mal' }))
+  }
+
+  function leido(codigo: string) {
+    if (esCodigoEntrepano(codigo)) {
+      const sitio = leerEntrepano(codigo, estantes)
+      if (!sitio) return { ok: false, titulo: 'Etiqueta de un estante que ya no existe', detalle: codigo }
+      const { estante: e, nivel } = sitio
+      const { corto } = entrepano(e, nivel)
+      if (v === 'consultar') { setCamara(false); setEid(e.id); return { ok: true, titulo: corto } }
+      const p = productos.find((x) => x.id === espera)
+      if (p) {
+        colocar(p, e, nivel)
+        return { ok: true, titulo: corto, detalle: `${p.nombreComercial} queda aquí.` }
+      }
+      if (reciente(`${e.id}-${nivel}`)) return { ok: true, titulo: corto, detalle: 'Escanea la siguiente caja.' }
+      setFijo({ estanteId: e.id, nivel })
+      return { ok: true, titulo: corto, detalle: 'Las cajas que escanees quedan aquí.' }
+    }
+    const p = productos.find((x) => tieneEan(x, codigo))
+    if (!p) return { ok: false, titulo: 'Código no encontrado', detalle: codigo }
+    if (v === 'consultar') { setCamara(false); setPid(p.id); return { ok: true, titulo: p.nombreComercial } }
+    if (reciente(p.id)) return { ok: true, titulo: p.nombreComercial, detalle: 'Acabas de verlo. Pasa a la siguiente caja.' }
+    const destino = fijo && estantes.find((e) => e.id === fijo.estanteId)
+    if (destino) {
+      colocar(p, destino, fijo.nivel)
+      return { ok: true, titulo: p.nombreComercial, detalle: `Queda en ${entrepano(destino, fijo.nivel).corto}.` }
+    }
+    setEspera(p.id)
+    return { ok: true, titulo: p.nombreComercial, detalle: 'Ahora escanea el entrepaño.' }
+  }
+
+  const esperado = productos.find((p) => p.id === espera)
+  const guardandoEn = fijo && estantes.find((e) => e.id === fijo.estanteId)
   const escaner = camara && !producto && (
     <Suspense fallback={null}>
       <EscanerCamara
         cerrar={() => (v === 'asignar' ? menu() : setCamara(false))}
         resumen="Cerrar"
-        textoManual="Buscar por nombre"
-        ingresarCodigo={() => setCamara(false)}
-        sinEscanear={() => setCamara(false)}
-        alLeer={(codigo) => {
-          const p = productos.find((x) => tieneEan(x, codigo))
-          if (!p) return { ok: false, titulo: 'Código no encontrado', detalle: codigo }
-          if (p.id === ultimo.current.id && Date.now() - ultimo.current.hora < 5000) return { ok: true, titulo: p.nombreComercial, detalle: 'Acabas de verlo. Pasa a la siguiente caja.' }
-          setCamara(false)
-          setPid(p.id)
-          return { ok: true, titulo: p.nombreComercial }
-        }}
+        titulo={v === 'consultar' ? 'Consultar' : guardandoEn ? `Guardando en ${entrepano(guardandoEn, fijo.nivel).corto}` : esperado ? 'Paso 2 de 2' : 'Asignar'}
+        guia={v === 'consultar' ? 'Escanea un producto o un entrepaño' : esperado ? `Ahora el entrepaño de ${esperado.nombreComercial}` : guardandoEn ? 'Escanea las cajas que van aquí' : 'Escanea la caja del producto'}
+        sinDetalle={esperado ? 'Escoge el entrepaño en una lista' : 'Busca el producto por nombre'}
+        textoManual={esperado ? 'Escoger en una lista' : 'Buscar por nombre'}
+        ingresarCodigo={() => { setCamara(false); if (espera) setPid(espera) }}
+        sinEscanear={() => { setCamara(false); if (espera) setPid(espera) }}
+        extra={guardandoEn ? { texto: 'Dejar este entrepaño', onClick: () => setFijo(null) } : esperado ? { texto: 'Cambiar de producto', onClick: () => setEspera(null) } : undefined}
+        alLeer={leido}
       />
     </Suspense>
   )
+
+  const imprimir = (cuales: Estante[]) => void pdfEtiquetas(cuales)
+    .then((f) => { setPdf(f); setViendo(true) })
+    .catch(() => avisar('No se pudieron crear las etiquetas.', { tono: 'mal' }))
+  const puedeCompartir = !!pdf && sePuedeCompartir(pdf)
+  const entregar = () => {
+    if (!pdf) return
+    if (!puedeCompartir) return guardar(pdf)
+    compartir(pdf).catch(() => guardar(pdf))
+  }
 
   if (!vista) {
     const nota: Record<Vista, string> = {
@@ -300,7 +348,7 @@ export default function Ubicaciones() {
 
   function crear(e: FormEvent) {
     e.preventDefault()
-    void hacer(() => api.crearEstante({ nombre: nombre.trim(), niveles, puestos }), 'Estante creado.').then((ok) => ok && setNombre(''))
+    void hacer(() => api.crearEstante({ nombre: nombre.trim(), niveles, puestos: 1 }), 'Estante creado.').then((ok) => ok && setNombre(''))
   }
 
   const encontrados = q.trim() ? buscar(q, productos).slice(0, 15) : []
@@ -314,7 +362,8 @@ export default function Ubicaciones() {
       {v === 'crear' && (estante ? (
         <>
           <h2 className="ub-tit">{estante.nombre}</h2>
-          <Mueble estante={estante} productos={productos} />
+          <button type="button" className="d-bt p ancho" onClick={() => imprimir([estante])}>Imprimir etiquetas</button>
+          <Entrepanos estante={estante} productos={productos} />
           <Lista productos={productos.filter((p) => p.ubicacion?.estanteId === estante.id)} abrir={(p) => setPid(p.id)} />
           {usuario.rol !== 'auxiliar' && (borrar ? (
             <div className="ub-borrar">
@@ -329,21 +378,19 @@ export default function Ubicaciones() {
           <Tarjeta titulo="Nuevo estante">
             <form className="d-pila" onSubmit={crear}>
               <label className="d-campo">Nombre o número<input type="text" maxLength={40} value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Estante 1" /></label>
-              <div className="ub-pasos">
-                <Contador nombre="Niveles" valor={niveles} cambiar={setNiveles} />
-                <Contador nombre="Puestos" valor={puestos} cambiar={setPuestos} />
-              </div>
-              <Mueble estante={{ id: '', niveles, puestos }} />
+              <Contador nombre="Entrepaños" valor={niveles} cambiar={setNiveles} />
+              <p className="ub-muestra">Etiquetas, de arriba hacia abajo: <b>{hasta(niveles).map((n) => entrepano({ nombre: nombre || 'Estante 1' }, n).corto).join('  ')}</b></p>
               <button type="submit" className="d-bt p ancho" disabled={guardando || !nombre.trim()}>Crear estante</button>
             </form>
           </Tarjeta>
           {estantes.length > 0 && <h2 className="ub-tit">Tus estantes</h2>}
+          {estantes.length > 1 && <button type="button" className="d-bt ancho" onClick={() => imprimir(estantes)}>Imprimir todas las etiquetas</button>}
           <ul className="ub-lista">
             {estantes.map((e) => (
               <li key={e.id}>
                 <button type="button" onClick={() => setEid(e.id)}>
                   <Objeto3D de="op-existencias" />
-                  <span><strong>{e.nombre}</strong><small>{cuantos(e.niveles, 'nivel', 'niveles')} · {cuantos(productos.filter((p) => p.ubicacion?.estanteId === e.id).length, 'producto', 'productos')}</small></span>
+                  <span><strong>{e.nombre}</strong><small>{cuantos(e.niveles, 'entrepaño', 'entrepaños')} · {cuantos(productos.filter((p) => p.ubicacion?.estanteId === e.id).length, 'producto', 'productos')}</small></span>
                   <IcChevronDerecha size={18} />
                 </button>
               </li>
@@ -360,13 +407,19 @@ export default function Ubicaciones() {
         </>
       )}
 
-      {v === 'consultar' && (
+      {v === 'consultar' && (estante ? (
+        <>
+          <h2 className="ub-tit">{estante.nombre}</h2>
+          <Entrepanos estante={estante} productos={productos} />
+          <button type="button" className="d-enlace" onClick={() => setEid(null)}>Buscar otro</button>
+        </>
+      ) : (
         <>
           <Buscar valor={q} cambiar={setQ} texto="Nombre o código de barras (EAN)" />
           <button type="button" className="d-bt ancho" onClick={() => setCamara(true)}><IcEscanear size={20} />Escanear</button>
           {q.trim() !== '' && resultados}
         </>
-      )}
+      ))}
 
       {v === 'sin' && (sin.length ? (
         <>
@@ -377,6 +430,11 @@ export default function Ubicaciones() {
 
       {escaner}
       {ficha}
+      {pdf && viendo && (
+        <Suspense fallback={null}>
+          <VisorPdf titulo="Etiquetas" archivo={pdf} accion={puedeCompartir ? 'Compartir' : 'Descargar'} onAccion={entregar} onCerrar={() => setViendo(false)} />
+        </Suspense>
+      )}
     </div>
   )
 }

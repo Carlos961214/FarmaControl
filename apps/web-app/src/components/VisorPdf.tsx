@@ -7,7 +7,7 @@ import { useAtras } from '../utils/atras'
 
 GlobalWorkerOptions.workerSrc = worker
 
-export default function VisorPdf({ archivo, accion, onAccion, onCerrar }: { archivo: File; accion: string; onAccion: () => void; onCerrar: () => void }) {
+export default function VisorPdf({ archivo, accion, onAccion, onCerrar, titulo = 'Planilla' }: { archivo: File; accion: string; onAccion: () => void; onCerrar: () => void; titulo?: string }) {
   const hojas = useRef<HTMLDivElement>(null)
   const [cerca, setCerca] = useState(false)
   const [estado, setEstado] = useState<'cargando' | 'listo' | 'mal'>('cargando')
@@ -43,7 +43,7 @@ export default function VisorPdf({ archivo, accion, onAccion, onCerrar }: { arch
     <div className="visor" role="dialog" aria-modal="true" aria-label={archivo.name}>
       <header>
         <button type="button" onClick={onCerrar}>Cerrar</button>
-        <b>Planilla</b>
+        <b>{titulo}</b>
         <button type="button" onClick={onAccion}>{accion}</button>
       </header>
       <div className="visor-cuerpo">
