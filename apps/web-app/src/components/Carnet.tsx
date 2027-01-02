@@ -1,7 +1,7 @@
-import { useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import type { Ficha, Rol, Usuario } from '../api/types'
 import { fechaHora, iniciales } from '../utils/formato'
-import { IcGirar, IcLapiz } from './iconos'
+import { IcCerrar, IcGirar, IcLapiz } from './iconos'
 
 const CARGO: Record<Rol, string> = { auxiliar: 'Auxiliar de farmacia', regente: 'Regente de farmacia', administrador: 'Administrador' }
 const ROL_CORTO: Record<Rol, string> = { auxiliar: 'Auxiliar', regente: 'Regente', administrador: 'Admin.' }
@@ -101,5 +101,21 @@ export function CarnetMini({ persona, foto, soyYo, abrir, editar }: Pick<Props, 
       </button>
       <button type="button" className="lapiz" aria-label={`Editar ${persona.nombre}`} onClick={editar}><IcLapiz size={16} /></button>
     </div>
+  )
+}
+
+/** Ventana centrada con el carnet grande; se cierra con la ✕, tocando fuera o con Escape. */
+export function VerCarnet({ titulo, cerrar, children }: { titulo: string; cerrar: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const d = ref.current
+    if (d && !d.open) d.showModal()
+    return () => d?.close()
+  }, [])
+  return (
+    <dialog ref={ref} className="carnet-modal" aria-label={titulo} onCancel={(e) => { e.preventDefault(); cerrar() }} onClick={(e) => { if (e.target === e.currentTarget) cerrar() }}>
+      {children}
+      <button type="button" className="cerrar-carnet" aria-label="Cerrar carnet" onClick={cerrar}><IcCerrar size={20} /></button>
+    </dialog>
   )
 }

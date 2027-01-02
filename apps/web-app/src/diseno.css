@@ -789,7 +789,12 @@ html body .v-top h1 { color: inherit }
 .mini.apagado .cab, .mini.apagado .foto { filter: grayscale(1); opacity: .65 }
 .mini .lapiz { position: absolute; z-index: 3; top: 6px; right: 6px; width: 30px; height: 30px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .92); color: #17535B }
 .mini .lapiz::after { content: ''; position: absolute; inset: -6px }
-.cerrar-carnet { display: grid; place-items: center; align-self: center; flex: none; width: 46px; height: 46px; margin-top: 12px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .94); color: #17535B; cursor: pointer }
+.carnet-modal { width: min(330px, calc(100% - 32px)); max-width: none; max-height: calc(100dvh - 24px); margin: auto; padding: 0; overflow: visible; border: 0; background: none; color: var(--tx) }
+.carnet-modal::backdrop { background: rgba(6, 22, 26, .62) }
+.carnet-modal[open] { animation: carnet-entra .22s ease-out }
+@keyframes carnet-entra { from { opacity: 0; transform: scale(.9) } }
+.carnet-modal .carnet .cara { min-height: min(470px, calc(100dvh - 90px)) }
+.cerrar-carnet { display: grid; place-items: center; width: 46px; height: 46px; margin: 12px auto 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .94); color: #17535B; cursor: pointer }
 .carnet-caja { perspective: 1300px }
 .carnet { display: grid; transform-style: preserve-3d; transition: transform .65s cubic-bezier(.3, 1.3, .45, 1); cursor: pointer }
 .carnet.girado { transform: rotateY(180deg) }
@@ -842,3 +847,4 @@ html body .v-top h1 { color: inherit }
 .buscar-plegable.abierta .resumen { flex: 0; width: 0 }
 .buscar-plegable.abierta .caja { width: 100%; border-color: var(--pr) }
 @media (prefers-reduced-motion: reduce) { .buscar-plegable .caja { transition: none } }
+@media (prefers-reduced-motion: reduce) { .carnet-modal[open] { animation: none } }

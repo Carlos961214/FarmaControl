@@ -1,9 +1,8 @@
 import { useEffect, useState, type ChangeEvent } from 'react'
-import { Dialog } from '@mui/material'
 import { listarEquipo } from '../api/equipo'
 import { Avatar } from '../components/Avatar'
 import { BuscarPlegable } from '../components/BuscarPlegable'
-import { Carnet, CarnetMini } from '../components/Carnet'
+import { Carnet, CarnetMini, VerCarnet } from '../components/Carnet'
 import { EditarUsuario } from '../components/EditarUsuario'
 import { useAvisos } from '../components/Avisos'
 import { useUsuario } from '../auth/AuthContext'
@@ -14,7 +13,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Objeto3D } from '../components/Objeto3D'
 import { VISTAS_USUARIOS, type VistaUsuarios } from '../utils/vistasUsuarios'
 import { Encabezado, Filtros, Tarjeta } from '../components/diseno'
-import { IcAlerta, IcCerrar, IcChevronDerecha, IcLapiz } from '../components/iconos'
+import { IcAlerta, IcChevronDerecha, IcLapiz } from '../components/iconos'
 import { apilar } from '../components/pila'
 import { normalizar } from '../utils/busqueda'
 import { fechaHora } from '../utils/formato'
@@ -157,17 +156,13 @@ export default function Usuarios() {
               </li>
             ))}
           </ul>
-          <Dialog open={!!grande} onClose={() => setAbierto(null)} aria-label={grande ? `Carnet de ${grande.nombre}` : undefined}
-            slotProps={{ paper: { sx: { m: 2, width: 'calc(100% - 32px)', maxWidth: 330, overflow: 'visible', background: 'none', boxShadow: 'none' } } }}>
-            {grande && (
-              <>
-                <Carnet persona={grande} drogueria={db.configuracion.nombreDrogueria} correo={extras[grande.id]?.correo ?? ''} foto={extras[grande.id]?.foto ?? ''} ficha={extras[grande.id]?.ficha ?? {}} soyYo={grande.id === yo.id}
-                  editar={() => { setAbierto(null); editar(grande.id, true) }}
-                  interruptor={grande.id !== yo.id && grande.rol !== 'administrador' && <button type="button" role="switch" aria-checked={grande.activo} aria-label={`Usuario activo: ${grande.nombre}`} className="d-sw" onClick={() => alternar(grande)}><span /></button>} />
-                <button type="button" className="cerrar-carnet" aria-label="Cerrar carnet" onClick={() => setAbierto(null)}><IcCerrar size={20} /></button>
-              </>
-            )}
-          </Dialog>
+          {grande && (
+            <VerCarnet titulo={`Carnet de ${grande.nombre}`} cerrar={() => setAbierto(null)}>
+              <Carnet persona={grande} drogueria={db.configuracion.nombreDrogueria} correo={extras[grande.id]?.correo ?? ''} foto={extras[grande.id]?.foto ?? ''} ficha={extras[grande.id]?.ficha ?? {}} soyYo={grande.id === yo.id}
+                editar={() => { setAbierto(null); editar(grande.id, true) }}
+                interruptor={grande.id !== yo.id && grande.rol !== 'administrador' && <button type="button" role="switch" aria-checked={grande.activo} aria-label={`Usuario activo: ${grande.nombre}`} className="d-sw" onClick={() => alternar(grande)}><span /></button>} />
+            </VerCarnet>
+          )}
           <p className="d-gris personas-nota">Un usuario con movimientos se desactiva, nunca se borra.</p>
         </>
       )}
