@@ -108,6 +108,9 @@ export default function Conteos() {
   const q = buscar.trim().toLowerCase()
   const coincide = (p: Producto) => !q || p.nombreComercial.toLowerCase().includes(q) || codigosDe(p).some((e) => e.includes(q))
 
+  // Tras «Continuar sin escanear», «Contar» lleva directo al conteo en esa meta
+  const [sinEscaner, setSinEscaner] = useState(false)
+  useEffect(() => setSinEscaner(false), [sec.actual])
   const contarEscaneado = (c: ConteoPendiente, ean: string) => { setVarios(null); setLeido(ean); setActivo(c) }
   const alEscanear = (codigo: string) => {
     const suyos = de(sec.actual ?? '').filter((c) => { const p = producto(c.productoId); return p && tieneEan(p, codigo) })
@@ -131,6 +134,7 @@ export default function Conteos() {
           p={p}
           c={activo}
           eanLeido={escaneando ? leido : ''}
+          sinCamara={sinEscaner}
           volver={salirDelConteo}
           recontar={() => { setActivo({ ...activo, estado: 'recontar' }); void cargar() }}
           terminado={(tipo, texto) => {
@@ -256,7 +260,7 @@ export default function Conteos() {
   const visibles = lista.filter((c) => { const p = producto(c.productoId); return p && coincide(p) })
   const avance = esGrupo ? datos?.avance?.[abierta as Grupo] : undefined
   const tituloVista = esGrupo ? (abierta === 'misiones' ? 'Misiones' : `Conteo ${abierta}`) : TITULOS[abierta]
-  const escanear = () => { setLeido(''); setEscaneando(true) }
+  const escanear = () => { setLeido(''); setSinEscaner(false); setEscaneando(true) }
   const volverAConteos = () => { setBuscar(''); setBuscando(false); sec.volver() }
   const botonEscanear = lista.length > 0 && (
     <button type="button" className={movil ? 'd-bt p g ancho' : 'd-bt p'} onClick={escanear}><IcEscanear size={20} />Escanear para contar</button>
@@ -334,6 +338,7 @@ export default function Conteos() {
             textoManual="Buscar por nombre"
             codigoInicial={leido}
             ingresarCodigo={() => { setEscaneando(false); setBuscando(true) }}
+            sinEscanear={() => { setEscaneando(false); setSinEscaner(true) }}
             alLeer={alEscanear}
           />
         </Suspense>
@@ -362,20 +367,25 @@ export default function Conteos() {
 }
 
 /** Un lote: confirmar el producto con su EAN y escribir lo que hay en físico. No muestra lo que dice el sistema. */
-function Contar({ p, c, eanLeido, volver, recontar, terminado }: {
+function Contar({ p, c, eanLeido, sinCamara, volver, recontar, terminado }: {
   p: Producto
   c: ConteoPendiente
   /** Si se llegó escaneando, el producto ya está confirmado. */
   eanLeido: string
+  /** Ya se eligió contar sin escanear. */
+  sinCamara: boolean
   volver: () => void
   recontar: () => void
   terminado: (tipo: 'bien' | 'aprobar', texto: string) => void
 }) {
   // La cámara se abre sola apenas se elige el producto
-  const [camara, setCamara] = useState(!eanLeido)
+  const [camara, setCamara] = useState(!eanLeido && !sinCamara)
   const campoEan = useRef<HTMLInputElement>(null)
   const [escrito, setEscrito] = useState('')
-  const [ean, setEan] = useState(eanLeido)
+  // El servidor pide el código del producto: sin escanear se envía el registrado
+  const codigoRegistrado = codigosDe(p)[0] || '0'
+  const [omitido, setOmitido] = useState(sinCamara && !eanLeido)
+  const [ean, setEan] = useState(eanLeido || (sinCamara ? codigoRegistrado : ''))
   // El segundo conteo empieza de cero: se guarda aparte del primero
   const usuario = useUsuario()
   const [partes, setPartes] = usePartes(`farmacontrol.partes.${usuario.id}.${c.id}.${c.estado}`)
@@ -417,7 +427,9 @@ function Contar({ p, c, eanLeido, volver, recontar, terminado }: {
   return (
     <div className="d-pila d-cto-contar">
       {!movil && <Encabezado titulo={c.estado === 'recontar' ? 'Segundo conteo' : 'Contar'}><button type="button" className="d-bt t" onClick={volver}>Volver a la lista</button></Encabezado>}
-      <Tarjeta><Ficha p={p} c={c} />{ean && <span className="d-p ok" role="status"><IcChequeo size={14} />Verificado</span>}</Tarjeta>
+      <Tarjeta><Ficha p={p} c={c} />{ean && (omitido
+        ? <span className="d-p wa" role="status">Sin escanear</span>
+        : <span className="d-p ok" role="status"><IcChequeo size={14} />Verificado</span>)}</Tarjeta>
       {c.estado === 'recontar' && <div role="status" className="msg wa"><span><b>El conteo no coincide.</b> Verifica y vuelve a contar.</span></div>}
 
       {!ean ? (
@@ -442,6 +454,7 @@ function Contar({ p, c, eanLeido, volver, recontar, terminado }: {
             resumen="Cancelar"
             textoManual="Ingreso manual"
             ingresarCodigo={() => { setCamara(false); campoEan.current?.focus() }}
+            sinEscanear={() => { setCamara(false); setOmitido(true); setEan(codigoRegistrado) }}
             alLeer={(codigo) => {
               if (!confirmar(codigo)) return { ok: false, titulo: 'No es este producto', detalle: `El EAN debe terminar en ${terminaciones}.` }
               setCamara(false)

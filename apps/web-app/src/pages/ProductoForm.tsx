@@ -126,7 +126,6 @@ function Formulario({ reiniciar }: { reiniciar: () => void }) {
   const { id } = useParams()
   const db = api.useDb()
   const movil = useMovil()
-  const campoEan = useRef<HTMLInputElement>(null)
   const nav = useNavigate()
   const existente = id ? db.productos.find((p) => p.id === id) : undefined
 
@@ -497,7 +496,7 @@ function Formulario({ reiniciar }: { reiniciar: () => void }) {
                 <Lectura dato={evidencia?.registro_invima} />
               </div>
               <div>
-                <label className={eanDuplicado || (eanCorto && f.ean) ? 'fl err' : campo(evidencia?.ean)}>Código de barras (EAN)<input ref={campoEan} type="text" inputMode="numeric" value={f.ean} onChange={(e) => { setCodigoLeido(''); setCodigoEnFoto(null); set('ean', e.target.value.replace(/\D/g, '').slice(0, 14)) }} /></label>
+                <label className={eanDuplicado || (eanCorto && f.ean) ? 'fl err' : campo(evidencia?.ean)}>Código de barras (EAN)<input type="text" inputMode="numeric" value={f.ean} onChange={(e) => { setCodigoLeido(''); setCodigoEnFoto(null); set('ean', e.target.value.replace(/\D/g, '').slice(0, 14)) }} /></label>
                 {enOtro(f.ean) ? <span className="d-lect ba">Ya existe un producto con este código</span> : f.ean && f.ean.length < 8 ? <span className="d-lect wa">De 8 a 14 dígitos</span> : <Lectura dato={evidencia?.ean} />}
                 <button type="button" className="d-enlace" onClick={() => setEscanerAbierto(true)}>Escanear código</button>
               </div>
@@ -607,7 +606,6 @@ function Formulario({ reiniciar }: { reiniciar: () => void }) {
         <EscanerCamara
           cerrar={() => setEscanerAbierto(false)}
           resumen="Cerrar cámara"
-          sinEscanear={() => { if (escanerAbierto !== 'extra') campoEan.current?.focus(); setEscanerAbierto(false) }}
           alLeer={(codigo) => {
             if (!/^\d{8,14}$/.test(codigo)) {
               return { ok: false, titulo: 'Código no compatible', detalle: 'Usa un EAN/GTIN de 8 a 14 dígitos.' }

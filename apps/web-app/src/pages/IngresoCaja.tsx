@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useUsuario } from '../auth/AuthContext'
 import * as api from '../api/store'
 import { ApiError, type Producto } from '../api/types'
@@ -46,7 +46,6 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
   const usuario = useUsuario()
   const db = api.useDb()
   const movil = useMovil()
-  const campoBuscar = useRef<HTMLInputElement>(null)
   const [borrador, setBorrador] = useState<BorradorIngreso>(() => leerBorrador(usuario.id))
   const [form, setForm] = useState<Formulario | null>(null)
   const [buscar, setBuscar] = useState('')
@@ -187,7 +186,7 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
       <h2>{lineas.length ? `${productosTexto(lineas.length)} en la caja` : 'Empieza una nueva caja'}</h2>
       <div className="d-caja d-ent-busca">
         <IcBuscar size={20} />
-        <input ref={campoBuscar} type="search" aria-label="Nombre del producto" placeholder="Escanea o escribe el nombre" value={buscar} disabled={guardando} onChange={(e) => setBuscar(e.target.value)} />
+        <input type="search" aria-label="Nombre del producto" placeholder="Escanea o escribe el nombre" value={buscar} disabled={guardando} onChange={(e) => setBuscar(e.target.value)} />
         <button type="button" aria-label="Escanear" disabled={guardando} onClick={() => setCamara(true)}><IcEscanear size={22} /></button>
       </div>
       {buscando && (sugerencias.length > 0 ? (
@@ -337,8 +336,7 @@ export default function IngresoCaja({ salir }: { salir: () => void }) {
       )}
       {camara && (
         <Suspense fallback={<div role="status" className="msg">Preparando la cámara…</div>}>
-          <EscanerCamara alLeer={leerCodigo} lista={lineas.length ? productosTexto(lineas.length) : undefined}
-            sinEscanear={() => { campoBuscar.current?.focus(); setCamara(false) }} cerrar={() => setCamara(false)} resumen={lineas.length ? `Volver a la lista · ${productosTexto(lineas.length)}` : 'Volver a la lista'} />
+          <EscanerCamara alLeer={leerCodigo} lista={lineas.length ? productosTexto(lineas.length) : undefined} cerrar={() => setCamara(false)} resumen={lineas.length ? `Volver a la lista · ${productosTexto(lineas.length)}` : 'Volver a la lista'} />
         </Suspense>
       )}
       {lector && producto && (

@@ -76,7 +76,6 @@
 .cam-in .cam3-vista { position: absolute; inset: 0; height: auto; min-height: 0; border-radius: 0 }
 .cam-in .cam3-estado { bottom: auto; top: calc(36% - 22px) }
 .cam.cam3.cam-in .cam3-hoja { z-index: 3; flex: none; height: 42dvh; margin: auto 0 0; padding: 0 14px; transform: none; will-change: auto; border-radius: 30px 30px 0 0; background: var(--bg, #F4F7F7); box-shadow: 0 -14px 34px -10px rgba(0, 0, 0, .45); transition: height .24s cubic-bezier(.22, 1, .36, 1) }
-.cam.cam3.cam-in.con-sin .cam3-hoja { height: 50dvh; padding-top: 10px }
 .cam.cam3.cam-in.escribiendo .cam3-hoja { height: calc(100dvh - 104px) }
 .cam-in.cam3 .cam3-aviso { position: absolute; left: 50%; right: auto; bottom: calc(100% + 10px); width: max-content; max-width: calc(100% - 24px); transform: translateX(-50%); animation: none }
 .cam-in.cam3 .cam3-aviso > i { width: 28px; height: 28px }

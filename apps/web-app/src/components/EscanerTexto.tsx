@@ -470,7 +470,7 @@ export default function EscanerTexto({ inicial, lote, vence, lotesConocidos, alL
             </button>
           )}
           <button type="button" className="cam-enlace" onClick={cerrar}>
-            {fase === 'error' ? 'Continuar sin escanear' : lote || vence ? 'Usar estos datos' : 'Volver al formulario'}
+            {fase === 'error' ? 'Volver y escribirlo' : lote || vence ? 'Usar estos datos' : 'Volver al formulario'}
           </button>
         </div>
       </div>,

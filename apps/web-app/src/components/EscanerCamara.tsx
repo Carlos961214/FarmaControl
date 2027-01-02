@@ -47,7 +47,7 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
   verCarrito?: () => void
   ingresarCodigo?: () => void
   textoManual?: string
-  /** Celular: qué hacer al tocar «Continuar sin escanear». Sin él se usa ingresarCodigo o se cierra. */
+  /** Celular: si se da, se ofrece «Continuar sin escanear» (solo en los conteos). */
   sinEscanear?: () => void
   /** Celular: productos que ya van en la lista, para mostrarlos como tarjeta. */
   lista?: string
@@ -242,7 +242,7 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
   // Con una venta en curso (Vender): cámara arriba y carrito en vivo abajo
   if (venta) {
     return createPortal(
-      <div className={`cam cam3${movil ? ' cam-in' : ''}${ofrecer ? ' con-sin' : ''}${escribiendo ? ' escribiendo' : ''}`} role="dialog" aria-modal="true" aria-label="Escanear con la cámara">
+      <div className={`cam cam3${movil ? ' cam-in' : ''}${escribiendo ? ' escribiendo' : ''}`} role="dialog" aria-modal="true" aria-label="Escanear con la cámara">
         <div className="cam3-vista">
           <video ref={video} playsInline muted className="cam-video" />
           <div className={`cam3-marco ${destello ?? (movil && fallos >= 2 ? 'mal' : '')}`}>
@@ -278,9 +278,6 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
               </div>
               {ultimo.cantidad !== undefined && <em><strong>{ultimo.cantidad}</strong>en la venta</em>}
             </div>
-          )}
-          {movil && ofrecer && !escribiendo && (
-            <TarjetaEscaner objeto="op-stickers" titulo="Continuar sin escanear" detalle="Busca por nombre o escribe el código" destacada onClick={abrirBuscar} />
           )}
           <div className={`cam3-cab${escribiendo ? ' abierta' : ''}`}>
             <span className="cam3-tit">{venta.lineas.length} {venta.lineas.length === 1 ? 'producto' : 'productos'}</span>
@@ -371,9 +368,11 @@ export default function EscanerCamara({ alLeer, cerrar, resumen, codigoInicial =
         </div>
         <div className="cam-hoja">
           <span className="cam-asa" aria-hidden="true" />
-          {ofrecer && (
-            <TarjetaEscaner objeto="op-stickers" titulo="Continuar sin escanear" detalle="Escribe el código o busca por nombre" destacada onClick={sinEscanear ?? ingresarCodigo ?? cerrar} />
+          {ofrecer && sinEscanear && (
+            <TarjetaEscaner objeto="op-conteos" titulo="Continuar sin escanear" detalle="Pasa a contar sin leer el código" destacada onClick={sinEscanear} />
           )}
+          {/* Fuera de los conteos se conserva la salida para escribir el código */}
+          {!sinEscanear && ingresarCodigo && <button type="button" className="cam-enlace" onClick={ingresarCodigo}>{textoManual}</button>}
           {carritoResumen && verCarrito && <TarjetaEscaner objeto="op-caja" titulo="Ver mi lista" detalle={carritoResumen} onClick={verCarrito} />}
           {lista
             ? <TarjetaEscaner objeto="op-caja" titulo="Ver mi lista" detalle={lista} onClick={cerrar} />
